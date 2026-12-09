@@ -1,0 +1,51 @@
+import type { ScreenId } from '../screens';
+import { SCREEN_LABELS } from '../screens';
+
+/** The route the shell is showing. 'more' is a UI-only menu over refine/settings/stats. */
+export type Route = ScreenId | 'more' | 'stats';
+
+export const TABS = ['mine', 'packs', 'collection', 'upgrades', 'more'] as const;
+export type TabId = (typeof TABS)[number];
+
+export const TAB_LABELS: Record<TabId, string> = {
+  mine: SCREEN_LABELS.mine,
+  packs: SCREEN_LABELS.packs,
+  collection: SCREEN_LABELS.collection,
+  upgrades: SCREEN_LABELS.upgrades,
+  more: 'More',
+};
+
+const TAB_ICONS: Record<TabId, string> = {
+  mine: '⛏',
+  packs: '▣',
+  collection: '◆',
+  upgrades: '▲',
+  more: '⋯',
+};
+
+export const tabForRoute = (route: Route): TabId =>
+  route === 'refine' || route === 'settings' || route === 'stats' || route === 'more'
+    ? 'more'
+    : route;
+
+export function TabBar({ route, onSelect }: { route: Route; onSelect: (tab: TabId) => void }) {
+  const active = tabForRoute(route);
+  return (
+    <nav class="nav" aria-label="Main">
+      {TABS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          class="nav__btn"
+          aria-current={active === id ? 'page' : undefined}
+          onClick={() => onSelect(id)}
+        >
+          <span class="nav__icon" aria-hidden="true">
+            {TAB_ICONS[id]}
+          </span>
+          {TAB_LABELS[id]}
+        </button>
+      ))}
+    </nav>
+  );
+}
