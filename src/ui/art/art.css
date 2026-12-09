@@ -1,0 +1,279 @@
+/* Gem and pack art styling. Tokens in styles/tokens.css. Transforms and
+   opacity only in animations; glow is box-shadow (static) so no filters. */
+
+.gem {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gem__silhouette {
+  fill: #2a2838;
+  stroke: #3b3850;
+  stroke-width: 1.5;
+}
+
+/* Card */
+.card {
+  --rc: var(--rarity-common);
+  --rg: var(--rarity-common-glow);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: var(--card-md);
+  padding: 8px 6px 6px;
+  border-radius: var(--card-radius);
+  background: radial-gradient(circle at 50% 38%, var(--rg), transparent 62%), var(--card-bg);
+  border: 1.5px solid var(--rc);
+  box-shadow: 0 0 0 0 var(--rg);
+  color: var(--fg);
+  font: inherit;
+  text-align: center;
+  appearance: none;
+  cursor: default;
+  touch-action: manipulation;
+}
+button.card {
+  cursor: pointer;
+}
+button.card:active {
+  transform: scale(0.96);
+}
+.card--sm {
+  width: var(--card-sm);
+  padding: 5px 4px 4px;
+  gap: 2px;
+}
+.card--lg {
+  width: var(--card-lg);
+  padding: 12px 10px 10px;
+  gap: 6px;
+}
+.card__art {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 1.2em;
+  width: 100%;
+}
+.card__name {
+  font-size: 11px;
+  line-height: 1.2;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card--lg .card__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.card--sm .card__name {
+  font-size: 9px;
+}
+.card__new {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #120a24;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.card--uncommon {
+  --rc: var(--rarity-uncommon);
+  --rg: var(--rarity-uncommon-glow);
+}
+.card--rare {
+  --rc: var(--rarity-rare);
+  --rg: var(--rarity-rare-glow);
+  box-shadow: 0 0 10px 0 var(--rg);
+}
+.card--epic {
+  --rc: var(--rarity-epic);
+  --rg: var(--rarity-epic-glow);
+  box-shadow: 0 0 14px 1px var(--rg);
+}
+.card--legendary {
+  --rc: var(--rarity-legendary);
+  --rg: var(--rarity-legendary-glow);
+  border-width: 2px;
+  box-shadow:
+    0 0 18px 2px var(--rg),
+    inset 0 0 12px 0 var(--rg);
+}
+.card--mythic {
+  --rc: var(--rarity-mythic);
+  --rg: var(--rarity-mythic-glow);
+  border-width: 2px;
+  box-shadow:
+    0 0 24px 3px var(--rg),
+    inset 0 0 16px 0 var(--rg);
+}
+.card--relic {
+  border-style: double;
+  border-width: 3px;
+}
+.card--silhouette {
+  --rg: transparent;
+  border-color: #2e2b3d;
+  box-shadow: none;
+  color: var(--fg-muted);
+}
+.card--silhouette .card__art {
+  opacity: 0.8;
+}
+
+/* Stars */
+.stars {
+  font-size: 9px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.card--lg .stars {
+  font-size: 12px;
+}
+.stars__on {
+  color: var(--rarity-legendary);
+}
+.stars__off {
+  color: #3a3750;
+}
+
+/* Rarity pip: a small coloured dot for lists and the HUD. */
+.rarity-pip {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rarity-common);
+}
+.rarity-pip--uncommon {
+  background: var(--rarity-uncommon);
+}
+.rarity-pip--rare {
+  background: var(--rarity-rare);
+}
+.rarity-pip--epic {
+  background: var(--rarity-epic);
+}
+.rarity-pip--legendary {
+  background: var(--rarity-legendary);
+}
+.rarity-pip--mythic {
+  background: var(--rarity-mythic);
+}
+
+/* Pack */
+.pack {
+  display: block;
+  overflow: visible;
+}
+.pack-frame {
+  --tc: var(--tier-rough);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: var(--card-radius);
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--tc) 35%, transparent),
+    transparent 70%
+  );
+}
+.pack-frame--polished {
+  --tc: var(--tier-polished);
+}
+.pack-frame--brilliant {
+  --tc: var(--tier-brilliant);
+}
+.pack-frame--royal {
+  --tc: var(--tier-royal);
+}
+.pack-frame--relic {
+  --tc: var(--tier-relic);
+}
+.pack-frame .pack {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+/* Idle sway for the pack screen (WP3 can add .pack-sway). */
+@keyframes pack-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+.pack-sway {
+  animation: pack-sway 3s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack-sway {
+    animation: none;
+  }
+}
+
+/* Idle motion: slow turn (rotateY sway) plus bob, the collectible-gem feel.
+   Transform only, so it stays on the compositor. Large cards animate by
+   default; add .gem-idle anywhere else. Dense grids stay static. */
+@keyframes gem-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotateY(-28deg);
+  }
+  50% {
+    transform: translateY(-6%) rotateY(28deg);
+  }
+}
+@keyframes gem-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  35% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0;
+  }
+}
+.card--lg .card__art,
+.gem-idle {
+  perspective: 300px;
+}
+.card--lg .gem,
+.gem-idle .gem,
+.gem.gem-idle {
+  animation: gem-idle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+.gem__sparkles path {
+  animation: gem-twinkle 1.8s ease-in-out infinite;
+}
+.card--sm .gem__sparkles path {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card--lg .gem,
+  .gem-idle .gem,
+  .gem.gem-idle,
+  .gem__sparkles path {
+    animation: none;
+  }
+}
