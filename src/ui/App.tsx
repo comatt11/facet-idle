@@ -5,6 +5,7 @@ import { TabBar } from './components/TabBar';
 import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
 import { useGameLoop } from './game-loop';
+import { WelcomeBackGate } from './persistence';
 import { MineScreen } from './screens/MineScreen';
 import { MoreScreen, StatsScreen } from './screens/MoreScreen';
 import { RefineScreen } from './screens/RefineScreen';
@@ -71,6 +72,7 @@ export function App() {
         <TabBar route={r} onSelect={onTab} />
       </div>
       <Toasts />
+      <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>
   );

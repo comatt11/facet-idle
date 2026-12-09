@@ -7,7 +7,7 @@ test('app boots in portrait with HUD and nav', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.getByTestId('hud')).toBeVisible();
-  await page.getByRole('button', { name: 'Collection' }).tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Collection', exact: true }).tap();
   await expect(page.getByTestId('screen-collection')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -17,10 +17,10 @@ test('every screen is reachable and the nav clears the viewport', async ({ page 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   for (const name of ['Packs', 'Upgrades', 'Mine']) {
-    await page.getByRole('button', { name }).tap();
+    await page.getByRole('navigation').getByRole('button', { name, exact: true }).tap();
     await expect(page.getByTestId(`screen-${name.toLowerCase()}`)).toBeVisible();
   }
-  await page.getByRole('button', { name: 'More' }).tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'More', exact: true }).tap();
   await page.getByTestId('more-refine').tap();
   await expect(page.getByTestId('screen-refine')).toBeVisible();
   await page.getByTestId('back').tap();
