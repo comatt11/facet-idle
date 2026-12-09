@@ -1,5 +1,5 @@
 import { useSignal } from '@preact/signals';
-import { PRISM_SCORE_DIVISOR, REFINE_SCORE_THRESHOLD } from '@facet/content';
+import { PRISM_EXPONENT, PRISM_SCORE_DIVISOR, REFINE_SCORE_THRESHOLD } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
@@ -46,8 +46,8 @@ export function RefineScreen() {
         </dl>
         <p class="muted">
           Resets Dust, Shards, mines and the three Shard trees. Keeps the collection, stars, Keys,
-          Prisms and pity. Prisms = floor(sqrt(score / {PRISM_SCORE_DIVISOR})) minus Prisms already
-          earned, plus 1 Key.
+          Prisms and pity. Prisms = floor((score / {PRISM_SCORE_DIVISOR})^{PRISM_EXPONENT}) minus
+          Prisms already earned, plus 1 Key.
         </p>
         <button
           type="button"

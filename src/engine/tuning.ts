@@ -10,11 +10,25 @@ export const BASE_MINE_DUST_PER_S = 1;
 /** Dust cost of the Nth purchased mine: MINE_BASE_COST * MINE_COST_GROWTH ^ (N - 1). */
 export const MINE_BASE_COST = 25;
 export const MINE_COST_GROWTH = 1.8;
+/**
+ * Dust pack prices grow by this factor per pack of the same tier bought in the
+ * current run, and reset on Refine. Keeps each tier a real choice while income
+ * grows exponentially (WP9 balance).
+ */
+export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
+  rough: 1.25,
+  polished: 1.06,
+  brilliant: 1.15,
+  royal: 1.24,
+  relic: 1,
+};
+/** Collection income multiplier = (1 + summed gem bonus) ^ COLLECTION_POWER. */
+export const COLLECTION_POWER = 1.55;
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;
 
 /** Chance per opened pack to drop 1 Key, by tier. Tiers absent never drop Keys. */
-export const KEY_DROP_CHANCE: Partial<Record<PackTier, number>> = { royal: 0.02 };
+export const KEY_DROP_CHANCE: Partial<Record<PackTier, number>> = { royal: 0.1 };
 
 /** Shards granted at every 10th unique gem: MILESTONE_SHARDS_PER_STEP * (uniqueGems / 10). */
 export const MILESTONE_UNIQUE_STEP = 10;

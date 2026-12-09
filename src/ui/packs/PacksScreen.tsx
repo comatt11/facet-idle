@@ -4,7 +4,13 @@
  */
 import { useSignal } from '@preact/signals';
 import type { PackTier, PackTierDef } from '@facet/content';
-import { formatNumber } from '@facet/engine';
+import {
+  computeMods,
+  formatNumber,
+  PACK_PRICE_GROWTH,
+  packCost,
+  packsBoughtThisRun,
+} from '@facet/engine';
 import type { GameState } from '@facet/engine';
 import { Pack as PackArt } from '../art';
 import { Panel } from '../components/Panel';
@@ -39,6 +45,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const prices = store.derived.packPrice.value;
   const queue = state.packQueue;
   const unlocked = new Set(state.run.unlockedTiers);
+  const mods = computeMods(state, store.content);
   const tierName = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const quickTear = state.run.upgrades['quick-tear'] ?? 0;
   // Keep the last tier on screen after the queue empties so the summary stays put.
@@ -103,6 +110,8 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
         const currency = def.price.currency;
         const have = state.currencies[currency];
         const sym = currency === 'keys' ? '⚷' : '◆';
+        const bulkCost =
+          currency === 'dust' ? packCost(def, mods, packsBoughtThisRun(state, def.id), BULK) : 0;
         return (
           <div
             key={def.id}
@@ -114,7 +123,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
               <div class="row__title">{def.name}</div>
               <div class="row__desc">
                 {isUnlocked
-                  ? `${def.gemsPerPack} gems${def.guaranteedMinRarity ? `, ${def.guaranteedMinRarity}+ guaranteed` : ''}`
+                  ? `${def.gemsPerPack} gems${def.guaranteedMinRarity ? `, ${def.guaranteedMinRarity}+ guaranteed` : ''}${currency === 'dust' ? ` · +${Math.round((PACK_PRICE_GROWTH[def.id] - 1) * 100)}% per pack this run` : ''}`
                   : unlockText(def, state, tierName)}
               </div>
             </div>
@@ -131,10 +140,10 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
               {currency === 'dust' && (
                 <button
                   type="button"
-                  class={`btn btn--sm ${isUnlocked && have >= price * BULK ? '' : 'btn--dim'}`}
+                  class={`btn btn--sm ${isUnlocked && have >= bulkCost ? '' : 'btn--dim'}`}
                   disabled={!isUnlocked}
                   onClick={() => dispatch(() => store.actions.buyPack(def.id, BULK))}
-                  aria-label={`Buy 10 ${def.name}`}
+                  aria-label={`Buy 10 ${def.name} for ${formatNumber(bulkCost)} Dust`}
                 >
                   ×{BULK}
                 </button>

@@ -85,7 +85,7 @@ describe('packs', () => {
     expect(by('brilliant').pity).toEqual({ rarity: 'legendary', packs: 60 });
     expect(by('royal').pity).toEqual({ rarity: 'mythic', packs: 80 });
     expect(by('relic').relicSlots).toBe(1);
-    expect(by('relic').price).toEqual({ currency: 'keys', amount: 5 });
+    expect(by('relic').price).toEqual({ currency: 'keys', amount: 3 });
     expect(by('relic').unlock).toEqual({ kind: 'refine', count: 1 });
   });
 

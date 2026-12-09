@@ -32,7 +32,9 @@ import {
   incomePerSecond,
   isTierUnlocked,
   mineCost,
+  packCost,
   packPrice,
+  packsBoughtThisRun,
   perkLevel,
   refinePrisms,
   shatterShards,
@@ -342,10 +344,12 @@ export function createStore(opts: StoreOptions): GameStore {
     ),
     packPrice: computed(
       () =>
-        Object.fromEntries(content.packs.map((p) => [p.id, packPrice(p, mods.value)])) as Record<
-          PackTier,
-          number
-        >,
+        Object.fromEntries(
+          content.packs.map((p) => [
+            p.id,
+            packPrice(p, mods.value, packsBoughtThisRun(state.value, p.id)),
+          ]),
+        ) as Record<PackTier, number>,
     ),
     nextPackTell: computed(() => {
       const s = state.value;
@@ -387,14 +391,15 @@ export function createStore(opts: StoreOptions): GameStore {
         const pack = packById.get(tier);
         if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
         if (!isTierUnlocked(s, tier)) throw new ActionError('locked', `${tier} is locked`);
-        const price = packPrice(pack, m);
-        requireFunds(s, pack.price.currency, price * count);
+        const bought = packsBoughtThisRun(s, tier);
+        const total = packCost(pack, m, bought, count);
+        requireFunds(s, pack.price.currency, total);
         for (let i = 0; i < count; i++) s.packQueue.push(tier);
         // Fool's Coin: each Dust pack has a chance to be refunded.
         if (m.freePackChance > 0 && pack.price.currency === 'dust') {
           const rng = createRng(s.rng);
           for (let i = 0; i < count; i++)
-            if (rng.next() < m.freePackChance) s.currencies.dust += price;
+            if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
           s.rng = rng.state();
         }
         events.emit('pack.bought', { tier, count });

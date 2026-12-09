@@ -22,7 +22,8 @@
     "cap:android": "npm run build:native && cap open android",
     "cap:run:ios": "npm run build:native && cap run ios",
     "cap:run:android": "npm run build:native && cap run android",
-    "sim": "tsx scripts/simulate.ts"
+    "sim": "tsx scripts/simulate.ts",
+    "balance": "tsx scripts/balance.ts"
   },
   "license": "MIT",
   "devDependencies": {

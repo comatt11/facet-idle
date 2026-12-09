@@ -24,6 +24,7 @@ npm run dev          # Vite dev server on the LAN (open on a phone)
 npm run check        # typecheck + lint + unit tests + build + size budget (what CI runs)
 npm run test         # Vitest
 npm run test:e2e     # Playwright smoke test (CHROME_PATH=/path/to/chrome to use a local browser)
+npm run balance      # score the economy against the design pacing table (3 seeds, 26 h)
 npm run build        # BASE_PATH=/facet-idle/ for the Pages build
 ```
 

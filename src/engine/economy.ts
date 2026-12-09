@@ -18,6 +18,7 @@ import {
   GEM_INCOME_BONUS,
   LUCK_POINT_CAP,
   MAX_STARS,
+  PRISM_EXPONENT,
   PRISM_SCORE_DIVISOR,
   RARITIES,
   REFINE_SCORE_THRESHOLD,
@@ -37,6 +38,8 @@ import {
   MUSEUM_MYTHIC_PITY,
   OFFLINE_BASE_CAP_S,
   OFFLINE_BASE_RATE,
+  COLLECTION_POWER,
+  PACK_PRICE_GROWTH,
   RARITY_RANK,
   RELIC_EFFECTS,
   SET_EFFECTS,
@@ -207,7 +210,8 @@ export function computeMods(state: GameState, content: Content): Mods {
     const e = up.effect;
     switch (e.kind) {
       case 'incomeMult':
-        m.incomeMult *= 1 + e.perLevel * level;
+        // Shard-tree income levels compound (+25% per level means x1.25 per level).
+        m.incomeMult *= (1 + e.perLevel) ** level;
         break;
       case 'extraMine':
         m.extraMines += e.perLevel * level;
@@ -288,13 +292,15 @@ export function computeMods(state: GameState, content: Content): Mods {
 /** 1 + sum of per-gem bonuses with stars. */
 export function collectionMultiplier(state: GameState, content: Content): number {
   const gems = gemById(content);
+  // (1 + summed bonus) ^ COLLECTION_POWER: the collection is the main income
+  // engine; pack price growth per run keeps it from running away (WP9 balance).
   let bonus = 0;
   for (const [id, entry] of Object.entries(state.collection)) {
     const g = gems.get(id);
     if (!g) continue;
     bonus += GEM_INCOME_BONUS[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
   }
-  return 1 + bonus;
+  return (1 + bonus) ** COLLECTION_POWER;
 }
 
 export function collectionScore(state: GameState, content: Content): number {
@@ -337,9 +343,27 @@ export function tapDust(state: GameState, content: Content, mods: Mods): number 
 export const mineCost = (state: GameState): number =>
   MINE_BASE_COST * MINE_COST_GROWTH ** (state.run.mines - 1);
 
-export function packPrice(pack: PackTierDef, mods: Mods): number {
+/** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
+export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
+  let queued = 0;
+  for (const t of state.packQueue) if (t === tier) queued++;
+  return (state.run.packsOpened[tier] ?? 0) + queued;
+}
+
+/**
+ * Price of the next pack of a tier. Dust prices grow by PACK_PRICE_GROWTH per
+ * pack of that tier bought this run (reset on Refine); Key prices are flat.
+ */
+export function packPrice(pack: PackTierDef, mods: Mods, bought = 0): number {
   if (pack.price.currency !== 'dust') return pack.price.amount;
-  return Math.ceil(pack.price.amount * mods.priceMult);
+  return Math.ceil(pack.price.amount * mods.priceMult * PACK_PRICE_GROWTH[pack.id] ** bought);
+}
+
+/** Total price of `count` packs starting after `bought` already bought this run. */
+export function packCost(pack: PackTierDef, mods: Mods, bought: number, count: number): number {
+  let total = 0;
+  for (let i = 0; i < count; i++) total += packPrice(pack, mods, bought + i);
+  return total;
 }
 
 export const upgradeCost = (baseCost: number, growth: number, level: number): number =>
@@ -363,7 +387,7 @@ export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRES
 
 /** Prisms a Refine grants now: floor(sqrt(score/500) * gain) minus Prisms already granted. */
 export function refinePrisms(state: GameState, score: number, mods: Mods): number {
-  const total = Math.floor(Math.sqrt(score / PRISM_SCORE_DIVISOR) * mods.prismGainMult);
+  const total = Math.floor((score / PRISM_SCORE_DIVISOR) ** PRISM_EXPONENT * mods.prismGainMult);
   return Math.max(0, total - state.prismsEarnedFromScore);
 }
 
