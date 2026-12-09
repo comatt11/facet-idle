@@ -83,7 +83,7 @@ Graphics (generated, in [assets/](assets/)):
 
 - Hi-res icon 512x512: `play-icon-512.png`
 - Feature graphic 1024x500: `play-feature-graphic-1024x500.png`
-- Phone screenshots: pending WP9 (see CHECKLIST.md)
+- Phone screenshots: [screenshots/android/](screenshots/android/)
 
 ## Age rating answers
 
