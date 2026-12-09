@@ -1,6 +1,7 @@
+import { useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { formatNumber } from '@facet/engine';
-import { fx } from '../fx';
+import { fx, popTarget } from '../fx';
 import {
   BARREL,
   BARREL_MUZZLE_X,
@@ -25,6 +26,16 @@ const SLOT_ANGLES = [165, 15, 195, 345, 135, 45, 225, 315, 105, 75, 255, 285] as
 const CHIP_COLORS = ['#9b6bff', '#e6dbff', '#ffffff', '#c79bff'];
 /** At most one canvas chip burst this often, however many turrets fire. */
 const CHIP_GAP_MS = 140;
+/** At most one Dust release (+N pop, counter step) this often; hits in between keep accumulating. */
+const PAYOUT_GAP_MS = 110;
+
+interface Payout {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+}
+let payoutId = 1;
 
 /** Shot interval: Rapid Fire levels shorten it, down to a floor. */
 export const BASE_SHOT_S = 1.4;
@@ -76,6 +87,8 @@ interface TurretsProps {
   fireRateLevel: number;
   /** Draw a still battery: no shots, no chips. */
   still: boolean;
+  /** Called on a bolt hit: releases held idle Dust and returns the amount (0 = nothing to show). */
+  onHit?: () => number;
 }
 
 /**
@@ -86,8 +99,11 @@ interface TurretsProps {
  * impact, so `animationiteration` on the bolt marks each hit and drives a
  * throttled canvas chip burst.
  */
-export function Turrets({ count, fireRateLevel, still }: TurretsProps) {
+export function Turrets({ count, fireRateLevel, still, onHit: payout }: TurretsProps) {
   const lastChip = useRef(0);
+  const lastPayout = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const payouts = useSignal<Payout[]>([]);
   const shown = Math.min(count, MAX_VISIBLE_TURRETS);
   if (shown <= 0) return null;
   const period = shotPeriodS(fireRateLevel);
@@ -97,16 +113,36 @@ export function Turrets({ count, fireRateLevel, still }: TurretsProps) {
     const bolt = e.target as Element;
     if (!bolt.classList?.contains('turret__bolt')) return;
     const now = performance.now();
+    const at = bolt.parentElement?.querySelector('.turret__impact');
+    const r = at?.getBoundingClientRect();
+    const placed = !!r && !(r.width === 0 && r.height === 0 && r.left === 0);
+    const x = r ? r.left + r.width / 2 : 0;
+    const y = r ? r.top + r.height / 2 : 0;
+
+    if (payout && now - lastPayout.current >= PAYOUT_GAP_MS) {
+      lastPayout.current = now;
+      const n = payout();
+      const root = rootRef.current?.getBoundingClientRect();
+      if (n > 0 && placed && root) {
+        const p: Payout = {
+          id: payoutId++,
+          x: x - root.left,
+          y: y - root.top,
+          text: `+${formatNumber(n)}`,
+        };
+        payouts.value = [...payouts.value.slice(-7), p];
+        setTimeout(() => (payouts.value = payouts.value.filter((q) => q.id !== p.id)), 700);
+        popTarget('dust', 0.35);
+      }
+    }
+
     if (now - lastChip.current < CHIP_GAP_MS) return;
     lastChip.current = now;
     const ps = fx();
-    const at = bolt.parentElement?.querySelector('.turret__impact');
-    if (!ps || !at) return;
-    const r = at.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0 && r.left === 0) return;
+    if (!ps || !placed) return;
     ps.burst({
-      x: r.left + r.width / 2,
-      y: r.top + r.height / 2,
+      x,
+      y,
       count: 3,
       colors: CHIP_COLORS,
       speed: 150,
@@ -125,6 +161,7 @@ export function Turrets({ count, fireRateLevel, still }: TurretsProps) {
       data-count={count}
       data-period={period.toFixed(2)}
       onAnimationIteration={onHit}
+      ref={rootRef}
     >
       {Array.from({ length: shown }, (_, i) => {
         const s = turretSlot(i);
@@ -185,6 +222,11 @@ export function Turrets({ count, fireRateLevel, still }: TurretsProps) {
           </span>
         );
       })}
+      {payouts.value.map((p) => (
+        <span key={p.id} class="turret-payout" style={{ left: `${p.x}px`, top: `${p.y}px` }}>
+          {p.text}
+        </span>
+      ))}
       {count > MAX_VISIBLE_TURRETS && (
         <span class="turrets__badge" data-testid="turrets-badge">
           ×{formatNumber(count)}

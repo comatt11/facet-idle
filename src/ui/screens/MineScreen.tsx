@@ -9,6 +9,7 @@ import { collectTo, cssVar, fx, fxReducedMotion, pendingBatch } from '../fx';
 import { haptic } from '../platform';
 import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
+import { useHeldIncome } from './held-income';
 import { Turrets } from './Turrets';
 import './turrets.css';
 
@@ -49,6 +50,8 @@ export function MineScreen() {
     return s.run.mines + computeMods(s, store.content).extraMines;
   }).value;
   const still = useReducedMotion(state.settings.reducedMotion);
+  // Idle Dust shows up on the HUD as turret bolts land (not under reduced motion).
+  const held = useHeldIncome(store, !still);
 
   const onTap = (e: PointerEvent) => {
     const before = store.state.peek().currencies.dust;
@@ -162,6 +165,7 @@ export function MineScreen() {
             count={miners}
             fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
             still={still}
+            onHit={held.take}
           />
         </span>
         <span class="mine__label">Tap to mine</span>
