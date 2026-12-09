@@ -1,0 +1,215 @@
+/**
+ * WP4 Collection screen: score header, family grid with rarity rows,
+ * silhouettes for unowned gems, stars, NEW badges, detail sheet, set panel.
+ * Reads state and content from the store; pass `content`/`collection` to
+ * render from fixtures without a store.
+ */
+import { useSignal } from '@preact/signals';
+import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
+import { FAMILIES, RARITIES } from '@facet/content';
+import { formatNumber } from '@facet/engine';
+import { useStore } from '../store-context';
+import { GemCard } from './GemCard';
+import { GemDetailSheet } from './GemDetailSheet';
+import { SetBonusPanel } from './SetBonusPanel';
+import type { Collection } from './collection-math';
+import { allSetProgress, collectionScore, newCount } from './collection-math';
+import {
+  FIXTURE_CONTENT,
+  emptyCollectionState,
+  fullCollectionState,
+  partialCollectionState,
+} from './fixtures';
+import './collection.css';
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** `?fixture=full|partial|empty` renders the WP4 fixtures instead of the store (dev only). */
+function fixtureFromUrl(): { content: Content; collection: Collection } | null {
+  if (typeof location === 'undefined') return null;
+  const which = new URLSearchParams(location.search).get('fixture');
+  if (which === null) return null;
+  const state =
+    which === 'full'
+      ? fullCollectionState()
+      : which === 'partial'
+        ? partialCollectionState()
+        : emptyCollectionState();
+  return { content: FIXTURE_CONTENT, collection: state.collection };
+}
+
+export function CollectionScreen() {
+  const store = useStore();
+  const fixture = fixtureFromUrl();
+  if (fixture) return <CollectionView content={fixture.content} collection={fixture.collection} />;
+  const collection = store.state.value.collection;
+  const markSeen = (id: GemId) => {
+    try {
+      store.actions.markSeen(id);
+    } catch {
+      /* WP2 implements markSeen; until then the badge clears locally only. */
+    }
+  };
+  return <CollectionView content={store.content} collection={collection} onSeen={markSeen} />;
+}
+
+export function CollectionView({
+  content,
+  collection,
+  onSeen,
+}: {
+  content: Content;
+  collection: Collection;
+  onSeen?: (id: GemId) => void;
+}) {
+  const selected = useSignal<GemDef | null>(null);
+  /** Badges cleared this session, so the UI updates even if the action is a stub. */
+  const seenLocally = useSignal<ReadonlySet<GemId>>(new Set());
+
+  const view: Collection = Object.fromEntries(
+    Object.entries(collection).map(([id, e]) => [
+      id,
+      seenLocally.value.has(id) ? { ...e, seen: true } : e,
+    ]),
+  );
+
+  const select = (gem: GemDef) => {
+    selected.value = gem;
+    const e = collection[gem.id];
+    if (e && !e.seen && !seenLocally.value.has(gem.id)) {
+      seenLocally.value = new Set([...seenLocally.value, gem.id]);
+      onSeen?.(gem.id);
+    }
+  };
+
+  const total = content.gems.length;
+  const owned = content.gems.filter((g) => g.id in view).length;
+  const score = collectionScore(content, view);
+  const fresh = newCount(view);
+  const relics = content.gems.filter((g) => g.family === null);
+
+  return (
+    <div class="collection" data-testid="collection">
+      <header class="collection__header" data-testid="collection-score">
+        <div class="collection__score">
+          <span class="collection__score-label">Collection score</span>
+          <span class="collection__score-value">{formatNumber(score)}</span>
+        </div>
+        <div class="collection__summary">
+          <span>
+            {owned}/{total} gems
+          </span>
+          {fresh > 0 && (
+            <span class="collection__new" data-testid="new-count">
+              {fresh} new
+            </span>
+          )}
+        </div>
+        <progress class="collection__bar" value={owned} max={total} aria-label="Gems found" />
+      </header>
+
+      {total === 0 && <p class="muted">No catalog loaded.</p>}
+
+      {FAMILIES.map((family) => (
+        <FamilySection
+          key={family}
+          family={family}
+          gems={content.gems.filter((g) => g.family === family)}
+          collection={view}
+          onSelect={select}
+        />
+      ))}
+
+      {relics.length > 0 && (
+        <section class="family" data-family="relic" data-testid="family-relic">
+          <h2 class="section-title">
+            Relics{' '}
+            <span class="muted">
+              {relics.filter((g) => g.id in view).length}/{relics.length}
+            </span>
+          </h2>
+          <div class="gem-row gem-row--relics">
+            {relics.map((g) => (
+              <GemCard key={g.id} gem={g} entry={view[g.id]} onSelect={select} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <SetBonusPanel sets={allSetProgress(content, view)} />
+
+      {selected.value && (
+        <GemDetailSheet
+          gem={selected.value}
+          entry={view[selected.value.id]}
+          onClose={() => (selected.value = null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function FamilySection({
+  family,
+  gems,
+  collection,
+  onSelect,
+}: {
+  family: Family;
+  gems: GemDef[];
+  collection: Collection;
+  onSelect: (gem: GemDef) => void;
+}) {
+  if (gems.length === 0) return null;
+  const owned = gems.filter((g) => g.id in collection).length;
+  const complete = owned === gems.length;
+  return (
+    <section
+      class={`family${complete ? ' family--complete' : ''}`}
+      data-family={family}
+      data-testid={`family-${family}`}
+    >
+      <h2 class="section-title">
+        <span class="family__dot" aria-hidden="true" />
+        {cap(family)}{' '}
+        <span class="muted">
+          {owned}/{gems.length}
+        </span>
+        {complete && <span class="family__complete">Complete</span>}
+      </h2>
+      {RARITIES.map((rarity) => (
+        <RarityRow
+          key={rarity}
+          rarity={rarity}
+          gems={gems.filter((g) => g.rarity === rarity)}
+          collection={collection}
+          onSelect={onSelect}
+        />
+      ))}
+    </section>
+  );
+}
+
+function RarityRow({
+  rarity,
+  gems,
+  collection,
+  onSelect,
+}: {
+  rarity: Rarity;
+  gems: GemDef[];
+  collection: Collection;
+  onSelect: (gem: GemDef) => void;
+}) {
+  if (gems.length === 0) return null;
+  return (
+    <div class="rarity-row" data-rarity={rarity}>
+      <span class="rarity-row__label">{cap(rarity)}</span>
+      <div class="gem-row">
+        {gems.map((g) => (
+          <GemCard key={g.id} gem={g} entry={collection[g.id]} onSelect={onSelect} />
+        ))}
+      </div>
+    </div>
+  );
+}

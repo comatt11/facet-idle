@@ -1,0 +1,83 @@
+/**
+ * Display maths for the collection screen. Pure, mirrors design doc
+ * "Collection and set bonuses". The engine owns the authoritative score
+ * (derived.collectionScore); this exists so the screen renders correctly
+ * from fixtures before WP2 lands.
+ */
+import type { Content, GemDef, GemId, SetBonusDef } from '@facet/content';
+import { FAMILIES, GEM_INCOME_BONUS, SCORE_WEIGHT, STAR_BONUS_FRACTION } from '@facet/content';
+import type { CollectionEntry } from '@facet/engine';
+
+export type Collection = Readonly<Record<GemId, CollectionEntry>>;
+
+export const starMultiplier = (stars: number): number => 1 + stars * STAR_BONUS_FRACTION;
+
+/** Income bonus as a fraction (0.05 = +5%). */
+export function gemIncomeBonus(gem: GemDef, stars: number): number {
+  return GEM_INCOME_BONUS[gem.rarity] * starMultiplier(stars);
+}
+
+export function gemScore(gem: GemDef, stars: number): number {
+  return SCORE_WEIGHT[gem.rarity] * starMultiplier(stars);
+}
+
+export function collectionScore(content: Content, collection: Collection): number {
+  let total = 0;
+  for (const gem of content.gems) {
+    const e = collection[gem.id];
+    if (e) total += gemScore(gem, e.stars);
+  }
+  return total;
+}
+
+export function newCount(collection: Collection): number {
+  return Object.values(collection).filter((e) => !e.seen).length;
+}
+
+/** The gem ids a set condition asks for. */
+export function gemsForSet(content: Content, set: SetBonusDef): GemId[] {
+  const c = set.condition;
+  switch (c.kind) {
+    case 'familyRarity':
+      return content.gems
+        .filter((g) => g.family === c.family && g.rarity === c.rarity)
+        .map((g) => g.id);
+    case 'family':
+      return content.gems.filter((g) => g.family === c.family).map((g) => g.id);
+    case 'rainbow':
+      return FAMILIES.flatMap((f) =>
+        content.gems.filter((g) => g.family === f && g.rarity === 'mythic').map((g) => g.id),
+      );
+    case 'museum':
+      return content.gems.filter((g) => g.family !== null).map((g) => g.id);
+  }
+}
+
+export interface SetProgress {
+  set: SetBonusDef;
+  owned: number;
+  total: number;
+  complete: boolean;
+}
+
+export function setProgress(
+  content: Content,
+  collection: Collection,
+  set: SetBonusDef,
+): SetProgress {
+  const ids = gemsForSet(content, set);
+  const owned = ids.filter((id) => id in collection).length;
+  return { set, owned, total: ids.length, complete: ids.length > 0 && owned === ids.length };
+}
+
+export function allSetProgress(content: Content, collection: Collection): SetProgress[] {
+  return content.sets.map((s) => setProgress(content, collection, s));
+}
+
+export const formatPercent = (fraction: number): string => {
+  const pct = fraction * 100;
+  return `${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
+};
+
+export const formatDate = (ms: number): string =>
+  new Date(ms).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });

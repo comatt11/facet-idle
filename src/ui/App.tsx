@@ -1,52 +1,79 @@
 import { useSignal } from '@preact/signals';
-import { formatNumber } from '@facet/engine';
-import { useStore } from './store-context';
-import type { ScreenId } from './screens';
-import { SCREENS, SCREEN_LABELS } from './screens';
+import { Hud } from './components/Hud';
+import type { Route, TabId } from './components/TabBar';
+import { TabBar } from './components/TabBar';
+import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
+import { useGameLoop } from './game-loop';
+import { WelcomeBackGate } from './persistence';
+import { MineScreen } from './screens/MineScreen';
+import { MoreScreen, StatsScreen } from './screens/MoreScreen';
+import { RefineScreen } from './screens/RefineScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { PacksSlot, CollectionSlot } from './screens/slots';
+import { UpgradesScreen } from './screens/UpgradesScreen';
+import { useStore } from './store-context';
+
+const ROUTE_TITLES: Record<Route, string> = {
+  mine: 'Mine',
+  packs: 'Packs',
+  collection: 'Collection',
+  upgrades: 'Upgrades',
+  refine: 'Refine',
+  settings: 'Settings',
+  stats: 'Stats',
+  more: 'More',
+};
+
+/** Packs becomes the landing tab once a run is a minute old (design: "after the first minute"). */
+export const initialRoute = (elapsedS: number): Route => (elapsedS >= 60 ? 'packs' : 'mine');
 
 export function App() {
   const store = useStore();
-  const screen = useSignal<ScreenId>('mine');
-  const c = store.state.value.currencies;
+  useGameLoop(store);
+  const route = useSignal<Route>(initialRoute(store.state.peek().run.elapsedS));
+  const go = (r: Route) => {
+    route.value = r;
+    document.querySelector('.screen')?.scrollTo?.({ top: 0 });
+  };
+  const onTab = (tab: TabId) => go(tab);
+  const r = route.value;
+  const isSub = r === 'refine' || r === 'settings' || r === 'stats';
 
   return (
     <>
       <div class="rotate-hint">Rotate to portrait</div>
       <div class="shell" data-testid="shell">
-        <header class="hud" data-testid="hud">
-          <Hud label="Dust" value={c.dust} />
-          <Hud label="Shards" value={c.shards} />
-          <Hud label="Prisms" value={c.prisms} />
-          <Hud label="Keys" value={c.keys} />
-        </header>
-        <main class="screen" data-testid={`screen-${screen.value}`}>
-          <h1>{SCREEN_LABELS[screen.value]}</h1>
-          <p>Placeholder. WP5 replaces this screen.</p>
+        <Hud />
+        <main class="screen" data-testid="screen">
+          <div class="screen__head">
+            {isSub && (
+              <button
+                type="button"
+                class="back"
+                onClick={() => go('more')}
+                aria-label="Back to More"
+                data-testid="back"
+              >
+                ‹
+              </button>
+            )}
+            <h1>{ROUTE_TITLES[r]}</h1>
+          </div>
+          {r === 'mine' && <MineScreen />}
+          {r === 'packs' && <PacksSlot />}
+          {r === 'collection' && <CollectionSlot />}
+          {r === 'upgrades' && <UpgradesScreen />}
+          {r === 'more' && <MoreScreen onNavigate={go} />}
+          {r === 'refine' && <RefineScreen />}
+          {r === 'settings' && <SettingsScreen />}
+          {r === 'stats' && <StatsScreen />}
         </main>
-        <nav class="nav" aria-label="Main">
-          {SCREENS.map((id) => (
-            <button
-              key={id}
-              class="nav__btn"
-              aria-current={screen.value === id ? 'page' : undefined}
-              onClick={() => (screen.value = id)}
-            >
-              {SCREEN_LABELS[id]}
-            </button>
-          ))}
-        </nav>
+        <TabBar route={r} onSelect={onTab} />
       </div>
+      <Toasts />
+      <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>
-  );
-}
-
-function Hud({ label, value }: { label: string; value: number }) {
-  return (
-    <div class="hud__item">
-      <span class="hud__label">{label}</span>
-      <span>{formatNumber(value)}</span>
-    </div>
   );
 }
