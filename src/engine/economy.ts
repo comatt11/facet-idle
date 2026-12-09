@@ -18,8 +18,8 @@ import {
   GEM_INCOME_BONUS,
   LUCK_POINT_CAP,
   MAX_STARS,
-  PRISM_EXPONENT,
-  PRISM_SCORE_DIVISOR,
+  PRISM_FIRST_SCORE,
+  PRISM_SCORE_PER_E,
   RARITIES,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
@@ -255,6 +255,7 @@ export function computeMods(state: GameState, content: Content): Mods {
     }
   }
   m.priceMult *= Math.max(0, 1 - discount);
+  m.priceMult *= (1 + state.prismsEarnedFromScore) ** ECONOMY.prismPricePower;
 
   for (const perk of content.prismPerks) {
     const level = perkLevel(state, perk.id);
@@ -406,10 +407,14 @@ export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number
 
 export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRESHOLD;
 
-/** Prisms a Refine grants now: floor(sqrt(score/500) * gain) minus Prisms already granted. */
+/** Total Prisms a collection score is worth: floor(e ^ ((score - first) / perE) x gain). */
+export function prismsForScore(score: number, gainMult = 1): number {
+  return Math.floor(Math.exp((score - PRISM_FIRST_SCORE) / PRISM_SCORE_PER_E) * gainMult);
+}
+
+/** Prisms a Refine grants now: prismsForScore minus Prisms already granted. */
 export function refinePrisms(state: GameState, score: number, mods: Mods): number {
-  const total = Math.floor((score / PRISM_SCORE_DIVISOR) ** PRISM_EXPONENT * mods.prismGainMult);
-  return Math.max(0, total - state.prismsEarnedFromScore);
+  return Math.max(0, prismsForScore(score, mods.prismGainMult) - state.prismsEarnedFromScore);
 }
 
 /** Rarities with weight > 0, lowest first. */

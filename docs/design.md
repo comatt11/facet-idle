@@ -10,9 +10,10 @@ Design principles, in priority order:
 - No real money, no timers that gate play. Keys are the only scarce currency and are earned, never bought.
 ## Core loop
 The loop is Dust in, gems out, multipliers back in. One cycle takes about 30 seconds early and about 10 minutes before the first Refine.
-- Mines produce Dust every tick. Dust per second is base mine output times the collection multiplier times upgrade multipliers.
-- Dust buys packs. Each pack tier has a fixed price in Dust. Pack price never scales with purchases; progression comes from unlocking higher tiers.
-- Packs open into gems. A pack holds 3 to 7 gems rolled from the tier's rarity table. Each gem is a unique entry in the catalog.
+- Turrets (mines in the engine) produce Dust every tick. Dust per second is turret output times the collection multiplier times upgrade multipliers.
+- Seams are the in-run compounding Dust sink. Turrets cost 95 x 1.345^(n-1) Dust, and every 5 turrets bought strike a deeper seam that multiplies all turret output by 2.1, so turret output is turrets x 2.1^floor(turrets / 5). Turret costs outgrow the seam payoff, so each seam takes longer than the last. Resets on Refine.
+- Dust buys packs. A tier's Dust price rises per pack of that tier bought in the run (reset on Refine) and is multiplied by (1 + Prisms earned)^4.
+- Packs open into gems. A pack holds 2 to 6 gems rolled from the tier's rarity table. Each gem is a unique entry in the catalog.
 - Gems join the collection. A new gem adds its permanent bonus. A duplicate adds a star to that gem (up to 5) and shatters into Shards.
 - Shards buy upgrades in three trees: Mining, Packs, Refinery.
 - Refine when collection score passes the threshold. Dust, Shards and tree upgrades reset. The collection, stars and Keys persist. Prisms are granted and spent on permanent perks.
@@ -41,7 +42,7 @@ Upgrade trees, crafting a chosen gem
 Yes
 Prisms
 Prestige currency
-Refine: floor((collection score / 1223) ^ 3.51) minus Prisms already earned
+Refine: floor(e ^ ((collection score - 640) / 600)) minus Prisms already earned
 Permanent perks: income, luck, offline cap, auto-opener
 No
 Keys
@@ -67,8 +68,8 @@ Epic
 Legendary
 Mythic
 Rough
-50 Dust (+25% per pack this run)
-3
+30 Dust (+60% per pack this run)
+2
 Start
 70%
 25%
@@ -77,9 +78,9 @@ Start
 0
 0
 Polished
-4,000 Dust (+6% per pack this run)
-4
-17 Rough opened
+9,700 Dust (+41% per pack this run)
+3
+11 Rough opened
 50%
 32%
 15%
@@ -87,9 +88,9 @@ Polished
 0
 0
 Brilliant
-39,000 Dust (+15% per pack this run)
-5
-11 Polished opened
+370,000 Dust (+51% per pack this run)
+4
+6 Polished opened
 30%
 35%
 24%
@@ -97,9 +98,9 @@ Brilliant
 2%
 0
 Royal
-2,100,000 Dust (+24% per pack this run)
-6
-11 Brilliant opened
+910,000 Dust (+50% per pack this run)
+5
+8 Brilliant opened
 10%
 25%
 35%
@@ -125,7 +126,7 @@ Luck upgrades shift weight by moving a flat percentage from Common and Uncommon 
 Catalog. 6 families of 20 gems each (120 gems) plus 12 relics, 132 entries at launch. Families: Ember (ruby, garnet, fire opal), Tide (sapphire, aquamarine, lapis), Verdant (emerald, jade, peridot), Storm (amethyst, tanzanite, fluorite), Umbra (onyx, obsidian, black diamond), Lumen (diamond, moonstone, pearl). Each family has 6 Common, 5 Uncommon, 4 Rare, 3 Epic, 1 Legendary, 1 Mythic. Every gem has a name, family, rarity, cut shape (one of 8 SVG silhouettes), colour pair, and a one-line flavour text.
 ## Collection and set bonuses
 The collection is the only thing that survives Refine, so it is where long-term power lives. Every bonus is multiplicative with the others.
-Per-gem bonus. Each unique gem owned adds a flat percentage to Dust income: Common 1%, Uncommon 2%, Rare 5%, Epic 12%, Legendary 30%, Mythic 75%. Stars from duplicates add 20% of that gem's bonus per star, so a 5-star Legendary is worth 60% instead of 30%. The collection multiplier is (1 + summed bonus) ^ 1.55, so it compounds as the collection grows (tuned in WP9).
+Per-gem bonus. Each unique gem owned adds a flat percentage to Dust income: Common 1%, Uncommon 2%, Rare 5%, Epic 12%, Legendary 30%, Mythic 75%. Stars from duplicates add 20% of that gem's bonus per star, so a 5-star Legendary is worth 60% instead of 30%. The collection multiplier is 1 + summed bonus (linear since the economy pass; Seams amplify it, see Mining).
 Set bonuses. Completing a rarity row within a family, or a whole family, unlocks a named perk rather than more percent, so completion feels different from grinding.
 Set
 Condition
@@ -156,7 +157,7 @@ Levels
 Base cost (Shards)
 Mining
 Deeper Shafts
-x1.25 Dust/s per level (compounding)
++25% Dust/s per level (additive; Rapid Fire in the UI)
 25
 5
 Mining
@@ -223,7 +224,7 @@ Design intent: Mining is what the player buys in the first five minutes, Packs i
 ## Refine (prestige)
 Refine is available once collection score reaches 300, which is roughly 25 to 40 unique gems including a few Rares. The first Refine should land 45 to 90 minutes into play.
 What resets: Dust, Shards, all three Shard trees, mine count, pack unlock progress (Polished stays unlocked after the first Refine). What persists: the collection and stars, Keys, Prisms, pity counters, achievements, relics.
-Prisms granted = floor((score / 1223) ^ 3.51) minus Prisms already earned from score (1 Prism at score 1,223, 60 at the 3,924 maximum), so repeated Refines at the same score give nothing and the player has to grow the collection between runs. A Refine also grants 1 Key.
+Prisms granted = floor(e ^ ((score - 640) / 600)) minus Prisms already earned from score: 1 Prism at score 640, and every ~416 more score doubles the total (about 60 by score 3,100, more for a fully starred collection). Exponential in score keeps the score needed per doubling constant, so early Refines don't bunch up the way a power curve made them. Repeated Refines at the same score give nothing. A Refine also grants 1 Key. Dust pack prices are multiplied by (1 + Prisms earned) ^ 4, so carried-over income doesn't let every later run rush the pack ladder.
 Prism perks (permanent, cost in Prisms):
 Perk
 Effect
@@ -342,20 +343,23 @@ Prisms held
 25 h
 120 at 5 stars, all relics
 60
-### Balance pass (WP9, 2026-12-09)
-Measured with `npm run balance` (3 seeds, human-paced player: 2 taps/s early, 0.2 packs opened/s, Refines when it at least doubles Prisms earned). Pack prices now rise per pack bought in a run and reset on Refine (Dallas's call), so each tier stays a real choice while income grows.
+### Economy pass (2026-12-09)
+Measured with `npm run balance` (3 seeds, 26 h). Player model: 2 taps/s early, 0.2 packs opened/s, buys a turret when it pays back in 2 min or pushes to the next seam when the push pays back in 10 min, buys the best unlocked pack tier when it costs at most 2 min of income (older tiers only as filler under 10 s of income), refines once Royal is reached and the gain is at least max(2, 0.6 x Prisms earned), or after 20 min without a top-tier purchase. First-run rows come from a run that never refines.
 
-| Checkpoint | Target | Measured |
-| --- | --- | --- |
-| Polished / Brilliant / Royal unlock | 10 / 25 / 60 min | 6 / 24 / 58 min |
-| Income at 2 / 10 / 25 / 45 / 60 min | 5 / 60 / 2,000 / 50,000 / 300,000 | 8 / 36 / 109 / 651 / 2,199 |
-| Unique gems at 2 / 10 / 25 / 45 / 60 min | 8 / 20 / 40 / 55 / 65 | 13 / 40 / 62 / 85 / 99 |
-| Refine 1 / 2 / 3 / 5 / 8 / 12 (hours) | 1 / 1.5 / 2.5 / 5 / 12 / 25 | 1.34 / 1.39 / 1.47 / 3.6 / 8.2 / 14.4 |
-| Prisms at those Refines | 1 / 3 / 6 / 14 / 30 / 60 | 1 / 2.3 / 4.7 / 16 / 27 / 38.5 |
+Changes: Seams (compounding Dust track) added; Deeper Shafts / Rapid Fire is additive (+25% per level) instead of compounding; collection multiplier power 1.55 to 1; pack prices, per-pack growth, unlock counts and gems per pack retuned (2/3/4/5); Prism formula changed to exponential in score; Dust pack prices scale with (1 + Prisms earned)^4.
 
-Known gaps: the collection fills faster than the original gem column (packs of 3 to 6 gems from a 132-gem catalog make early uniques near-certain), Refines 2 to 4 come in quick succession after the first, and income stays far below the original big-number column. Next levers: gems per pack in Rough/Polished, a larger catalog, and a per-run income source that compounds with Dust (a dust-bought multiplier).
+| Checkpoint | Target | Before | Now |
+| --- | --- | --- | --- |
+| Polished / Brilliant / Royal unlock | 10 / 25 / 60 min | 6 / 24 / 58 | 10 / 19 / 48 |
+| Income at 2 / 10 / 25 / 45 / 60 min | 5 / 60 / 2,000 / 50,000 / 300,000 | 8 / 36 / 109 / 651 / 2,199 | 2 / 114 / 3,604 / 43,236 / 488,510 |
+| Unique gems at 2 / 10 / 25 / 45 / 60 min | 8 / 20 / 40 / 55 / 65 | 13 / 40 / 62 / 85 / 99 | 7 / 17 / 33 / 59 / 81 |
+| Refine 1 / 2 / 3 / 5 / 8 / 12 (hours) | 1 / 1.5 / 2.5 / 5 / 12 / 25 | 1.34 / 1.39 / 1.47 / 3.6 / 8.2 / 14.4 | 1.00 / 1.56 / 1.97 / 2.92 / 8.87 / 18.3 |
+| Unique gems at those Refines | 65 / 80 / 95 / 110 / 120 / 120 | 116 / 120 / 121 / 126 / 131 / 132 | 83 / 104 / 115 / 122 / 126 / 128 |
+| Prisms at those Refines | 1 / 3 / 6 / 14 / 30 / 60 | 1 / 2.3 / 4.7 / 16 / 27 / 38.5 | 1 / 3 / 5 / 13.3 / 30.7 / 42.7 |
 
-Tuning levers, in the order to pull them if pacing is off: pack prices, Deeper Shafts percentage, Shard yield per rarity, Refine threshold. Rarity tables are the last lever, since changing them changes how the game feels and not only how fast it runs.
+Still outside 25%: income at 2 / 10 / 25 / 60 min (the early curve is steeper than the table: seams come every few minutes early), gems at Refines 1 and 2 (+27% / +30%), Refine 5 at 2.9 h (-42%), Refines 8 and 12 (-26% / -27%), Prisms at Refine 12 (-29%). The run economy is very sensitive to turret cost growth: a 0.03 change moves 60-minute income by 2x or more, so retune in small steps and always on 3 seeds.
+
+Tuning levers, in the order to pull them if pacing is off: pack prices and per-pack growth, turret cost growth and seam multiplier (ECONOMY in src/engine/tuning.ts), Prism price power, Prism formula, Shard yield per rarity, Refine threshold. Rarity tables are the last lever, since changing them changes how the game feels and not only how fast it runs.
 End of planned content is 12 Refines. Beyond that the game keeps running (Prism Light has no hard cap in practice) but there is nothing new to find. A second catalog of 60 gems is the obvious content expansion and the data format should make adding one a content change only.
 ## Offline progress, save/load and versioning
 Offline. On load, elapsed = now minus lastSeen, clamped to the offline cap (8 h base, up to 24 h with Long Shift). Dust earned = elapsed x income at the moment of leaving x offline rate (50% base, up to 100% with Night Crew or the Hourglass Shard relic). Income is sampled at save time, not recomputed, so a player cannot buy upgrades, close, and reopen for a retroactive gain. Offline packs are only opened if Auto-Opener Mk II is owned, and the results are shown as a sorted grid in the welcome-back modal, which also shows the Dust earned, time away and a Collect button. The modal is the only place offline earnings land, so the moment is a small reward in itself.

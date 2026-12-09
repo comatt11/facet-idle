@@ -78,9 +78,14 @@ export const MAX_STARS = 5;
 export const STAR_BONUS_FRACTION = 0.2;
 export const CRAFT_COST_MULTIPLIER = 20;
 export const REFINE_SCORE_THRESHOLD = 300;
-/** Prisms earned in total = floor((score / PRISM_SCORE_DIVISOR) ^ PRISM_EXPONENT x gain). */
-export const PRISM_SCORE_DIVISOR = 700;
-export const PRISM_EXPONENT = 2.4;
+/**
+ * Prisms earned in total = floor(e ^ ((score - PRISM_FIRST_SCORE) / PRISM_SCORE_PER_E) x gain).
+ * The first Prism comes at PRISM_FIRST_SCORE; every PRISM_SCORE_PER_E x ln 2 (~563) more
+ * score doubles the total, so 60 Prisms at the 3,924 maximum. Exponential in score keeps
+ * the score needed per doubling constant, so early Refines don't bunch up.
+ */
+export const PRISM_FIRST_SCORE = 640;
+export const PRISM_SCORE_PER_E = 600;
 export const LUCK_POINT_CAP = 30;
 
 /** Ids are plain strings, kebab-case, globally unique within their kind. */

@@ -21,4 +21,5 @@ export { createFixtureContent } from './fixture';
 export { computeMods, packCost, packsBoughtThisRun } from './economy';
 /** Mine and seam maths for the Mine screen. */
 export { mineCost, mineCostAt, nextSeamAt, seamMultiplier, seamsFor } from './economy';
+export { prismsForScore } from './economy';
 export type { Mods } from './economy';

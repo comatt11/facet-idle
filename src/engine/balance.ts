@@ -54,6 +54,10 @@ export interface PlayerPolicyOptions {
   refineGainFraction?: number;
   /** Buy a mine (or push to the next seam) when it pays back within this many seconds. Default 120. */
   minePaybackS?: number;
+  /** After the first Refine, a non-stalled Refine must grant at least this many Prisms. Default 2. */
+  minGain?: number;
+  /** Seconds without a purchase before a run counts as stalled and refines for any gain. Default 1200. */
+  stallS?: number;
   /** Buy an older pack tier while saving for the best one only if it costs at most this many seconds of income. Default 10. */
   fillerS?: number;
   /** Push mines to the next seam when the whole push pays back within this many seconds. Default 600. */
@@ -82,11 +86,13 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const tapsPerS = opts.tapsPerS ?? 3;
   const tapUntil = opts.tapUntilIncome ?? 30;
   const saveForS = opts.saveForS ?? 120;
-  const gainFraction = opts.refineGainFraction ?? 1;
+  const gainFraction = opts.refineGainFraction ?? 0.6;
   const minePaybackS = opts.minePaybackS ?? 120;
   const allowRefine = opts.refine ?? true;
   const seamPaybackS = opts.seamPaybackS ?? 600;
   const fillerS = opts.fillerS ?? 10;
+  const stallS = opts.stallS ?? 1200;
+  const minGain = opts.minGain ?? 2;
   let openBudget = 0;
   let lastBuyS = 0;
   return {
@@ -99,15 +105,16 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
 
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has
-      // stalled (nothing bought for 10 minutes: prices outran income) and it pays anything.
+      // stalled (no top-tier pack bought for stallS: prices outran income). A stalled
+      // run is refined even for 0 Prisms: the reset and the Key beat waiting.
       const preview = derived.refinePreview.value;
-      const stalled = elapsedS - lastBuyS > 600;
+      const earned = s().prismsEarnedFromScore;
+      const stalled = elapsedS - lastBuyS > stallS;
       if (
         allowRefine &&
         derived.canRefine.value &&
-        preview >= 1 &&
         ((unlocked.includes('royal') &&
-          preview >= Math.ceil(gainFraction * s().prismsEarnedFromScore)) ||
+          preview >= Math.max(earned > 0 ? minGain : 1, Math.ceil(gainFraction * earned))) ||
           stalled)
       ) {
         if (attempt(() => actions.refine())) lastBuyS = elapsedS;
@@ -151,7 +158,8 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         const perUnit = income / Math.max(1e-9, now);
         const toSeam = nextSeamAt(mines) - mines;
         const payback = (k: number) =>
-          mineCostFor(mines, k) / Math.max(1e-9, perUnit * (mineOutput(mines + k, m.extraMines) - now));
+          mineCostFor(mines, k) /
+          Math.max(1e-9, perUnit * (mineOutput(mines + k, m.extraMines) - now));
         const ok = payback(1) <= minePaybackS || payback(toSeam) <= seamPaybackS;
         const cost = mineCostFor(mines, 1);
         if (!ok || st.currencies.dust < cost) break;
@@ -168,16 +176,21 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       );
       const top = unlockedDust[unlockedDust.length - 1];
       let target: (typeof unlockedDust)[number] | undefined;
-      if (top && (unlockedDust.length === 1 || prices[top.id] <= inc * saveForS)) target = top;
-      else
-        for (const p of unlockedDust.slice(0, -1))
-          if (prices[p.id] <= inc * fillerS) target = p;
+      if (
+        top &&
+        (unlockedDust.length === 1 ||
+          prices[top.id] <= inc * saveForS ||
+          prices[top.id] <= s().currencies.dust)
+      )
+        target = top;
+      else for (const p of unlockedDust.slice(0, -1)) if (prices[p.id] <= inc * fillerS) target = p;
       if (target && s().packQueue.length < 20) {
         const m = computeMods(s(), content);
         const bought = packsBoughtThisRun(s(), target.id);
         let n = 10;
         while (n > 0 && packCost(target, m, bought, n) > s().currencies.dust) n--;
-        if (n > 0 && attempt(() => actions.buyPack(target.id, n))) lastBuyS = elapsedS;
+        if (n > 0 && attempt(() => actions.buyPack(target.id, n)) && target === top)
+          lastBuyS = elapsedS;
       }
       for (const p of content.packs.filter((p) => p.price.currency === 'keys'))
         attempt(() => actions.buyPack(p.id, 1));

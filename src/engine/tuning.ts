@@ -21,10 +21,16 @@ export const BASE_MINE_DUST_PER_S = 1;
  */
 export const ECONOMY = {
   mineBaseCost: 95,
-  mineCostGrowth: 1.37,
+  mineCostGrowth: 1.345,
   seamStep: 5,
-  seamMult: 2.08,
+  seamMult: 2.1,
   collectionPower: 1,
+  /**
+   * Dust pack prices x (1 + Prisms earned) ^ prismPricePower. Carried-over income
+   * (collection, Prism Light) is amplified by Seams, so without this every run
+   * after the first rushes the pack ladder and Refines bunch up. 0 in the first run.
+   */
+  prismPricePower: 4,
 };
 /**
  * Dust pack prices grow by this factor per pack of the same tier bought in the
@@ -32,10 +38,10 @@ export const ECONOMY = {
  * grows exponentially (WP9 balance).
  */
 export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
-  rough: 1.3,
-  polished: 1.39,
+  rough: 1.6,
+  polished: 1.41,
   brilliant: 1.51,
-  royal: 1.8,
+  royal: 1.5,
   relic: 1,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
