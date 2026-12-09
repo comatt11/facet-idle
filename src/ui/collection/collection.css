@@ -377,3 +377,15 @@
   color: var(--fg-muted);
   font-size: 13px;
 }
+
+/* Narrow phones (360 dp): the 72 px label column leaves 6 x 38 px, under the
+   44 px tap minimum, so the rows overflowed. Stack the label above the row. */
+.gem-row {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 380px) {
+  .rarity-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

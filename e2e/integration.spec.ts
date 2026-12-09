@@ -41,3 +41,17 @@ test('settings export produces a code that imports back', async ({ page }) => {
   await page.getByTestId('import-save').tap();
   await expect(page.getByTestId('import-summary')).toBeVisible();
 });
+
+test('collection fits a 360 px phone without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/?fixture=full');
+  await page.getByRole('navigation').getByRole('button', { name: 'Collection', exact: true }).tap();
+  await expect(page.getByTestId('collection-score')).toBeVisible();
+  const overflow = await page.evaluate(() => {
+    const els = [...document.querySelectorAll<HTMLElement>('.collection *')];
+    return els.filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).length;
+  });
+  expect(overflow).toBe(0);
+  const card = await page.locator('.gem-card').first().boundingBox();
+  expect(card!.width).toBeGreaterThanOrEqual(44);
+});
