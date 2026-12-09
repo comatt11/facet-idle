@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, GemDef, PackTier, Rarity } from '@facet/content';
-import { MAX_STARS, RARITIES, SHATTER_SHARDS } from '@facet/content';
+import {
+  MAX_STARS,
+  PRISM_EXPONENT,
+  PRISM_SCORE_DIVISOR,
+  RARITIES,
+  SHATTER_SHARDS,
+} from '@facet/content';
 import {
   ActionError,
+  COLLECTION_POWER,
   createFixtureContent,
   EVENT_NAMES,
   createGreedyPolicy,
@@ -109,16 +116,18 @@ describe('income and mines', () => {
   it('scales with mines, upgrades, perks and collection', () => {
     const { store } = makeStore((s) => {
       s.run.mines = 2;
-      s.run.upgrades['deeper-shafts'] = 2; // x1.5
+      s.run.upgrades['deeper-shafts'] = 2; // x1.25^2 (compounding)
       s.run.upgrades['second-mine'] = 1; // +1 mine
       s.prismPerks['prism-light'] = 1; // x1.5
       own(
         s,
         gemsOf((g) => g.id === 'ember-rare-1'),
         1,
-      ); // +5% * 1.2
+      ); // +5% * 1.2, collection multiplier = (1 + bonus) ^ COLLECTION_POWER
     });
-    expect(store.derived.incomePerSecond.value).toBeCloseTo(3 * 1.5 * 1.5 * 1.06);
+    expect(store.derived.incomePerSecond.value).toBeCloseTo(
+      3 * 1.25 ** 2 * 1.5 * 1.06 ** COLLECTION_POWER,
+    );
   });
 
   it('buyMine spends Dust at a growing price', () => {
@@ -172,12 +181,15 @@ describe('tap', () => {
 
 describe('buyPack', () => {
   it('queues packs and spends Dust', () => {
-    const { store } = makeStore((s) => (s.currencies.dust = 35));
+    // Rough 10 Dust, x1.25 per pack bought this run: 10 + 13 + 16.
+    const { store } = makeStore((s) => (s.currencies.dust = 45));
     const bought: number[] = [];
     store.events.on('pack.bought', (p) => bought.push(p.count));
+    expect(store.derived.packPrice.value.rough).toBe(10);
     store.actions.buyPack('rough', 3);
     expect(store.state.value.packQueue).toEqual(['rough', 'rough', 'rough']);
-    expect(store.state.value.currencies.dust).toBe(5);
+    expect(store.state.value.currencies.dust).toBe(6);
+    expect(store.derived.packPrice.value.rough).toBe(Math.ceil(10 * 1.25 ** 3));
     expect(bought).toEqual([3]);
   });
 
@@ -212,17 +224,18 @@ describe('buyPack', () => {
   });
 
   it("Fool's Coin refunds some Dust packs, deterministically", () => {
-    const run = () => {
+    const run = (relicOwned: boolean) => {
       const { store } = makeStore((s) => {
-        s.currencies.dust = 10_000;
-        own(s, [relic(RELIC_EFFECTS.freePack5)]);
+        s.currencies.dust = 1e9;
+        s.rng = seedState(3);
+        if (relicOwned) own(s, [relic(RELIC_EFFECTS.freePack5)]);
       });
-      store.actions.buyPack('rough', 200);
+      store.actions.buyPack('rough', 60);
       return store.state.value.currencies.dust;
     };
-    const left = run();
-    expect(left).toBe(run());
-    expect(left).toBeGreaterThan(10_000 - 2000);
+    const left = run(true);
+    expect(left).toBe(run(true));
+    expect(left).toBeGreaterThan(run(false));
   });
 });
 
@@ -444,11 +457,11 @@ describe('openPack', () => {
     expect(eleventh!.cards).toHaveLength(3);
   });
 
-  it('Royal packs drop Keys at about 2%, never cheaper tiers', () => {
+  it('Royal packs drop Keys at about 10%, never cheaper tiers', () => {
     const { store } = makeStore((s) => (s.packQueue = queue('royal', 2000)));
     const keys = store.actions.openPacks(2000).reduce((a, r) => a + r.keysDropped, 0);
-    expect(keys).toBeGreaterThan(20);
-    expect(keys).toBeLessThan(65);
+    expect(keys).toBeGreaterThan(140);
+    expect(keys).toBeLessThan(260);
     const b = makeStore((s) => (s.packQueue = queue('brilliant', 500)));
     expect(b.store.actions.openPacks(500).reduce((a, r) => a + r.keysDropped, 0)).toBe(0);
   });
@@ -658,7 +671,7 @@ describe('refine', () => {
   const ownScore = (s: GameState) =>
     own(
       s,
-      gemsOf((g) => g.family === 'ember' || g.family === 'tide'),
+      gemsOf((g) => ['ember', 'tide', 'verdant', 'storm'].includes(g.family ?? '')),
       5,
     );
 
@@ -668,9 +681,9 @@ describe('refine', () => {
     expectActionError(() => store.actions.refine(), 'not-available');
   });
 
-  it('grants floor(sqrt(score/500)) Prisms minus already earned, plus 1 Key, and resets the run', () => {
+  it('grants floor((score/D)^E) Prisms minus already earned, plus 1 Key, and resets the run', () => {
     const { store } = makeStore((s) => {
-      ownScore(s); // 2 * 177 * 2 = 708 score
+      ownScore(s); // 4 * 177 * 2 = 1416 score
       s.currencies.dust = 1e6;
       s.currencies.shards = 500;
       s.currencies.keys = 2;
@@ -679,13 +692,13 @@ describe('refine', () => {
       s.packQueue = ['royal', 'relic'];
       s.pity.royal = 12;
     });
-    expect(store.derived.collectionScore.value).toBeCloseTo(708);
+    expect(store.derived.collectionScore.value).toBeCloseTo(1416);
     expect(store.derived.refinePreview.value).toBe(1);
     const events: string[] = [];
     store.events.on('refine.start', () => events.push('start'));
     store.events.on('refine.done', () => events.push('done'));
     const r = store.actions.refine();
-    expect(r).toEqual({ prisms: 1, keys: 1, scoreBefore: expect.closeTo(708, 5) as number });
+    expect(r).toEqual({ prisms: 1, keys: 1, scoreBefore: expect.closeTo(1416, 5) as number });
     expect(events).toEqual(['start', 'done']);
     const s = store.state.value;
     expect(s.currencies).toEqual({ dust: 0, shards: 0, prisms: 1, keys: 3 });
@@ -694,7 +707,7 @@ describe('refine', () => {
     expect(s.run.unlockedTiers.sort()).toEqual(['polished', 'relic', 'rough']);
     expect(s.packQueue).toEqual(['relic']);
     expect(s.pity.royal).toBe(12);
-    expect(Object.keys(s.collection)).toHaveLength(40);
+    expect(Object.keys(s.collection)).toHaveLength(80);
     expect(s.refines).toBe(1);
     // Same score again: nothing.
     expect(store.actions.refine().prisms).toBe(0);
@@ -714,7 +727,7 @@ describe('refine', () => {
     });
     const score = store.derived.collectionScore.value;
     const r = store.actions.refine();
-    expect(r.prisms).toBe(Math.floor(Math.sqrt(score / 500) * 1.2));
+    expect(r.prisms).toBe(Math.floor((score / PRISM_SCORE_DIVISOR) ** PRISM_EXPONENT * 1.2));
     expect(r.keys).toBe(2);
     const s = store.state.value;
     expect(s.currencies.dust).toBe(200);

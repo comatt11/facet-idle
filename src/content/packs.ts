@@ -3,14 +3,14 @@ import type { PackTierDef } from './types';
 /**
  * Pack tiers, per the design doc "Packs and rarity tables". Weights are per
  * slot; the engine rolls each slot independently, then applies
- * guaranteedMinRarity and pity. Keys drop from Royal packs at 2% (engine rule,
+ * guaranteedMinRarity and pity. Keys drop from Royal packs at 10% (engine rule,
  * see ROYAL_KEY_DROP_CHANCE).
  */
 export const PACKS: readonly PackTierDef[] = [
   {
     id: 'rough',
     name: 'Rough Pack',
-    price: { currency: 'dust', amount: 10 },
+    price: { currency: 'dust', amount: 50 },
     gemsPerPack: 3,
     relicSlots: 0,
     unlock: { kind: 'start' },
@@ -19,20 +19,20 @@ export const PACKS: readonly PackTierDef[] = [
   {
     id: 'polished',
     name: 'Polished Pack',
-    price: { currency: 'dust', amount: 250 },
+    price: { currency: 'dust', amount: 4_000 },
     gemsPerPack: 4,
     relicSlots: 0,
-    unlock: { kind: 'opened', tier: 'rough', count: 25 },
+    unlock: { kind: 'opened', tier: 'rough', count: 17 },
     weights: { common: 0.5, uncommon: 0.32, rare: 0.15, epic: 0.03, legendary: 0, mythic: 0 },
     guaranteedMinRarity: 'rare',
   },
   {
     id: 'brilliant',
     name: 'Brilliant Pack',
-    price: { currency: 'dust', amount: 10_000 },
+    price: { currency: 'dust', amount: 39_000 },
     gemsPerPack: 5,
     relicSlots: 0,
-    unlock: { kind: 'opened', tier: 'polished', count: 50 },
+    unlock: { kind: 'opened', tier: 'polished', count: 11 },
     weights: { common: 0.3, uncommon: 0.35, rare: 0.24, epic: 0.09, legendary: 0.02, mythic: 0 },
     guaranteedMinRarity: 'rare',
     pity: { rarity: 'legendary', packs: 60 },
@@ -40,10 +40,10 @@ export const PACKS: readonly PackTierDef[] = [
   {
     id: 'royal',
     name: 'Royal Pack',
-    price: { currency: 'dust', amount: 1_000_000 },
+    price: { currency: 'dust', amount: 2_100_000 },
     gemsPerPack: 6,
     relicSlots: 0,
-    unlock: { kind: 'opened', tier: 'brilliant', count: 100 },
+    unlock: { kind: 'opened', tier: 'brilliant', count: 11 },
     weights: { common: 0.1, uncommon: 0.25, rare: 0.35, epic: 0.2, legendary: 0.08, mythic: 0.02 },
     guaranteedMinRarity: 'epic',
     pity: { rarity: 'mythic', packs: 80 },
@@ -51,7 +51,7 @@ export const PACKS: readonly PackTierDef[] = [
   {
     id: 'relic',
     name: 'Relic Pack',
-    price: { currency: 'keys', amount: 5 },
+    price: { currency: 'keys', amount: 3 },
     gemsPerPack: 3,
     relicSlots: 1,
     unlock: { kind: 'refine', count: 1 },
@@ -60,7 +60,7 @@ export const PACKS: readonly PackTierDef[] = [
 ];
 
 /** Keys drop only from Royal packs, at this chance per pack. */
-export const ROYAL_KEY_DROP_CHANCE = 0.02;
+export const ROYAL_KEY_DROP_CHANCE = 0.1;
 /** Rerolling one gem in an opened pack costs this many Keys. */
 export const REROLL_KEY_COST = 1;
 /** Mythic pity for Royal once the Museum set is complete. */

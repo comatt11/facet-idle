@@ -9,7 +9,7 @@ test('buy and open real packs, gems land in the collection', async ({ page }) =>
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto('/');
-  await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 500));
+  await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e5));
   const nav = page.getByRole('navigation');
   await nav.getByRole('button', { name: 'Packs', exact: true }).tap();
   await page.getByRole('button', { name: 'Buy 10 Rough Pack' }).tap();

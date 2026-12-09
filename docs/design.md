@@ -41,13 +41,13 @@ Upgrade trees, crafting a chosen gem
 Yes
 Prisms
 Prestige currency
-Refine: floor(sqrt(collection score / 500)) minus Prisms already earned
+Refine: floor((collection score / 1223) ^ 3.51) minus Prisms already earned
 Permanent perks: income, luck, offline cap, auto-opener
 No
 Keys
 Scarce, earned only
-1 per completed family, achievements, 2% drop from Royal packs, 1 per Refine
-Relic packs (5 Keys each), reroll one gem in a pack (1 Key)
+1 per completed family, achievements, 10% drop from Royal packs, 1 per Refine
+Relic packs (3 Keys each), reroll one gem in a pack (1 Key)
 No
 Rules that keep the economy honest:
 - Dust uses big-number formatting from 1e6 upward (1.00M, 2.50B, 1.20e15). Internally all currencies are plain doubles until 1e308 is a real risk, which it is not before the planned end of content.
@@ -67,7 +67,7 @@ Epic
 Legendary
 Mythic
 Rough
-10 Dust
+50 Dust (+25% per pack this run)
 3
 Start
 70%
@@ -77,9 +77,9 @@ Start
 0
 0
 Polished
-250 Dust
+4,000 Dust (+6% per pack this run)
 4
-25 Rough opened
+17 Rough opened
 50%
 32%
 15%
@@ -87,9 +87,9 @@ Polished
 0
 0
 Brilliant
-10,000 Dust
+39,000 Dust (+15% per pack this run)
 5
-50 Polished opened
+11 Polished opened
 30%
 35%
 24%
@@ -97,9 +97,9 @@ Brilliant
 2%
 0
 Royal
-1,000,000 Dust
+2,100,000 Dust (+24% per pack this run)
 6
-100 Brilliant opened
+11 Brilliant opened
 10%
 25%
 35%
@@ -107,7 +107,7 @@ Royal
 8%
 2%
 Relic
-5 Keys
+3 Keys
 3 plus 1 relic
 1 Refine
 0
@@ -125,7 +125,7 @@ Luck upgrades shift weight by moving a flat percentage from Common and Uncommon 
 Catalog. 6 families of 20 gems each (120 gems) plus 12 relics, 132 entries at launch. Families: Ember (ruby, garnet, fire opal), Tide (sapphire, aquamarine, lapis), Verdant (emerald, jade, peridot), Storm (amethyst, tanzanite, fluorite), Umbra (onyx, obsidian, black diamond), Lumen (diamond, moonstone, pearl). Each family has 6 Common, 5 Uncommon, 4 Rare, 3 Epic, 1 Legendary, 1 Mythic. Every gem has a name, family, rarity, cut shape (one of 8 SVG silhouettes), colour pair, and a one-line flavour text.
 ## Collection and set bonuses
 The collection is the only thing that survives Refine, so it is where long-term power lives. Every bonus is multiplicative with the others.
-Per-gem bonus. Each unique gem owned adds a flat percentage to Dust income: Common 1%, Uncommon 2%, Rare 5%, Epic 12%, Legendary 30%, Mythic 75%. Stars from duplicates add 20% of that gem's bonus per star, so a 5-star Legendary is worth 60% instead of 30%. A full 120-gem catalog at 5 stars is a 36x income multiplier before sets.
+Per-gem bonus. Each unique gem owned adds a flat percentage to Dust income: Common 1%, Uncommon 2%, Rare 5%, Epic 12%, Legendary 30%, Mythic 75%. Stars from duplicates add 20% of that gem's bonus per star, so a 5-star Legendary is worth 60% instead of 30%. The collection multiplier is (1 + summed bonus) ^ 1.55, so it compounds as the collection grows (tuned in WP9).
 Set bonuses. Completing a rarity row within a family, or a whole family, unlocks a named perk rather than more percent, so completion feels different from grinding.
 Set
 Condition
@@ -156,7 +156,7 @@ Levels
 Base cost (Shards)
 Mining
 Deeper Shafts
-+25% Dust/s per level
+x1.25 Dust/s per level (compounding)
 25
 5
 Mining
@@ -223,7 +223,7 @@ Design intent: Mining is what the player buys in the first five minutes, Packs i
 ## Refine (prestige)
 Refine is available once collection score reaches 300, which is roughly 25 to 40 unique gems including a few Rares. The first Refine should land 45 to 90 minutes into play.
 What resets: Dust, Shards, all three Shard trees, mine count, pack unlock progress (Polished stays unlocked after the first Refine). What persists: the collection and stars, Keys, Prisms, pity counters, achievements, relics.
-Prisms granted = floor(sqrt(score / 500)) minus Prisms already earned from score, so repeated Refines at the same score give nothing and the player has to grow the collection between runs. A Refine also grants 1 Key.
+Prisms granted = floor((score / 1223) ^ 3.51) minus Prisms already earned from score (1 Prism at score 1,223, 60 at the 3,924 maximum), so repeated Refines at the same score give nothing and the player has to grow the collection between runs. A Refine also grants 1 Key.
 Prism perks (permanent, cost in Prisms):
 Perk
 Effect
@@ -342,6 +342,19 @@ Prisms held
 25 h
 120 at 5 stars, all relics
 60
+### Balance pass (WP9, 2026-12-09)
+Measured with `npm run balance` (3 seeds, human-paced player: 2 taps/s early, 0.2 packs opened/s, Refines when it at least doubles Prisms earned). Pack prices now rise per pack bought in a run and reset on Refine (Dallas's call), so each tier stays a real choice while income grows.
+
+| Checkpoint | Target | Measured |
+| --- | --- | --- |
+| Polished / Brilliant / Royal unlock | 10 / 25 / 60 min | 6 / 24 / 58 min |
+| Income at 2 / 10 / 25 / 45 / 60 min | 5 / 60 / 2,000 / 50,000 / 300,000 | 8 / 36 / 109 / 651 / 2,199 |
+| Unique gems at 2 / 10 / 25 / 45 / 60 min | 8 / 20 / 40 / 55 / 65 | 13 / 40 / 62 / 85 / 99 |
+| Refine 1 / 2 / 3 / 5 / 8 / 12 (hours) | 1 / 1.5 / 2.5 / 5 / 12 / 25 | 1.34 / 1.39 / 1.47 / 3.6 / 8.2 / 14.4 |
+| Prisms at those Refines | 1 / 3 / 6 / 14 / 30 / 60 | 1 / 2.3 / 4.7 / 16 / 27 / 38.5 |
+
+Known gaps: the collection fills faster than the original gem column (packs of 3 to 6 gems from a 132-gem catalog make early uniques near-certain), Refines 2 to 4 come in quick succession after the first, and income stays far below the original big-number column. Next levers: gems per pack in Rough/Polished, a larger catalog, and a per-run income source that compounds with Dust (a dust-bought multiplier).
+
 Tuning levers, in the order to pull them if pacing is off: pack prices, Deeper Shafts percentage, Shard yield per rarity, Refine threshold. Rarity tables are the last lever, since changing them changes how the game feels and not only how fast it runs.
 End of planned content is 12 Refines. Beyond that the game keeps running (Prism Light has no hard cap in practice) but there is nothing new to find. A second catalog of 60 gems is the obvious content expansion and the data format should make adding one a content change only.
 ## Offline progress, save/load and versioning
