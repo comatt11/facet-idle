@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Facet</string>
+    <string name="title_activity_main">Facet</string>
+    <string name="package_name">dev.facet.idle</string>
+    <string name="custom_url_scheme">dev.facet.idle</string>
+</resources>

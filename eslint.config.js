@@ -14,7 +14,17 @@ import globals from 'globals';
 const zone = (target, from, message) => ({ target, from, message });
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'node_modules',
+      'playwright-report',
+      'test-results',
+      'ios',
+      'android',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   importX.flatConfigs.recommended,
@@ -42,6 +52,17 @@ export default tseslint.config(
         },
       ],
       'import-x/no-cycle': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@capacitor/*'],
+              message: 'Import Capacitor only inside src/ui/platform/ and expose a web fallback.',
+            },
+          ],
+        },
+      ],
       'import-x/no-unresolved': 'off',
       'import-x/no-named-as-default': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
@@ -73,6 +94,10 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
     rules: { 'import-x/no-named-as-default-member': 'off' },
+  },
+  {
+    files: ['src/ui/platform/**', 'capacitor.config.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     files: ['**/*.test.{ts,tsx}', 'e2e/**', '*.config.{ts,js}', 'vitest.setup.ts'],

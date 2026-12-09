@@ -95,3 +95,18 @@ WP1–WP8 run in parallel on their own branches and PRs against `main`. Each PR 
 - Animations: CSS transforms and opacity only. Particles on one canvas, pooled, 60 fps cap,
   disabled under `prefers-reduced-motion`.
 - Keep `npm run size` green. Lazy-load audio clips and anything else not needed for first paint.
+
+## Native builds (Capacitor)
+
+The web/PWA build is the primary dev target. Native store builds wrap the same `dist/` with
+Capacitor; `ios/` and `android/` are generated projects and are committed.
+
+```
+npm run build:native   # vite build + cap sync (copies dist into both native projects)
+npm run cap:ios        # then open in Xcode (macOS only)
+npm run cap:android    # then open in Android Studio
+```
+
+Native-only features go behind `src/ui/platform/` (haptics today; later: app lifecycle, status
+bar). Every platform call has a web fallback so the Pages build keeps working. Do not import
+`@capacitor/*` outside `src/ui/platform/`.

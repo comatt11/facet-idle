@@ -15,10 +15,19 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "size": "node scripts/size-budget.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run size"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run size",
+    "build:native": "vite build && cap sync",
+    "cap:sync": "cap sync",
+    "cap:ios": "npm run build:native && cap open ios",
+    "cap:android": "npm run build:native && cap open android",
+    "cap:run:ios": "npm run build:native && cap run ios",
+    "cap:run:android": "npm run build:native && cap run android"
   },
   "license": "MIT",
   "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^9.1.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@preact/preset-vite": "^2.10.6",
@@ -38,6 +47,9 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/haptics": "^9.0.0",
     "@preact/signals": "^2.11.4",
     "@preact/signals-core": "^1.14.5",
     "preact": "^11.3.0"

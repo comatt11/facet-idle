@@ -6,3 +6,23 @@ playwright-report
 .vite
 *.local
 .DS_Store
+
+# Capacitor native build output (generated projects are committed; builds are not)
+ios/App/Pods
+ios/App/App/public
+ios/App/App/capacitor.config.json
+ios/App/build
+ios/App/DerivedData
+ios/App/App.xcworkspace/xcuserdata
+ios/App/App.xcodeproj/xcuserdata
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/build
+android/build
+android/.gradle
+android/.idea
+android/local.properties
+android/*.iml
+android/app/*.iml
+android/capacitor-cordova-android-plugins
