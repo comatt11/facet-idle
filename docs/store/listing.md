@@ -65,17 +65,17 @@ What's New (first release): "First release."
 
 ## Google Play
 
-| Field             | Limit | Text                                                                    |
-| ----------------- | ----- | ----------------------------------------------------------------------- |
-| App name          | 30    | Facet: Idle Gem Packs (21)                                              |
+| Field             | Limit | Text                                                                     |
+| ----------------- | ----- | ------------------------------------------------------------------------ |
+| App name          | 30    | Facet: Idle Gem Packs (21)                                               |
 | Short description | 80    | Open gem packs, grow a collection, and let your miners dig. No ads. (67) |
-| Category          | -     | Game > Simulation (alternative: Game > Casual)                          |
-| Tags              | 5     | Idle, Collectible, Casual, Single player, Offline                       |
-| Contact email     | -     | Dallas's developer contact email (required, shown publicly)             |
-| Website           | -     | https://comatt11.github.io/facet-idle/                                  |
-| Privacy policy    | -     | https://comatt11.github.io/facet-idle/privacy.html                      |
-| Ads               | -     | No, my app does not contain ads                                         |
-| In-app purchases  | -     | None                                                                    |
+| Category          | -     | Game > Simulation (alternative: Game > Casual)                           |
+| Tags              | 5     | Idle, Collectible, Casual, Single player, Offline                        |
+| Contact email     | -     | Dallas's developer contact email (required, shown publicly)              |
+| Website           | -     | https://comatt11.github.io/facet-idle/                                   |
+| Privacy policy    | -     | https://comatt11.github.io/facet-idle/privacy.html                       |
+| Ads               | -     | No, my app does not contain ads                                          |
+| In-app purchases  | -     | None                                                                     |
 
 Full description (4000 max): reuse the App Store description above unchanged.
 
