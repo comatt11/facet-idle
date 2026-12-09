@@ -17,6 +17,7 @@ import { haptic } from '../platform';
 import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
 import { useHeldIncome } from './held-income';
+import { useTapRate } from './tap-rate';
 import { Turrets } from './Turrets';
 import './turrets.css';
 
@@ -59,6 +60,8 @@ export function MineScreen() {
   const still = useReducedMotion(state.settings.reducedMotion);
   // Idle Dust shows up on the HUD as turret bolts land (not under reduced motion).
   const held = useHeldIncome(store, !still);
+  // Tap Dust/s, shown apart from the turrets' idle rate.
+  const tapRate = useTapRate();
 
   const onTap = (e: PointerEvent) => {
     const before = store.state.peek().currencies.dust;
@@ -70,6 +73,7 @@ export function MineScreen() {
     const settings = store.state.peek().settings;
     if (settings.haptics) void haptic('light');
     const gained = store.state.peek().currencies.dust - before;
+    tapRate.add(gained);
 
     const now = performance.now();
     const c = combo.current;
@@ -191,8 +195,12 @@ export function MineScreen() {
       <Panel title="Output">
         <dl class="kv">
           <div>
-            <dt>Dust / s</dt>
+            <dt>Turret Dust / s</dt>
             <dd data-testid="mine-income">{formatNumber(income)}</dd>
+          </div>
+          <div>
+            <dt>Tap Dust / s</dt>
+            <dd data-testid="mine-tap-income">{formatNumber(tapRate.rate.value)}</dd>
           </div>
           <div>
             <dt>Turrets</dt>
