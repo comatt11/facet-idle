@@ -92,3 +92,30 @@ test('idle Dust lands on the HUD as turret bolts hit, with a +N pop at the gem',
   expect(await shown()).toBeLessThanOrEqual(Math.ceil(real));
   expect(errors).toEqual([]);
 });
+
+test('turret hits never show +0, even when hits outpace income', async ({ page }) => {
+  await page.goto('/?debug');
+  // Low income (a few Dust/s) and many fast hits: well under 1 Dust per hit.
+  await page.evaluate(() => {
+    const s = window.__facet!;
+    s.actions.debug.grant('dust', 500);
+    for (let i = 0; i < 3; i++) s.actions.buyMine();
+  });
+  await page.addStyleTag({ content: '.turret { --shot: 0.3s !important; }' });
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __payouts: string[] }).__payouts = seen;
+    new MutationObserver((ms) => {
+      for (const m of ms)
+        for (const n of m.addedNodes)
+          if (n instanceof HTMLElement && n.classList.contains('turret-payout'))
+            seen.push(n.textContent ?? '');
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.waitForTimeout(5000);
+  const payouts = await page.evaluate(
+    () => (window as unknown as { __payouts: string[] }).__payouts,
+  );
+  expect(payouts.length).toBeGreaterThan(0);
+  expect(payouts.filter((t) => !/^\+[1-9]/.test(t))).toEqual([]);
+});

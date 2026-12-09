@@ -20,7 +20,8 @@ describe('held income', () => {
     // Engine total is untouched; the counter hides it as pending.
     expect(pending.value.dust).toBeCloseTo(credited);
     t = 500;
-    expect(h.take()).toBeCloseTo(credited);
+    expect(h.take()).toBe(Math.floor(credited));
+    h.flush();
     expect(pending.value.dust).toBe(0);
     expect(h.take()).toBe(0);
     h.dispose();
@@ -40,6 +41,35 @@ describe('held income', () => {
     h.dispose();
     expect(pending.value.dust).toBe(0);
     store.actions.tick(1);
+    expect(pending.value.dust).toBe(0);
+  });
+});
+
+describe('held income at low rates', () => {
+  afterEach(() => {
+    pending.value = {};
+  });
+
+  it('never pays out a hit below 1 Dust and keeps the fraction exact', () => {
+    const store = createStore({ content: createFixtureContent() });
+    const t = 0;
+    const h = createHeldIncome(store, () => t);
+    const before = store.state.value.currencies.dust;
+    const perS = store.derived.incomePerSecond.value;
+    // Enough ticks for well under 1 Dust.
+    store.actions.tick(Math.min(1, 0.4 / perS));
+    expect(h.held()).toBeGreaterThan(0);
+    expect(h.held()).toBeLessThan(1);
+    expect(h.take()).toBe(0);
+    // Accumulate past 1: the hit releases whole Dust only.
+    store.actions.tick(Math.min(1, 2.5 / perS));
+    const credited = store.state.value.currencies.dust - before;
+    const n = h.take();
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(Number.isInteger(n)).toBe(true);
+    expect(n + h.held()).toBeCloseTo(credited);
+    expect(pending.value.dust).toBeCloseTo(credited - n);
+    h.dispose();
     expect(pending.value.dust).toBe(0);
   });
 });
