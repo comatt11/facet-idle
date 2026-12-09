@@ -45,7 +45,7 @@ export function RefineScreen() {
           </div>
         </dl>
         <p class="muted">
-          Resets Dust, Shards, miners and the three Shard trees. Keeps the collection, stars, Keys,
+          Resets Dust, Shards, turrets and the three Shard trees. Keeps the collection, stars, Keys,
           Prisms and pity. Prisms = floor((score / {PRISM_SCORE_DIVISOR})^{PRISM_EXPONENT}) minus
           Prisms already earned, plus 1 Key.
         </p>
@@ -103,8 +103,8 @@ export function RefineScreen() {
         >
           <p>
             You lose {formatNumber(state.currencies.dust)} Dust,{' '}
-            {formatNumber(state.currencies.shards)} Shards, {state.run.mines} miners and every Shard
-            upgrade this run.
+            {formatNumber(state.currencies.shards)} Shards, {state.run.mines} turrets and every
+            Shard upgrade this run.
           </p>
           <p>You keep all {store.derived.uniqueGems.value} gems, their stars, Keys and Prisms.</p>
         </ConfirmSheet>

@@ -48,29 +48,27 @@ test('mine taps squash the gem, float numbers and send Dust to the HUD', async (
   expect(errors).toEqual([]);
 });
 
-test('Mine shows one swinging miner per miner bought, capped with a ×N badge (pixel sprites)', async ({
-  page,
-}) => {
+test('Mine shows one firing turret per turret bought, capped with a ×N badge', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
-  await expect(page.getByTestId('buy-mine')).toHaveText('Buy miner');
-  const miners = page.getByTestId('miners').locator('.miner');
-  await expect(miners).toHaveCount(1);
+  await expect(page.getByTestId('buy-mine')).toHaveText('Buy turret');
+  const turrets = page.getByTestId('turrets').locator('.turret');
+  await expect(turrets).toHaveCount(1);
   await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e12));
   await page.getByTestId('buy-mine').tap();
   await page.getByTestId('buy-mine').tap();
-  await expect(miners).toHaveCount(3);
+  await expect(turrets).toHaveCount(3);
   await expect(page.getByTestId('mine-count')).toHaveText('3');
-  const swinging = await miners
+  const firing = await turrets
     .first()
-    .locator('.miner__frame--strike')
+    .locator('.turret__bolt')
     .evaluate((el) => el.getAnimations().length);
-  expect(swinging).toBeGreaterThan(0);
+  expect(firing).toBeGreaterThan(0);
   await page.evaluate(() => {
     for (let i = 0; i < 12; i++) window.__facet!.actions.buyMine();
   });
-  await expect(miners).toHaveCount(12);
-  await expect(page.getByTestId('miners-badge')).toHaveText('×15');
+  await expect(turrets).toHaveCount(12);
+  await expect(page.getByTestId('turrets-badge')).toHaveText('×15');
   expect(errors).toEqual([]);
 });

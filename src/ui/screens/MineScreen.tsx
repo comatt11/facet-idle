@@ -9,8 +9,8 @@ import { collectTo, cssVar, fx, fxReducedMotion, pendingBatch } from '../fx';
 import { haptic } from '../platform';
 import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
-import { Miners } from './Miners';
-import './miners.css';
+import { Turrets } from './Turrets';
+import './turrets.css';
 
 interface Burst {
   id: number;
@@ -26,6 +26,8 @@ interface Burst {
 let burstId = 1;
 /** Taps closer together than this build a combo (pitch and particles rise). */
 const COMBO_GAP_MS = 380;
+/** Rapid Fire (engine id 'deeper-shafts'): its level speeds up the turrets' shots. */
+const FIRE_RATE_UPGRADE = 'deeper-shafts';
 const MINE_COLORS: readonly [string, string] = ['#9b6bff', '#e6dbff'];
 
 /**
@@ -41,7 +43,7 @@ export function MineScreen() {
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
   const combo = useRef({ n: 0, last: 0, lastFly: 0 });
-  // Bought miners plus upgrade miners (Extra Miner): every one of them produces.
+  // Bought turrets plus upgrade turrets (Extra Turret): every one of them produces.
   const miners = useComputed(() => {
     const s = store.state.value;
     return s.run.mines + computeMods(s, store.content).extraMines;
@@ -156,7 +158,11 @@ export function MineScreen() {
           <span ref={gemRef} class="mine__gem" aria-hidden="true">
             <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
           </span>
-          <Miners count={miners} still={still} />
+          <Turrets
+            count={miners}
+            fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
+            still={still}
+          />
         </span>
         <span class="mine__label">Tap to mine</span>
         {bursts.value.map((b) => (
@@ -178,7 +184,7 @@ export function MineScreen() {
             <dd data-testid="mine-income">{formatNumber(income)}</dd>
           </div>
           <div>
-            <dt>Miners</dt>
+            <dt>Turrets</dt>
             <dd data-testid="mine-count">{formatNumber(miners)}</dd>
           </div>
           <div>
@@ -202,7 +208,7 @@ export function MineScreen() {
         onClick={() => dispatch(() => store.actions.buyMine())}
         data-testid="buy-mine"
       >
-        Buy miner
+        Buy turret
       </button>
     </div>
   );

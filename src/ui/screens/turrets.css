@@ -1,0 +1,186 @@
+/* Mine turrets (Turrets.tsx): pixel-art sprites. Bolts, recoil and chips are
+   transform/opacity animations inside each turret's rotated aim frame. */
+.mine__stage {
+  position: relative;
+  width: 320px;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+.turrets {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.turret {
+  --shot: 1.4s;
+  --shot-delay: 0s;
+  --muzzle: 20px;
+  --hit: 80px;
+  position: absolute;
+  width: 28px;
+  height: 24px;
+  animation: turret-in 360ms steps(4, end) both;
+}
+.turret__base,
+.turret__barrel {
+  display: block;
+  image-rendering: pixelated;
+}
+.turret__aim {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.turret__barrel {
+  position: absolute;
+  will-change: transform;
+  animation: turret-recoil var(--shot) var(--shot-delay) infinite step-end;
+}
+/* Cycle starts at the impact: fire at 70%, bolt lands at 100%. */
+.turret__bolt {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 10px;
+  height: 4px;
+  background: linear-gradient(90deg, #9b6bff 0 30%, #e6dbff 30% 70%, #fff 70%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: turret-bolt var(--shot) var(--shot-delay) infinite linear;
+}
+.turret__impact {
+  position: absolute;
+  left: var(--hit);
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.turret__impact > i {
+  --tx: -8px;
+  --ty: -6px;
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 2px;
+  height: 2px;
+  background: #e6dbff;
+  opacity: 0;
+  animation: turret-chip var(--shot) var(--shot-delay) infinite;
+}
+.turret__impact > i:nth-child(2) {
+  --tx: -10px;
+  --ty: 5px;
+  background: #fff;
+}
+.turret__impact > i:nth-child(3) {
+  --tx: -4px;
+  --ty: -10px;
+  width: 4px;
+  height: 4px;
+  left: -2px;
+  top: -2px;
+  background: #fff;
+  animation-name: turret-flash;
+}
+@keyframes turret-bolt {
+  0%,
+  69% {
+    transform: translateX(var(--muzzle));
+    opacity: 0;
+  }
+  70% {
+    transform: translateX(var(--muzzle));
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--hit) - 10px));
+    opacity: 1;
+  }
+}
+@keyframes turret-recoil {
+  0%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  78% {
+    transform: translateX(-1px);
+  }
+  86% {
+    transform: none;
+  }
+}
+@keyframes turret-chip {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+    animation-timing-function: steps(3, end);
+  }
+  22% {
+    transform: translate(var(--tx), var(--ty));
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+  23%,
+  100% {
+    transform: translate(var(--tx), var(--ty));
+    opacity: 0;
+  }
+}
+@keyframes turret-flash {
+  0% {
+    transform: scale(2);
+    opacity: 1;
+    animation-timing-function: steps(2, end);
+  }
+  12% {
+    transform: scale(0.5);
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+  13%,
+  100% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes turret-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.turrets__badge {
+  position: absolute;
+  left: 92px;
+  top: -108px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #2a2048;
+  border: 1px solid rgba(179, 136, 255, 0.5);
+  color: #ffe08a;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* Still battery: aimed, not firing. */
+.turrets--still .turret,
+.turrets--still .turret__barrel,
+.turrets--still .turret__bolt,
+.turrets--still .turret__impact > i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turret,
+  .turret__barrel,
+  .turret__bolt,
+  .turret__impact > i {
+    animation: none;
+  }
+}
