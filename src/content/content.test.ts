@@ -1,40 +1,189 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT, validateContent } from './index';
+import type { GemDef, PackTier, PackTierDef } from './index';
+import {
+  CONTENT,
+  CUTS,
+  FAMILIES,
+  GEMS_PER_FAMILY_BY_RARITY,
+  PACK_TIERS,
+  RARITIES,
+  SET_EFFECT_IDS,
+  TREES,
+  checkCatalog,
+  validateContent,
+} from './index';
 
-describe('content', () => {
-  it('placeholder content validates', () => {
+describe('content schema', () => {
+  it('launch catalog passes validateContent', () => {
     expect(validateContent(CONTENT)).toEqual([]);
   });
 
-  it('rejects duplicate gem ids', () => {
-    const gem = {
-      id: 'x',
-      name: 'X',
-      family: 'ember' as const,
-      rarity: 'common' as const,
-      cut: 'round' as const,
-      colors: ['#f00', '#800'] as const,
-      flavor: '',
+  it('launch catalog passes checkCatalog', () => {
+    expect(checkCatalog(CONTENT)).toEqual([]);
+  });
+
+  it('has 132 entries: 120 family gems and 12 relics', () => {
+    expect(CONTENT.gems).toHaveLength(132);
+    expect(CONTENT.gems.filter((g) => g.family === null)).toHaveLength(12);
+    expect(CONTENT.gems.filter((g) => g.family !== null)).toHaveLength(120);
+  });
+
+  it('every family has 6/5/4/3/1/1', () => {
+    for (const family of FAMILIES) {
+      for (const rarity of RARITIES) {
+        const n = CONTENT.gems.filter((g) => g.family === family && g.rarity === rarity).length;
+        expect(n, `${family}.${rarity}`).toBe(GEMS_PER_FAMILY_BY_RARITY[rarity]);
+      }
+    }
+  });
+
+  it('has no duplicate ids or names', () => {
+    const ids = CONTENT.gems.map((g) => g.id);
+    const names = CONTENT.gems.map((g) => g.name);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('uses all 8 cuts', () => {
+    const used = new Set(CONTENT.gems.map((g) => g.cut));
+    for (const cut of CUTS) expect(used.has(cut), cut).toBe(true);
+  });
+
+  it('every relic is mythic with a unique known effect', () => {
+    const effects = new Set(CONTENT.relicEffects.map((e) => e.id));
+    const seen = new Set<string>();
+    for (const r of CONTENT.gems.filter((g) => g.family === null)) {
+      expect(r.rarity).toBe('mythic');
+      expect(r.relicEffect).toBeDefined();
+      expect(effects.has(r.relicEffect!)).toBe(true);
+      expect(seen.has(r.relicEffect!)).toBe(false);
+      seen.add(r.relicEffect!);
+    }
+    expect(CONTENT.relicEffects).toHaveLength(12);
+  });
+});
+
+describe('packs', () => {
+  it('defines all 5 tiers in order with weights summing to 1', () => {
+    expect(CONTENT.packs.map((p) => p.id)).toEqual([...PACK_TIERS]);
+    for (const p of CONTENT.packs) {
+      const sum = RARITIES.reduce((a, r) => a + p.weights[r], 0);
+      expect(sum).toBeCloseTo(1, 9);
+    }
+  });
+
+  it('matches the design doc guarantees and pity', () => {
+    const by = (id: PackTier): PackTierDef => {
+      const p = CONTENT.packs.find((x) => x.id === id);
+      if (!p) throw new Error(`missing pack ${id}`);
+      return p;
     };
-    const issues = validateContent({ ...CONTENT, gems: [gem, gem] });
+    expect(by('rough').guaranteedMinRarity).toBeUndefined();
+    expect(by('polished').guaranteedMinRarity).toBe('rare');
+    expect(by('brilliant').guaranteedMinRarity).toBe('rare');
+    expect(by('royal').guaranteedMinRarity).toBe('epic');
+    expect(by('brilliant').pity).toEqual({ rarity: 'legendary', packs: 60 });
+    expect(by('royal').pity).toEqual({ rarity: 'mythic', packs: 80 });
+    expect(by('relic').relicSlots).toBe(1);
+    expect(by('relic').price).toEqual({ currency: 'keys', amount: 5 });
+    expect(by('relic').unlock).toEqual({ kind: 'refine', count: 1 });
+  });
+
+  it('prices and gem counts rise with tier', () => {
+    const dust = CONTENT.packs.filter((p) => p.price.currency === 'dust');
+    for (let i = 1; i < dust.length; i++) {
+      const cur = dust[i]!;
+      const prev = dust[i - 1]!;
+      expect(cur.price.amount).toBeGreaterThan(prev.price.amount);
+      expect(cur.gemsPerPack).toBeGreaterThan(prev.gemsPerPack);
+    }
+  });
+});
+
+describe('upgrades and perks', () => {
+  it('every tree has nodes with a single root', () => {
+    for (const tree of TREES) {
+      const nodes = CONTENT.upgrades.filter((u) => u.tree === tree);
+      expect(nodes.length).toBeGreaterThanOrEqual(4);
+      expect(nodes.filter((u) => !u.requires)).toHaveLength(1);
+    }
+  });
+
+  it('matches the design doc base costs', () => {
+    const cost = Object.fromEntries(CONTENT.upgrades.map((u) => [u.id, u.baseCost]));
+    expect(cost).toMatchObject({
+      'deeper-shafts': 5,
+      'second-mine': 50,
+      'steady-hands': 10,
+      'rich-veins': 300,
+      'bulk-discount': 8,
+      'extra-slot': 400,
+      'lucky-cut': 25,
+      'quick-tear': 15,
+      'auto-opener': 1000,
+      'fine-grinder': 12,
+      'crafting-bench': 200,
+      'cheaper-craft': 150,
+      'star-polish': 800,
+    });
+  });
+
+  it('defines the 7 Prism perks', () => {
+    expect(CONTENT.prismPerks.map((p) => p.id)).toEqual([
+      'head-start',
+      'prism-light',
+      'long-shift',
+      'night-crew',
+      'skip-the-rough',
+      'clear-cut',
+      'auto-opener-mk2',
+    ]);
+  });
+});
+
+describe('sets', () => {
+  it('has 3 sets per family plus Rainbow and Museum', () => {
+    expect(CONTENT.sets).toHaveLength(FAMILIES.length * 3 + 2);
+    for (const family of FAMILIES) {
+      expect(CONTENT.sets.some((s) => s.id === `${family}-commons`)).toBe(true);
+      expect(CONTENT.sets.some((s) => s.id === `${family}-rares`)).toBe(true);
+      expect(CONTENT.sets.some((s) => s.id === `${family}-complete`)).toBe(true);
+    }
+  });
+
+  it('every set effect is in SET_EFFECT_IDS', () => {
+    for (const s of CONTENT.sets) expect(SET_EFFECT_IDS).toContain(s.effect);
+  });
+});
+
+describe('validation rejects bad content', () => {
+  it('rejects duplicate gem ids', () => {
+    const gem = CONTENT.gems[0]!;
+    const issues = validateContent({ ...CONTENT, gems: [...CONTENT.gems, gem] });
     expect(issues.some((i) => i.message === 'duplicate id')).toBe(true);
   });
 
   it('rejects pack weights that do not sum to 1', () => {
+    const [rough, ...rest] = CONTENT.packs as [PackTierDef, ...PackTierDef[]];
     const issues = validateContent({
       ...CONTENT,
-      packs: [
-        {
-          id: 'rough',
-          name: 'Rough',
-          price: { currency: 'dust', amount: 10 },
-          gemsPerPack: 3,
-          relicSlots: 0,
-          unlock: { kind: 'start' },
-          weights: { common: 0.5, uncommon: 0.25, rare: 0.05, epic: 0, legendary: 0, mythic: 0 },
-        },
-      ],
+      packs: [{ ...rough, weights: { ...rough.weights, common: 0.5 } }, ...rest],
     });
     expect(issues).toHaveLength(1);
+  });
+
+  it('rejects a family with the wrong rarity split', () => {
+    const issues = validateContent({ ...CONTENT, gems: CONTENT.gems.slice(1) });
+    expect(issues.some((i) => i.path === 'gems.ember.common')).toBe(true);
+  });
+
+  it('checkCatalog rejects bad colours and duplicate names', () => {
+    const [a, b, ...rest] = CONTENT.gems as [GemDef, GemDef, ...GemDef[]];
+    const issues = checkCatalog({
+      ...CONTENT,
+      gems: [{ ...a, colors: ['red', '#fff'] }, { ...b, name: a.name }, ...rest],
+    });
+    expect(issues.some((i) => i.message.startsWith('bad colour'))).toBe(true);
+    expect(issues.some((i) => i.message.startsWith('duplicate name'))).toBe(true);
   });
 });
