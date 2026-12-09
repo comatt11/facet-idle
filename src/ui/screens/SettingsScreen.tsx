@@ -4,7 +4,9 @@ import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
 import { dispatch, pushToast } from '../dispatch';
 import { hapticsSupported, installState, promptInstall } from '../platform';
+import { persistence } from '../persistence';
 import { useStore } from '../store-context';
+import { SavePanelBody } from './SavePanel';
 
 /** Install section: prompt where the browser supports it, instructions on iOS, hidden on native. */
 export function InstallPanel() {
@@ -55,6 +57,7 @@ export function SettingsScreen() {
   const hardReset = () => {
     resetting.value = false;
     resetText.value = '';
+    persistence.value?.manager.hardReset();
     dispatch(() => store.actions.replaceState(createInitialState({ now: Date.now() })));
     pushToast('Save wiped');
   };
@@ -132,15 +135,7 @@ export function SettingsScreen() {
       <InstallPanel />
 
       <Panel title="Save">
-        <p class="muted">Export and import arrive with the persistence package.</p>
-        <div class="btn-row">
-          <button type="button" class="btn btn--ghost" disabled>
-            Export
-          </button>
-          <button type="button" class="btn btn--ghost" disabled>
-            Import
-          </button>
-        </div>
+        <SavePanelBody />
         <button
           type="button"
           class="btn btn--block btn--danger"

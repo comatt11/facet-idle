@@ -1,19 +1,12 @@
 /**
- * Route slots owned by other work packages. WP3 replaces PacksSlot with the
- * pack opening screen; CollectionSlot hosts the WP4 collection grid.
+ * Route slots: the Packs tab (shop + WP3 reveal) and the WP4 collection grid.
  * Keep the data-testid values: the shell's tests and e2e rely on them.
  */
 import { CollectionScreen } from '../collection';
-import { Panel } from '../components/Panel';
+import { PacksScreen } from '../packs';
 
-export function PacksSlot() {
-  return (
-    <div class="stack" data-testid="screen-packs">
-      <Panel title="Packs">
-        <p class="muted">Pack opening screen (WP3) mounts here.</p>
-      </Panel>
-    </div>
-  );
+export function PacksSlot({ onCollection }: { onCollection?: () => void }) {
+  return <PacksScreen {...(onCollection ? { onCollection } : {})} />;
 }
 
 export function CollectionSlot() {

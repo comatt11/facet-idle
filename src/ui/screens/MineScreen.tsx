@@ -27,9 +27,12 @@ export function MineScreen() {
 
   const onTap = (e: PointerEvent) => {
     const before = state.currencies.dust;
-    const ok = dispatch(() => store.actions.tap());
-    if (ok === undefined) return;
-    void haptic('light');
+    const ok = dispatch(() => {
+      store.actions.tap();
+      return true;
+    });
+    if (!ok) return;
+    if (store.state.peek().settings.haptics) void haptic('light');
     const gained = store.state.value.currencies.dust - before;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const b: Burst = {

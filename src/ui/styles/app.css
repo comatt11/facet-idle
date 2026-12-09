@@ -1,5 +1,7 @@
 @import './tokens.css';
 @import '../opening/opening.css';
+@import '../art/gem-base.css';
+@import '../packs/packs.css';
 
 * {
   box-sizing: border-box;
@@ -540,4 +542,24 @@ button {
 }
 .rotate-hint {
   display: none;
+}
+
+.save-code {
+  width: 100%;
+  margin-top: 8px;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  resize: vertical;
+  word-break: break-all;
+}
+.notice {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.notice--error {
+  background: color-mix(in srgb, #e5484d 18%, transparent);
+  color: var(--fg);
 }

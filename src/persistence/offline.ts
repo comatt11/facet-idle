@@ -2,7 +2,7 @@
  * Offline earnings (design doc, "Offline progress, save/load and versioning").
  *
  *   awayS    = max(0, now - lastSeen) / 1000
- *   capS     = 8 h base + 4 h per Long Shift level + 4 h with the Tide family set
+ *   capS     = 8 h base + 4 h per Long Shift level + 4 h Tide set + 8 h Sleeper's Pillow
  *   rate     = 0.5 base + 0.1 per Night Crew level, 1.0 with the Hourglass Shard relic, capped at 1
  *   elapsedS = min(awayS, capS)
  *   dust     = elapsedS * incomeAtSave * rate
@@ -12,8 +12,9 @@
  * Rolling pack contents is the engine's job (collectOffline); this module only
  * reports how many packs the engine should open, so `opened` here is always [].
  */
-import type { Content, Family, GemDef } from '@facet/content';
+import type { Content } from '@facet/content';
 import type { GameState, OfflineResult } from '@facet/engine';
+import { computeMods } from '@facet/engine';
 
 export const OFFLINE_BASE_CAP_S = 8 * 3600;
 export const OFFLINE_BASE_RATE = 0.5;
@@ -39,36 +40,18 @@ export interface OfflineBudget extends OfflineParams {
   packsToOpen: number;
 }
 
-const ownsFamilySet = (state: GameState, gems: readonly GemDef[], family: Family): boolean => {
-  const members = gems.filter((g) => g.family === family);
-  return members.length > 0 && members.every((g) => g.id in state.collection);
-};
-
-const ownsFullRateRelic = (state: GameState, gems: readonly GemDef[]): boolean =>
-  gems.some(
-    (g) =>
-      g.id in state.collection &&
-      (FULL_RATE_RELIC_IDS.includes(g.id) ||
-        (g.relicEffect !== undefined && FULL_RATE_RELIC_IDS.includes(g.relicEffect))),
-  );
-
+/**
+ * Offline parameters come from the engine's resolved modifiers, so the
+ * welcome-back preview always matches what collectOffline grants (Long Shift,
+ * Night Crew, Tide set, Hourglass Shard, Sleeper's Pillow, Mk II, Tinker's Gear).
+ */
 export function offlineParams(state: GameState, content: Content): OfflineParams {
-  let capS = OFFLINE_BASE_CAP_S;
-  let rate = OFFLINE_BASE_RATE;
-  let autoOpenIntervalS: number | null = null;
-
-  for (const perk of content.prismPerks) {
-    const level = state.prismPerks[perk.id] ?? 0;
-    if (level <= 0) continue;
-    const e = perk.effect;
-    if (e.kind === 'offlineCapHours') capS += e.perLevel * level * 3600;
-    else if (e.kind === 'offlineRatePoints') rate += (e.perLevel * level) / 100;
-    else if (e.kind === 'offlineAutoOpener') autoOpenIntervalS = e.intervalS;
-  }
-  if (ownsFamilySet(state, content.gems, 'tide')) capS += TIDE_SET_CAP_BONUS_S;
-  if (ownsFullRateRelic(state, content.gems)) rate = OFFLINE_MAX_RATE;
-
-  return { capS, rate: Math.min(OFFLINE_MAX_RATE, rate), autoOpenIntervalS };
+  const m = computeMods(state, content);
+  return {
+    capS: m.offlineCapS,
+    rate: Math.min(OFFLINE_MAX_RATE, m.offlineRate),
+    autoOpenIntervalS: m.offlineAutoOpenerIntervalS,
+  };
 }
 
 export function computeOfflineBudget(

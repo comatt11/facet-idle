@@ -17,3 +17,6 @@ export { createGreedyPolicy } from './simulator';
 export type { GreedyPolicyOptions } from './simulator';
 export * from './tuning';
 export { createFixtureContent } from './fixture';
+/** Resolved modifiers (offline cap/rate, Mk II interval...). Persistence previews offline earnings with it. */
+export { computeMods } from './economy';
+export type { Mods } from './economy';

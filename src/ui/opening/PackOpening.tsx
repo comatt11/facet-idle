@@ -27,7 +27,6 @@ import {
   type RevealEvent,
   type RevealState,
 } from './revealMachine';
-import { useHaptics } from './useHaptics';
 
 export interface PackOpeningProps {
   tier: PackTier;
@@ -53,7 +52,6 @@ export function PackOpening({
   onState,
 }: PackOpeningProps) {
   const store = useStore();
-  useHaptics(store);
   const settings = store.state.value.settings;
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const speed = speedForLevel(quickTearLevel);

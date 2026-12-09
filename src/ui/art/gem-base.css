@@ -1,0 +1,51 @@
+/* App-wide gem rules (the gallery imports the full art.css). Kept separate so
+   the app's own .card / .pack / .stars classes don't collide with the gallery's. */
+.gem__silhouette {
+  fill: #2a2838;
+  stroke: #3b3850;
+  stroke-width: 1.5;
+}
+@keyframes gem-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotateY(-28deg);
+  }
+  50% {
+    transform: translateY(-6%) rotateY(28deg);
+  }
+}
+@keyframes gem-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  35% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0;
+  }
+}
+.gem-idle {
+  perspective: 300px;
+}
+.gem-idle .gem,
+.gem.gem-idle {
+  animation: gem-idle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+.gem__sparkles path {
+  animation: gem-twinkle 1.8s ease-in-out infinite;
+}
+/* Dense grids stay static. */
+.gem-row .gem__sparkles path {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gem-idle .gem,
+  .gem.gem-idle,
+  .gem__sparkles path {
+    animation: none;
+  }
+}

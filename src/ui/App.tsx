@@ -5,6 +5,7 @@ import { TabBar } from './components/TabBar';
 import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
 import { useGameLoop } from './game-loop';
+import { useHaptics } from './opening/useHaptics';
 import { WelcomeBackGate } from './persistence';
 import { MineScreen } from './screens/MineScreen';
 import { MoreScreen, StatsScreen } from './screens/MoreScreen';
@@ -31,6 +32,7 @@ export const initialRoute = (elapsedS: number): Route => (elapsedS >= 60 ? 'pack
 export function App() {
   const store = useStore();
   useGameLoop(store);
+  useHaptics(store);
   const route = useSignal<Route>(initialRoute(store.state.peek().run.elapsedS));
   const go = (r: Route) => {
     route.value = r;
@@ -61,7 +63,7 @@ export function App() {
             <h1>{ROUTE_TITLES[r]}</h1>
           </div>
           {r === 'mine' && <MineScreen />}
-          {r === 'packs' && <PacksSlot />}
+          {r === 'packs' && <PacksSlot onCollection={() => go('collection')} />}
           {r === 'collection' && <CollectionSlot />}
           {r === 'upgrades' && <UpgradesScreen />}
           {r === 'more' && <MoreScreen onNavigate={go} />}

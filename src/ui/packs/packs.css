@@ -1,0 +1,32 @@
+.pack-row__art {
+  flex: none;
+  width: 44px;
+  height: auto;
+}
+.pack-row__buy {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.opening-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg);
+}
+.opening-overlay__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  min-height: 44px;
+}
+.opening-overlay__bar .btn {
+  min-height: 44px;
+}
