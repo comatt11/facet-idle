@@ -8,16 +8,64 @@ export const UPGRADE_COST_GROWTH = 1.6;
  * with one branch; `requires` encodes the shape. All reset on Refine.
  */
 export const UPGRADES: readonly UpgradeNodeDef[] = [
-  // Mining: Rapid Fire -> Extra Turret -> Rich Veins, branch Steady Hands.
+  // Turrets (tree id 'mining', kept for saves). Root Rapid Fire, three branches:
+  //   fire rate:  Rapid Fire -> Overclock -> Twin Barrels
+  //   crits:      Rapid Fire -> Crit Cores -> Hot Bolts
+  //   turrets:    Rapid Fire -> Extra Turret -> Overcharge; Rapid Fire -> Steady Hands
+  // Every fire-rate node speeds the on-screen turrets (Derived.turretFire).
   {
     id: 'deeper-shafts',
     tree: 'mining',
     name: 'Rapid Fire',
-    description: '+25% Dust per second per level. Turrets fire faster.',
+    description: 'Turrets fire +25% faster per level. Dust scales with fire rate.',
     maxLevel: 25,
     baseCost: 5,
     costGrowth: UPGRADE_COST_GROWTH,
-    effect: { kind: 'incomeMult', perLevel: 0.25 },
+    effect: { kind: 'fireRate', perLevel: 0.25 },
+  },
+  {
+    id: 'overclock',
+    tree: 'mining',
+    name: 'Overclock',
+    description: 'Fire rate x1.1 per level, compounding.',
+    maxLevel: 10,
+    baseCost: 250,
+    costGrowth: 2.5,
+    requires: 'deeper-shafts',
+    effect: { kind: 'fireRateMult', perLevel: 0.1 },
+  },
+  {
+    id: 'twin-barrels',
+    tree: 'mining',
+    name: 'Twin Barrels',
+    description: 'Each shot fires 2 bolts.',
+    maxLevel: 1,
+    baseCost: 5000,
+    costGrowth: 1,
+    requires: 'overclock',
+    effect: { kind: 'multiShot', perLevel: 1 },
+  },
+  {
+    id: 'crit-cores',
+    tree: 'mining',
+    name: 'Crit Cores',
+    description: '+3% chance per level that a bolt crits for 4x Dust.',
+    maxLevel: 10,
+    baseCost: 120,
+    costGrowth: 2,
+    requires: 'deeper-shafts',
+    effect: { kind: 'critChance', perLevel: 0.03 },
+  },
+  {
+    id: 'hot-bolts',
+    tree: 'mining',
+    name: 'Hot Bolts',
+    description: 'Crits deal +1x Dust per level.',
+    maxLevel: 3,
+    baseCost: 1500,
+    costGrowth: 3,
+    requires: 'crit-cores',
+    effect: { kind: 'critMult', perLevel: 1 },
   },
   {
     id: 'second-mine',
@@ -44,8 +92,8 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
   {
     id: 'rich-veins',
     tree: 'mining',
-    name: 'Rich Veins',
-    description: 'Every 60 s a vein pops: 10x income for 5 s.',
+    name: 'Overcharge',
+    description: 'Every 60 s turrets overcharge: 10x fire for 5 s.',
     maxLevel: 1,
     baseCost: 300,
     costGrowth: UPGRADE_COST_GROWTH,

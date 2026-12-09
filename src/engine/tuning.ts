@@ -7,6 +7,12 @@ import type { PackTier, Rarity } from '@facet/content';
 
 /** Dust per second produced by one mine before any multiplier. */
 export const BASE_MINE_DUST_PER_S = 1;
+/** Shots per second of one turret before fire-rate upgrades (one shot per 1.4 s). */
+export const BASE_SHOTS_PER_S = 1 / 1.4;
+/** Dust multiplier of a crit bolt before Crit-damage upgrades. */
+export const BASE_CRIT_MULT = 4;
+/** Crit chance cap. */
+export const MAX_CRIT_CHANCE = 0.3;
 /**
  * Run economy numbers, in one object so the balance tools can sweep them.
  * The engine treats it as read-only.

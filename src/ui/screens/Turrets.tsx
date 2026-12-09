@@ -24,8 +24,10 @@ let payoutId = 1;
 
 interface TurretsProps {
   count: number;
-  /** Rapid Fire upgrade level: faster shots. */
+  /** Rapid Fire upgrade level: faster shots. Fallback when shotsPerS is not given. */
   fireRateLevel: number;
+  /** Shots per second per turret from the engine (Derived.turretFire). Wins over fireRateLevel. */
+  shotsPerS?: number;
   /** Draw a still battery: no shots, no chips. */
   still: boolean;
   /** Called on a bolt hit: releases held idle Dust and returns the amount (0 = nothing to show). */
@@ -38,7 +40,7 @@ interface TurretsProps {
  * pixel size as the count grows (turret-layout.ts), and a two-canvas renderer
  * draws them (turret-render.ts), so hundreds stay within the frame budget.
  */
-export function Turrets({ count, fireRateLevel, still, onHit }: TurretsProps) {
+export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit }: TurretsProps) {
   const baseRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<TurretRenderer | null>(null);
@@ -46,7 +48,10 @@ export function Turrets({ count, fireRateLevel, still, onHit }: TurretsProps) {
   payoutRef.current = onHit;
   const lastPayout = useRef(0);
   const payouts = useSignal<Payout[]>([]);
-  const period = shotPeriodS(fireRateLevel);
+  const period =
+    shotsPerS !== undefined && shotsPerS > 0
+      ? Math.max(MIN_SHOT_S, 1 / shotsPerS)
+      : shotPeriodS(fireRateLevel);
   const layout = useMemo(() => layoutTurrets(count), [count]);
 
   useEffect(() => {

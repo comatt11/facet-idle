@@ -7,13 +7,13 @@ import { dispatch } from '../dispatch';
 import { useStore } from '../store-context';
 
 const TREE_LABELS: Record<TreeId, string> = {
-  mining: 'Mining',
+  mining: 'Turrets',
   packs: 'Packs',
   refinery: 'Refinery',
 };
 
 const TREE_BLURB: Record<TreeId, string> = {
-  mining: 'Dust output. Buy these first.',
+  mining: 'Fire rate, bolts and crits. Dust scales with every shot.',
   packs: 'Cheaper, bigger, luckier packs.',
   refinery: 'Turn duplicates into progress.',
 };
