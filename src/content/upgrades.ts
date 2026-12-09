@@ -8,7 +8,7 @@ export const UPGRADE_COST_GROWTH = 1.6;
  * with one branch; `requires` encodes the shape. All reset on Refine.
  */
 export const UPGRADES: readonly UpgradeNodeDef[] = [
-  // Mining: Deeper Shafts -> Second Mine -> Rich Veins, branch Steady Hands.
+  // Mining: Deeper Shafts -> Extra Miner -> Rich Veins, branch Steady Hands.
   {
     id: 'deeper-shafts',
     tree: 'mining',
@@ -22,8 +22,8 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
   {
     id: 'second-mine',
     tree: 'mining',
-    name: 'Second Mine',
-    description: 'Adds a mine. Each mine is +100% base output.',
+    name: 'Extra Miner',
+    description: 'Adds a miner. Each miner is +100% base output.',
     maxLevel: 5,
     baseCost: 50,
     costGrowth: UPGRADE_COST_GROWTH,

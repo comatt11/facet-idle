@@ -33,13 +33,13 @@ Description (4000 max):
 
 > Facet is an idle game about opening packs of gems.
 >
-> Your mines dig up Dust every second, even while you are away. Spend it on packs, then open
+> Your miners dig up Dust every second, even while you are away. Spend it on packs, then open
 > them one card at a time: Common, Uncommon, Rare, Epic, Legendary, and the rare Mythic that
 > shakes the screen.
 >
 > Every gem you find joins a permanent collection, and every gem in it adds to your income.
 > Find a duplicate and it gains a star and shatters into Shards, which buy upgrades for your
-> mines, your packs and your refinery.
+> miners, your packs and your refinery.
 >
 > COLLECT
 > • 120 gems across six families: Ember, Tide, Verdant, Storm, Umbra and Lumen
@@ -68,7 +68,7 @@ What's New (first release): "First release."
 | Field             | Limit | Text                                                                    |
 | ----------------- | ----- | ----------------------------------------------------------------------- |
 | App name          | 30    | Facet: Idle Gem Packs (21)                                              |
-| Short description | 80    | Open gem packs, grow a collection, and let your mines dig. No ads. (66) |
+| Short description | 80    | Open gem packs, grow a collection, and let your miners dig. No ads. (67) |
 | Category          | -     | Game > Simulation (alternative: Game > Casual)                          |
 | Tags              | 5     | Idle, Collectible, Casual, Single player, Offline                       |
 | Contact email     | -     | Dallas's developer contact email (required, shown publicly)             |
