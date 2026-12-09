@@ -1,0 +1,135 @@
+/**
+ * Structural validation of a raw (already migrated) save object.
+ * Content-independent: unknown gem or upgrade ids are tolerated here so that a
+ * save made against a newer catalog still loads; the engine ignores unknown ids.
+ */
+import { CURRENCIES, PACK_TIERS } from '@facet/content';
+import { SCHEMA_VERSION } from '@facet/engine';
+
+type Raw = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+export function validateState(raw: unknown): string[] {
+  const errors: string[] = [];
+  const err = (path: string, what: string) => errors.push(`${path}: ${what}`);
+  if (!isObj(raw)) return ['root: not an object'];
+
+  const num = (o: Raw, path: string, key: string, opts: { min?: number } = {}) => {
+    const p = path === '' ? key : `${path}.${key}`;
+    const v = o[key];
+    if (!isNum(v)) return err(p, 'expected finite number');
+    if (opts.min !== undefined && v < opts.min) err(p, `expected >= ${opts.min}`);
+  };
+  const bool = (o: Raw, path: string, key: string) => {
+    if (!isBool(o[key])) err(`${path}.${key}`, 'expected boolean');
+  };
+  const numMap = (v: unknown, path: string, keys?: readonly string[], min = 0) => {
+    if (!isObj(v)) return err(path, 'expected object');
+    for (const [k, x] of Object.entries(v)) {
+      if (!isNum(x) || x < min) err(`${path}.${k}`, `expected number >= ${min}`);
+    }
+    for (const k of keys ?? []) if (!(k in v)) err(`${path}.${k}`, 'missing');
+  };
+  const strArray = (v: unknown, path: string, allowed?: readonly string[]) => {
+    if (!Array.isArray(v)) return err(path, 'expected array');
+    v.forEach((x, i) => {
+      if (!isStr(x)) err(`${path}[${i}]`, 'expected string');
+      else if (allowed && !allowed.includes(x)) err(`${path}[${i}]`, `unknown value "${x}"`);
+    });
+  };
+
+  if (raw.schemaVersion !== SCHEMA_VERSION)
+    err('schemaVersion', `expected ${SCHEMA_VERSION}, got ${String(raw.schemaVersion)}`);
+  num(raw, '', 'createdAt', { min: 0 });
+  num(raw, '', 'lastSeen', { min: 0 });
+  num(raw, '', 'incomeAtSave', { min: 0 });
+
+  const rng = raw.rng;
+  if (!isObj(rng)) err('rng', 'expected object');
+  else {
+    const s = rng.s;
+    if (!Array.isArray(s) || s.length !== 4 || !s.every(isNum)) err('rng.s', 'expected 4 numbers');
+    num(rng, 'rng', 'counter', { min: 0 });
+  }
+
+  numMap(raw.currencies, 'currencies', CURRENCIES);
+  strArray(raw.packQueue, 'packQueue', PACK_TIERS);
+
+  const collection = raw.collection;
+  if (!isObj(collection)) err('collection', 'expected object');
+  else {
+    for (const [id, entry] of Object.entries(collection)) {
+      const p = `collection.${id}`;
+      if (!isObj(entry)) {
+        err(p, 'expected object');
+        continue;
+      }
+      num(entry, p, 'stars', { min: 0 });
+      num(entry, p, 'overflow', { min: 0 });
+      num(entry, p, 'firstFound', { min: 0 });
+      bool(entry, p, 'seen');
+    }
+  }
+
+  numMap(raw.pity, 'pity', PACK_TIERS);
+  numMap(raw.prismPerks, 'prismPerks');
+  num(raw, '', 'prismsEarnedFromScore', { min: 0 });
+  num(raw, '', 'refines', { min: 0 });
+  strArray(raw.achievements, 'achievements');
+
+  const run = raw.run;
+  if (!isObj(run)) err('run', 'expected object');
+  else {
+    num(run, 'run', 'elapsedS', { min: 0 });
+    num(run, 'run', 'mines', { min: 0 });
+    numMap(run.packsOpened, 'run.packsOpened', PACK_TIERS);
+    strArray(run.unlockedTiers, 'run.unlockedTiers', PACK_TIERS);
+    numMap(run.upgrades, 'run.upgrades');
+    const bsu = run.bonusSlotUsed;
+    if (!isObj(bsu)) err('run.bonusSlotUsed', 'expected object');
+    else
+      for (const [k, v] of Object.entries(bsu))
+        if (!isBool(v)) err(`run.bonusSlotUsed.${k}`, 'expected boolean');
+    const vein = run.vein;
+    if (!isObj(vein)) err('run.vein', 'expected object');
+    else {
+      num(vein, 'run.vein', 'nextInS', { min: 0 });
+      num(vein, 'run.vein', 'activeForS', { min: 0 });
+    }
+  }
+
+  const settings = raw.settings;
+  if (!isObj(settings)) err('settings', 'expected object');
+  else {
+    const audio = settings.audio;
+    if (!isObj(audio)) err('settings.audio', 'expected object');
+    else {
+      bool(audio, 'settings.audio', 'muted');
+      num(audio, 'settings.audio', 'music', { min: 0 });
+      num(audio, 'settings.audio', 'effects', { min: 0 });
+    }
+    if (settings.reducedMotion !== null && !isBool(settings.reducedMotion))
+      err('settings.reducedMotion', 'expected boolean or null');
+    bool(settings, 'settings', 'haptics');
+  }
+
+  const stats = raw.stats;
+  if (!isObj(stats)) err('stats', 'expected object');
+  else {
+    for (const k of [
+      'totalDustEarned',
+      'totalPacksOpened',
+      'totalTaps',
+      'totalShardsEarned',
+      'playTimeS',
+      'bestRarityFound',
+    ])
+      num(stats, 'stats', k, { min: 0 });
+  }
+
+  return errors;
+}
