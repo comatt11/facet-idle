@@ -155,24 +155,44 @@ Node
 Effect
 Levels
 Base cost (Shards)
-Mining
-Deeper Shafts
-+25% Dust/s per level (additive; Rapid Fire in the UI)
+Turrets
+Rapid Fire (root)
+Fire rate +25% per level (additive)
 25
 5
-Mining
-Second Mine
-Adds a mine, each mine is +100% base output
+Turrets
+Overclock (after Rapid Fire)
+Fire rate x1.1 per level (compounding)
+10
+250 (x2.5/level)
+Turrets
+Twin Barrels (after Overclock)
+2 bolts per shot
+1
+5,000
+Turrets
+Crit Cores (after Rapid Fire)
++3% crit chance per level, crit = 4x Dust, cap 30%
+10
+120 (x2/level)
+Turrets
+Hot Bolts (after Crit Cores)
+Crit +1x Dust per level
+3
+1,500 (x3/level)
+Turrets
+Extra Turret (after Rapid Fire)
+Adds a turret, each turret is +100% base output
 5
 50
-Mining
-Steady Hands
+Turrets
+Steady Hands (after Rapid Fire)
 Tap burst = N seconds of income
 10
 10
-Mining
-Rich Veins
-Every 60 s a vein pops: 10x income for 5 s
+Turrets
+Overcharge (after Extra Turret)
+Every 60 s turrets fire 10x for 5 s
 1
 300
 Packs
@@ -449,4 +469,9 @@ all of Phase 1
 Pacing table within 25% of targets, no console errors, deployed
 Suggested order of thread creation: WP0 first and alone. When its PR merges, start WP1 through WP8 at once. Start WP9 when at least WP1, WP2, WP3 and WP5 have merged; it can absorb the rest as they land.
 After Phase 2, the obvious follow-ups, each a thread of its own: achievements and statistics screen, a second gem catalog, cloud save via an optional account, and mobile layout polish.
+
+### Turrets tree (2026-12-09)
+The Mining tree became the Turrets tree (save id still `mining`). Turret Dust = turrets x seam multiplier x fire-rate multiplier x bolts per shot x (1 + crit chance x (crit multiplier - 1)) x collection multiplier. The engine exposes `derived.turretFire` (shots/s per turret, bolts, crit chance and multiplier, Overcharge state); the Mine screen draws shots at that rate (clamped to one shot per 0.3 s). Shards buy every node; Dust buys turrets and seams.
+
+Re-measured (3 seeds): income at 2 / 10 / 25 / 45 / 60 min 2 / 114 / 3,604 / 43,236 / 781,736; Refine 1 / 2 / 3 / 5 / 8 / 12 at 0.99 / 1.51 / 1.86 / 2.63 / 8.21 / 18.07 h; Prisms 1 / 3 / 5 / 13 / 35 / 66. Refines 1 to 2 now hit the table; the 60-minute income spike (+161%) comes from Royal duplicate Shards buying the new nodes at once.
 

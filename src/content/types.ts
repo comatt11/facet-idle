@@ -139,6 +139,16 @@ export interface PackTierDef {
  */
 export type UpgradeEffect =
   | { kind: 'incomeMult'; perLevel: number }
+  /** Turret fire rate, additive: x(1 + perLevel * level). Dust scales with shots. */
+  | { kind: 'fireRate'; perLevel: number }
+  /** Turret fire rate, compounding: x(1 + perLevel) ^ level. */
+  | { kind: 'fireRateMult'; perLevel: number }
+  /** Extra bolts per shot. */
+  | { kind: 'multiShot'; perLevel: number }
+  /** Chance (0..1) per level that a bolt crits. */
+  | { kind: 'critChance'; perLevel: number }
+  /** Added to the crit Dust multiplier per level. */
+  | { kind: 'critMult'; perLevel: number }
   | { kind: 'extraMine'; perLevel: number }
   | { kind: 'tapSeconds'; perLevel: number }
   | { kind: 'richVeins'; intervalS: number; mult: number; durationS: number }

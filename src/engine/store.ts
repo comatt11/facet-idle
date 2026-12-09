@@ -21,11 +21,12 @@ import {
   RARITIES,
 } from '@facet/content';
 import type { GameActions } from './actions';
-import type { Mods } from './economy';
+import type { Mods, TurretFire } from './economy';
 import {
   canRefine as scoreAllowsRefine,
   collectionScore,
   completedSets,
+  turretFire,
   computeMods,
   craftCost,
   gemById,
@@ -75,6 +76,8 @@ export interface Derived {
   packPrice: ReadonlySignal<Record<PackTier, number>>;
   /** Best rarity rolled for the pack at the head of the queue, for the pre-roll tell. Null if empty. */
   nextPackTell: ReadonlySignal<Rarity | null>;
+  /** Turret fire for the Mine screen: shots/s per turret, bolts, crits, Overcharge. Drives the on-screen fire rate. */
+  turretFire: ReadonlySignal<TurretFire>;
 }
 
 export interface GameStore {
@@ -362,6 +365,7 @@ export function createStore(opts: StoreOptions): GameStore {
       });
       return bestRarity(roll.slots);
     }),
+    turretFire: computed(() => turretFire(state.value, mods.value)),
   };
 
   const actions: GameActions = {

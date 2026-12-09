@@ -28,6 +28,9 @@ import {
 } from '@facet/content';
 import {
   BASE_MINE_DUST_PER_S,
+  BASE_SHOTS_PER_S,
+  BASE_CRIT_MULT,
+  MAX_CRIT_CHANCE,
   BASE_TAP_DUST,
   DEFAULT_VEIN,
   ECONOMY,
@@ -47,6 +50,14 @@ import type { GameState } from './types';
 /** Every multiplier the engine needs, resolved once per state change. */
 export interface Mods {
   incomeMult: number;
+  /** Turret fire rate multiplier (Turrets tree). Dust scales with it. */
+  fireRateMult: number;
+  /** Bolts per turret shot. */
+  boltsPerShot: number;
+  /** Chance a bolt crits, 0..MAX_CRIT_CHANCE. */
+  critChance: number;
+  /** Dust multiplier of a crit bolt. */
+  critMult: number;
   extraMines: number;
   tapSeconds: number;
   /** Floor on a tap, in seconds of income (Lantern relic). */
@@ -163,6 +174,10 @@ export function computeMods(state: GameState, content: Content): Mods {
 
   const m: Mods = {
     incomeMult: 1,
+    fireRateMult: 1,
+    boltsPerShot: 1,
+    critChance: 0,
+    critMult: BASE_CRIT_MULT,
     extraMines: 0,
     tapSeconds: 0,
     minTapSeconds: relics.has(RELIC_EFFECTS.tapOneSecond) ? 1 : 0,
@@ -212,6 +227,22 @@ export function computeMods(state: GameState, content: Content): Mods {
         // in-run compounding source; a compounding Shard node fed by Royal
         // duplicates ran away (economy pass, 2026-12-09).
         m.incomeMult *= 1 + e.perLevel * level;
+        break;
+      case 'fireRate':
+        // Rapid Fire: additive, x(1 + 0.25 L).
+        m.fireRateMult *= 1 + e.perLevel * level;
+        break;
+      case 'fireRateMult':
+        m.fireRateMult *= (1 + e.perLevel) ** level;
+        break;
+      case 'multiShot':
+        m.boltsPerShot += e.perLevel * level;
+        break;
+      case 'critChance':
+        m.critChance += e.perLevel * level;
+        break;
+      case 'critMult':
+        m.critMult += e.perLevel * level;
         break;
       case 'extraMine':
         m.extraMines += e.perLevel * level;
@@ -286,6 +317,7 @@ export function computeMods(state: GameState, content: Content): Mods {
     }
   }
   m.luckPoints = Math.min(m.luckCap, m.luckPoints);
+  m.critChance = Math.min(MAX_CRIT_CHANCE, m.critChance);
   if (relics.has(RELIC_EFFECTS.offlineFullRate)) m.offlineRate = 1;
   return m;
 }
@@ -329,12 +361,41 @@ export const nextSeamAt = (mines: number): number => (seamsFor(mines) + 1) * ECO
 export const mineOutput = (mines: number, extraMines: number): number =>
   (mines + extraMines) * seamMultiplier(mines);
 
+/** Average Dust multiplier of turret fire: fire rate x bolts x expected crit. */
+export const turretMult = (mods: Mods): number =>
+  mods.fireRateMult * mods.boltsPerShot * (1 + mods.critChance * (mods.critMult - 1));
+
+/** What the Mine screen draws: shots per second per turret, bolts, crits, Overcharge. */
+export interface TurretFire {
+  /** Sustained shots per second of one turret (no Overcharge). */
+  shotsPerS: number;
+  boltsPerShot: number;
+  critChance: number;
+  critMult: number;
+  /** Overcharge (Rich Veins) burst active right now. */
+  overcharged: boolean;
+  /** Fire-rate multiplier while overcharged (1 when not owned). */
+  overchargeMult: number;
+}
+
+export function turretFire(state: GameState, mods: Mods): TurretFire {
+  return {
+    shotsPerS: BASE_SHOTS_PER_S * mods.fireRateMult,
+    boltsPerShot: mods.boltsPerShot,
+    critChance: mods.critChance,
+    critMult: mods.critMult,
+    overcharged: mods.vein !== null && state.run.vein.activeForS > 0,
+    overchargeMult: mods.vein?.mult ?? 1,
+  };
+}
+
 /** Dust per second, ignoring the Rich Veins burst. */
 export function baseIncome(state: GameState, content: Content, mods: Mods): number {
   return (
     mineOutput(state.run.mines, mods.extraMines) *
     BASE_MINE_DUST_PER_S *
     mods.incomeMult *
+    turretMult(mods) *
     collectionMultiplier(state, content)
   );
 }

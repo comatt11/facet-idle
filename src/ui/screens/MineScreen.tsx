@@ -47,6 +47,7 @@ export function MineScreen() {
   const state = store.state.value;
   const bursts = useSignal<Burst[]>([]);
   const income = store.derived.incomePerSecond.value;
+  const fire = store.derived.turretFire.value;
   const vein = state.run.vein;
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
@@ -171,6 +172,7 @@ export function MineScreen() {
           <Turrets
             count={miners}
             fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
+            shotsPerS={fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)}
             still={still}
             onHit={held.take}
           />
