@@ -12,33 +12,49 @@ import { addPending, releasePending } from '../fx';
 export const MAX_HOLD_MS = 2000;
 
 export interface HeldIncome {
-  /** Release everything held since the last hit; returns the amount. */
+  /**
+   * Release Dust held since the last hit for a hit pop; returns the amount.
+   * Only whole Dust is released (the fraction stays held), so a hit never shows +0:
+   * below 1 held Dust it returns 0 and the caller shows nothing.
+   */
   take: () => number;
 }
 
 export function createHeldIncome(store: GameStore, now: () => number = () => performance.now()) {
   let held = 0;
   let last = now();
-  const take = (): number => {
+  /** Release everything (safety and dispose). */
+  const flush = (): number => {
     const n = held;
     held = 0;
     last = now();
     if (n > 0) releasePending('dust', n);
     return n;
   };
+  /** Release whole Dust for a hit; keep the fraction. */
+  const take = (): number => {
+    if (held < 1) return 0;
+    // Past the point where formatNumber shows decimals, the fraction no longer matters.
+    const n = held >= 1e6 ? held : Math.floor(held);
+    held -= n;
+    last = now();
+    releasePending('dust', n);
+    return n;
+  };
   const off = store.events.on('hud.dust.tick', ({ dust }) => {
     if (!(dust > 0)) return;
     held += dust;
     addPending('dust', dust);
-    if (now() - last > MAX_HOLD_MS) take();
+    if (now() - last > MAX_HOLD_MS) flush();
   });
   return {
     take,
+    flush,
     held: () => held,
     sinceTakeMs: () => now() - last,
     dispose() {
       off();
-      take();
+      flush();
     },
   };
 }
@@ -52,7 +68,7 @@ export function useHeldIncome(store: GameStore, active: boolean): HeldIncome {
     ref.current = h;
     // Ticks stop while the tab is hidden; this catches a stalled release too.
     const id = setInterval(() => {
-      if (h.held() > 0 && h.sinceTakeMs() > MAX_HOLD_MS) h.take();
+      if (h.held() > 0 && h.sinceTakeMs() > MAX_HOLD_MS) h.flush();
     }, 500);
     return () => {
       clearInterval(id);
