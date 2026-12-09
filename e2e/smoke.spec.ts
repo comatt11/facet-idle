@@ -12,6 +12,40 @@ test('app boots in portrait with HUD and nav', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('every screen is reachable and the nav clears the viewport', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  for (const name of ['Packs', 'Upgrades', 'Mine']) {
+    await page.getByRole('button', { name }).tap();
+    await expect(page.getByTestId(`screen-${name.toLowerCase()}`)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'More' }).tap();
+  await page.getByTestId('more-refine').tap();
+  await expect(page.getByTestId('screen-refine')).toBeVisible();
+  await page.getByTestId('back').tap();
+  await page.getByTestId('more-settings').tap();
+  await expect(page.getByTestId('screen-settings')).toBeVisible();
+  await expect(page.getByTestId('install-panel')).toBeVisible();
+  const nav = await page.getByRole('navigation').boundingBox();
+  expect(nav).not.toBeNull();
+  expect(nav!.y + nav!.height).toBeLessThanOrEqual(844);
+  for (const btn of await page.getByRole('navigation').getByRole('button').all()) {
+    const box = await btn.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('tapping the mine with the stubbed engine shows a toast, not an error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByTestId('mine-tap').tap();
+  await expect(page.getByRole('status')).toContainText('WP2');
+  expect(errors).toEqual([]);
+});
+
 test('debug panel shows with ?debug', async ({ page }) => {
   await page.goto('/?debug');
   await expect(page.getByTestId('debug-panel')).toBeVisible();
