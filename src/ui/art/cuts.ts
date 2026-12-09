@@ -1,12 +1,10 @@
 /**
  * Cut geometry for the SVG gem generator. Pure: no DOM.
  *
+ * Style target: chunky low-poly collectible gems from classic 3D platformers.
  * Every cut is an outline polygon in a 100x100 box. Facets are derived from
- * the outline so the eight cuts share one renderer:
- * - "brilliant" cuts build three rings (girdle, crown, table) with the crown
- *   ring offset by half a step, which gives kite and triangle facets.
- * - "step" cuts (emerald) build concentric rings with aligned vertices, which
- *   gives the long rectangular facets of a step cut.
+ * the outline: an outer bevel band of quads, then a pyramid of triangles
+ * rising to an apex offset toward the light. Shading is posterised.
  */
 import type { Cut } from '@facet/content';
 
@@ -17,18 +15,19 @@ export interface Facet {
   points: Polygon;
   /** -1 (shadow) .. 1 (highlight). Lighting from the top left. */
   shade: number;
-  /** 0 = girdle facets, 1 = crown, 2 = table. */
+  /** 0 = outer bevel band, 1 = inner pyramid (the bright core). */
   ring: number;
 }
 
 export interface CutGeometry {
   outline: Polygon;
+  /** Inner ring where the bevel band meets the pyramid. */
   table: Polygon;
+  /** Peak of the pyramid, offset toward the light so the gem reads as raised. */
+  apex: Point;
   facets: readonly Facet[];
   centroid: Point;
 }
-
-type Style = 'brilliant' | 'step';
 
 const C = 50;
 
@@ -82,9 +81,9 @@ function trillion(): Point[] {
   return pts;
 }
 
-const OUTLINES: Readonly<Record<Cut, { points: Polygon; style: Style }>> = {
-  round: { points: ring(16, 46, 46), style: 'brilliant' },
-  oval: { points: ring(16, 35, 47), style: 'brilliant' },
+const OUTLINES: Readonly<Record<Cut, { points: Polygon }>> = {
+  round: { points: ring(16, 46, 46) },
+  oval: { points: ring(16, 35, 47) },
   pear: {
     points: [
       [50, 3],
@@ -100,7 +99,6 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon; style: Style }>> = {
       [28, 38],
       [39, 20],
     ],
-    style: 'brilliant',
   },
   marquise: {
     points: [
@@ -117,7 +115,6 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon; style: Style }>> = {
       [24, 34],
       [35, 15],
     ],
-    style: 'brilliant',
   },
   emerald: {
     points: [
@@ -130,10 +127,9 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon; style: Style }>> = {
       [16, 80],
       [16, 20],
     ],
-    style: 'step',
   },
-  cushion: { points: superellipse(16, 46, 0.62), style: 'brilliant' },
-  trillion: { points: trillion(), style: 'brilliant' },
+  cushion: { points: superellipse(16, 46, 0.62) },
+  trillion: { points: trillion() },
   heart: {
     points: [
       [50, 26],
@@ -153,7 +149,6 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon; style: Style }>> = {
       [28, 6],
       [40, 11],
     ],
-    style: 'brilliant',
   },
 };
 
@@ -173,29 +168,24 @@ function centroidOf(poly: Polygon): Point {
   return [cx / (6 * a), cy / (6 * a)];
 }
 
-function scaleTo(poly: Polygon, c: Point, k: number): Point[] {
-  return poly.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
-}
+const LIGHT: Point = [-0.6, -0.8];
 
-function midpoints(poly: Polygon): Point[] {
-  return poly.map((p, i) => {
-    const q = poly[(i + 1) % poly.length]!;
-    return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  });
-}
-
-const LIGHT: Point = [-0.55, -0.83];
-
+/**
+ * Posterised lighting: chunky low-poly gems read best with a few hard tones,
+ * not a smooth ramp. Faces facing the light snap to bright, away to dark.
+ */
 function shadeOf(points: Polygon, c: Point, ringIndex: number, i: number): number {
   const m = centroidOf(points);
   const dx = m[0] - c[0];
   const dy = m[1] - c[1];
   const len = Math.hypot(dx, dy) || 1;
   const dot = (dx / len) * LIGHT[0] + (dy / len) * LIGHT[1];
-  // Outer facets catch more light contrast; alternate neighbours so edges read.
-  const contrast = ringIndex === 0 ? 1 : 0.7;
-  const jitter = i % 2 === 0 ? 0.18 : -0.18;
-  return Math.max(-1, Math.min(1, dot * contrast + jitter));
+  const steps = [-0.85, -0.45, -0.1, 0.35, 0.8];
+  // Alternate neighbours by one step so every face reads as its own plane.
+  const t = Math.round(((dot + 1) / 2) * (steps.length - 1)) + (i % 2 === 0 ? 0 : -1);
+  const v = steps[Math.max(0, Math.min(steps.length - 1, t))]!;
+  // The inner pyramid is the lit core: softer shadows.
+  return ringIndex === 1 ? Math.max(v, -0.5) : v;
 }
 
 const cache = new Map<Cut, CutGeometry>();
@@ -203,48 +193,28 @@ const cache = new Map<Cut, CutGeometry>();
 export function cutGeometry(cut: Cut): CutGeometry {
   const hit = cache.get(cut);
   if (hit) return hit;
-  const { points: outline, style } = OUTLINES[cut];
+  const { points: outline } = OUTLINES[cut];
   const c = centroidOf(outline);
   const facets: Facet[] = [];
-  let table: Polygon;
   const n = outline.length;
-
-  if (style === 'step') {
-    const rings = [outline, scaleTo(outline, c, 0.8), scaleTo(outline, c, 0.62)];
-    table = scaleTo(outline, c, 0.44);
-    rings.push(table);
-    for (let r = 0; r < rings.length - 1; r++) {
-      const a = rings[r]!;
-      const b = rings[r + 1]!;
-      for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n;
-        const pts: Polygon = [a[i]!, a[j]!, b[j]!, b[i]!];
-        facets.push({
-          points: pts,
-          shade: shadeOf(pts, c, Math.min(r, 1), i),
-          ring: Math.min(r, 1),
-        });
-      }
-    }
-  } else {
-    const crown = scaleTo(midpoints(outline), c, 0.74);
-    table = scaleTo(outline, c, 0.42);
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const h = (i + n - 1) % n;
-      // Girdle ring: triangle fan between outline edge and crown vertex.
-      const t1: Polygon = [outline[i]!, outline[j]!, crown[i]!];
-      facets.push({ points: t1, shade: shadeOf(t1, c, 0, i), ring: 0 });
-      const t2: Polygon = [outline[i]!, crown[i]!, crown[h]!];
-      facets.push({ points: t2, shade: shadeOf(t2, c, 0, i + 1), ring: 0 });
-      // Crown ring: kites between crown edge and table.
-      const k1: Polygon = [crown[h]!, crown[i]!, table[i]!];
-      facets.push({ points: k1, shade: shadeOf(k1, c, 1, i), ring: 1 });
-      const k2: Polygon = [crown[i]!, table[j]!, table[i]!];
-      facets.push({ points: k2, shade: shadeOf(k2, c, 1, i + 1), ring: 1 });
-    }
+  const apex: Point = [c[0] - 4, c[1] - 5];
+  // Bevel ring: pulled toward the apex so the top-left band is thin and the
+  // bottom-right band is wide, which fakes a raised, tilted stone.
+  const table: Point[] = outline.map(([x, y]) => [
+    apex[0] + (x - c[0]) * 0.62,
+    apex[1] + (y - c[1]) * 0.62,
+  ]);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const band: Polygon = [outline[i]!, outline[j]!, table[j]!, table[i]!];
+    facets.push({ points: band, shade: shadeOf(band, c, 0, i), ring: 0 });
   }
-  const geom: CutGeometry = { outline, table, facets, centroid: c };
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const tri: Polygon = [table[i]!, table[j]!, apex];
+    facets.push({ points: tri, shade: shadeOf(tri, apex, 1, i + 1), ring: 1 });
+  }
+  const geom: CutGeometry = { outline, table, apex, facets, centroid: c };
   cache.set(cut, geom);
   return geom;
 }

@@ -48,19 +48,20 @@ export function fixtureColors(
   if (family === null) {
     // Relics: rotate hue around the wheel, dark body, hot highlight.
     const h = (index * 137.5) % 360;
-    return [hsl(h, 55, 32), hsl((h + 30) % 360, 90, 72)];
+    return [hsl(h, 80, 40), hsl((h + 30) % 360, 100, 72)];
   }
   const base = FAMILY_HUE[family];
-  const h = base + (index - 2) * 6;
+  const h = base + (index - 2) * 7;
   if (family === 'umbra') {
-    // Dark family: low lightness body, cool pale highlight.
-    return [hsl(h, 18 + ri * 6, 14 + index * 2), hsl(h, 30, 55 + ri * 5)];
+    // Dark family: inky violet body, electric highlight.
+    return [hsl(h, 45 + ri * 6, 16 + index * 2), hsl(h + 20, 85, 62 + ri * 3)];
   }
   if (family === 'lumen') {
-    // Bright family: pale body, warm highlight.
-    return [hsl(h, 35 + ri * 8, 62 + index * 2), hsl(h, 60, 90)];
+    // Bright family: warm white-gold body, near-white highlight.
+    return [hsl(h, 70 + ri * 4, 58 + index * 2), hsl(h + 8, 100, 92)];
   }
-  return [hsl(h, 55 + ri * 8, 36 + index * 3), hsl(h + 12, 80, 68 + ri * 3)];
+  // Candy: high saturation body, brighter, hue-shifted highlight.
+  return [hsl(h, 82 + ri * 3, 42 + index * 2), hsl(h + 14, 100, 70 + ri * 2)];
 }
 
 function buildGems(): GemDef[] {

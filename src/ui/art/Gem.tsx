@@ -58,42 +58,69 @@ export function Gem({ cut, colors, rarity, size, silhouette, class: cls }: GemPr
   }
 
   const sparkles = sparkleCount(rarity);
-  const [cx, cy] = g.centroid;
+  const [ax, ay] = g.apex;
   return (
     <svg {...common}>
       <polygon points={outline} fill={primary} />
-      {g.facets.map((f, i) => (
-        <polygon
-          key={i}
-          points={toPoints(f.points)}
-          fill={f.shade >= 0 ? '#fff' : '#000'}
-          fill-opacity={(Math.abs(f.shade) * (f.shade >= 0 ? 0.42 : 0.5)).toFixed(2)}
-        />
-      ))}
-      <polygon points={toPoints(g.table)} fill={secondary} fill-opacity="0.9" />
-      <polygon points={toPoints(g.table)} fill="#fff" fill-opacity="0.18" />
-      {/* Girdle edge and a soft inner rim. */}
+      {g.facets.map((f, i) =>
+        f.shade >= 0 ? (
+          // Lit faces take the secondary (candy highlight) colour.
+          <polygon
+            key={i}
+            points={toPoints(f.points)}
+            fill={secondary}
+            fill-opacity={(0.25 + f.shade * 0.75).toFixed(2)}
+            stroke="#000"
+            stroke-opacity="0.18"
+            stroke-width="0.6"
+            stroke-linejoin="round"
+          />
+        ) : (
+          <polygon
+            key={i}
+            points={toPoints(f.points)}
+            fill="#000"
+            fill-opacity={(-f.shade * 0.6).toFixed(2)}
+            stroke="#fff"
+            stroke-opacity="0.12"
+            stroke-width="0.6"
+            stroke-linejoin="round"
+          />
+        ),
+      )}
+      {/* Facet edges: thin light seams keep the low-poly read at 64 px. */}
+      <polygon
+        points={toPoints(g.table)}
+        fill="none"
+        stroke="#fff"
+        stroke-opacity="0.35"
+        stroke-width="0.8"
+        stroke-linejoin="round"
+      />
+      {/* Specular glint on the lit side of the peak. */}
+      <polygon
+        points={`${ax.toFixed(1)},${ay.toFixed(1)} ${(ax - 13).toFixed(1)},${(ay - 4).toFixed(1)} ${(ax - 7).toFixed(1)},${(ay - 12).toFixed(1)}`}
+        fill="#fff"
+        fill-opacity="0.85"
+      />
+      {/* Chunky dark rim. */}
       <polygon
         points={outline}
         fill="none"
         stroke="#000"
-        stroke-opacity="0.35"
-        stroke-width="1.5"
+        stroke-opacity="0.55"
+        stroke-width="2.5"
         stroke-linejoin="round"
-      />
-      <polygon
-        points={outline}
-        fill="none"
-        stroke="#fff"
-        stroke-opacity="0.25"
-        stroke-width="1"
-        stroke-linejoin="round"
-        transform={`translate(${cx} ${cy}) scale(0.96) translate(${-cx} ${-cy})`}
       />
       {sparkles > 0 && (
         <g fill="#fff" class="gem__sparkles">
           {SPARKLE_SPOTS.slice(0, sparkles).map(([sx, sy, s], i) => (
-            <path key={i} d={SPARKLE} transform={`translate(${sx} ${sy}) scale(${s})`} />
+            <path
+              key={i}
+              d={SPARKLE}
+              transform={`translate(${sx} ${sy}) scale(${s})`}
+              style={{ animationDelay: `${i * 0.45}s` }}
+            />
           ))}
         </g>
       )}
@@ -103,8 +130,8 @@ export function Gem({ cut, colors, rarity, size, silhouette, class: cls }: GemPr
 
 /** Sparkle positions in the 100x100 box: x, y, scale. */
 const SPARKLE_SPOTS: readonly (readonly [number, number, number])[] = [
-  [34, 30, 1.1],
-  [66, 62, 0.7],
-  [58, 28, 0.55],
-  [38, 68, 0.5],
+  [26, 24, 1.1],
+  [74, 70, 0.8],
+  [70, 26, 0.6],
+  [30, 74, 0.55],
 ];

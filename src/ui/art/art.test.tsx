@@ -76,7 +76,7 @@ describe('components', () => {
     const { container } = render(<Gem cut={cut} colors={['#123456', '#abcdef']} rarity="rare" />);
     const svg = container.querySelector('svg')!;
     expect(svg.getAttribute('data-cut')).toBe(cut);
-    expect(svg.querySelectorAll('polygon').length).toBeGreaterThan(8);
+    expect(svg.querySelectorAll('polygon').length).toBeGreaterThan(16);
     expect(svg.querySelector('defs')).toBeNull();
   });
   it('renders a silhouette with one polygon', () => {

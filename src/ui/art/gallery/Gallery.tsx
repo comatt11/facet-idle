@@ -10,7 +10,7 @@ import { GemCard } from '../GemCard';
 import { Pack } from '../Pack';
 import { FIXTURE_GEMS } from '../fixtures';
 
-const DEMO: readonly [string, string] = ['hsl(205 70% 42%)', 'hsl(215 85% 75%)'];
+const DEMO: readonly [string, string] = ['hsl(205 88% 42%)', 'hsl(190 100% 72%)'];
 
 function gemsOf(pred: (g: GemDef) => boolean): GemDef[] {
   return FIXTURE_GEMS.filter(pred);
@@ -31,7 +31,7 @@ export function Gallery() {
       <div class="gallery__row">
         {CUTS.map((cut) => (
           <div key={cut}>
-            <Gem cut={cut} colors={DEMO} size={72} />
+            <Gem cut={cut} colors={DEMO} size={72} class="gem-idle" />
             <div class="gallery__label">{cut}</div>
           </div>
         ))}

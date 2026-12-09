@@ -227,3 +227,53 @@ button.card:active {
     animation: none;
   }
 }
+
+/* Idle motion: slow turn (rotateY sway) plus bob, the collectible-gem feel.
+   Transform only, so it stays on the compositor. Large cards animate by
+   default; add .gem-idle anywhere else. Dense grids stay static. */
+@keyframes gem-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotateY(-28deg);
+  }
+  50% {
+    transform: translateY(-6%) rotateY(28deg);
+  }
+}
+@keyframes gem-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  35% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0;
+  }
+}
+.card--lg .card__art,
+.gem-idle {
+  perspective: 300px;
+}
+.card--lg .gem,
+.gem-idle .gem,
+.gem.gem-idle {
+  animation: gem-idle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+.gem__sparkles path {
+  animation: gem-twinkle 1.8s ease-in-out infinite;
+}
+.card--sm .gem__sparkles path {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card--lg .gem,
+  .gem-idle .gem,
+  .gem.gem-idle,
+  .gem__sparkles path {
+    animation: none;
+  }
+}
