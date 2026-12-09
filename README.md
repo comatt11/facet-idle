@@ -102,7 +102,7 @@ The web/PWA build is the primary dev target. Native store builds wrap the same `
 Capacitor; `ios/` and `android/` are generated projects and are committed.
 
 ```
-npm run build:native   # vite build + cap sync (copies dist into both native projects)
+npm run build:native   # vite build + cap sync (copies dist into both native projects; Node >= 24)
 npm run cap:ios        # then open in Xcode (macOS only)
 npm run cap:android    # then open in Android Studio
 ```

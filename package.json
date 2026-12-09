@@ -28,7 +28,7 @@
   "license": "MIT",
   "devDependencies": {
     "@capacitor/android": "^9.1.1",
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^9.1.1",
     "@capacitor/ios": "^9.1.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
