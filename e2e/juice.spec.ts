@@ -48,7 +48,9 @@ test('mine taps squash the gem, float numbers and send Dust to the HUD', async (
   expect(errors).toEqual([]);
 });
 
-test('Mine shows one swinging miner per miner bought, capped with a ×N badge', async ({ page }) => {
+test('Mine shows one swinging miner per miner bought, capped with a ×N badge (pixel sprites)', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
@@ -62,13 +64,13 @@ test('Mine shows one swinging miner per miner bought, capped with a ×N badge', 
   await expect(page.getByTestId('mine-count')).toHaveText('3');
   const swinging = await miners
     .first()
-    .locator('.miner__arm')
+    .locator('.miner__frame--strike')
     .evaluate((el) => el.getAnimations().length);
   expect(swinging).toBeGreaterThan(0);
   await page.evaluate(() => {
     for (let i = 0; i < 12; i++) window.__facet!.actions.buyMine();
   });
-  await expect(miners).toHaveCount(8);
+  await expect(miners).toHaveCount(12);
   await expect(page.getByTestId('miners-badge')).toHaveText('×15');
   expect(errors).toEqual([]);
 });
