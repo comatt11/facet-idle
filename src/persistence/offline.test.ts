@@ -27,7 +27,9 @@ const content: Content = {
   gems: [
     ...tideGems,
     gem('ember-1', 'ember'),
-    gem('hourglass-shard', null, { rarity: 'mythic', relicEffect: 'hourglass-shard' }),
+    gem('hourglass-shard', null, { rarity: 'mythic', relicEffect: 'offline-full-rate' }),
+    gem('sleepers-pillow', null, { rarity: 'mythic', relicEffect: 'offline-cap-plus-8h' }),
+    gem('tinkers-gear', null, { rarity: 'mythic', relicEffect: 'auto-opener-half-interval' }),
   ],
   packs: [],
   upgrades: [],
@@ -57,7 +59,15 @@ const content: Content = {
       effect: { kind: 'offlineAutoOpener', intervalS: 10 },
     },
   ],
-  sets: [],
+  sets: [
+    {
+      id: 'tide-complete',
+      name: 'Tide',
+      description: '',
+      condition: { kind: 'family', family: 'tide' },
+      effect: 'tide-offline-cap-plus-4h',
+    },
+  ],
   relicEffects: [],
   achievements: [],
 };
@@ -105,6 +115,19 @@ describe('offlineParams', () => {
     const s = createInitialState({ now: 0 });
     s.collection['hourglass-shard'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
     expect(offlineParams(s, content).rate).toBe(1);
+  });
+
+  it("Sleeper's Pillow adds 8 h to the cap", () => {
+    const s = createInitialState({ now: 0 });
+    s.collection['sleepers-pillow'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    expect(offlineParams(s, content).capS).toBe(16 * H);
+  });
+
+  it("Tinker's Gear halves the Mk II interval", () => {
+    const s = createInitialState({ now: 0 });
+    s.prismPerks['auto-opener-mk2'] = 1;
+    s.collection['tinkers-gear'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    expect(offlineParams(s, content).autoOpenIntervalS).toBe(5);
   });
 
   it('Auto-Opener Mk II exposes its interval', () => {
