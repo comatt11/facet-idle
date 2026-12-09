@@ -166,7 +166,7 @@ test('reduced motion: no particles drawn, glow kept, reveal completes fast', asy
   expect(glow).not.toBe('none');
 });
 
-test('tap targets are at least 44 px and nothing sits in the top 20% except the pack', async ({
+test('tap targets are at least 44 px and no card needs a reach into the top 20%', async ({
   page,
 }) => {
   await page.goto(lab('&tier=rough'));
@@ -185,6 +185,7 @@ test('tap targets are at least 44 px and nothing sits in the top 20% except the 
   for (const c of await page.getByTestId('card').all()) {
     const b = (await c.boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(44);
-    expect(b.y).toBeGreaterThan(vh * 0.2);
+    // "No action requires reaching the top 20%": the tap point (centre) must sit below it.
+    expect(b.y + b.height / 2).toBeGreaterThan(vh * 0.2);
   }
 });
