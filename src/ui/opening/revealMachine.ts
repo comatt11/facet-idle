@@ -15,7 +15,7 @@ import {
   FAN_STAGGER_MS,
   HOLD_TELL_MS,
   TEAR_MS,
-  TELL_MS,
+  TELL_MS_BY_BEST,
   TREATMENT,
   bestRarity,
   rarityIndex,
@@ -65,8 +65,12 @@ export type Effect =
   | { type: 'emit'; event: GameEventName; payload: GameEvents[GameEventName] }
   | { type: 'particles'; preset: 'tear' | Rarity; cardIndex: number | null; count: number }
   | { type: 'shake'; px: number; ms: number }
-  | { type: 'flash' }
-  | { type: 'blackout'; ms: number };
+  | { type: 'flash'; rarity: Rarity }
+  | { type: 'blackout'; ms: number }
+  /** Anticipation: glow and particles gather on the pack for `ms` (skipped under reduced motion). */
+  | { type: 'charge'; best: Rarity; ms: number }
+  /** A card finished flipping: rings, shatter, NEW celebration, collect flights. */
+  | { type: 'land'; cardIndex: number };
 
 export interface MachineOptions {
   resolveGem: (id: string) => GemDef;
@@ -139,8 +143,9 @@ function enterStage(
         count: t.particles,
       });
     if (t.shakePx > 0) effects.push({ type: 'shake', px: t.shakePx, ms: t.shakeMs });
-    if (t.flash) effects.push({ type: 'flash' });
+    if (t.flash) effects.push({ type: 'flash', rarity: view.gem.rarity });
   }
+  effects.push({ type: 'land', cardIndex: i });
   effects.push({ type: 'wait', ms: scale(t.landMs, o) });
   return { state: { ...state, cards, phase: { kind: 'reveal', index: i, stage } }, effects };
 }
@@ -189,7 +194,8 @@ export function step(
           event: `pack.tell.${tell}`,
           payload: { tier: event.result.tier },
         });
-      const ms = o.reducedMotion ? 0 : hold ? HOLD_TELL_MS : TELL_MS[tell];
+      const ms = o.reducedMotion ? 0 : hold ? HOLD_TELL_MS : TELL_MS_BY_BEST[best];
+      if (!o.reducedMotion) effects.push({ type: 'charge', best, ms: scale(ms, o) });
       effects.push({ type: 'wait', ms: scale(ms, o) });
       return {
         state: {

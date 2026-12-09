@@ -1,4 +1,10 @@
-export type { AudioEngine, AudioOptions, AudioStatus, AudioContextLike } from './audio';
+export type {
+  AudioEngine,
+  AudioOptions,
+  AudioStatus,
+  AudioContextLike,
+  PlayOptions,
+} from './audio';
 export { createAudio } from './audio';
 export { AudioProvider, useAudio } from './audio-context';
 export { AudioControls } from './AudioControls';

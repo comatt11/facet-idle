@@ -145,6 +145,7 @@ button {
   cursor: pointer;
 }
 .nav__icon {
+  display: inline-block;
   font-size: 18px;
   line-height: 1;
 }
@@ -408,16 +409,37 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-.mine:active .mine__gem {
-  transform: scale(0.92);
-}
 .mine__gem {
-  width: 120px;
-  height: 120px;
-  background: linear-gradient(135deg, #d9c7ff, var(--accent) 60%, #5b35b0);
-  clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
-  filter: drop-shadow(0 0 24px rgba(179, 136, 255, 0.45));
-  transition: transform 80ms;
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: mine-bob 3.4s ease-in-out infinite;
+}
+/* Glow is a static gradient behind the gem, not a filter: the gem squashes on
+   every tap and a filter would re-rasterise each frame. */
+.mine__gem::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(179, 136, 255, 0.45), transparent 65%);
+  z-index: -1;
+}
+.mine__gem > .gem {
+  display: block;
+}
+/* SVG sparkle twinkles repaint the SVG every frame; the tap sparkles are canvas. */
+.mine__gem .gem__sparkles {
+  display: none;
+}
+@keyframes mine-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
 }
 .mine__label {
   color: var(--fg-muted);
@@ -426,18 +448,48 @@ button {
   letter-spacing: 0.08em;
 }
 .burst {
+  --dx: 0px;
   position: absolute;
   pointer-events: none;
-  font-weight: 700;
-  color: var(--fg);
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #3b2470,
+    0 0 10px var(--accent);
   transform: translate(-50%, -50%);
-  animation: burst 700ms ease-out forwards;
+  animation: burst 800ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.burst--big {
+  font-size: 24px;
+  color: #ffe9a8;
 }
 @keyframes burst {
-  to {
-    transform: translate(-50%, -140%);
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
     opacity: 0;
   }
+  18% {
+    transform: translate(calc(-50% + var(--dx) * 0.3), -90%) scale(1.35);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(calc(-50% + var(--dx) * 0.5), -120%) scale(1);
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), -260%) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* App-wide particle layer (src/ui/fx): above every overlay, never takes input. */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 1200;
 }
 
 /* ---------- Sheets and toasts ---------- */
@@ -522,9 +574,11 @@ button {
     animation: none;
   }
   .meter__fill,
-  .btn,
-  .mine__gem {
+  .btn {
     transition: none;
+  }
+  .mine__gem {
+    animation: none;
   }
 }
 

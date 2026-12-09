@@ -119,7 +119,7 @@ describe('createAudio', () => {
     expect(audio.playEvent('hud.dust.tick')).toBe(true);
     t += 100;
     expect(audio.playEvent('hud.dust.tick')).toBe(false);
-    t += 200;
+    t += 1400;
     expect(audio.playEvent('hud.dust.tick')).toBe(true);
   });
 

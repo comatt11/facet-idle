@@ -14,7 +14,7 @@ export interface RarityTreatment {
   /** Dwell after landing before the next card auto-reveals. */
   landMs: number;
   particles: number;
-  /** Screen shake amplitude in px (0 = none). */
+  /** Screen shake amplitude in px (0 = none). Scales with rarity: 2 / 6 / 9 / 14. */
   shakePx: number;
   shakeMs: number;
   /** Scale the card pops to on landing before settling. */
@@ -29,7 +29,7 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
     preMs: 0,
     flipMs: 250,
     landMs: 150,
-    particles: 4,
+    particles: 6,
     shakePx: 0,
     shakeMs: 0,
     popScale: 1,
@@ -41,7 +41,7 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
     preMs: 0,
     flipMs: 250,
     landMs: 200,
-    particles: 5,
+    particles: 10,
     shakePx: 0,
     shakeMs: 0,
     popScale: 1.03,
@@ -53,10 +53,10 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
     preMs: 0,
     flipMs: 250,
     landMs: 320,
-    particles: 6,
-    shakePx: 0,
-    shakeMs: 0,
-    popScale: 1.05,
+    particles: 16,
+    shakePx: 2,
+    shakeMs: 140,
+    popScale: 1.06,
     flash: false,
     blackout: false,
     beam: false,
@@ -65,21 +65,21 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
     preMs: 0,
     flipMs: 250,
     landMs: 400,
-    particles: 30,
-    shakePx: 4,
-    shakeMs: 150,
-    popScale: 1.08,
-    flash: false,
+    particles: 40,
+    shakePx: 6,
+    shakeMs: 260,
+    popScale: 1.1,
+    flash: true,
     blackout: false,
     beam: false,
   },
   legendary: {
     preMs: 600,
     flipMs: 625,
-    landMs: 700,
-    particles: 80,
-    shakePx: 0,
-    shakeMs: 0,
+    landMs: 650,
+    particles: 90,
+    shakePx: 9,
+    shakeMs: 420,
     popScale: 1.15,
     flash: true,
     blackout: false,
@@ -88,12 +88,12 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
   mythic: {
     preMs: 600,
     flipMs: 1000,
-    landMs: 1000,
+    landMs: 850,
     particles: 200,
-    shakePx: 0,
-    shakeMs: 0,
+    shakePx: 14,
+    shakeMs: 800,
     popScale: 1.12,
-    flash: false,
+    flash: true,
     blackout: true,
     beam: true,
   },
@@ -109,7 +109,18 @@ export type Tell = 'none' | 'rare' | 'epic';
 export const tellFor = (best: Rarity): Tell =>
   rarityIndex(best) >= rarityIndex('epic') ? 'epic' : best === 'rare' ? 'rare' : 'none';
 
-export const TELL_MS: Readonly<Record<Tell, number>> = { none: 120, rare: 300, epic: 400 };
+/**
+ * Anticipation length by the best rarity inside (squash, rising shake and glow
+ * charge before the tear). Longer for bigger pulls; Quick Tear still divides it.
+ */
+export const TELL_MS_BY_BEST: Readonly<Record<Rarity, number>> = {
+  common: 220,
+  uncommon: 220,
+  rare: 380,
+  epic: 520,
+  legendary: 600,
+  mythic: 600,
+};
 /** Press-and-hold opens with the long tell. */
 export const HOLD_TELL_MS = 900;
 export const TEAR_MS = 400;

@@ -40,7 +40,11 @@ export function TabBar({ route, onSelect }: { route: Route; onSelect: (tab: TabI
           aria-current={active === id ? 'page' : undefined}
           onClick={() => onSelect(id)}
         >
-          <span class="nav__icon" aria-hidden="true">
+          <span
+            class="nav__icon"
+            aria-hidden="true"
+            data-fx-target={id === 'collection' ? 'collection' : undefined}
+          >
             {TAB_ICONS[id]}
           </span>
           {TAB_LABELS[id]}

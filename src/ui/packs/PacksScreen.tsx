@@ -15,6 +15,7 @@ import type { GameState } from '@facet/engine';
 import { Pack as PackArt } from '../art';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
+import { TweenNumber } from '../fx';
 import { PackOpening } from '../opening';
 import { useStore } from '../store-context';
 
@@ -48,6 +49,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const mods = computeMods(state, store.content);
   const tierName = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const quickTear = state.run.upgrades['quick-tear'] ?? 0;
+  const owned = Object.keys(state.collection).length;
   // Keep the last tier on screen after the queue empties so the summary stays put.
   if (queue[0] && queue[0] !== lastTier.peek()) lastTier.value = queue[0];
 
@@ -55,7 +57,17 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
     return (
       <div class="opening-overlay" data-testid="opening-overlay">
         <div class="opening-overlay__bar">
-          <span class="muted">{queue.length} queued</span>
+          <span class="muted" data-testid="opening-queued">
+            {queue.length} queued
+          </span>
+          <span class="opening-overlay__stats">
+            <span class="opening-overlay__stat" title="Collection">
+              ◆ <TweenNumber value={owned} target="collection" />/{store.content.gems.length}
+            </span>
+            <span class="opening-overlay__stat" title="Shards">
+              ✦ <TweenNumber value={state.currencies.shards} target="shards" />
+            </span>
+          </span>
           <button
             type="button"
             class="btn btn--sm btn--ghost"

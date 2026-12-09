@@ -40,4 +40,49 @@ describe('particles', () => {
     for (let i = 0; i < 4; i++) frames.shift()!((t += 30));
     expect(ps.density()).toBe(0.5);
   });
+  it('fly particles land on the target and fire callbacks once each', () => {
+    const frames: ((t: number) => void)[] = [];
+    const ps = createParticleSystem(
+      fakeCanvas(),
+      (cb) => frames.push(cb),
+      () => {},
+    );
+    let first = 0;
+    let each = 0;
+    let done = 0;
+    ps.fly({
+      from: { x: 0, y: 0 },
+      to: { x: 200, y: -300 },
+      count: 4,
+      colors: ['#fff'],
+      durationMs: 300,
+      staggerMs: 20,
+      onFirst: () => first++,
+      onEach: () => each++,
+      onDone: () => done++,
+    });
+    ps.gather({ x: 0, y: 0, radius: 80, count: 10, colors: ['#fff'], lifeMs: 200 });
+    ps.ring({ x: 0, y: 0, radius: 60, color: '#fff' });
+    let t = 0;
+    for (let i = 0; i < 200 && frames.length; i++) frames.shift()!((t += 17));
+    expect([first, each, done]).toEqual([1, 4, 1]);
+    expect(ps.alive()).toBe(0);
+  });
+  it('fly still calls back when the pool is full', () => {
+    const ps = createParticleSystem(
+      fakeCanvas(),
+      () => 0,
+      () => {},
+    );
+    ps.burst({ x: 0, y: 0, count: POOL_SIZE, colors: ['#fff'] });
+    let done = 0;
+    ps.fly({
+      from: { x: 0, y: 0 },
+      to: { x: 1, y: 1 },
+      count: 3,
+      colors: ['#fff'],
+      onDone: () => done++,
+    });
+    expect(done).toBe(1);
+  });
 });

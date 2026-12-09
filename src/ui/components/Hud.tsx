@@ -1,4 +1,5 @@
 import { formatNumber } from '@facet/engine';
+import { TweenNumber } from '../fx';
 import { useStore } from '../store-context';
 
 const ITEMS = [
@@ -8,7 +9,10 @@ const ITEMS = [
   ['prisms', 'Prisms'],
 ] as const;
 
-/** Top bar: four currencies in one row, income per second under it. */
+/**
+ * Top bar: four currencies in one row, income per second under it. Values count
+ * up and pop on jumps; each value is a collect-flight target (data-fx-target).
+ */
 export function Hud() {
   const store = useStore();
   const c = store.state.value.currencies;
@@ -19,7 +23,7 @@ export function Hud() {
         {ITEMS.map(([key, label]) => (
           <div key={key} class="hud__item" data-testid={`hud-${key}`}>
             <span class="hud__label">{label}</span>
-            <span class="hud__value">{formatNumber(c[key])}</span>
+            <TweenNumber class="hud__value" value={c[key]} target={key} />
           </div>
         ))}
       </div>

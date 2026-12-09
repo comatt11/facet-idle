@@ -5,6 +5,8 @@ import { TabBar } from './components/TabBar';
 import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
 import { useGameLoop } from './game-loop';
+import { setFxReducedMotion } from './fx';
+import { useReducedMotion } from './opening/motion';
 import { useHaptics } from './opening/useHaptics';
 import { WelcomeBackGate } from './persistence';
 import { MineScreen } from './screens/MineScreen';
@@ -33,6 +35,8 @@ export function App() {
   const store = useStore();
   useGameLoop(store);
   useHaptics(store);
+  // One switch for every juice effect (settings override, else the OS query).
+  setFxReducedMotion(useReducedMotion(store.state.value.settings.reducedMotion));
   const route = useSignal<Route>(initialRoute(store.state.peek().run.elapsedS));
   const go = (r: Route) => {
     route.value = r;
