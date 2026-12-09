@@ -125,3 +125,18 @@ test('turret hits never show +0, even when hits outpace income', async ({ page }
   expect(payouts.length).toBeGreaterThan(0);
   expect(payouts.filter((t) => !/^\+[1-9]/.test(t))).toEqual([]);
 });
+
+test('tap Dust/s is shown apart from turret Dust/s and decays when tapping stops', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const tapRate = page.getByTestId('mine-tap-income');
+  await expect(tapRate).toHaveText('0');
+  const mine = page.getByTestId('mine-tap');
+  for (let i = 0; i < 8; i++) await mine.tap();
+  await expect
+    .poll(async () => Number(await tapRate.textContent()), { timeout: 2000 })
+    .toBeGreaterThan(0);
+  await expect(page.getByTestId('mine-income')).not.toHaveText('');
+  await expect(tapRate).toHaveText('0', { timeout: 5000 });
+});
