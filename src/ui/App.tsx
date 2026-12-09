@@ -4,6 +4,7 @@ import { useStore } from './store-context';
 import type { ScreenId } from './screens';
 import { SCREENS, SCREEN_LABELS } from './screens';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
+import { WelcomeBackGate } from './persistence';
 
 export function App() {
   const store = useStore();
@@ -37,6 +38,7 @@ export function App() {
           ))}
         </nav>
       </div>
+      <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>
   );
