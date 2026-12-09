@@ -1,0 +1,119 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #0b0a12cc;
+  backdrop-filter: blur(4px);
+}
+.modal {
+  width: min(100%, 360px);
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  animation: modal-in 220ms ease-out;
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none;
+  }
+}
+.welcome-back h2 {
+  margin: 0 0 8px;
+}
+.welcome-back__away {
+  color: var(--fg-muted);
+  margin: 0 0 12px;
+}
+.welcome-back__cap {
+  font-size: 12px;
+}
+.welcome-back__dust {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 16px;
+}
+.welcome-back__value {
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.welcome-back__label {
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.welcome-back__packs {
+  margin: 0 0 8px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+.welcome-back__grid {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.welcome-back__card {
+  position: relative;
+  min-height: var(--tap-min);
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--rarity, var(--rarity-common));
+  background: color-mix(in srgb, var(--rarity, var(--rarity-common)) 18%, transparent);
+  font-size: 11px;
+  line-height: 1.2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.welcome-back__card.rarity-common {
+  --rarity: var(--rarity-common);
+}
+.welcome-back__card.rarity-uncommon {
+  --rarity: var(--rarity-uncommon);
+}
+.welcome-back__card.rarity-rare {
+  --rarity: var(--rarity-rare);
+}
+.welcome-back__card.rarity-epic {
+  --rarity: var(--rarity-epic);
+}
+.welcome-back__card.rarity-legendary {
+  --rarity: var(--rarity-legendary);
+}
+.welcome-back__card.rarity-mythic {
+  --rarity: var(--rarity-mythic);
+}
+.welcome-back__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--bg);
+}
+.welcome-back__collect {
+  width: 100%;
+  min-height: var(--tap-min);
+  font-size: 16px;
+  font-weight: 600;
+}

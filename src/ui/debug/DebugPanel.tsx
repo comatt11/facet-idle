@@ -34,6 +34,9 @@ export function DebugPanel() {
         borderRadius: 8,
         fontSize: 12,
         maxWidth: 260,
+        maxHeight: 'calc(100dvh - var(--safe-top) - 16px)',
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
       }}
     >
       <button class="btn" style={{ minHeight: 32 }} onClick={() => (open.value = !open.value)}>

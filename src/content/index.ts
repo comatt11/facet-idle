@@ -1,19 +1,33 @@
 /**
  * content package. Owns the gem catalog, pack tables, upgrade and perk
- * definitions. Depends on nothing. WP1 replaces the empty tables below with
- * real data (keep the export names).
+ * definitions. Depends on nothing.
  */
 export * from './types';
 export * from './validate';
+export * from './catalog-checks';
+export { GEMS } from './gems/index';
+export { RELIC_EFFECTS, RELIC_GEMS } from './relics';
+export { PACKS, ROYAL_KEY_DROP_CHANCE, REROLL_KEY_COST, MUSEUM_MYTHIC_PITY_PACKS } from './packs';
+export { UPGRADES, UPGRADE_COST_GROWTH } from './upgrades';
+export { PRISM_PERKS, OFFLINE_BASE_CAP_HOURS, OFFLINE_BASE_RATE } from './perks';
+export { SETS, SET_EFFECT_IDS, FAMILY_COMPLETE_KEYS } from './sets';
+export { ACHIEVEMENTS } from './achievements';
 import type { Content } from './types';
+import { GEMS } from './gems/index';
+import { RELIC_EFFECTS } from './relics';
+import { PACKS } from './packs';
+import { UPGRADES } from './upgrades';
+import { PRISM_PERKS } from './perks';
+import { SETS } from './sets';
+import { ACHIEVEMENTS } from './achievements';
 
-/** Placeholder catalog. WP1 fills it. Keep the export name `CONTENT`. */
+/** The launch catalog. Validated once at startup with assertValidContent. */
 export const CONTENT: Content = {
-  gems: [],
-  packs: [],
-  upgrades: [],
-  prismPerks: [],
-  sets: [],
-  relicEffects: [],
-  achievements: [],
+  gems: GEMS,
+  packs: PACKS,
+  upgrades: UPGRADES,
+  prismPerks: PRISM_PERKS,
+  sets: SETS,
+  relicEffects: RELIC_EFFECTS,
+  achievements: ACHIEVEMENTS,
 };
