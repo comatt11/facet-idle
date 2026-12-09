@@ -30,3 +30,18 @@
 .opening-overlay__bar .btn {
   min-height: 44px;
 }
+.opening-overlay__stats {
+  display: flex;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 14px;
+}
+.opening-overlay__stat {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+}
+.opening-overlay__stat > span {
+  display: inline-block;
+}

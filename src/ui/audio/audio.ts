@@ -17,7 +17,7 @@ import { EVENT_NAMES } from '@facet/engine';
 import type { ClipId } from './clips';
 import { CLIPS, EVENT_CLIPS, EVENT_THROTTLE_MS, MUSIC_LOOP } from './clips';
 import type { ClipSpec } from './synth';
-import { renderClip } from './synth';
+import { renderClip, renderClipSteps } from './synth';
 
 /** The slice of AudioContext this module uses. Tests pass a fake. */
 export interface AudioContextLike {
@@ -31,6 +31,13 @@ export interface AudioContextLike {
   createBuffer(channels: number, length: number, sampleRate: number): AudioBuffer;
   createBufferSource(): AudioBufferSourceNode;
   createGain(): GainNode;
+}
+
+export interface PlayOptions {
+  /** Playback rate; 1 = as rendered. 1.12 is about two semitones up. */
+  rate?: number;
+  /** 0..1 level for this play only. */
+  gain?: number;
 }
 
 export type AudioStatus = 'unsupported' | 'locked' | 'running' | 'suspended';
@@ -54,8 +61,11 @@ export interface AudioEngine {
   unlock(): Promise<void>;
   /** Play the clip mapped to an event, honouring mute, sliders and throttles. */
   playEvent(event: GameEventName): boolean;
-  /** Play a clip by id, honouring mute and the effects slider. Ignores throttles. */
-  playClip(id: ClipId): boolean;
+  /**
+   * Play a clip by id, honouring mute and the effects slider. Ignores throttles.
+   * `rate` repitches (combo taps, collect ticks); `gain` scales this one play.
+   */
+  playClip(id: ClipId, opts?: PlayOptions): boolean;
   /** Clip ids currently rendered and cached. */
   cachedClips(): ClipId[];
   /** Stop listening and release the context. */
@@ -108,25 +118,38 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
     if (!s.muted && s.music > 0) startMusic();
   };
 
-  const buffer = (id: ClipId | 'music', spec: ClipSpec): AudioBuffer | null => {
+  const keep = (id: ClipId | 'music', pcm: Float32Array<ArrayBuffer>): AudioBuffer | null => {
     if (!ctx) return null;
-    let b = buffers.get(id);
-    if (!b) {
-      const pcm = renderClip(spec, ctx.sampleRate);
-      b = ctx.createBuffer(1, pcm.length, ctx.sampleRate);
-      b.copyToChannel(pcm, 0);
-      buffers.set(id, b);
-    }
+    const b = ctx.createBuffer(1, pcm.length, ctx.sampleRate);
+    b.copyToChannel(pcm, 0);
+    buffers.set(id, b);
     return b;
   };
 
+  const buffer = (id: ClipId | 'music', spec: ClipSpec): AudioBuffer | null => {
+    if (!ctx) return null;
+    return buffers.get(id) ?? keep(id, renderClip(spec, ctx.sampleRate));
+  };
+
+  /** Pre-render every clip in the background, one voice per slice (no long tasks). */
   const prewarm = () => {
-    const pending = (Object.keys(CLIPS) as ClipId[]).filter((id) => !buffers.has(id));
+    const queue = (Object.keys(CLIPS) as ClipId[]).filter((id) => !buffers.has(id));
+    let id: ClipId | undefined;
+    let steps: ReturnType<typeof renderClipSteps> | null = null;
     const step = () => {
       if (disposed || !ctx) return;
-      const id = pending.shift();
-      if (!id) return;
-      buffer(id, CLIPS[id]);
+      if (!steps || !id) {
+        id = queue.shift();
+        if (!id) return;
+        if (buffers.has(id)) return defer(step);
+        steps = renderClipSteps(CLIPS[id], ctx.sampleRate);
+      }
+      const r = steps.next();
+      if (r.done) {
+        // Played on demand meanwhile? Keep the existing buffer.
+        if (!buffers.has(id)) keep(id, r.value);
+        steps = null;
+      }
       defer(step);
     };
     defer(step);
@@ -176,7 +199,7 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
     applySettings();
   };
 
-  const playClip = (id: ClipId): boolean => {
+  const playClip = (id: ClipId, o: PlayOptions = {}): boolean => {
     if (!ctx || !effects || ctx.state !== 'running') return false;
     const s = settings();
     if (s.muted || s.effects <= 0) return false;
@@ -184,7 +207,13 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
     if (!b) return false;
     const src = ctx.createBufferSource();
     src.buffer = b;
-    src.connect(effects);
+    if (o.rate !== undefined && o.rate !== 1 && src.playbackRate) src.playbackRate.value = o.rate;
+    if (o.gain !== undefined && o.gain < 1) {
+      const g = ctx.createGain();
+      g.gain.value = clamp01(o.gain);
+      src.connect(g);
+      g.connect(effects);
+    } else src.connect(effects);
     src.start();
     return true;
   };

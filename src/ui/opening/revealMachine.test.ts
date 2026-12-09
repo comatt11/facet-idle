@@ -109,27 +109,42 @@ describe('reveal machine', () => {
     expect(waits(royal.all)).toBeGreaterThan(5000);
   });
 
-  it('Legendary gets slow-mo charge, flash and 80 particles; Mythic gets blackout and 200', () => {
+  it('Legendary gets slow-mo charge, flash and 90 particles; Mythic gets blackout and 200', () => {
     const { all } = runToEnd(packOf('legendary', 'mythic'));
     expect(all.some((e) => e.type === 'flash')).toBe(true);
     expect(all.some((e) => e.type === 'blackout')).toBe(true);
     const counts = all
       .filter((e) => e.type === 'particles')
       .map((e) => (e as { count: number }).count);
-    expect(counts).toContain(80);
+    expect(counts).toContain(90);
     expect(counts).toContain(200);
   });
 
-  it('Epic shakes 4 px for 150 ms', () => {
+  it('shake scales with rarity: Epic 6 px for 260 ms, Mythic hardest', () => {
     const { all } = runToEnd(packOf('epic'));
-    expect(all).toContainEqual({ type: 'shake', px: 4, ms: 150 });
+    expect(all).toContainEqual({ type: 'shake', px: 6, ms: 260 });
+    const big = runToEnd(packOf('rare', 'legendary', 'mythic')).all.filter(
+      (e): e is Extract<Effect, { type: 'shake' }> => e.type === 'shake',
+    );
+    expect(big.map((e) => e.px)).toEqual([2, 9, 14]);
+  });
+
+  it('anticipation charge scales with the best rarity; every card reports its landing', () => {
+    const common = runToEnd(packOf('common', 'common'));
+    const mythic = runToEnd(packOf('common', 'mythic'));
+    const charge = (fx: Effect[]) =>
+      fx.find((e): e is Extract<Effect, { type: 'charge' }> => e.type === 'charge')!;
+    expect(charge(common.all).best).toBe('common');
+    expect(charge(mythic.all).best).toBe('mythic');
+    expect(charge(mythic.all).ms).toBeGreaterThan(charge(common.all).ms);
+    expect(mythic.all.filter((e) => e.type === 'land')).toHaveLength(2);
   });
 
   it('reduced motion: no shake, slow-mo, particles, blackout; events still fire', () => {
     const { all } = runToEnd(packOf('epic', 'legendary', 'mythic'), opts({ reducedMotion: true }));
-    expect(all.some((e) => ['shake', 'particles', 'blackout', 'flash'].includes(e.type))).toBe(
-      false,
-    );
+    expect(
+      all.some((e) => ['shake', 'particles', 'blackout', 'flash', 'charge'].includes(e.type)),
+    ).toBe(false);
     expect(emitted(all)).toContain('card.reveal.mythic');
     expect(waits(all)).toBeLessThan(4000);
   });

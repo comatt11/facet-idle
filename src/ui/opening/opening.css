@@ -5,7 +5,7 @@
   --tier-color: var(--tier-rough);
   position: relative;
   display: grid;
-  grid-template-rows: minmax(160px, 30%) 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -14,13 +14,10 @@
   -webkit-user-select: none;
   isolation: isolate;
 }
-.opening__particles {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 5;
+.opening__shake {
+  display: grid;
+  grid-template-rows: minmax(190px, 34%) minmax(0, 1fr);
+  min-height: 0;
 }
 .opening__fx {
   position: absolute;
@@ -29,79 +26,38 @@
   opacity: 0;
   z-index: 4;
 }
+/* Flash and blackout are driven by the Web Animations API (opacity only). */
 .opening__flash {
-  background: radial-gradient(circle at 50% 55%, #fff6d6 0%, #ffc14566 35%, transparent 70%);
-}
-.opening[data-flash]:not([data-flash='0']) .opening__flash {
-  animation: op-flash calc(600ms / var(--speed)) ease-out forwards;
+  --flash-color: #fff6d6;
+  background: radial-gradient(
+    circle at 50% 55%,
+    #fff 0%,
+    color-mix(in srgb, var(--flash-color) 70%, transparent) 30%,
+    transparent 72%
+  );
 }
 .opening__blackout {
   background: radial-gradient(circle at 50% 55%, transparent 10%, #000 70%);
   z-index: 3;
 }
-.opening[data-blackout]:not([data-blackout='0']) .opening__blackout {
-  animation: op-blackout calc(2200ms / var(--speed)) ease-in-out forwards;
-}
-@keyframes op-flash {
-  0% {
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes op-blackout {
-  0% {
-    opacity: 0;
-  }
-  14% {
-    opacity: 0.96;
-  }
-  70% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
-/* Epic: 4 px screen shake for 150 ms on the stage, never on the scroll container. */
+/* Screen shake (rarity-scaled, WAAPI) moves .opening__shake: pack and cards together. */
 .opening__stage {
   display: grid;
   place-items: center;
   position: relative;
   z-index: 2;
 }
-.opening[data-shake]:not([data-shake='0']) .opening__stage {
-  animation: op-shake 150ms linear;
-}
-@keyframes op-shake {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  20% {
-    transform: translate(-4px, 2px);
-  }
-  40% {
-    transform: translate(4px, -2px);
-  }
-  60% {
-    transform: translate(-3px, -3px);
-  }
-  80% {
-    transform: translate(3px, 3px);
-  }
-}
 
 /* ---------- Pack ---------- */
 .pack {
   position: relative;
-  width: 112px;
-  height: 148px;
+  width: 128px;
+  height: 170px;
+  --amp: 1.5px;
+  --charge-ms: 300ms;
+  --charge-color: var(--rim);
+  --aura-max: 0.55;
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   cursor: pointer;
@@ -230,49 +186,157 @@
   }
 }
 
-/* Pre-roll tell: amplitude scales with the best rarity inside. */
-.pack[data-tell='rare'] .pack__body {
-  animation: pack-tell-rare 120ms linear infinite;
+/* Anticipation: the shake ramps up and the aura charges for the whole tell, then
+   the pack squashes down ready to burst. Amplitude and colour scale with the best
+   rarity inside. Transform and opacity only. */
+.pack[data-tell='rare'] {
+  --amp: 3px;
+  --aura-max: 0.8;
 }
-.pack[data-tell='epic'] .pack__body {
-  animation:
-    pack-tell-epic 90ms linear infinite,
-    pack-pulse 400ms ease-in-out infinite;
+.pack[data-tell='epic'] {
+  --amp: 6px;
+  --aura-max: 1;
 }
-.pack[data-hold] .pack__body {
-  animation-duration: 140ms, 450ms;
+.pack[data-charge='rare'] {
+  --charge-color: var(--rarity-rare);
 }
-@keyframes pack-tell-rare {
-  0%,
+.pack[data-charge='epic'] {
+  --charge-color: var(--rarity-epic);
+}
+.pack[data-charge='legendary'] {
+  --charge-color: var(--rarity-legendary);
+  --amp: 8px;
+}
+.pack[data-charge='mythic'] {
+  --charge-color: var(--rarity-mythic);
+  --amp: 10px;
+}
+.pack[data-phase='tell'] .pack__body {
+  animation: pack-charge var(--charge-ms) cubic-bezier(0.5, 0, 1, 1) forwards;
+}
+@keyframes pack-charge {
+  0% {
+    transform: none;
+  }
+  12% {
+    transform: translate(calc(var(--amp) * -0.15), 0) rotate(-0.6deg);
+  }
+  22% {
+    transform: translate(calc(var(--amp) * 0.25), calc(var(--amp) * -0.1)) rotate(0.8deg);
+  }
+  32% {
+    transform: translate(calc(var(--amp) * -0.35), calc(var(--amp) * 0.1)) rotate(-1.2deg);
+  }
+  42% {
+    transform: translate(calc(var(--amp) * 0.45), 0) rotate(1.5deg) scale(1.01);
+  }
+  52% {
+    transform: translate(calc(var(--amp) * -0.6), calc(var(--amp) * -0.15)) rotate(-2deg)
+      scale(1.02);
+  }
+  62% {
+    transform: translate(calc(var(--amp) * 0.7), calc(var(--amp) * 0.15)) rotate(2.4deg) scale(1.03);
+  }
+  72% {
+    transform: translate(calc(var(--amp) * -0.85), 0) rotate(-2.8deg) scale(1.04);
+  }
+  82% {
+    transform: translate(var(--amp), calc(var(--amp) * -0.2)) rotate(3deg) scale(1.05);
+  }
   100% {
-    transform: translate(-1px, 0) rotate(-1deg);
-  }
-  50% {
-    transform: translate(1px, 0) rotate(1deg);
+    transform: translateY(8px) scale(1.1, 0.84);
   }
 }
-@keyframes pack-tell-epic {
-  0%,
-  100% {
-    transform: translate(-3px, 1px) rotate(-3deg);
-  }
-  50% {
-    transform: translate(3px, -1px) rotate(3deg);
+.pack__aura {
+  position: absolute;
+  inset: -55%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--charge-color) 75%, transparent) 0%,
+    color-mix(in srgb, var(--charge-color) 25%, transparent) 35%,
+    transparent 66%
+  );
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+.pack[data-charge='mythic'] .pack__aura {
+  background: conic-gradient(#ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff, #ff5ab3);
+  mask: radial-gradient(circle, #000 0%, #0009 30%, transparent 66%);
+  -webkit-mask: radial-gradient(circle, #000 0%, #0009 30%, transparent 66%);
+}
+.pack[data-phase='tell'] .pack__aura {
+  animation: aura-charge var(--charge-ms) ease-in forwards;
+}
+@keyframes aura-charge {
+  to {
+    opacity: var(--aura-max);
+    transform: scale(1.2) rotate(90deg);
   }
 }
-@keyframes pack-pulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rim) 55%, transparent));
+.pack[data-torn] .pack__aura {
+  animation: aura-burst calc(450ms / var(--speed)) ease-out forwards;
+}
+@keyframes aura-burst {
+  from {
+    opacity: var(--aura-max);
+    transform: scale(1.2);
   }
-  50% {
-    filter: drop-shadow(0 0 30px var(--rarity-epic)) brightness(1.35);
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+/* Tear seam: a white-hot line flashes across the jagged edge as it rips. */
+.pack__slit {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: 34%;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow:
+    0 0 12px 4px #fff,
+    0 0 28px 8px var(--rim);
+  opacity: 0;
+  transform: scaleX(0);
+  z-index: 3;
+  pointer-events: none;
+}
+.pack[data-torn] .pack__slit {
+  animation: slit calc(320ms / var(--speed)) ease-out forwards;
+}
+@keyframes slit {
+  0% {
+    opacity: 1;
+    transform: scaleX(0.1);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.1) scaleY(3);
   }
 }
 
 /* Tear: the halves split along the jagged edge, fly apart and fade. */
 .pack[data-torn] .pack__body {
-  animation: none;
+  animation: pack-burst calc(300ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+@keyframes pack-burst {
+  0% {
+    transform: translateY(8px) scale(1.1, 0.84);
+  }
+  45% {
+    transform: translateY(-6px) scale(0.92, 1.14);
+  }
+  100% {
+    transform: none;
+  }
 }
 .pack[data-torn] .pack__half--top {
   animation: pack-tear-top calc(400ms / var(--speed)) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
@@ -286,7 +350,7 @@
     opacity: 1;
   }
   100% {
-    transform: translateY(-120px) rotate(-14deg);
+    transform: translate(18px, -150px) rotate(-32deg) scale(1.1);
     opacity: 0;
   }
 }
@@ -359,10 +423,11 @@
   --pop: 1;
   --from-x: 0px;
   --from-y: -200px;
-  transform: translate(var(--from-x), var(--from-y)) scale(0.4);
+  --from-rot: 0deg;
+  transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.3);
   opacity: 0;
   transition:
-    transform calc(300ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1.1) var(--fan-delay),
+    transform calc(360ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--fan-delay),
     opacity calc(200ms / var(--speed)) ease-out var(--fan-delay);
 }
 .card[data-fanned] {
@@ -511,7 +576,56 @@
   opacity: 0;
 }
 .card[data-revealed][data-shatter] .card__cracks {
-  animation: card-crack calc(400ms / var(--speed)) ease-out 120ms forwards;
+  animation: card-crack calc(260ms / var(--speed)) ease-out calc(300ms / var(--speed)) forwards;
+}
+/* Duplicate shatter: the gem flares white as the glass bursts (canvas shards),
+   then stays dimmed: it became Shards. */
+.card[data-revealed][data-shatter] .gem-spin .gem {
+  animation: gem-shatter calc(520ms / var(--speed)) ease-out calc(360ms / var(--speed)) forwards;
+}
+@keyframes gem-shatter {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0.38;
+    transform: scale(0.86);
+  }
+}
+/* NEW ribbon slams in; star / shard chips pop. */
+.card[data-revealed] .card__ribbon {
+  animation: ribbon-in calc(420ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.4)
+    calc(220ms / var(--speed)) both;
+}
+@keyframes ribbon-in {
+  from {
+    opacity: 0;
+    transform: rotate(45deg) translateY(-26px) scale(1.8);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+}
+.card[data-revealed] .card__star,
+.card[data-revealed] .card__shards {
+  animation: chip-in calc(380ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.6)
+    calc(420ms / var(--speed)) both;
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes card-crack {
   from {
@@ -530,14 +644,21 @@
   transform: rotateY(180deg);
 }
 .card[data-stage='land'] {
-  animation: card-pop calc(360ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  animation: card-pop calc(420ms / var(--speed)) ease-out;
 }
+/* Squash wide on impact, stretch tall on the rebound, settle. */
 @keyframes card-pop {
   0% {
     transform: scale(1);
   }
-  40% {
-    transform: scale(var(--pop));
+  22% {
+    transform: scale(calc(var(--pop) + 0.06), calc(2 - var(--pop) - 0.06));
+  }
+  48% {
+    transform: scale(calc(2 - var(--pop)), calc(var(--pop) + 0.04));
+  }
+  72% {
+    transform: scale(1.015, 0.99);
   }
   100% {
     transform: scale(1);
@@ -721,7 +842,13 @@
 .opening[data-reduced-motion] .card__inner,
 .opening[data-reduced-motion] .card[data-stage='land'],
 .opening[data-reduced-motion] .card__back,
-.opening[data-reduced-motion] .opening__fx {
+.opening[data-reduced-motion] .opening__fx,
+.opening[data-reduced-motion] .pack__aura,
+.opening[data-reduced-motion] .pack__slit,
+.opening[data-reduced-motion] .card__ribbon,
+.opening[data-reduced-motion] .card__star,
+.opening[data-reduced-motion] .card__shards,
+.opening[data-reduced-motion] .gem {
   animation: none !important;
 }
 .opening[data-reduced-motion] .pack[data-torn] .pack__half {
@@ -792,14 +919,24 @@
 .bulk .card[data-revealed] .gem-spin {
   animation: gem-spin-in calc(500ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both;
 }
+/* Spin in stretched tall, squash flat on landing, rebound, settle. */
 @keyframes gem-spin-in {
   0% {
-    transform: perspective(300px) translateY(18px) scale(0.2) rotateY(-540deg);
+    transform: perspective(300px) translateY(-30px) scale(0.25, 0.55) rotateY(-540deg);
     opacity: 0;
   }
-  60% {
-    transform: perspective(300px) translateY(-6px) scale(1.18) rotateY(-30deg);
+  42% {
+    transform: perspective(300px) translateY(-12px) scale(0.85, 1.28) rotateY(-110deg);
     opacity: 1;
+  }
+  60% {
+    transform: perspective(300px) translateY(4px) scale(1.32, 0.7) rotateY(0);
+  }
+  76% {
+    transform: perspective(300px) translateY(-5px) scale(0.9, 1.12) rotateY(0);
+  }
+  90% {
+    transform: perspective(300px) translateY(0) scale(1.04, 0.97) rotateY(0);
   }
   100% {
     transform: perspective(300px) translateY(0) scale(1) rotateY(0);

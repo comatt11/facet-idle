@@ -15,6 +15,36 @@ const note = (freq: number, at: number, dur: number, extra: Partial<Voice> = {})
   ...extra,
 });
 
+/** Fake room: repeat voices `taps` times, each later and quieter. */
+const echo = (voices: Voice[], taps = 3, delay = 0.11, feedback = 0.45): Voice[] =>
+  voices.flatMap((v) =>
+    Array.from({ length: taps + 1 }, (_, k) => ({
+      ...v,
+      at: (v.at ?? 0) + k * delay,
+      gain: (v.gain ?? 1) * Math.pow(feedback, k),
+    })),
+  );
+
+/** Glassy high twinkles, the shared top layer for Rare and up. */
+const twinkle = (at: number, freqs: number[], step = 0.045, gain = 0.25): Voice[] =>
+  freqs.map((f, i) => note(f, at + i * step, 0.22, { decay: 16, gain, wave: 'triangle' }));
+
+/** Low impact: sub drop plus a noise crack. Layered under Epic and up. */
+const impact = (at: number, sub = 90, gain = 1): Voice[] => [
+  { wave: 'sine', freq: sub, freqEnd: sub * 0.4, at, dur: 0.45, decay: 6, gain },
+  { wave: 'noise', at, dur: 0.06, attack: 0.001, release: 0.04, tone: 0.7, gain: 0.5 * gain },
+  {
+    wave: 'noise',
+    at,
+    dur: 0.6,
+    attack: 0.002,
+    release: 0.4,
+    tone: 0.25,
+    decay: 5,
+    gain: 0.3 * gain,
+  },
+];
+
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
   tellRare: {
@@ -75,6 +105,7 @@ export const CLIPS = {
         gain: 0.3,
       },
       note(2637, 0.3, 0.3, { decay: 8, gain: 0.4 }),
+      ...twinkle(0.12, [3136, 3951], 0.06, 0.18),
     ],
   },
   revealEpic: {
@@ -84,6 +115,8 @@ export const CLIPS = {
       { wave: 'noise', dur: 0.1, attack: 0.001, release: 0.06, tone: 0.5, gain: 0.5 },
       { wave: 'saw', freq: 220, freqEnd: 110, dur: 0.25, decay: 12, gain: 0.35 },
       note(1760, 0.05, 0.3, { decay: 10, gain: 0.25 }),
+      ...impact(0, 70, 0.6),
+      ...echo(twinkle(0.08, [2349, 2960, 3520, 4699], 0.04, 0.2), 2, 0.1, 0.4),
     ],
   },
   revealLegendary: {
@@ -95,6 +128,8 @@ export const CLIPS = {
       note(1047, 0.36, 0.7, { decay: 2.5 }),
       note(2094, 0.36, 0.7, { decay: 4, gain: 0.3 }),
       { wave: 'sine', freq: 131, at: 0.36, dur: 0.7, attack: 0.02, release: 0.3, gain: 0.6 },
+      ...impact(0, 85, 0.8),
+      ...echo(twinkle(0.5, [2093, 2637, 3136, 4186, 5274], 0.05, 0.22), 3, 0.12, 0.45),
     ],
   },
   revealMythic: {
@@ -120,11 +155,18 @@ export const CLIPS = {
         release: 0.6,
         gain: 0.25,
       },
+      ...impact(0, 60, 1),
+      ...impact(0.9, 50, 0.5),
+      ...echo(twinkle(0.4, [1568, 2093, 2637, 3136, 4186, 5274, 6272], 0.06, 0.2), 4, 0.14, 0.5),
     ],
   },
   cardNew: {
     level: 0.5,
-    voices: [note(1568, 0, 0.12, { decay: 15 }), note(2093, 0.08, 0.25, { decay: 10 })],
+    voices: [
+      note(1568, 0, 0.12, { decay: 15 }),
+      note(2093, 0.08, 0.25, { decay: 10 }),
+      ...echo(twinkle(0.14, [2637, 3136, 4186], 0.04, 0.3), 2, 0.09, 0.4),
+    ],
   },
   shatter: {
     level: 0.7,
@@ -216,6 +258,48 @@ export const CLIPS = {
       note(1319, 0.2, 0.4, { decay: 5, wave: 'triangle' }),
     ],
   },
+  // UI-only clips (no engine event): played through audio.playClip.
+  mineTap: {
+    level: 0.5,
+    voices: [
+      { wave: 'noise', dur: 0.025, attack: 0.001, release: 0.015, tone: 0.8, gain: 0.6 },
+      note(1568, 0, 0.09, { decay: 40, wave: 'triangle' }),
+      note(3136, 0, 0.06, { decay: 60, gain: 0.25 }),
+      { wave: 'sine', freq: 190, freqEnd: 110, dur: 0.09, decay: 30, gain: 0.7 },
+    ],
+  },
+  collect: {
+    level: 0.4,
+    voices: [
+      note(1760, 0, 0.25, { decay: 14 }),
+      note(2637, 0, 0.2, { decay: 20, gain: 0.4 }),
+      note(3520, 0.02, 0.15, { decay: 26, gain: 0.15, wave: 'triangle' }),
+    ],
+  },
+  whoosh: {
+    level: 0.35,
+    voices: [
+      { wave: 'noise', dur: 0.3, attack: 0.1, release: 0.15, tone: 0.12 },
+      { wave: 'noise', dur: 0.22, at: 0.04, attack: 0.08, release: 0.1, tone: 0.4, gain: 0.3 },
+    ],
+  },
+  charge: {
+    level: 0.5,
+    voices: [
+      { wave: 'sine', freq: 220, freqEnd: 880, dur: 0.75, attack: 0.55, release: 0.12 },
+      { wave: 'saw', freq: 110, freqEnd: 440, dur: 0.75, attack: 0.6, release: 0.12, gain: 0.18 },
+      { wave: 'noise', dur: 0.75, attack: 0.6, release: 0.1, tone: 0.2, gain: 0.35 },
+      {
+        wave: 'sine',
+        freq: 55,
+        dur: 0.75,
+        attack: 0.3,
+        release: 0.15,
+        gain: 0.5,
+        vibrato: { cents: 40, rate: 9 },
+      },
+    ],
+  },
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -250,7 +334,8 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
 export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
-  'hud.dust.tick': 250,
+  // Idle income ticks every 100 ms; a soft tick every 1.5 s is presence, not noise.
+  'hud.dust.tick': 1500,
   'hud.shards.count': 60,
   'pack.hover': 150,
   'card.flip': 30,

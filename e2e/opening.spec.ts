@@ -159,6 +159,8 @@ test('reduced motion: no particles drawn, glow kept, reveal completes fast', asy
   await expect(opening).toHaveAttribute('data-phase', 'summary', { timeout: 6000 });
   await expect(opening).toHaveAttribute('data-flash', '0');
   await expect(opening).toHaveAttribute('data-shake', '0');
+  // The app-wide particle canvas is never even created.
+  await expect(page.getByTestId('fx-layer')).toHaveCount(0);
   const glow = await page
     .locator('.card[data-rarity="legendary"] .card__front')
     .first()
