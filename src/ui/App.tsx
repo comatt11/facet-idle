@@ -4,6 +4,7 @@ import { useStore } from './store-context';
 import type { ScreenId } from './screens';
 import { SCREENS, SCREEN_LABELS } from './screens';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
+import { CollectionScreen } from './collection';
 
 export function App() {
   const store = useStore();
@@ -21,8 +22,14 @@ export function App() {
           <Hud label="Keys" value={c.keys} />
         </header>
         <main class="screen" data-testid={`screen-${screen.value}`}>
-          <h1>{SCREEN_LABELS[screen.value]}</h1>
-          <p>Placeholder. WP5 replaces this screen.</p>
+          {screen.value === 'collection' ? (
+            <CollectionScreen />
+          ) : (
+            <>
+              <h1>{SCREEN_LABELS[screen.value]}</h1>
+              <p>Placeholder. WP5 replaces this screen.</p>
+            </>
+          )}
         </main>
         <nav class="nav" aria-label="Main">
           {SCREENS.map((id) => (
