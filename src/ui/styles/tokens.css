@@ -20,6 +20,28 @@
   --tier-royal: #e0b04a;
   --tier-relic: #ff6ec7;
 
+  /* Rarity glow: the same hues at card-glow alpha. Used by box-shadow and
+     radial backgrounds so glow never needs an SVG filter. */
+  --rarity-common-glow: rgba(154, 160, 166, 0);
+  --rarity-uncommon-glow: rgba(90, 211, 122, 0.35);
+  --rarity-rare-glow: rgba(74, 163, 255, 0.45);
+  --rarity-epic-glow: rgba(176, 92, 255, 0.55);
+  --rarity-legendary-glow: rgba(255, 193, 69, 0.6);
+  --rarity-mythic-glow: rgba(255, 90, 179, 0.65);
+
+  /* Tier secondary stop for pack rims and card backs. */
+  --tier-rough-2: #b3a58d;
+  --tier-polished-2: #a9d6ea;
+  --tier-brilliant-2: #b6bcff;
+  --tier-royal-2: #ffe49a;
+  --tier-relic-2: #ff9ad8;
+
+  --card-radius: 10px;
+  --card-bg: #1a1826;
+  --card-sm: 64px;
+  --card-md: 96px;
+  --card-lg: 140px;
+
   --nav-height: 56px;
   --hud-height: 48px;
   --safe-top: env(safe-area-inset-top, 0px);

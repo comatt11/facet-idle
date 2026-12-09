@@ -1,0 +1,76 @@
+/**
+ * Card wrapper around a Gem: rarity border and glow, name, stars, NEW badge,
+ * silhouette state. Styling in art.css. WP3 (reveal) and WP4 (collection)
+ * compose this; it has no behaviour of its own.
+ */
+import type { GemDef } from '@facet/content';
+import { MAX_STARS } from '@facet/content';
+import { Gem } from './Gem';
+
+export interface GemCardProps {
+  gem: GemDef;
+  /** 0..MAX_STARS. */
+  stars?: number | undefined;
+  /** Unowned: silhouette, muted. */
+  silhouette?: boolean | undefined;
+  isNew?: boolean | undefined;
+  /** 'sm' 64 px grid tile, 'md' 96 px, 'lg' 140 px reveal card. Default md. */
+  size?: 'sm' | 'md' | 'lg';
+  /** Hide the name row (dense grids). */
+  bare?: boolean | undefined;
+  onClick?: (() => void) | undefined;
+}
+
+export function GemCard({
+  gem,
+  stars = 0,
+  silhouette,
+  isNew,
+  size = 'md',
+  bare,
+  onClick,
+}: GemCardProps) {
+  const classes = [
+    'card',
+    `card--${gem.rarity}`,
+    `card--${size}`,
+    silhouette ? 'card--silhouette' : '',
+    gem.family === null ? 'card--relic' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag
+      class={classes}
+      data-gem={gem.id}
+      data-rarity={gem.rarity}
+      onClick={onClick}
+      type={onClick ? 'button' : undefined}
+    >
+      <div class="card__art">
+        <Gem cut={gem.cut} colors={gem.colors} rarity={gem.rarity} silhouette={silhouette} />
+      </div>
+      {isNew && !silhouette && <span class="card__new">NEW</span>}
+      {!bare && (
+        <div class="card__meta">
+          <span class="card__name">{silhouette ? '???' : gem.name}</span>
+          {!silhouette && stars > 0 && <Stars n={stars} />}
+        </div>
+      )}
+    </Tag>
+  );
+}
+
+export function Stars({ n }: { n: number }) {
+  const count = Math.max(0, Math.min(MAX_STARS, n));
+  return (
+    <span class="stars" aria-label={`${count} of ${MAX_STARS} stars`}>
+      {Array.from({ length: MAX_STARS }, (_, i) => (
+        <span key={i} class={i < count ? 'stars__on' : 'stars__off'}>
+          ★
+        </span>
+      ))}
+    </span>
+  );
+}

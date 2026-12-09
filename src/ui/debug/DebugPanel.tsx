@@ -4,6 +4,7 @@
  */
 import { useSignal } from '@preact/signals';
 import { useStore } from '../store-context';
+import { AudioDebug } from '../audio/AudioDebug';
 import { OpeningLab, labRequested } from '../opening/OpeningLab';
 
 export const isDebug = (): boolean =>
@@ -37,6 +38,9 @@ export function DebugPanel() {
           borderRadius: 8,
           fontSize: 12,
           maxWidth: 260,
+          maxHeight: 'calc(100dvh - var(--safe-top) - 16px)',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
         }}
       >
         <button class="btn" style={{ minHeight: 32 }} onClick={() => (open.value = !open.value)}>
@@ -60,6 +64,7 @@ export function DebugPanel() {
               Pack opening lab (mocked)
             </button>
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{log.value.join('\n')}</pre>
+            <AudioDebug />
           </div>
         )}
       </div>
