@@ -1,0 +1,379 @@
+/* Collection screen (WP4). Uses tokens.css rarity variables; family colours are local. */
+.collection {
+  --silhouette-fill: #1a1826;
+  --silhouette-stroke: #3a3650;
+  --family-ember: #ff7a3d;
+  --family-tide: #2ec4b6;
+  --family-verdant: #4ade80;
+  --family-storm: #8b9cff;
+  --family-umbra: #a855f7;
+  --family-lumen: #fff1a8;
+  display: grid;
+  gap: 20px;
+  padding-bottom: 24px;
+}
+.muted {
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+
+/* Header */
+.collection__header {
+  position: sticky;
+  top: -16px; /* cancels .screen padding so it pins to the HUD */
+  z-index: 2;
+  margin: -16px -16px 0;
+  padding: 12px 16px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid #221f30;
+  display: grid;
+  gap: 6px;
+}
+.collection__score {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.collection__score-label {
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.collection__score-value {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.collection__summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.collection__new {
+  color: #120a24;
+  background: var(--rarity-legendary);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.collection__bar,
+.set-row__progress progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: #221f30;
+  overflow: hidden;
+}
+.collection__bar::-webkit-progress-bar,
+.set-row__progress progress::-webkit-progress-bar {
+  background: #221f30;
+}
+.collection__bar::-webkit-progress-value {
+  background: var(--accent);
+}
+.collection__bar::-moz-progress-bar {
+  background: var(--accent);
+}
+
+/* Family sections */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.family__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--family-color, var(--fg-muted));
+  box-shadow: 0 0 8px var(--family-color, transparent);
+}
+.family[data-family='ember'] {
+  --family-color: var(--family-ember);
+}
+.family[data-family='tide'] {
+  --family-color: var(--family-tide);
+}
+.family[data-family='verdant'] {
+  --family-color: var(--family-verdant);
+}
+.family[data-family='storm'] {
+  --family-color: var(--family-storm);
+}
+.family[data-family='umbra'] {
+  --family-color: var(--family-umbra);
+}
+.family[data-family='lumen'] {
+  --family-color: var(--family-lumen);
+}
+.family[data-family='relic'] {
+  --family-color: var(--tier-relic);
+}
+.family__complete {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rarity-legendary);
+}
+.rarity-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.rarity-row__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rarity-color, var(--fg-muted));
+}
+[data-rarity='common'] {
+  --rarity-color: var(--rarity-common);
+}
+[data-rarity='uncommon'] {
+  --rarity-color: var(--rarity-uncommon);
+}
+[data-rarity='rare'] {
+  --rarity-color: var(--rarity-rare);
+}
+[data-rarity='epic'] {
+  --rarity-color: var(--rarity-epic);
+}
+[data-rarity='legendary'] {
+  --rarity-color: var(--rarity-legendary);
+}
+[data-rarity='mythic'] {
+  --rarity-color: var(--rarity-mythic);
+}
+
+/* 6 columns fits 6 Commons at 390 px: (358 - 72 - 6) / 6 = 46 px cells. */
+.gem-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.gem-row--relics {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+/* Cards */
+.gem-card {
+  position: relative;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: var(--tap-min);
+  min-height: 52px;
+  padding: 4px 0 3px;
+  border-radius: 8px;
+  border: 1px solid var(--rarity-color, #2a2738);
+  background: var(--bg-raised);
+  color: var(--fg);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+.gem-card:active {
+  transform: scale(0.94);
+}
+.gem-card--owned {
+  box-shadow: inset 0 0 12px -6px var(--rarity-color);
+}
+.gem-card--unowned {
+  border-style: dashed;
+  border-color: #2a2738;
+  opacity: 0.75;
+}
+.gem-glyph {
+  display: block;
+  filter: drop-shadow(0 0 4px var(--rarity-color, transparent));
+}
+.gem-glyph--silhouette {
+  filter: none;
+}
+.gem-card__new {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 6px;
+  color: #120a24;
+  background: var(--rarity-legendary);
+  box-shadow: 0 0 6px var(--rarity-legendary);
+}
+.stars {
+  display: inline-flex;
+  gap: 0;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+.stars__star {
+  color: #2a2738;
+}
+.stars__star--on {
+  color: var(--rarity-legendary);
+}
+
+/* Set panel */
+.set-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  min-height: var(--tap-min);
+}
+.set-row--complete {
+  border: 1px solid var(--rarity-legendary);
+}
+.set-row__text {
+  display: grid;
+  gap: 2px;
+}
+.set-row__name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.set-row--complete .set-row__name {
+  color: var(--rarity-legendary);
+}
+.set-row__desc {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.set-row__progress {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+.set-row__progress progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.set-row__progress progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.set-row--complete progress::-webkit-progress-value {
+  background: var(--rarity-legendary);
+}
+.set-row--complete progress::-moz-progress-bar {
+  background: var(--rarity-legendary);
+}
+
+/* Detail sheet */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0008;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-raised);
+  border-radius: 20px 20px 0 0;
+  border-top: 2px solid var(--rarity-color, var(--accent));
+  padding: 16px 16px calc(16px + var(--safe-bottom));
+  display: grid;
+  gap: 12px;
+  animation: sheet-in 180ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
+.sheet__head {
+  display: grid;
+  grid-template-columns: 64px 1fr var(--tap-min);
+  gap: 12px;
+  align-items: center;
+}
+.sheet__title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.sheet__meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.rarity-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 11px;
+  color: #120a24;
+  background: var(--rarity-color, var(--fg-muted));
+}
+.sheet__close {
+  appearance: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  border: 0;
+  background: #221f30;
+  color: var(--fg);
+  font-size: 22px;
+  cursor: pointer;
+}
+.sheet__facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+.sheet__facts dt {
+  color: var(--fg-muted);
+}
+.sheet__facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sheet__facts .stars {
+  font-size: 13px;
+}
+.sheet__flavor {
+  margin: 0;
+  font-style: italic;
+  color: var(--fg-muted);
+  font-size: 13px;
+}

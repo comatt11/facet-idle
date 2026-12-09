@@ -1,8 +1,9 @@
 /**
  * Route slots owned by other work packages. WP3 replaces PacksSlot with the
- * pack opening screen; WP4 replaces CollectionSlot with the collection grid.
+ * pack opening screen; CollectionSlot hosts the WP4 collection grid.
  * Keep the data-testid values: the shell's tests and e2e rely on them.
  */
+import { CollectionScreen } from '../collection';
 import { Panel } from '../components/Panel';
 
 export function PacksSlot() {
@@ -18,9 +19,7 @@ export function PacksSlot() {
 export function CollectionSlot() {
   return (
     <div class="stack" data-testid="screen-collection">
-      <Panel title="Collection">
-        <p class="muted">Collection screen (WP4) mounts here.</p>
-      </Panel>
+      <CollectionScreen />
     </div>
   );
 }
