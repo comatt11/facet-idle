@@ -19,4 +19,6 @@ export * from './tuning';
 export { createFixtureContent } from './fixture';
 /** Resolved modifiers (offline cap/rate, Mk II interval...). Persistence previews offline earnings with it. */
 export { computeMods, packCost, packsBoughtThisRun } from './economy';
+/** Mine and seam maths for the Mine screen. */
+export { mineCost, mineCostAt, nextSeamAt, seamMultiplier, seamsFor } from './economy';
 export type { Mods } from './economy';

@@ -9,7 +9,7 @@ import {
 } from '@facet/content';
 import {
   ActionError,
-  COLLECTION_POWER,
+  ECONOMY,
   createFixtureContent,
   EVENT_NAMES,
   createGreedyPolicy,
@@ -126,7 +126,7 @@ describe('income and mines', () => {
       ); // +5% * 1.2, collection multiplier = (1 + bonus) ^ COLLECTION_POWER
     });
     expect(store.derived.incomePerSecond.value).toBeCloseTo(
-      3 * 1.25 ** 2 * 1.5 * 1.06 ** COLLECTION_POWER,
+      3 * 1.25 ** 2 * 1.5 * 1.06 ** ECONOMY.collectionPower,
     );
   });
 

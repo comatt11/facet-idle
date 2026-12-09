@@ -79,8 +79,8 @@ export const STAR_BONUS_FRACTION = 0.2;
 export const CRAFT_COST_MULTIPLIER = 20;
 export const REFINE_SCORE_THRESHOLD = 300;
 /** Prisms earned in total = floor((score / PRISM_SCORE_DIVISOR) ^ PRISM_EXPONENT x gain). */
-export const PRISM_SCORE_DIVISOR = 1223;
-export const PRISM_EXPONENT = 3.51;
+export const PRISM_SCORE_DIVISOR = 700;
+export const PRISM_EXPONENT = 2.4;
 export const LUCK_POINT_CAP = 30;
 
 /** Ids are plain strings, kebab-case, globally unique within their kind. */

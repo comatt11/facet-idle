@@ -30,15 +30,13 @@ import {
   BASE_MINE_DUST_PER_S,
   BASE_TAP_DUST,
   DEFAULT_VEIN,
+  ECONOMY,
   FREE_PACK_CHANCE,
   LUCK_CAP_WITH_LOUPE,
   KEY_DROP_CHANCE,
-  MINE_BASE_COST,
-  MINE_COST_GROWTH,
   MUSEUM_MYTHIC_PITY,
   OFFLINE_BASE_CAP_S,
   OFFLINE_BASE_RATE,
-  COLLECTION_POWER,
   PACK_PRICE_GROWTH,
   RARITY_RANK,
   RELIC_EFFECTS,
@@ -210,8 +208,10 @@ export function computeMods(state: GameState, content: Content): Mods {
     const e = up.effect;
     switch (e.kind) {
       case 'incomeMult':
-        // Shard-tree income levels compound (+25% per level means x1.25 per level).
-        m.incomeMult *= (1 + e.perLevel) ** level;
+        // Additive per level (+25% per level = x1 + 0.25 L). Seams are the
+        // in-run compounding source; a compounding Shard node fed by Royal
+        // duplicates ran away (economy pass, 2026-12-09).
+        m.incomeMult *= 1 + e.perLevel * level;
         break;
       case 'extraMine':
         m.extraMines += e.perLevel * level;
@@ -292,7 +292,7 @@ export function computeMods(state: GameState, content: Content): Mods {
 /** 1 + sum of per-gem bonuses with stars. */
 export function collectionMultiplier(state: GameState, content: Content): number {
   const gems = gemById(content);
-  // (1 + summed bonus) ^ COLLECTION_POWER: the collection is the main income
+  // (1 + summed bonus) ^ ECONOMY.collectionPower: the collection is the main income
   // engine; pack price growth per run keeps it from running away (WP9 balance).
   let bonus = 0;
   for (const [id, entry] of Object.entries(state.collection)) {
@@ -300,7 +300,7 @@ export function collectionMultiplier(state: GameState, content: Content): number
     if (!g) continue;
     bonus += GEM_INCOME_BONUS[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
   }
-  return (1 + bonus) ** COLLECTION_POWER;
+  return (1 + bonus) ** ECONOMY.collectionPower;
 }
 
 export function collectionScore(state: GameState, content: Content): number {
@@ -317,10 +317,21 @@ export function collectionScore(state: GameState, content: Content): number {
 export const totalMines = (state: GameState, mods: Mods): number =>
   state.run.mines + mods.extraMines;
 
+/** Seams struck by `mines` Dust-bought mines. */
+export const seamsFor = (mines: number): number => Math.floor(mines / ECONOMY.seamStep);
+/** Mine output multiplier from seams: SEAM_MULT ^ seams. */
+export const seamMultiplier = (mines: number): number => ECONOMY.seamMult ** seamsFor(mines);
+/** Dust-bought mine count at which the next seam strikes. */
+export const nextSeamAt = (mines: number): number => (seamsFor(mines) + 1) * ECONOMY.seamStep;
+
+/** Mine output before income multipliers: total mines x seam multiplier. */
+export const mineOutput = (mines: number, extraMines: number): number =>
+  (mines + extraMines) * seamMultiplier(mines);
+
 /** Dust per second, ignoring the Rich Veins burst. */
 export function baseIncome(state: GameState, content: Content, mods: Mods): number {
   return (
-    totalMines(state, mods) *
+    mineOutput(state.run.mines, mods.extraMines) *
     BASE_MINE_DUST_PER_S *
     mods.incomeMult *
     collectionMultiplier(state, content)
@@ -340,8 +351,18 @@ export function tapDust(state: GameState, content: Content, mods: Mods): number 
   return Math.max(BASE_TAP_DUST, seconds * income) * mods.tapMult;
 }
 
-export const mineCost = (state: GameState): number =>
-  MINE_BASE_COST * MINE_COST_GROWTH ** (state.run.mines - 1);
+/** Price of the mine that would bring the run to `mines + 1` Dust-bought mines. */
+export const mineCostAt = (mines: number): number =>
+  Math.ceil(ECONOMY.mineBaseCost * ECONOMY.mineCostGrowth ** (mines - 1));
+
+export const mineCost = (state: GameState): number => mineCostAt(state.run.mines);
+
+/** Total price of the next `count` mines. */
+export function mineCostFor(mines: number, count: number): number {
+  let total = 0;
+  for (let i = 0; i < count; i++) total += mineCostAt(mines + i);
+  return total;
+}
 
 /** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
 export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
