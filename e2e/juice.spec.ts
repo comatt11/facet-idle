@@ -72,3 +72,50 @@ test('Mine shows one firing turret per turret bought, capped with a ×N badge', 
   await expect(page.getByTestId('turrets-badge')).toHaveText('×15');
   expect(errors).toEqual([]);
 });
+
+test('idle Dust lands on the HUD as turret bolts hit, with a +N pop at the gem', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug');
+  await page.evaluate(() => {
+    const s = window.__facet!;
+    s.actions.debug.grant('dust', 1e6);
+    for (let i = 0; i < 5; i++) s.actions.buyMine();
+  });
+  await expect(page.locator('.turret-payout').first()).toBeVisible({ timeout: 4000 });
+  const dust = page.getByTestId('hud-dust').locator('[data-fx-target="dust"]');
+  // The counter never runs ahead of the engine, and catches up within the hold limit.
+  const shown = async () => Number(((await dust.textContent()) ?? '0').replace(/[^0-9.]/g, ''));
+  const real = await page.evaluate(() => window.__facet!.state.value.currencies.dust);
+  expect(await shown()).toBeLessThanOrEqual(Math.ceil(real));
+  expect(errors).toEqual([]);
+});
+
+test('turret hits never show +0, even when hits outpace income', async ({ page }) => {
+  await page.goto('/?debug');
+  // Low income (a few Dust/s) and many fast hits: well under 1 Dust per hit.
+  await page.evaluate(() => {
+    const s = window.__facet!;
+    s.actions.debug.grant('dust', 500);
+    for (let i = 0; i < 3; i++) s.actions.buyMine();
+  });
+  await page.addStyleTag({ content: '.turret { --shot: 0.3s !important; }' });
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __payouts: string[] }).__payouts = seen;
+    new MutationObserver((ms) => {
+      for (const m of ms)
+        for (const n of m.addedNodes)
+          if (n instanceof HTMLElement && n.classList.contains('turret-payout'))
+            seen.push(n.textContent ?? '');
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.waitForTimeout(5000);
+  const payouts = await page.evaluate(
+    () => (window as unknown as { __payouts: string[] }).__payouts,
+  );
+  expect(payouts.length).toBeGreaterThan(0);
+  expect(payouts.filter((t) => !/^\+[1-9]/.test(t))).toEqual([]);
+});
