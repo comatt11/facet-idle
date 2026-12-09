@@ -107,6 +107,12 @@ npm run cap:ios        # then open in Xcode (macOS only)
 npm run cap:android    # then open in Android Studio
 ```
 
-Native-only features go behind `src/ui/platform/` (haptics today; later: app lifecycle, status
-bar). Every platform call has a web fallback so the Pages build keeps working. Do not import
-`@capacitor/*` outside `src/ui/platform/`.
+Native-only features go behind `src/ui/platform/`: haptics, save storage (Preferences), and
+`shell.ts` (status bar, splash hide after first paint, Android back button stack via
+`onBackButton`, `onAppPause`/`onAppResume`). Every platform call has a web fallback so the Pages
+build keeps working. Do not import `@capacitor/*` outside `src/ui/platform/`.
+
+Icons and splash screens are generated from the WP7 gem art: `npm run assets:native`.
+CI (`.github/workflows/native.yml`) builds a debug APK and an unsigned iOS archive on every push to
+`main`; `v*` tags also build signed store binaries once the signing secrets exist. Store
+listing, privacy answers and the release checklist: [docs/store/](docs/store/README.md).
