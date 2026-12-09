@@ -1,0 +1,456 @@
+/**
+ * Pure economy maths: modifiers from upgrades, perks, sets and relics;
+ * income, collection score, prices, luck, offline parameters.
+ * Nothing here mutates state.
+ */
+import type {
+  Content,
+  Family,
+  GemDef,
+  PackTier,
+  PackTierDef,
+  Rarity,
+  SetBonusDef,
+} from '@facet/content';
+import {
+  CRAFT_COST_MULTIPLIER,
+  FAMILIES,
+  GEM_INCOME_BONUS,
+  LUCK_POINT_CAP,
+  MAX_STARS,
+  PRISM_SCORE_DIVISOR,
+  RARITIES,
+  REFINE_SCORE_THRESHOLD,
+  SCORE_WEIGHT,
+  SHATTER_SHARDS,
+  STAR_BONUS_FRACTION,
+} from '@facet/content';
+import {
+  BASE_MINE_DUST_PER_S,
+  BASE_TAP_DUST,
+  DEFAULT_VEIN,
+  FREE_PACK_CHANCE,
+  LUCK_CAP_WITH_LOUPE,
+  KEY_DROP_CHANCE,
+  MINE_BASE_COST,
+  MINE_COST_GROWTH,
+  MUSEUM_MYTHIC_PITY,
+  OFFLINE_BASE_CAP_S,
+  OFFLINE_BASE_RATE,
+  RARITY_RANK,
+  RELIC_EFFECTS,
+  SET_EFFECTS,
+} from './tuning';
+import type { GameState } from './types';
+
+/** Every multiplier the engine needs, resolved once per state change. */
+export interface Mods {
+  incomeMult: number;
+  extraMines: number;
+  tapSeconds: number;
+  /** Floor on a tap, in seconds of income (Lantern relic). */
+  minTapSeconds: number;
+  tapMult: number;
+  vein: { intervalS: number; mult: number; durationS: number } | null;
+  /** Fraction kept of a Dust pack price (0.85 = 15% off). */
+  priceMult: number;
+  /** Chance a Dust pack purchase is refunded (Fool's Coin relic). */
+  freePackChance: number;
+  extraSlots: number;
+  luckPoints: number;
+  luckCap: number;
+  /** Extra mythic points by tier (Clear Cut). */
+  mythicPoints: Partial<Record<PackTier, number>>;
+  shardMult: number;
+  commonDupesToDust: boolean;
+  twinPack: boolean;
+  craftingUnlocked: boolean;
+  craftMult: number;
+  starPolishMult: number;
+  autoOpenerIntervalS: number | null;
+  offlineAutoOpenerIntervalS: number | null;
+  offlineCapS: number;
+  offlineRate: number;
+  prismGainMult: number;
+  keyDropMult: number;
+  refineKeys: number;
+  /** Relic effect ids owned. */
+  relics: ReadonlySet<string>;
+  /** Set bonus ids currently complete. */
+  sets: ReadonlySet<string>;
+  /** Families whose Commons set is complete (Shards x2). */
+  shardX2Families: ReadonlySet<Family>;
+  /** Families whose Rares set is complete (bonus slot once per run). */
+  bonusSlotFamilies: readonly Family[];
+  startTiers: readonly PackTier[];
+  headStart: { dust: number; roughPacks: number };
+}
+
+export const upgradeLevel = (state: GameState, id: string): number => state.run.upgrades[id] ?? 0;
+export const perkLevel = (state: GameState, id: string): number => state.prismPerks[id] ?? 0;
+
+const gemMaps = new WeakMap<Content, ReadonlyMap<string, GemDef>>();
+/** id -> GemDef, cached per content object. */
+export function gemById(content: Content): ReadonlyMap<string, GemDef> {
+  let m = gemMaps.get(content);
+  if (!m) {
+    m = new Map(content.gems.map((g) => [g.id, g]));
+    gemMaps.set(content, m);
+  }
+  return m;
+}
+
+const setMembers = new WeakMap<SetBonusDef, readonly (readonly GemDef[])[]>();
+/**
+ * A set is complete when every group has at least one owned gem and, for
+ * 'all' groups, every gem is owned. Groups are cached per set definition.
+ */
+function groupsFor(set: SetBonusDef, content: Content): readonly (readonly GemDef[])[] {
+  let g = setMembers.get(set);
+  if (g) return g;
+  const c = set.condition;
+  switch (c.kind) {
+    case 'familyRarity':
+      g = content.gems
+        .filter((x) => x.family === c.family && x.rarity === c.rarity)
+        .map((x) => [x]);
+      break;
+    case 'family':
+      g = content.gems.filter((x) => x.family === c.family).map((x) => [x]);
+      break;
+    case 'rainbow':
+      g = FAMILIES.map((f) => content.gems.filter((x) => x.family === f && x.rarity === 'mythic'));
+      break;
+    case 'museum':
+      g = content.gems.filter((x) => x.family !== null).map((x) => [x]);
+      break;
+  }
+  setMembers.set(set, g);
+  return g;
+}
+
+export function isSetComplete(state: GameState, set: SetBonusDef, content: Content): boolean {
+  const groups = groupsFor(set, content);
+  return groups.length > 0 && groups.every((grp) => grp.some((g) => g.id in state.collection));
+}
+
+export function completedSets(state: GameState, content: Content): Set<string> {
+  const out = new Set<string>();
+  for (const set of content.sets) if (isSetComplete(state, set, content)) out.add(set.id);
+  return out;
+}
+
+export function computeMods(state: GameState, content: Content): Mods {
+  const gems = gemById(content);
+  const relics = new Set<string>();
+  for (const id of Object.keys(state.collection)) {
+    const g = gems.get(id);
+    if (g?.relicEffect) relics.add(g.relicEffect);
+  }
+  const sets = completedSets(state, content);
+  const setEffects = new Set<string>();
+  const shardX2Families = new Set<Family>();
+  const bonusSlotFamilies: Family[] = [];
+  for (const set of content.sets) {
+    if (!sets.has(set.id)) continue;
+    setEffects.add(set.effect);
+    if (set.condition.kind === 'familyRarity') {
+      if (set.effect === SET_EFFECTS.familyShardsX2) shardX2Families.add(set.condition.family);
+      if (set.effect === SET_EFFECTS.familyBonusSlot) bonusSlotFamilies.push(set.condition.family);
+    }
+  }
+
+  const m: Mods = {
+    incomeMult: 1,
+    extraMines: 0,
+    tapSeconds: 0,
+    minTapSeconds: relics.has(RELIC_EFFECTS.tapOneSecond) ? 1 : 0,
+    tapMult: setEffects.has(SET_EFFECTS.emberTapX5) ? 5 : 1,
+    vein: null,
+    priceMult: setEffects.has(SET_EFFECTS.umbraDiscount15) ? 0.85 : 1,
+    freePackChance: relics.has(RELIC_EFFECTS.freePack5) ? FREE_PACK_CHANCE : 0,
+    extraSlots: 0,
+    luckPoints: setEffects.has(SET_EFFECTS.stormLuck5) ? 5 : 0,
+    luckCap: relics.has(RELIC_EFFECTS.luckCapPlus10) ? LUCK_CAP_WITH_LOUPE : LUCK_POINT_CAP,
+    mythicPoints: {},
+    shardMult:
+      (setEffects.has(SET_EFFECTS.verdantShards50) ? 1.5 : 1) *
+      (relics.has(RELIC_EFFECTS.shatterX2) ? 2 : 1),
+    commonDupesToDust: relics.has(RELIC_EFFECTS.commonDupesToDust),
+    twinPack: relics.has(RELIC_EFFECTS.twinPack),
+    craftingUnlocked: false,
+    craftMult: relics.has(RELIC_EFFECTS.craftHalf) ? 0.5 : 1,
+    starPolishMult: 1,
+    autoOpenerIntervalS: null,
+    offlineAutoOpenerIntervalS: null,
+    offlineCapS:
+      OFFLINE_BASE_CAP_S +
+      (setEffects.has(SET_EFFECTS.tideOfflineCap4h) ? 4 * 3600 : 0) +
+      (relics.has(RELIC_EFFECTS.offlineCapPlus8h) ? 8 * 3600 : 0),
+    offlineRate: OFFLINE_BASE_RATE,
+    prismGainMult: setEffects.has(SET_EFFECTS.lumenPrisms20) ? 1.2 : 1,
+    keyDropMult: relics.has(RELIC_EFFECTS.royalKeyX2) ? 2 : 1,
+    refineKeys: relics.has(RELIC_EFFECTS.refineExtraKey) ? 2 : 1,
+    relics,
+    sets,
+    shardX2Families,
+    bonusSlotFamilies,
+    startTiers: [],
+    headStart: { dust: 0, roughPacks: 0 },
+  };
+
+  const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
+  let discount = 0;
+  for (const up of content.upgrades) {
+    const level = upgradeLevel(state, up.id);
+    if (level <= 0) continue;
+    const e = up.effect;
+    switch (e.kind) {
+      case 'incomeMult':
+        m.incomeMult *= 1 + e.perLevel * level;
+        break;
+      case 'extraMine':
+        m.extraMines += e.perLevel * level;
+        break;
+      case 'tapSeconds':
+        m.tapSeconds += e.perLevel * level;
+        break;
+      case 'richVeins':
+        m.vein = {
+          intervalS: e.intervalS || DEFAULT_VEIN.intervalS,
+          mult: e.mult || DEFAULT_VEIN.mult,
+          durationS: e.durationS || DEFAULT_VEIN.durationS,
+        };
+        break;
+      case 'packDiscount':
+        discount += e.perLevel * level;
+        break;
+      case 'extraSlot':
+        m.extraSlots += e.perLevel * level;
+        break;
+      case 'luckPoints':
+        m.luckPoints += e.perLevel * level;
+        break;
+      case 'revealSpeed':
+        break; // UI-only
+      case 'autoOpener':
+        m.autoOpenerIntervalS = e.intervalS * autoMult;
+        break;
+      case 'shardMult':
+        m.shardMult *= 1 + e.perLevel * level;
+        break;
+      case 'unlockCrafting':
+        m.craftingUnlocked = true;
+        break;
+      case 'craftDiscount':
+        m.craftMult *= Math.max(0, 1 - e.perLevel * level);
+        break;
+      case 'starPolish':
+        m.starPolishMult = e.mult;
+        break;
+    }
+  }
+  m.priceMult *= Math.max(0, 1 - discount);
+
+  for (const perk of content.prismPerks) {
+    const level = perkLevel(state, perk.id);
+    if (level <= 0) continue;
+    const e = perk.effect;
+    switch (e.kind) {
+      case 'headStart':
+        m.headStart = { dust: e.dustPerLevel * level, roughPacks: e.roughPacksPerLevel * level };
+        break;
+      case 'incomeMult':
+        m.incomeMult *= 1 + e.perLevel * level;
+        break;
+      case 'offlineCapHours':
+        m.offlineCapS += e.perLevel * level * 3600;
+        break;
+      case 'offlineRatePoints':
+        m.offlineRate = Math.min(1, m.offlineRate + (e.perLevel * level) / 100);
+        break;
+      case 'startTier':
+        m.startTiers = e.tiersByLevel.slice(0, level);
+        break;
+      case 'mythicPoints':
+        m.mythicPoints[e.tier] = (m.mythicPoints[e.tier] ?? 0) + e.perLevel * level;
+        break;
+      case 'offlineAutoOpener':
+        m.offlineAutoOpenerIntervalS = e.intervalS * autoMult;
+        break;
+    }
+  }
+  m.luckPoints = Math.min(m.luckCap, m.luckPoints);
+  if (relics.has(RELIC_EFFECTS.offlineFullRate)) m.offlineRate = 1;
+  return m;
+}
+
+/** 1 + sum of per-gem bonuses with stars. */
+export function collectionMultiplier(state: GameState, content: Content): number {
+  const gems = gemById(content);
+  let bonus = 0;
+  for (const [id, entry] of Object.entries(state.collection)) {
+    const g = gems.get(id);
+    if (!g) continue;
+    bonus += GEM_INCOME_BONUS[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
+  }
+  return 1 + bonus;
+}
+
+export function collectionScore(state: GameState, content: Content): number {
+  const gems = gemById(content);
+  let score = 0;
+  for (const [id, entry] of Object.entries(state.collection)) {
+    const g = gems.get(id);
+    if (!g) continue;
+    score += SCORE_WEIGHT[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
+  }
+  return score;
+}
+
+export const totalMines = (state: GameState, mods: Mods): number =>
+  state.run.mines + mods.extraMines;
+
+/** Dust per second, ignoring the Rich Veins burst. */
+export function baseIncome(state: GameState, content: Content, mods: Mods): number {
+  return (
+    totalMines(state, mods) *
+    BASE_MINE_DUST_PER_S *
+    mods.incomeMult *
+    collectionMultiplier(state, content)
+  );
+}
+
+/** Dust per second right now, including an active vein. */
+export function incomePerSecond(state: GameState, content: Content, mods: Mods): number {
+  const base = baseIncome(state, content, mods);
+  const veinActive = mods.vein !== null && state.run.vein.activeForS > 0;
+  return veinActive && mods.vein ? base * mods.vein.mult : base;
+}
+
+export function tapDust(state: GameState, content: Content, mods: Mods): number {
+  const income = baseIncome(state, content, mods);
+  const seconds = Math.max(mods.tapSeconds, mods.minTapSeconds);
+  return Math.max(BASE_TAP_DUST, seconds * income) * mods.tapMult;
+}
+
+export const mineCost = (state: GameState): number =>
+  MINE_BASE_COST * MINE_COST_GROWTH ** (state.run.mines - 1);
+
+export function packPrice(pack: PackTierDef, mods: Mods): number {
+  if (pack.price.currency !== 'dust') return pack.price.amount;
+  return Math.ceil(pack.price.amount * mods.priceMult);
+}
+
+export const upgradeCost = (baseCost: number, growth: number, level: number): number =>
+  Math.ceil(baseCost * growth ** level);
+
+export function craftCost(gem: GemDef, mods: Mods): number {
+  return Math.ceil(SHATTER_SHARDS[gem.rarity] * CRAFT_COST_MULTIPLIER * mods.craftMult);
+}
+
+/**
+ * Shards for a duplicate of `gem`. Past the star cap Star Polish applies.
+ */
+export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number {
+  let shards = SHATTER_SHARDS[gem.rarity] * mods.shardMult;
+  if (gem.family && mods.shardX2Families.has(gem.family)) shards *= 2;
+  if (pastCap) shards *= mods.starPolishMult;
+  return Math.round(shards);
+}
+
+export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRESHOLD;
+
+/** Prisms a Refine grants now: floor(sqrt(score/500) * gain) minus Prisms already granted. */
+export function refinePrisms(state: GameState, score: number, mods: Mods): number {
+  const total = Math.floor(Math.sqrt(score / PRISM_SCORE_DIVISOR) * mods.prismGainMult);
+  return Math.max(0, total - state.prismsEarnedFromScore);
+}
+
+/** Rarities with weight > 0, lowest first. */
+const available = (weights: Readonly<Record<Rarity, number>>): Rarity[] =>
+  RARITIES.filter((r) => weights[r] > 0);
+
+/**
+ * Luck moves `luckPoints` percentage points out of Common then Uncommon into
+ * the top two available rarities of the tier, split evenly. Mythic points move
+ * extra weight into Mythic only where the tier can roll Mythic.
+ */
+export function effectiveWeights(pack: PackTierDef, mods: Mods): Record<Rarity, number> {
+  const w: Record<Rarity, number> = { ...pack.weights };
+  const avail = available(pack.weights);
+  const take = (points: number): number => {
+    let rem = points / 100;
+    for (const r of ['common', 'uncommon'] as const) {
+      const t = Math.min(w[r], rem);
+      w[r] -= t;
+      rem -= t;
+    }
+    return points / 100 - rem;
+  };
+  const top = avail.slice(-2);
+  if (top.length > 0 && mods.luckPoints > 0) {
+    const moved = take(mods.luckPoints);
+    for (const r of top) w[r] += moved / top.length;
+  }
+  const mythicPts = mods.mythicPoints[pack.id] ?? 0;
+  if (mythicPts > 0 && pack.weights.mythic > 0) w.mythic += take(mythicPts);
+  return w;
+}
+
+export function guaranteedMinRarity(
+  pack: PackTierDef,
+  mods: Mods,
+  content: Content,
+): Rarity | undefined {
+  let min = pack.guaranteedMinRarity;
+  if (pack.id === 'royal' && hasSetEffect(SET_EFFECTS.rainbowRoyalLegendary, mods, content)) {
+    if (!min || RARITY_RANK[min] < RARITY_RANK.legendary) min = 'legendary';
+  }
+  return min;
+}
+
+export function pityRule(
+  pack: PackTierDef,
+  mods: Mods,
+  content: Content,
+): { rarity: Rarity; packs: number } | undefined {
+  if (!pack.pity) return undefined;
+  const museum = content.sets.some((s) => s.effect === SET_EFFECTS.museum && mods.sets.has(s.id));
+  if (museum && pack.pity.rarity === 'mythic')
+    return { rarity: 'mythic', packs: Math.min(pack.pity.packs, MUSEUM_MYTHIC_PITY) };
+  return pack.pity;
+}
+
+export function keyDropChance(tier: PackTier, mods: Mods): number {
+  return (KEY_DROP_CHANCE[tier] ?? 0) * mods.keyDropMult;
+}
+
+export function isTierUnlocked(state: GameState, tier: PackTier): boolean {
+  return state.run.unlockedTiers.includes(tier);
+}
+
+/** Tiers whose unlock condition is met right now (including already unlocked ones). */
+export function tiersMeetingUnlock(state: GameState, content: Content, mods: Mods): PackTier[] {
+  const museum = content.sets.some((s) => s.effect === SET_EFFECTS.museum && mods.sets.has(s.id));
+  return content.packs
+    .filter((p) => {
+      const u = p.unlock;
+      switch (u.kind) {
+        case 'start':
+          return true;
+        case 'opened':
+          return state.run.packsOpened[u.tier] >= u.count;
+        case 'refine':
+          return state.refines >= u.count || (museum && p.id === 'relic');
+      }
+    })
+    .map((p) => p.id);
+}
+
+export const starsCapped = (stars: number): boolean => stars >= MAX_STARS;
+
+/** True when any completed set carries `effect`. */
+export function hasSetEffect(effect: string, mods: Mods, content: Content): boolean {
+  return content.sets.some((s) => s.effect === effect && mods.sets.has(s.id));
+}

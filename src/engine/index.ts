@@ -13,3 +13,7 @@ export type { Derived, GameStore, StoreOptions } from './store';
 export { createStore } from './store';
 export type { SimOptions, SimPolicy, SimReport, SimSample } from './simulator';
 export { simulate } from './simulator';
+export { createGreedyPolicy } from './simulator';
+export type { GreedyPolicyOptions } from './simulator';
+export * from './tuning';
+export { createFixtureContent } from './fixture';

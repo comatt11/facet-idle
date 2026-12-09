@@ -5,17 +5,59 @@
  *   actions : the only way to change state.
  *   events  : juice hooks (sound, particles) and UI notifications.
  *   content : the validated catalog the store was created with.
+ *
+ * WP2: every action is implemented here. State is replaced, never mutated in
+ * place: `edit` shallow-copies the containers an action may touch and commits
+ * the result to the signal once.
  */
 import type { ReadonlySignal } from '@preact/signals-core';
 import { computed, signal } from '@preact/signals-core';
-import type { Content, PackTier, Rarity } from '@facet/content';
-import { assertValidContent } from '@facet/content';
+import type { Content, GemDef, PackTier, Rarity } from '@facet/content';
+import {
+  assertValidContent,
+  LUCK_POINT_CAP,
+  MAX_STARS,
+  PACK_TIERS,
+  RARITIES,
+} from '@facet/content';
 import type { GameActions } from './actions';
-import { NotImplementedError } from './errors';
+import type { Mods } from './economy';
+import {
+  canRefine as scoreAllowsRefine,
+  collectionScore,
+  completedSets,
+  computeMods,
+  craftCost,
+  gemById,
+  incomePerSecond,
+  isTierUnlocked,
+  mineCost,
+  packPrice,
+  perkLevel,
+  refinePrisms,
+  shatterShards,
+  tapDust,
+  tiersMeetingUnlock,
+  upgradeCost,
+  upgradeLevel,
+} from './economy';
+import { ActionError } from './errors';
 import type { EventEmitter } from './events';
 import { createEmitter } from './events';
+import type { PackRoll } from './packs';
+import { bestRarity, rollPack } from './packs';
+import { createRng } from './rng';
 import { createInitialState } from './state';
-import type { GameState } from './types';
+import {
+  FAMILY_COMPLETE_KEYS,
+  GEODE_INCOME_SECONDS,
+  MILESTONE_SHARDS_PER_STEP,
+  MILESTONE_UNIQUE_STEP,
+  RARITY_RANK,
+  REROLL_KEY_COST,
+  TIER_UNLOCKED_AFTER_FIRST_REFINE,
+} from './tuning';
+import type { GameState, OpenResult, RefineResult, RevealedCard, RunState } from './types';
 
 export interface Derived {
   /** Dust per second after every multiplier. */
@@ -48,64 +90,515 @@ export interface StoreOptions {
   now?: () => number;
 }
 
-/**
- * WP0: returns a store with a real initial state and derived signals that
- * compute what they can from the empty catalog; every action throws
- * NotImplementedError. WP2 replaces the body of this function.
- */
+/** Shallow-copy every container an action may write so the previous state stays intact. */
+function draft(s: GameState): GameState {
+  return {
+    ...s,
+    rng: { s: [...s.rng.s], counter: s.rng.counter },
+    currencies: { ...s.currencies },
+    packQueue: [...s.packQueue],
+    collection: { ...s.collection },
+    pity: { ...s.pity },
+    prismPerks: { ...s.prismPerks },
+    achievements: [...s.achievements],
+    run: {
+      ...s.run,
+      packsOpened: { ...s.run.packsOpened },
+      unlockedTiers: [...s.run.unlockedTiers],
+      upgrades: { ...s.run.upgrades },
+      bonusSlotUsed: { ...s.run.bonusSlotUsed },
+      vein: { ...s.run.vein },
+    },
+    settings: { ...s.settings, audio: { ...s.settings.audio } },
+    stats: { ...s.stats },
+  };
+}
+
 export function createStore(opts: StoreOptions): GameStore {
   assertValidContent(opts.content);
+  const content = opts.content;
   const now = opts.now ?? (() => Date.now());
   const state = signal<GameState>(opts.initial ?? createInitialState({ now: now() }));
   const events = createEmitter();
+  const gems = gemById(content);
+  const packById = new Map(content.packs.map((p) => [p.id, p]));
+  const forcedRarity = signal<Rarity | null>(null);
+
+  // Store-local, not persisted: auto-opener accumulator and the last open for rerolls.
+  let autoAcc = 0;
+  let lastOpen: { result: OpenResult; roll: PackRoll } | null = null;
+  /** Cards from the current apply batch that added a star. */
+  const starred = new WeakSet<RevealedCard>();
+
+  const mods = computed(() => computeMods(state.value, content));
+
+  /** Run `fn` on a draft and commit it. Throws from `fn` leave state untouched. */
+  const edit = <T>(fn: (s: GameState, m: Mods) => T): T => {
+    const s = draft(state.value);
+    const out = fn(s, mods.peek());
+    state.value = s;
+    return out;
+  };
+
+  const requireFunds = (s: GameState, currency: keyof GameState['currencies'], amount: number) => {
+    if (s.currencies[currency] < amount)
+      throw new ActionError('insufficient-funds', `need ${amount} ${currency}`);
+    s.currencies[currency] -= amount;
+  };
+
+  const addDust = (s: GameState, amount: number) => {
+    s.currencies.dust += amount;
+    s.stats.totalDustEarned += amount;
+  };
+  const addShards = (s: GameState, amount: number) => {
+    s.currencies.shards += amount;
+    s.stats.totalShardsEarned += amount;
+    if (amount > 0) events.emit('hud.shards.count', { shards: s.currencies.shards });
+  };
+
+  const unlockTiers = (s: GameState, m: Mods) => {
+    for (const tier of tiersMeetingUnlock(s, content, m)) {
+      if (!s.run.unlockedTiers.includes(tier)) {
+        s.run.unlockedTiers.push(tier);
+        events.emit('tier.unlocked', { tier });
+      }
+    }
+  };
+
+  /** Apply one gem to the collection. Returns the revealed card. */
+  const applyGem = (
+    s: GameState,
+    m: Mods,
+    gem: GemDef,
+    forced: boolean,
+    income: number,
+  ): RevealedCard => {
+    const card: RevealedCard = {
+      gemId: gem.id,
+      isNew: false,
+      starsAfter: 0,
+      shards: 0,
+      dust: 0,
+      forced,
+    };
+    const entry = s.collection[gem.id];
+    if (!entry) {
+      s.collection[gem.id] = { stars: 0, overflow: 0, firstFound: now(), seen: false };
+      card.isNew = true;
+    } else if (gem.rarity === 'common' && gem.family !== null && m.commonDupesToDust) {
+      card.dust = GEODE_INCOME_SECONDS * income;
+      card.starsAfter = entry.stars;
+      const capped = entry.stars >= MAX_STARS;
+      s.collection[gem.id] = capped
+        ? { ...entry, overflow: entry.overflow + 1 }
+        : { ...entry, stars: entry.stars + 1 };
+      card.starsAfter = s.collection[gem.id]!.stars;
+      if (!capped) starred.add(card);
+    } else if (entry.stars < MAX_STARS) {
+      s.collection[gem.id] = { ...entry, stars: entry.stars + 1 };
+      card.starsAfter = entry.stars + 1;
+      card.shards = shatterShards(gem, false, m);
+      starred.add(card);
+    } else {
+      s.collection[gem.id] = { ...entry, overflow: entry.overflow + 1 };
+      card.starsAfter = entry.stars;
+      card.shards = shatterShards(gem, true, m);
+    }
+    if (card.shards > 0) addShards(s, card.shards);
+    if (card.dust > 0) addDust(s, card.dust);
+    s.stats.bestRarityFound = Math.max(s.stats.bestRarityFound, RARITY_RANK[gem.rarity]);
+    return card;
+  };
+
+  /** Sets newly completed between `before` and now; grants Keys for family completion. */
+  const settleSets = (s: GameState, before: ReadonlySet<string>): string[] => {
+    const after = completedSets(s, content);
+    const done: string[] = [];
+    for (const set of content.sets) {
+      if (after.has(set.id) && !before.has(set.id)) {
+        done.push(set.id);
+        if (set.condition.kind === 'family') {
+          s.currencies.keys += FAMILY_COMPLETE_KEYS;
+          events.emit('key.dropped', { amount: FAMILY_COMPLETE_KEYS });
+        }
+        events.emit('set.complete', { setId: set.id });
+      }
+    }
+    return done;
+  };
+
+  const settleMilestones = (s: GameState, uniqueBefore: number) => {
+    const uniqueAfter = Object.keys(s.collection).length;
+    const stepBefore = Math.floor(uniqueBefore / MILESTONE_UNIQUE_STEP);
+    const stepAfter = Math.floor(uniqueAfter / MILESTONE_UNIQUE_STEP);
+    for (let step = stepBefore + 1; step <= stepAfter; step++) {
+      addShards(s, MILESTONE_SHARDS_PER_STEP * step);
+    }
+  };
+
+  const openOne = (s: GameState, m: Mods): OpenResult => {
+    const tier = s.packQueue.shift();
+    if (!tier) throw new ActionError('empty-queue', 'no packs queued');
+    const pack = packById.get(tier);
+    if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
+    const rng = createRng(s.rng);
+    const roll = rollPack(s, content, m, pack, rng, { forceRarity: forcedRarity.peek() });
+    forcedRarity.value = null;
+    s.rng = rng.state();
+
+    const income = incomePerSecond(s, content, m);
+    const setsBefore = completedSets(s, content);
+    const uniqueBefore = Object.keys(s.collection).length;
+
+    // Reveal events (pack.tear, card.flip, card.reveal.*, card.new, card.shatter) are emitted
+    // by the opening UI, which owns reveal timing (WP3). The engine emits pack.opened only.
+    const cards = roll.slots.map((slot) => applyGem(s, m, slot.gem, slot.forced, income));
+
+    if (roll.bonusSlotFamily) s.run.bonusSlotUsed[roll.bonusSlotFamily] = true;
+    if (pack.pity) s.pity[tier] = roll.pityHit ? 0 : s.pity[tier] + 1;
+    s.run.packsOpened[tier] += 1;
+    s.stats.totalPacksOpened += 1;
+    if (roll.keysDropped > 0) {
+      s.currencies.keys += roll.keysDropped;
+      events.emit('key.dropped', { amount: roll.keysDropped });
+    }
+
+    settleMilestones(s, uniqueBefore);
+    const setsCompleted = settleSets(s, setsBefore);
+    // Sets and milestones may have changed mods (relics, families): recompute for unlocks.
+    unlockTiers(s, computeMods(s, content));
+
+    const result: OpenResult = {
+      tier,
+      cards,
+      newGems: cards.filter((c) => c.isNew).length,
+      starsGained: cards.filter((c) => starred.has(c)).length,
+      shards: cards.reduce((a, c) => a + c.shards, 0),
+      keysDropped: roll.keysDropped,
+      setsCompleted,
+    };
+    lastOpen = { result, roll };
+    events.emit('pack.opened', result);
+    return result;
+  };
+
+  /** Advance time by dt seconds on a draft. */
+  const advance = (s: GameState, m: Mods, dtS: number) => {
+    if (dtS <= 0) return;
+    // Rich Veins timer.
+    if (m.vein) {
+      if (s.run.vein.activeForS > 0) {
+        s.run.vein.activeForS = Math.max(0, s.run.vein.activeForS - dtS);
+      } else {
+        s.run.vein.nextInS -= dtS;
+        if (s.run.vein.nextInS <= 0) {
+          s.run.vein.activeForS = m.vein.durationS;
+          s.run.vein.nextInS = m.vein.intervalS;
+        }
+      }
+    }
+    const income = incomePerSecond(s, content, m);
+    const gained = income * dtS;
+    addDust(s, gained);
+    s.run.elapsedS += dtS;
+    s.stats.playTimeS += dtS;
+    events.emit('hud.dust.tick', { dust: gained });
+
+    // Auto-Opener.
+    if (m.autoOpenerIntervalS !== null && s.packQueue.length > 0) {
+      autoAcc += dtS;
+      while (autoAcc >= m.autoOpenerIntervalS && s.packQueue.length > 0) {
+        autoAcc -= m.autoOpenerIntervalS;
+        openOne(s, m);
+      }
+    } else {
+      autoAcc = 0;
+    }
+  };
+
+  const freshRun = (s: GameState, m: Mods): RunState => {
+    const unlocked: PackTier[] = ['rough'];
+    if (s.refines >= 1) unlocked.push(TIER_UNLOCKED_AFTER_FIRST_REFINE);
+    for (const t of m.startTiers) if (!unlocked.includes(t)) unlocked.push(t);
+    return {
+      elapsedS: 0,
+      mines: 1,
+      packsOpened: Object.fromEntries(PACK_TIERS.map((t) => [t, 0])) as Record<PackTier, number>,
+      unlockedTiers: unlocked,
+      upgrades: {},
+      bonusSlotUsed: {},
+      vein: { nextInS: 60, activeForS: 0 },
+    };
+  };
 
   const derived: Derived = {
-    incomePerSecond: computed(() => state.value.run.mines),
-    collectionScore: computed(() => 0),
+    incomePerSecond: computed(() => incomePerSecond(state.value, content, mods.value)),
+    collectionScore: computed(() => collectionScore(state.value, content)),
     uniqueGems: computed(() => Object.keys(state.value.collection).length),
-    luckPoints: computed(() => 0),
-    canRefine: computed(() => false),
-    refinePreview: computed(() => 0),
+    luckPoints: computed(() => Math.min(1, mods.value.luckPoints / LUCK_POINT_CAP)),
+    canRefine: computed(() => scoreAllowsRefine(collectionScore(state.value, content))),
+    refinePreview: computed(() =>
+      refinePrisms(state.value, collectionScore(state.value, content), mods.value),
+    ),
     packPrice: computed(
       () =>
-        Object.fromEntries(opts.content.packs.map((p) => [p.id, p.price.amount])) as Record<
+        Object.fromEntries(content.packs.map((p) => [p.id, packPrice(p, mods.value)])) as Record<
           PackTier,
           number
         >,
     ),
-    nextPackTell: computed(() => null),
-  };
-
-  const stub = (name: string) => () => {
-    throw new NotImplementedError(`actions.${name}`);
+    nextPackTell: computed(() => {
+      const s = state.value;
+      const tier = s.packQueue[0];
+      const pack = tier ? packById.get(tier) : undefined;
+      if (!pack) return null;
+      // Preview with a copy of the RNG: the real open draws the same numbers.
+      const roll = rollPack(s, content, mods.value, pack, createRng(s.rng), {
+        forceRarity: forcedRarity.value,
+      });
+      return bestRarity(roll.slots);
+    }),
   };
 
   const actions: GameActions = {
-    tick: stub('tick'),
-    tap: stub('tap'),
-    buyMine: stub('buyMine'),
-    buyPack: stub('buyPack'),
-    openPack: stub('openPack'),
-    openPacks: stub('openPacks'),
-    rerollCard: stub('rerollCard'),
-    buyUpgrade: stub('buyUpgrade'),
-    buyPrismPerk: stub('buyPrismPerk'),
-    craftGem: stub('craftGem'),
-    refine: stub('refine'),
-    collectOffline: stub('collectOffline'),
-    markSeen: stub('markSeen'),
-    updateSettings(patch) {
-      state.value = { ...state.value, settings: { ...state.value.settings, ...patch } };
+    tick(dtS) {
+      if (!(dtS > 0)) return;
+      edit((s, m) => advance(s, m, dtS));
     },
+
+    tap() {
+      edit((s, m) => {
+        addDust(s, tapDust(s, content, m));
+        s.stats.totalTaps += 1;
+      });
+    },
+
+    buyMine() {
+      edit((s) => {
+        requireFunds(s, 'dust', mineCost(s));
+        s.run.mines += 1;
+      });
+    },
+
+    buyPack(tier, count = 1) {
+      if (!Number.isInteger(count) || count < 1)
+        throw new ActionError('invalid', 'count must be a positive integer');
+      edit((s, m) => {
+        const pack = packById.get(tier);
+        if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
+        if (!isTierUnlocked(s, tier)) throw new ActionError('locked', `${tier} is locked`);
+        const price = packPrice(pack, m);
+        requireFunds(s, pack.price.currency, price * count);
+        for (let i = 0; i < count; i++) s.packQueue.push(tier);
+        // Fool's Coin: each Dust pack has a chance to be refunded.
+        if (m.freePackChance > 0 && pack.price.currency === 'dust') {
+          const rng = createRng(s.rng);
+          for (let i = 0; i < count; i++)
+            if (rng.next() < m.freePackChance) s.currencies.dust += price;
+          s.rng = rng.state();
+        }
+        events.emit('pack.bought', { tier, count });
+      });
+    },
+
+    openPack() {
+      return edit((s, m) => openOne(s, m));
+    },
+
+    openPacks(count) {
+      const results: OpenResult[] = [];
+      edit((s, m) => {
+        const n = Math.min(count, s.packQueue.length);
+        for (let i = 0; i < n; i++) {
+          results.push(openOne(s, m));
+          // Later packs in a bulk open see the mods the earlier ones produced.
+          m = computeMods(s, content);
+        }
+      });
+      return results;
+    },
+
+    rerollCard(cardIndex) {
+      if (!lastOpen) throw new ActionError('not-available', 'nothing to reroll');
+      const { result, roll } = lastOpen;
+      const old = result.cards[cardIndex];
+      const slot = roll.slots[cardIndex];
+      const pack = packById.get(result.tier);
+      if (!old || !slot || !pack) throw new ActionError('invalid', 'bad card index');
+      if (slot.gem.family === null) throw new ActionError('invalid', 'relics cannot be rerolled');
+      return edit((s, m) => {
+        requireFunds(s, 'keys', REROLL_KEY_COST);
+        // Revert the old card.
+        const entry = s.collection[old.gemId];
+        if (entry) {
+          // A later card in the same pack may have starred this gem; it then becomes the first copy.
+          if (old.isNew && entry.stars === 0) delete s.collection[old.gemId];
+          else if (old.isNew) s.collection[old.gemId] = { ...entry, stars: entry.stars - 1 };
+          else if (starred.has(old)) s.collection[old.gemId] = { ...entry, stars: entry.stars - 1 };
+          else s.collection[old.gemId] = { ...entry, overflow: Math.max(0, entry.overflow - 1) };
+        }
+        s.currencies.shards = Math.max(0, s.currencies.shards - old.shards);
+        s.currencies.dust = Math.max(0, s.currencies.dust - old.dust);
+        // Roll a fresh gem of the same tier's weights.
+        const rng = createRng(s.rng);
+        const fresh = rollPack(s, content, m, { ...pack, gemsPerPack: 1, relicSlots: 0 }, rng);
+        s.rng = rng.state();
+        const gem = fresh.slots[0]!.gem;
+        const card = applyGem(s, m, gem, false, incomePerSecond(s, content, m));
+        const cards = result.cards.slice();
+        cards[cardIndex] = card;
+        const next: OpenResult = {
+          ...result,
+          cards,
+          newGems: cards.filter((c) => c.isNew).length,
+          starsGained: cards.filter((c) => starred.has(c)).length,
+          shards: cards.reduce((a, c) => a + c.shards, 0),
+        };
+        const slots = roll.slots.slice();
+        slots[cardIndex] = { gem, forced: false };
+        lastOpen = { result: next, roll: { ...roll, slots } };
+        return next;
+      });
+    },
+
+    buyUpgrade(id) {
+      edit((s) => {
+        const def = content.upgrades.find((u) => u.id === id);
+        if (!def) throw new ActionError('invalid', `unknown upgrade ${id}`);
+        const level = upgradeLevel(s, id);
+        if (level >= def.maxLevel) throw new ActionError('max-level', `${id} is maxed`);
+        if (def.requires && upgradeLevel(s, def.requires) < 1)
+          throw new ActionError('locked', `${id} requires ${def.requires}`);
+        requireFunds(s, 'shards', upgradeCost(def.baseCost, def.costGrowth, level));
+        s.run.upgrades[id] = level + 1;
+        events.emit('upgrade.buy', { id, level: level + 1 });
+      });
+    },
+
+    buyPrismPerk(id) {
+      edit((s) => {
+        const def = content.prismPerks.find((p) => p.id === id);
+        if (!def) throw new ActionError('invalid', `unknown perk ${id}`);
+        const level = perkLevel(s, id);
+        if (level >= def.maxLevel) throw new ActionError('max-level', `${id} is maxed`);
+        requireFunds(s, 'prisms', def.costPerLevel);
+        s.prismPerks[id] = level + 1;
+        events.emit('upgrade.buy', { id, level: level + 1 });
+      });
+    },
+
+    craftGem(id) {
+      edit((s, m) => {
+        if (!m.craftingUnlocked) throw new ActionError('locked', 'crafting bench not owned');
+        const gem = gems.get(id);
+        if (!gem) throw new ActionError('invalid', `unknown gem ${id}`);
+        if (gem.family === null) throw new ActionError('invalid', 'relics cannot be crafted');
+        requireFunds(s, 'shards', craftCost(gem, m));
+        const setsBefore = completedSets(s, content);
+        const uniqueBefore = Object.keys(s.collection).length;
+        applyGem(s, m, gem, false, incomePerSecond(s, content, m));
+        settleMilestones(s, uniqueBefore);
+        settleSets(s, setsBefore);
+        unlockTiers(s, computeMods(s, content));
+      });
+    },
+
+    refine() {
+      return edit((s, m) => {
+        const score = collectionScore(s, content);
+        if (!scoreAllowsRefine(score))
+          throw new ActionError('not-available', 'collection score below threshold');
+        events.emit('refine.start', {});
+        const prisms = refinePrisms(s, score, m);
+        s.prismsEarnedFromScore += prisms;
+        s.currencies.prisms += prisms;
+        s.currencies.keys += m.refineKeys;
+        s.currencies.dust = 0;
+        s.currencies.shards = 0;
+        s.refines += 1;
+        s.run = freshRun(s, m);
+        // Packs bought with Dust are lost; Key-bought packs stay queued.
+        s.packQueue = s.packQueue.filter((t) => packById.get(t)?.price.currency === 'keys');
+        addDust(s, m.headStart.dust);
+        for (let i = 0; i < m.headStart.roughPacks; i++) s.packQueue.unshift('rough');
+        autoAcc = 0;
+        lastOpen = null;
+        unlockTiers(s, computeMods(s, content));
+        const result: RefineResult = { prisms, keys: m.refineKeys, scoreBefore: score };
+        events.emit('refine.done', result);
+        return result;
+      });
+    },
+
+    collectOffline(nowMs) {
+      return edit((s, m) => {
+        const awayS = Math.max(0, (nowMs - s.lastSeen) / 1000);
+        const elapsedS = Math.min(awayS, m.offlineCapS);
+        const dust = elapsedS * s.incomeAtSave * m.offlineRate;
+        addDust(s, dust);
+        const opened: OpenResult[] = [];
+        if (m.offlineAutoOpenerIntervalS !== null) {
+          const n = Math.min(
+            Math.floor(elapsedS / m.offlineAutoOpenerIntervalS),
+            s.packQueue.length,
+          );
+          let mm = m;
+          for (let i = 0; i < n; i++) {
+            opened.push(openOne(s, mm));
+            mm = computeMods(s, content);
+          }
+        }
+        s.lastSeen = nowMs;
+        return { elapsedS, awayS, dust, opened };
+      });
+    },
+
+    markSeen(id) {
+      const entry = state.value.collection[id];
+      if (!entry || entry.seen) return;
+      edit((s) => {
+        s.collection[id] = { ...entry, seen: true };
+      });
+    },
+
+    updateSettings(patch) {
+      edit((s) => {
+        s.settings = { ...s.settings, ...patch };
+      });
+    },
+
     replaceState(next) {
+      autoAcc = 0;
+      lastOpen = null;
+      forcedRarity.value = null;
       state.value = next;
     },
+
     debug: {
-      grant: stub('debug.grant'),
-      forceRarity: stub('debug.forceRarity'),
-      warp: stub('debug.warp'),
+      grant(currency, amount) {
+        edit((s) => {
+          s.currencies[currency] += amount;
+        });
+      },
+      forceRarity(rarity) {
+        if (rarity !== null && !RARITIES.includes(rarity))
+          throw new ActionError('invalid', `unknown rarity ${String(rarity)}`);
+        forcedRarity.value = rarity;
+      },
+      warp(seconds) {
+        if (!(seconds > 0)) return;
+        edit((s, m) => {
+          // One-second steps so veins and the auto-opener behave as in real time.
+          let left = seconds;
+          while (left > 0) {
+            const dt = Math.min(1, left);
+            advance(s, m, dt);
+            left -= dt;
+          }
+        });
+      },
     },
   };
 
-  return { state, derived, actions, events, content: opts.content };
+  return { state, derived, actions, events, content };
 }
