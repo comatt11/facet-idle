@@ -1,0 +1,15 @@
+/**
+ * engine package. Pure simulation: no DOM, no timers, no storage.
+ * Depends on content only.
+ */
+export * from './types';
+export * from './events';
+export * from './errors';
+export * from './rng';
+export * from './state';
+export * from './format';
+export type { GameActions } from './actions';
+export type { Derived, GameStore, StoreOptions } from './store';
+export { createStore } from './store';
+export type { SimOptions, SimPolicy, SimReport, SimSample } from './simulator';
+export { simulate } from './simulator';

@@ -1,0 +1,97 @@
+# Facet
+
+A mobile-first, portrait idle game about opening gem packs. Mines produce Dust, Dust buys packs,
+opened gems fill a permanent collection that multiplies income, and a Refine prestige converts
+collection score into Prisms. Gems and crystals only. No real-money mechanics; Keys are earned,
+never bought.
+
+- Design doc (source of truth): https://claude.ai/artifact/HLJmXBkBFzhUrLq5GzVqHY
+- Offline copy of the doc as of scaffold time: [docs/design.md](docs/design.md)
+- Live build: https://comatt11.github.io/facet-idle/ (deploys from `main`)
+
+## Stack
+
+TypeScript, Vite, Preact + signals, plain CSS, one canvas for particles, localStorage saves,
+PWA (installable, offline), GitHub Pages. No backend.
+
+Target platform: mid-range phones in portrait. 390x844 is the reference viewport. Touch targets
+44 px minimum, safe-area insets respected, bundle budget 200 KB gzip JS (`npm run size`).
+
+## Commands
+
+```
+npm run dev          # Vite dev server on the LAN (open on a phone)
+npm run check        # typecheck + lint + unit tests + build + size budget (what CI runs)
+npm run test         # Vitest
+npm run test:e2e     # Playwright smoke test (CHROME_PATH=/path/to/chrome to use a local browser)
+npm run build        # BASE_PATH=/facet-idle/ for the Pages build
+```
+
+Open `/?debug` for the debug panel (time warp, grant currency, force rarity).
+
+## Packages and import boundaries
+
+`src/` holds four packages. The allowed dependency direction is enforced by ESLint
+(`import-x/no-restricted-paths` in [eslint.config.js](eslint.config.js)); a PR that violates it fails CI.
+
+| Package           | Owns                                                                       | May import                   |
+| ----------------- | -------------------------------------------------------------------------- | ---------------------------- |
+| `src/content`     | Gem catalog, pack tables, upgrades, perks, sets, relic effects, schema     | nothing                      |
+| `src/engine`      | GameState, actions, RNG, events, derived signals, headless simulator       | content                      |
+| `src/persistence` | serialize/deserialize, migrations, storage adapter, export/import, offline | engine, content              |
+| `src/ui`          | Preact app, screens, pack-opening state machine, HUD, particles, audio     | engine, persistence, content |
+
+Import packages by alias: `@facet/content`, `@facet/engine`, `@facet/persistence`.
+`engine` and `content` are pure: no DOM, no timers, no storage (lint-enforced).
+
+## The contract (what every WP builds against)
+
+| File                                                 | Contains                                                                                                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/content/types.ts](src/content/types.ts)         | `Rarity`, `Family`, `PackTier`, `Cut`, `Currency`, `GemDef`, `PackTierDef`, `UpgradeNodeDef`, `PrismPerkDef`, `SetBonusDef`, `Content`, tuning constants |
+| [src/content/validate.ts](src/content/validate.ts)   | `validateContent` / `assertValidContent`                                                                                                                 |
+| [src/content/index.ts](src/content/index.ts)         | `CONTENT` (empty placeholder until WP1)                                                                                                                  |
+| [src/engine/types.ts](src/engine/types.ts)           | `GameState`, `RunState`, `CollectionEntry`, `OpenResult`, `RevealedCard`, `OfflineResult`, `RefineResult`, `SCHEMA_VERSION`                              |
+| [src/engine/actions.ts](src/engine/actions.ts)       | `GameActions`: every state-changing call the UI may make                                                                                                 |
+| [src/engine/store.ts](src/engine/store.ts)           | `GameStore` = `{ state, derived, actions, events, content }`, `createStore`                                                                              |
+| [src/engine/events.ts](src/engine/events.ts)         | `GameEvents`, `EVENT_NAMES` (sound hooks), `createEmitter`                                                                                               |
+| [src/engine/rng.ts](src/engine/rng.ts)               | xoshiro128\*\* `createRng`, `seedState` (implemented)                                                                                                    |
+| [src/engine/state.ts](src/engine/state.ts)           | `createInitialState` (implemented)                                                                                                                       |
+| [src/engine/simulator.ts](src/engine/simulator.ts)   | `simulate`, `SimPolicy`, `SimReport`                                                                                                                     |
+| [src/engine/format.ts](src/engine/format.ts)         | `formatNumber`, `formatDuration` (implemented)                                                                                                           |
+| [src/persistence/index.ts](src/persistence/index.ts) | `StorageAdapter`, `SaveManager`, `LoadResult`, `Migration`, `computeOffline`                                                                             |
+| [src/ui/screens.ts](src/ui/screens.ts)               | Screen ids for the bottom nav                                                                                                                            |
+| [src/ui/store-context.tsx](src/ui/store-context.tsx) | `useStore()`                                                                                                                                             |
+| [src/ui/styles/tokens.css](src/ui/styles/tokens.css) | CSS custom properties for rarity, tier, layout                                                                                                           |
+
+Stubs throw `NotImplementedError`. `createInitialState`, the RNG, the emitter and the formatter
+are real so UI threads can render and test against them now.
+
+Changing a contract file is a contract change: say so in the PR title and tell the other threads.
+
+## Work packages
+
+| WP  | Deliverable                                                                                | Depends on      | Done when                                                 |
+| --- | ------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------- |
+| WP0 | This scaffold                                                                              | nothing         | CI green on main, blank app deploys                       |
+| WP1 | Content: 132-gem catalog, pack tables, upgrades, perks, sets, relic effects                | WP0             | `validateContent` passes, every family has 6/5/4/3/1/1    |
+| WP2 | Economy engine: tick, buy/open, luck, pity, shatter, trees, Refine, simulator              | WP0, WP1 schema | Unit tests per action, simulator reproduces a seeded run  |
+| WP3 | Pack opening UI: reveal state machine, flips, rarity juice, particles, bulk grid           | WP0             | Runs against mocked `openPack` results in the debug panel |
+| WP4 | Collection screen: family grid, silhouettes, stars, badges, set panel                      | WP0             | Renders full and empty collections from fixtures          |
+| WP5 | App shell: bottom nav, HUD, Mine, Upgrades, Refine, Settings screens                       | WP0             | Every screen reachable, actions dispatch to the store     |
+| WP6 | Persistence and offline: serialize, migrations, adapter, export/import, welcome-back modal | WP0             | Round-trip, migration and offline maths tests             |
+| WP7 | Art: SVG gem generator (8 cuts), 5 pack illustrations, rarity/tier tokens                  | WP0             | Gallery page shows all 132 gems and 5 packs               |
+| WP8 | Audio: Web Audio module, lazy load, event-to-clip map, placeholder clips                   | WP0             | Every event plays a sound in the debug panel              |
+| WP9 | Integration and balance: wire engine into UI, tune against pacing table                    | WP1–WP8         | Pacing within 25% of targets, no console errors, deployed |
+
+WP1–WP8 run in parallel on their own branches and PRs against `main`. Each PR must keep
+`npm run check` green.
+
+## Mobile rules
+
+- Portrait only. The shell hides itself and shows a rotate hint in short landscape viewports.
+- Layout: HUD (top) / scrolling screen / bottom nav, max width 480 px, `100dvh`.
+- Use pointer events, not mouse events. Hover is optional juice, never required to play.
+- Animations: CSS transforms and opacity only. Particles on one canvas, pooled, 60 fps cap,
+  disabled under `prefers-reduced-motion`.
+- Keep `npm run size` green. Lazy-load audio clips and anything else not needed for first paint.

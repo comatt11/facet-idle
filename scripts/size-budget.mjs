@@ -1,0 +1,24 @@
+// Bundle budget for mid-range phones. Fails CI when dist JS exceeds the limit.
+// Raise the limit deliberately, in a PR that says why.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const LIMIT_KB = { js: 200, css: 40 }; // gzip, total per type
+const dir = 'dist/assets';
+const totals = { js: 0, css: 0 };
+for (const f of readdirSync(dir)) {
+  const ext = f.endsWith('.js') ? 'js' : f.endsWith('.css') ? 'css' : null;
+  if (!ext) continue;
+  const p = join(dir, f);
+  if (!statSync(p).isFile()) continue;
+  totals[ext] += gzipSync(readFileSync(p)).length;
+}
+let fail = false;
+for (const k of Object.keys(LIMIT_KB)) {
+  const kb = totals[k] / 1024;
+  const ok = kb <= LIMIT_KB[k];
+  if (!ok) fail = true;
+  console.log(`${k}: ${kb.toFixed(1)} KB gzip (limit ${LIMIT_KB[k]} KB) ${ok ? 'OK' : 'OVER'}`);
+}
+process.exit(fail ? 1 : 0);

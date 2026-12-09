@@ -1,0 +1,217 @@
+/**
+ * Content type contract (WP0). WP1 fills these with data; every other package
+ * reads them. Changing a shape here is a contract change: tell the other threads.
+ *
+ * Numbers in content are plain doubles. Percentages are expressed as fractions
+ * (0.05 = 5%) unless the field name says "points" (luck points, offline points).
+ */
+
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const;
+export type Rarity = (typeof RARITIES)[number];
+
+export const FAMILIES = ['ember', 'tide', 'verdant', 'storm', 'umbra', 'lumen'] as const;
+export type Family = (typeof FAMILIES)[number];
+
+export const PACK_TIERS = ['rough', 'polished', 'brilliant', 'royal', 'relic'] as const;
+export type PackTier = (typeof PACK_TIERS)[number];
+
+/** The 8 SVG cut silhouettes WP7 renders. */
+export const CUTS = [
+  'round',
+  'oval',
+  'pear',
+  'marquise',
+  'emerald',
+  'cushion',
+  'trillion',
+  'heart',
+] as const;
+export type Cut = (typeof CUTS)[number];
+
+export const CURRENCIES = ['dust', 'shards', 'prisms', 'keys'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export const TREES = ['mining', 'packs', 'refinery'] as const;
+export type TreeId = (typeof TREES)[number];
+
+/** Gems per family per rarity at launch: 6/5/4/3/1/1 = 20. */
+export const GEMS_PER_FAMILY_BY_RARITY: Readonly<Record<Rarity, number>> = {
+  common: 6,
+  uncommon: 5,
+  rare: 4,
+  epic: 3,
+  legendary: 1,
+  mythic: 1,
+};
+
+/** Shards granted when a duplicate of this rarity shatters. */
+export const SHATTER_SHARDS: Readonly<Record<Rarity, number>> = {
+  common: 1,
+  uncommon: 3,
+  rare: 10,
+  epic: 40,
+  legendary: 200,
+  mythic: 1000,
+};
+
+/** Flat income bonus (fraction) per unique gem owned. Stars add 20% of this each. */
+export const GEM_INCOME_BONUS: Readonly<Record<Rarity, number>> = {
+  common: 0.01,
+  uncommon: 0.02,
+  rare: 0.05,
+  epic: 0.12,
+  legendary: 0.3,
+  mythic: 0.75,
+};
+
+/** Collection score weight per rarity. score = sum(weight * (1 + stars * 0.2)). */
+export const SCORE_WEIGHT: Readonly<Record<Rarity, number>> = {
+  common: 1,
+  uncommon: 2,
+  rare: 5,
+  epic: 12,
+  legendary: 30,
+  mythic: 75,
+};
+
+export const MAX_STARS = 5;
+export const STAR_BONUS_FRACTION = 0.2;
+export const CRAFT_COST_MULTIPLIER = 20;
+export const REFINE_SCORE_THRESHOLD = 300;
+export const PRISM_SCORE_DIVISOR = 500;
+export const LUCK_POINT_CAP = 30;
+
+/** Ids are plain strings, kebab-case, globally unique within their kind. */
+export type GemId = string;
+export type RelicEffectId = string;
+export type UpgradeId = string;
+export type PrismPerkId = string;
+export type SetBonusId = string;
+export type AchievementId = string;
+
+export interface GemDef {
+  id: GemId;
+  name: string;
+  /** Relics have no family. */
+  family: Family | null;
+  rarity: Rarity;
+  cut: Cut;
+  /** [primary, secondary] CSS colours used by the SVG generator. */
+  colors: readonly [string, string];
+  /** One line. */
+  flavor: string;
+  /** Present only on relics: the rule-changing effect the engine applies. */
+  relicEffect?: RelicEffectId;
+}
+
+export type PackUnlock =
+  | { kind: 'start' }
+  | { kind: 'opened'; tier: PackTier; count: number }
+  | { kind: 'refine'; count: number };
+
+export interface PackTierDef {
+  id: PackTier;
+  name: string;
+  price: { currency: Currency; amount: number };
+  /** Gems rolled from the weight table (relic slot not included). */
+  gemsPerPack: number;
+  /** Extra slots that always hold a relic (1 for the Relic tier, else 0). */
+  relicSlots: number;
+  unlock: PackUnlock;
+  /** Per-slot rarity weights; they should sum to 1. */
+  weights: Readonly<Record<Rarity, number>>;
+  /** At least one card of this rarity or better is forced per pack. */
+  guaranteedMinRarity?: Rarity;
+  /** Pity: force `rarity` on the Nth pack without one. Persists through Refine. */
+  pity?: { rarity: Rarity; packs: number };
+}
+
+/**
+ * Upgrade effects are data, interpreted by the engine. Add a new kind here when
+ * WP1 needs one the engine does not support yet, and tell the WP2 thread.
+ */
+export type UpgradeEffect =
+  | { kind: 'incomeMult'; perLevel: number }
+  | { kind: 'extraMine'; perLevel: number }
+  | { kind: 'tapSeconds'; perLevel: number }
+  | { kind: 'richVeins'; intervalS: number; mult: number; durationS: number }
+  | { kind: 'packDiscount'; perLevel: number }
+  | { kind: 'extraSlot'; perLevel: number }
+  | { kind: 'luckPoints'; perLevel: number }
+  | { kind: 'revealSpeed'; perLevel: number }
+  | { kind: 'autoOpener'; intervalS: number }
+  | { kind: 'shardMult'; perLevel: number }
+  | { kind: 'unlockCrafting' }
+  | { kind: 'craftDiscount'; perLevel: number }
+  | { kind: 'starPolish'; mult: number };
+
+export interface UpgradeNodeDef {
+  id: UpgradeId;
+  tree: TreeId;
+  name: string;
+  description: string;
+  maxLevel: number;
+  /** cost(level) = baseCost * costGrowth ^ level, in Shards. */
+  baseCost: number;
+  costGrowth: number;
+  /** Node that must be at level >= 1 before this one is purchasable. */
+  requires?: UpgradeId;
+  effect: UpgradeEffect;
+}
+
+export type PrismPerkEffect =
+  | { kind: 'headStart'; dustPerLevel: number; roughPacksPerLevel: number }
+  | { kind: 'incomeMult'; perLevel: number }
+  | { kind: 'offlineCapHours'; perLevel: number }
+  | { kind: 'offlineRatePoints'; perLevel: number }
+  | { kind: 'startTier'; tiersByLevel: readonly PackTier[] }
+  | { kind: 'mythicPoints'; tier: PackTier; perLevel: number }
+  | { kind: 'offlineAutoOpener'; intervalS: number };
+
+export interface PrismPerkDef {
+  id: PrismPerkId;
+  name: string;
+  description: string;
+  maxLevel: number;
+  costPerLevel: number;
+  effect: PrismPerkEffect;
+}
+
+export type SetCondition =
+  | { kind: 'familyRarity'; family: Family; rarity: Rarity }
+  | { kind: 'family'; family: Family }
+  | { kind: 'rainbow' }
+  | { kind: 'museum' };
+
+export interface SetBonusDef {
+  id: SetBonusId;
+  name: string;
+  description: string;
+  condition: SetCondition;
+  /** Effect ids are interpreted by the engine (WP2). */
+  effect: string;
+}
+
+export interface RelicEffectDef {
+  id: RelicEffectId;
+  name: string;
+  description: string;
+}
+
+export interface AchievementDef {
+  id: AchievementId;
+  name: string;
+  description: string;
+  reward?: { currency: Currency; amount: number };
+}
+
+/** Everything the engine needs. One object, validated once at startup. */
+export interface Content {
+  gems: readonly GemDef[];
+  packs: readonly PackTierDef[];
+  upgrades: readonly UpgradeNodeDef[];
+  prismPerks: readonly PrismPerkDef[];
+  sets: readonly SetBonusDef[];
+  relicEffects: readonly RelicEffectDef[];
+  achievements: readonly AchievementDef[];
+}
