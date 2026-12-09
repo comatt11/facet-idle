@@ -4,6 +4,7 @@
  */
 import { useSignal } from '@preact/signals';
 import { useStore } from '../store-context';
+import { AudioDebug } from '../audio/AudioDebug';
 
 export const isDebug = (): boolean =>
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
@@ -53,6 +54,7 @@ export function DebugPanel() {
             Open pack
           </button>
           <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{log.value.join('\n')}</pre>
+          <AudioDebug />
         </div>
       )}
     </div>
