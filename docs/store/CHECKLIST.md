@@ -112,11 +112,11 @@ Never commit any of these. `android/.gitignore` already excludes `keystore.prope
 - [x] Play feature graphic 1024x500: [assets/](assets/)
 - [x] Launcher icons, adaptive icon, splash: generated into `ios/` and `android/` by
       `npm run assets:native`
-- [ ] **Screenshots: pending WP9** (needs the playable build). Required sets:
-  - App Store: iPhone 6.9" display, 1320x2868 portrait, 3–10 images (Apple scales these down
-    for smaller iPhones).
-  - Play: phone, 2–8 images, 9:16, at least 1080x1920 recommended.
-  - Planned six: pack reveal (Mythic), bulk open grid, collection, Mine screen, upgrades, Refine.
+- [x] Screenshots, 6 per store, in [screenshots/](screenshots/): `ios/` 1320x2868 (iPhone 6.9"
+      display, upload to the 6.9" slot; Apple scales for smaller iPhones) and `android/`
+      1080x1920 (Play phone). Order: Mythic reveal, bulk open, collection, mine, upgrades, Refine.
+      Regenerate after UI changes: `npm run build`, `npx vite preview --port 4173`, then
+      `npm run screenshots:store` (uses a simulated 3 h save, seed 11, not yet refined).
 - [ ] Listing text: drafts in [listing.md](listing.md), paste into each console.
 - [ ] Privacy policy URL live: needs GitHub Pages enabled (Settings > Pages > Source: GitHub
       Actions). The page is `public/privacy.html` →
