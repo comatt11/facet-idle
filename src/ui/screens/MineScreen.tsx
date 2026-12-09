@@ -1,6 +1,13 @@
 import { useComputed, useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
-import { computeMods, formatDuration, formatNumber } from '@facet/engine';
+import {
+  computeMods,
+  formatDuration,
+  formatNumber,
+  mineCost,
+  nextSeamAt,
+  seamMultiplier,
+} from '@facet/engine';
 import { Gem } from '../art';
 import { useAudio } from '../audio/audio-context';
 import { Panel } from '../components/Panel';
@@ -192,6 +199,13 @@ export function MineScreen() {
             <dd data-testid="mine-count">{formatNumber(miners)}</dd>
           </div>
           <div>
+            <dt>Seam</dt>
+            <dd data-testid="mine-seam">
+              x{formatNumber(seamMultiplier(state.run.mines))}, next at{' '}
+              {nextSeamAt(state.run.mines)} turrets bought
+            </dd>
+          </div>
+          <div>
             <dt>Rich vein</dt>
             <dd>
               {vein.activeForS > 0
@@ -212,7 +226,7 @@ export function MineScreen() {
         onClick={() => dispatch(() => store.actions.buyMine())}
         data-testid="buy-mine"
       >
-        Buy turret
+        Buy turret ({formatNumber(mineCost(state))} Dust)
       </button>
     </div>
   );

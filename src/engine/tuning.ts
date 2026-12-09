@@ -7,23 +7,43 @@ import type { PackTier, Rarity } from '@facet/content';
 
 /** Dust per second produced by one mine before any multiplier. */
 export const BASE_MINE_DUST_PER_S = 1;
-/** Dust cost of the Nth purchased mine: MINE_BASE_COST * MINE_COST_GROWTH ^ (N - 1). */
-export const MINE_BASE_COST = 25;
-export const MINE_COST_GROWTH = 1.8;
+/**
+ * Run economy numbers, in one object so the balance tools can sweep them.
+ * The engine treats it as read-only.
+ *
+ * Mines: the Nth Dust-bought mine costs mineBaseCost x mineCostGrowth ^ (N - 1).
+ * Seams are the in-run compounding Dust sink: every seamStep Dust-bought mines
+ * strike a deeper seam and multiply all mine output by seamMult, so mine output
+ * is mines x seamMult ^ floor(mines / seamStep). Mine costs grow faster than
+ * seams pay, so each seam takes longer than the last. Both reset on Refine.
+ *
+ * Collection multiplier = (1 + summed gem bonus) ^ collectionPower.
+ */
+export const ECONOMY = {
+  mineBaseCost: 95,
+  mineCostGrowth: 1.345,
+  seamStep: 5,
+  seamMult: 2.1,
+  collectionPower: 1,
+  /**
+   * Dust pack prices x (1 + Prisms earned) ^ prismPricePower. Carried-over income
+   * (collection, Prism Light) is amplified by Seams, so without this every run
+   * after the first rushes the pack ladder and Refines bunch up. 0 in the first run.
+   */
+  prismPricePower: 4,
+};
 /**
  * Dust pack prices grow by this factor per pack of the same tier bought in the
  * current run, and reset on Refine. Keeps each tier a real choice while income
  * grows exponentially (WP9 balance).
  */
 export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
-  rough: 1.25,
-  polished: 1.06,
-  brilliant: 1.15,
-  royal: 1.24,
+  rough: 1.6,
+  polished: 1.41,
+  brilliant: 1.51,
+  royal: 1.5,
   relic: 1,
 };
-/** Collection income multiplier = (1 + summed gem bonus) ^ COLLECTION_POWER. */
-export const COLLECTION_POWER = 1.55;
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;
 

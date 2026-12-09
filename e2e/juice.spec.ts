@@ -52,7 +52,7 @@ test('Mine shows one firing turret per turret bought, capped with a ×N badge', 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
-  await expect(page.getByTestId('buy-mine')).toHaveText('Buy turret');
+  await expect(page.getByTestId('buy-mine')).toHaveText(/^Buy turret \(95 Dust\)$/);
   const turrets = page.getByTestId('turrets').locator('.turret');
   await expect(turrets).toHaveCount(1);
   await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e12));
