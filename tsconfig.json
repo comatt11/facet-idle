@@ -33,6 +33,7 @@
     "src",
     "e2e",
     "scripts/**/*.ts",
+    "scripts/**/*.tsx",
     "vite.config.ts",
     "vitest.setup.ts",
     "playwright.config.ts",

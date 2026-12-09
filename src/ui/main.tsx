@@ -3,7 +3,7 @@ import { CONTENT } from '@facet/content';
 import { createStore } from '@facet/engine';
 import { App } from './App';
 import { StoreProvider } from './store-context';
-import { isNative } from './platform';
+import { installNativeShell, isNative, onAppPause } from './platform';
 import { AudioProvider, createAudio } from './audio';
 import { bootPersistence, persistence } from './persistence';
 import './styles/app.css';
@@ -28,6 +28,13 @@ window.__facetAudio = audio;
 bootPersistence(store).then(
   (p) => (persistence.value = p),
   (e: unknown) => console.error('persistence boot failed', e),
+);
+
+// Native: status bar, splash hide after first paint, Android back button, pause/resume.
+installNativeShell();
+// Native pause can come without a visibilitychange; flush the save on it too.
+onAppPause(() =>
+  persistence.value?.manager.flush(store.state.value, store.derived.incomePerSecond.value),
 );
 
 render(
