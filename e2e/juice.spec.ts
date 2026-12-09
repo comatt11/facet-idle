@@ -48,28 +48,34 @@ test('mine taps squash the gem, float numbers and send Dust to the HUD', async (
   expect(errors).toEqual([]);
 });
 
-test('Mine shows one firing turret per turret bought, capped with a ×N badge', async ({ page }) => {
+test('Mine draws every turret owned, no cap or badge', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
   await expect(page.getByTestId('buy-mine')).toHaveText(/^Buy turret \(95 Dust\)$/);
-  const turrets = page.getByTestId('turrets').locator('.turret');
-  await expect(turrets).toHaveCount(1);
-  await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e12));
+  const turrets = page.getByTestId('turrets');
+  await expect(turrets).toHaveAttribute('data-drawn', '1');
+  await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e300));
   await page.getByTestId('buy-mine').tap();
   await page.getByTestId('buy-mine').tap();
-  await expect(turrets).toHaveCount(3);
-  await expect(page.getByTestId('mine-count')).toHaveText('3');
-  const firing = await turrets
-    .first()
-    .locator('.turret__bolt')
-    .evaluate((el) => el.getAnimations().length);
-  expect(firing).toBeGreaterThan(0);
+  await expect(turrets).toHaveAttribute('data-drawn', '3');
   await page.evaluate(() => {
-    for (let i = 0; i < 12; i++) window.__facet!.actions.buyMine();
+    for (let i = 0; i < 250; i++) window.__facet!.actions.buyMine();
   });
-  await expect(turrets).toHaveCount(12);
-  await expect(page.getByTestId('turrets-badge')).toHaveText('×15');
+  const count = await turrets.getAttribute('data-count');
+  expect(Number(count)).toBeGreaterThanOrEqual(253);
+  await expect(turrets).toHaveAttribute('data-drawn', count!);
+  expect(Number(await turrets.getAttribute('data-pixel'))).toBeLessThan(2);
+  await expect(page.locator('[data-testid="turrets-badge"]')).toHaveCount(0);
+  // The battery is painted (non-empty base canvas).
+  const painted = await page.getByTestId('turrets-base').evaluate((c) => {
+    const cv = c as HTMLCanvasElement;
+    const d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0;
+    for (let k = 3; k < d.length; k += 4) if (d[k]! > 0) n++;
+    return n;
+  });
+  expect(painted).toBeGreaterThan(1000);
   expect(errors).toEqual([]);
 });
 
@@ -95,13 +101,13 @@ test('idle Dust lands on the HUD as turret bolts hit, with a +N pop at the gem',
 
 test('turret hits never show +0, even when hits outpace income', async ({ page }) => {
   await page.goto('/?debug');
-  // Low income (a few Dust/s) and many fast hits: well under 1 Dust per hit.
+  // Low income (a few Dust/s) spread over several staggered turrets: many hits under 1 Dust.
   await page.evaluate(() => {
     const s = window.__facet!;
     s.actions.debug.grant('dust', 500);
     for (let i = 0; i < 3; i++) s.actions.buyMine();
   });
-  await page.addStyleTag({ content: '.turret { --shot: 0.3s !important; }' });
+
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { __payouts: string[] }).__payouts = seen;

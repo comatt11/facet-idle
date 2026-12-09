@@ -4,7 +4,7 @@
  * each compiles to one <path> per colour.
  */
 
-const PALETTE: Record<string, string> = {
+export const PALETTE: Record<string, string> = {
   K: '#1a1428', // outline
   G: '#d5dcea', // metal
   g: '#7f8aa3', // metal shade
@@ -61,5 +61,22 @@ export function toPaths(rows: readonly string[]): { fill: string; d: string }[] 
   return [...byColor].map(([c, d]) => ({ fill: PALETTE[c] ?? '#000', d }));
 }
 
-export const BASE_PATHS = toPaths(BASE);
-export const BARREL_PATHS = toPaths(BARREL);
+/** Rasterise a sprite at 1 canvas px per sprite pixel (scale up with smoothing off). */
+export function spriteCanvas(rows: readonly string[]): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const { w, h } = spriteSize(rows);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const col = PALETTE[row[x] ?? '.'];
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return c;
+}
