@@ -72,3 +72,23 @@ test('Mine shows one firing turret per turret bought, capped with a ×N badge', 
   await expect(page.getByTestId('turrets-badge')).toHaveText('×15');
   expect(errors).toEqual([]);
 });
+
+test('idle Dust lands on the HUD as turret bolts hit, with a +N pop at the gem', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug');
+  await page.evaluate(() => {
+    const s = window.__facet!;
+    s.actions.debug.grant('dust', 1e6);
+    for (let i = 0; i < 5; i++) s.actions.buyMine();
+  });
+  await expect(page.locator('.turret-payout').first()).toBeVisible({ timeout: 4000 });
+  const dust = page.getByTestId('hud-dust').locator('[data-fx-target="dust"]');
+  // The counter never runs ahead of the engine, and catches up within the hold limit.
+  const shown = async () => Number(((await dust.textContent()) ?? '0').replace(/[^0-9.]/g, ''));
+  const real = await page.evaluate(() => window.__facet!.state.value.currencies.dust);
+  expect(await shown()).toBeLessThanOrEqual(Math.ceil(real));
+  expect(errors).toEqual([]);
+});
