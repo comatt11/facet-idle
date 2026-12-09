@@ -1,0 +1,43 @@
+.audio {
+  display: grid;
+  gap: 8px;
+}
+.audio__row {
+  display: grid;
+  grid-template-columns: 72px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+}
+.audio__toggle {
+  justify-self: start;
+  min-width: 64px;
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+  font: inherit;
+}
+.audio__toggle[aria-checked='true'] {
+  background: var(--accent);
+  color: #120a24;
+}
+.audio__slider {
+  width: 100%;
+  height: var(--tap-min);
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+}
+.audio__pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.audio__note {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
