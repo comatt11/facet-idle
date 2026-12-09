@@ -1,13 +1,16 @@
-import { useSignal } from '@preact/signals';
+import { useComputed, useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
-import { formatDuration, formatNumber } from '@facet/engine';
+import { computeMods, formatDuration, formatNumber } from '@facet/engine';
 import { Gem } from '../art';
 import { useAudio } from '../audio/audio-context';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { collectTo, cssVar, fx, fxReducedMotion, pendingBatch } from '../fx';
 import { haptic } from '../platform';
+import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
+import { Miners } from './Miners';
+import './miners.css';
 
 interface Burst {
   id: number;
@@ -38,6 +41,12 @@ export function MineScreen() {
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
   const combo = useRef({ n: 0, last: 0, lastFly: 0 });
+  // Bought miners plus upgrade miners (Extra Miner): every one of them produces.
+  const miners = useComputed(() => {
+    const s = store.state.value;
+    return s.run.mines + computeMods(s, store.content).extraMines;
+  }).value;
+  const still = useReducedMotion(state.settings.reducedMotion);
 
   const onTap = (e: PointerEvent) => {
     const before = store.state.peek().currencies.dust;
@@ -140,11 +149,14 @@ export function MineScreen() {
         type="button"
         class="mine"
         onPointerDown={onTap}
-        aria-label="Tap the mine for Dust"
+        aria-label="Tap the gem for Dust"
         data-testid="mine-tap"
       >
-        <span ref={gemRef} class="mine__gem" aria-hidden="true">
-          <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
+        <span class="mine__stage">
+          <span ref={gemRef} class="mine__gem" aria-hidden="true">
+            <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
+          </span>
+          <Miners count={miners} still={still} />
         </span>
         <span class="mine__label">Tap to mine</span>
         {bursts.value.map((b) => (
@@ -166,8 +178,8 @@ export function MineScreen() {
             <dd data-testid="mine-income">{formatNumber(income)}</dd>
           </div>
           <div>
-            <dt>Mines</dt>
-            <dd data-testid="mine-count">{state.run.mines}</dd>
+            <dt>Miners</dt>
+            <dd data-testid="mine-count">{formatNumber(miners)}</dd>
           </div>
           <div>
             <dt>Rich vein</dt>
@@ -190,7 +202,7 @@ export function MineScreen() {
         onClick={() => dispatch(() => store.actions.buyMine())}
         data-testid="buy-mine"
       >
-        Buy mine
+        Buy miner
       </button>
     </div>
   );
