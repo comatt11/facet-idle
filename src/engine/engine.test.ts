@@ -6,7 +6,7 @@ import {
   createRng,
   createStore,
   formatNumber,
-  NotImplementedError,
+  ActionError,
   SCHEMA_VERSION,
   seedState,
 } from './index';
@@ -20,11 +20,11 @@ describe('engine scaffold', () => {
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });
 
-  it('store exposes state, derived, actions, events; actions throw until WP2', () => {
+  it('store exposes state, derived, actions, events', () => {
     const store = createStore({ content: CONTENT, now: () => 5 });
     expect(store.state.value.createdAt).toBe(5);
     expect(store.derived.uniqueGems.value).toBe(0);
-    expect(() => store.actions.openPack()).toThrow(NotImplementedError);
+    expect(() => store.actions.openPack()).toThrow(ActionError);
     store.actions.updateSettings({ haptics: false });
     expect(store.state.value.settings.haptics).toBe(false);
   });

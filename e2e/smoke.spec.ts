@@ -37,12 +37,15 @@ test('every screen is reachable and the nav clears the viewport', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('tapping the mine with the stubbed engine shows a toast, not an error', async ({ page }) => {
+test('tapping the mine earns Dust without errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
+  const before = await page.evaluate(() => window.__facet!.state.value.currencies.dust);
   await page.getByTestId('mine-tap').tap();
-  await expect(page.getByRole('status')).toContainText('WP2');
+  await expect
+    .poll(() => page.evaluate(() => window.__facet!.state.value.currencies.dust))
+    .toBeGreaterThan(before);
   expect(errors).toEqual([]);
 });
 

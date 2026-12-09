@@ -1,0 +1,102 @@
+/**
+ * Engine tuning constants and the effect-id vocabulary the engine interprets.
+ * WP1 content must use these ids for set bonuses (SetBonusDef.effect) and
+ * relic effects (GemDef.relicEffect). WP9 tunes the numbers.
+ */
+import type { PackTier, Rarity } from '@facet/content';
+
+/** Dust per second produced by one mine before any multiplier. */
+export const BASE_MINE_DUST_PER_S = 1;
+/** Dust cost of the Nth purchased mine: MINE_BASE_COST * MINE_COST_GROWTH ^ (N - 1). */
+export const MINE_BASE_COST = 25;
+export const MINE_COST_GROWTH = 1.8;
+/** Flat Dust per tap before Steady Hands and relics. */
+export const BASE_TAP_DUST = 1;
+
+/** Chance per opened pack to drop 1 Key, by tier. Tiers absent never drop Keys. */
+export const KEY_DROP_CHANCE: Partial<Record<PackTier, number>> = { royal: 0.02 };
+
+/** Shards granted at every 10th unique gem: MILESTONE_SHARDS_PER_STEP * (uniqueGems / 10). */
+export const MILESTONE_UNIQUE_STEP = 10;
+export const MILESTONE_SHARDS_PER_STEP = 10;
+
+/** Offline earnings. */
+export const OFFLINE_BASE_CAP_S = 8 * 3600;
+export const OFFLINE_BASE_RATE = 0.5;
+
+/** Rich Veins defaults when the upgrade node omits them. */
+export const DEFAULT_VEIN = { intervalS: 60, mult: 10, durationS: 5 };
+
+/** Polished stays unlocked at run start once the player has refined at least once. */
+export const TIER_UNLOCKED_AFTER_FIRST_REFINE: PackTier = 'polished';
+/** Museum set lowers every Mythic pity to this many packs. */
+export const MUSEUM_MYTHIC_PITY = 40;
+
+/** Twin Prism relic: every Nth pack opened is rolled twice. */
+export const TWIN_PRISM_EVERY = 10;
+/** Philosopher's Geode: Common duplicates shatter into this many seconds of income as Dust. */
+export const GEODE_INCOME_SECONDS = 10;
+
+/**
+ * Set bonus effect ids (SetBonusDef.effect), matching WP1's SET_EFFECT_IDS.
+ * Family-complete sets (condition kind 'family') also grant FAMILY_COMPLETE_KEYS.
+ */
+export const SET_EFFECTS = {
+  /** Family Commons: Shards from that family's duplicates x2. */
+  familyShardsX2: 'family-shards-x2',
+  /** Family Rares: +1 gem per pack from the next tier up, once per run (per family). */
+  familyBonusSlot: 'next-tier-bonus-gem-once',
+  emberTapX5: 'ember-tap-burst-x5',
+  tideOfflineCap4h: 'tide-offline-cap-plus-4h',
+  verdantShards50: 'verdant-shard-yield-plus-50',
+  stormLuck5: 'storm-luck-plus-5',
+  umbraDiscount15: 'umbra-pack-price-minus-15',
+  lumenPrisms20: 'lumen-prism-gain-plus-20',
+  /** Rainbow: Royal packs guarantee a Legendary. */
+  rainbowRoyalLegendary: 'royal-guarantee-legendary',
+  /** Museum: Relic packs unlock without a Refine and Mythic pity drops to 40. */
+  museum: 'museum',
+} as const;
+
+export const FAMILY_COMPLETE_KEYS = 1;
+
+/** Relic effect ids (GemDef.relicEffect / RelicEffectDef.id), matching WP1's RELIC_EFFECTS. */
+export const RELIC_EFFECTS = {
+  /** Offline earnings at 100% rate. */
+  offlineFullRate: 'offline-full-rate',
+  /** Every 10th pack opened is rolled and granted twice. */
+  twinPack: 'every-tenth-pack-doubles',
+  /** Every tap grants at least 1 second of current income. */
+  tapOneSecond: 'tap-is-one-second',
+  /** Common duplicates shatter into Dust worth 10 s of income instead of Shards. */
+  commonDupesToDust: 'common-dupes-to-dust',
+  /** Luck cap 30 -> 40 points. */
+  luckCapPlus10: 'luck-cap-plus-10',
+  /** Royal Key drop chance x2. */
+  royalKeyX2: 'royal-key-chance-x2',
+  /** Every duplicate shatters for x2 Shards. */
+  shatterX2: 'shatter-shards-x2',
+  /** Offline cap +8 h. */
+  offlineCapPlus8h: 'offline-cap-plus-8h',
+  /** Each pack bought with Dust has a 5% chance to be free. */
+  freePack5: 'free-pack-chance-5',
+  /** Auto-Opener and Mk II intervals halved. */
+  autoOpenerHalf: 'auto-opener-half-interval',
+  /** Crafting costs half. */
+  craftHalf: 'craft-cost-half',
+  /** Refine grants 2 Keys instead of 1. */
+  refineExtraKey: 'refine-extra-key',
+} as const;
+
+export const LUCK_CAP_WITH_LOUPE = 40;
+export const FREE_PACK_CHANCE = 0.05;
+export const REROLL_KEY_COST = 1;
+
+export const RARITY_RANK: Readonly<Record<Rarity, number>> = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
+  mythic: 5,
+};

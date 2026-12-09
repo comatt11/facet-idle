@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render } from '@testing-library/preact';
 import type { Content } from '@facet/content';
 import { CONTENT } from '@facet/content';
 import type { GameStore } from '@facet/engine';
-import { createStore, NotImplementedError } from '@facet/engine';
+import { createStore } from '@facet/engine';
 import { signal } from '@preact/signals';
 import { App, initialRoute } from './App';
 import { StoreProvider } from './store-context';
@@ -109,7 +109,7 @@ describe('App shell', () => {
     expect(getByTestId('screen-mine')).toBeTruthy();
   });
 
-  it('dispatches tap and buyMine to the store and toasts when the engine is stubbed', () => {
+  it('dispatches tap and buyMine to the store and toasts engine errors', () => {
     const { store, getByTestId, getByRole } = mount();
     const tap = vi.spyOn(store.actions, 'tap');
     const buy = vi.spyOn(store.actions, 'buyMine');
@@ -117,7 +117,8 @@ describe('App shell', () => {
     expect(tap).toHaveBeenCalledTimes(1);
     fireEvent.click(getByTestId('buy-mine'));
     expect(buy).toHaveBeenCalledTimes(1);
-    expect(getByRole('status').textContent).toContain('WP2');
+    // A fresh run cannot afford a second mine: the engine throws and dispatch toasts it.
+    expect(getByRole('status').textContent).not.toBe('');
   });
 
   it('Upgrades lists the three trees and dispatches buyUpgrade with cost from the catalog', () => {
@@ -180,14 +181,13 @@ describe('App shell', () => {
     expect(store.state.value.settings.audio.muted).toBe(false);
   });
 
-  it('game loop stops after the stubbed tick throws instead of spamming', () => {
+  it('game loop ticks the engine on an interval', () => {
     vi.useFakeTimers();
     try {
       const { store } = mount();
       const tick = vi.spyOn(store.actions, 'tick');
       vi.advanceTimersByTime(1000);
-      expect(tick).toHaveBeenCalledTimes(1);
-      expect(() => store.actions.tick(0.1)).toThrow(NotImplementedError);
+      expect(tick.mock.calls.length).toBeGreaterThanOrEqual(9);
     } finally {
       vi.useRealTimers();
     }
