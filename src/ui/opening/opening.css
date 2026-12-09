@@ -1,0 +1,827 @@
+/* Pack opening (WP3). Transforms and opacity only; particles live on the canvas. */
+
+.opening {
+  --speed: 1;
+  --tier-color: var(--tier-rough);
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(160px, 30%) 1fr auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+.opening__particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.opening__fx {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+.opening__flash {
+  background: radial-gradient(circle at 50% 55%, #fff6d6 0%, #ffc14566 35%, transparent 70%);
+}
+.opening[data-flash]:not([data-flash='0']) .opening__flash {
+  animation: op-flash calc(600ms / var(--speed)) ease-out forwards;
+}
+.opening__blackout {
+  background: radial-gradient(circle at 50% 55%, transparent 10%, #000 70%);
+  z-index: 3;
+}
+.opening[data-blackout]:not([data-blackout='0']) .opening__blackout {
+  animation: op-blackout calc(2200ms / var(--speed)) ease-in-out forwards;
+}
+@keyframes op-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes op-blackout {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.96;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Epic: 4 px screen shake for 150 ms on the stage, never on the scroll container. */
+.opening__stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 2;
+}
+.opening[data-shake]:not([data-shake='0']) .opening__stage {
+  animation: op-shake 150ms linear;
+}
+@keyframes op-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-4px, 2px);
+  }
+  40% {
+    transform: translate(4px, -2px);
+  }
+  60% {
+    transform: translate(-3px, -3px);
+  }
+  80% {
+    transform: translate(3px, 3px);
+  }
+}
+
+/* ---------- Pack ---------- */
+.pack {
+  position: relative;
+  width: 112px;
+  height: 148px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  perspective: 600px;
+  outline: none;
+  --rim: var(--tier-rough);
+}
+.pack[data-tier='rough'] {
+  --rim: var(--tier-rough);
+}
+.pack[data-tier='polished'] {
+  --rim: var(--tier-polished);
+}
+.pack[data-tier='brilliant'] {
+  --rim: var(--tier-brilliant);
+}
+.pack[data-tier='royal'] {
+  --rim: var(--tier-royal);
+}
+.pack[data-tier='relic'] {
+  --rim: var(--tier-relic);
+}
+.pack__body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+  animation: pack-sway 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rim) 55%, transparent));
+}
+.pack[data-pressed] .pack__body {
+  transform: scale(0.96);
+  animation-play-state: paused;
+}
+.pack[data-hidden] {
+  visibility: hidden;
+}
+.pack__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--rim) 70%, #fff) 0%,
+    var(--rim) 45%,
+    #1a1726 100%
+  );
+  border: 2px solid color-mix(in srgb, var(--rim) 80%, #fff);
+  box-shadow: inset 0 0 24px #0008;
+}
+.pack__half--top {
+  top: 0;
+  height: 38%;
+  border-radius: 14px 14px 0 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 78%,
+    88% 100%,
+    76% 80%,
+    62% 100%,
+    50% 82%,
+    38% 100%,
+    24% 80%,
+    12% 100%,
+    0 78%
+  );
+  display: grid;
+  place-items: center;
+}
+.pack__half--bottom {
+  top: 34%;
+  bottom: 0;
+  border-radius: 0 0 14px 14px;
+  clip-path: polygon(
+    0 10%,
+    12% 24%,
+    24% 4%,
+    38% 24%,
+    50% 6%,
+    62% 24%,
+    76% 4%,
+    88% 24%,
+    100% 10%,
+    100% 100%,
+    0 100%
+  );
+}
+.pack__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #120a24;
+}
+.pack__facet {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg, #fff9, #fff2 50%, #0003);
+  border-radius: 6px;
+}
+.pack__badge {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  border: 1px solid var(--rim);
+  color: var(--fg);
+  font-size: 12px;
+  text-align: center;
+}
+@keyframes pack-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Pre-roll tell: amplitude scales with the best rarity inside. */
+.pack[data-tell='rare'] .pack__body {
+  animation: pack-tell-rare 120ms linear infinite;
+}
+.pack[data-tell='epic'] .pack__body {
+  animation:
+    pack-tell-epic 90ms linear infinite,
+    pack-pulse 400ms ease-in-out infinite;
+}
+.pack[data-hold] .pack__body {
+  animation-duration: 140ms, 450ms;
+}
+@keyframes pack-tell-rare {
+  0%,
+  100% {
+    transform: translate(-1px, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate(1px, 0) rotate(1deg);
+  }
+}
+@keyframes pack-tell-epic {
+  0%,
+  100% {
+    transform: translate(-3px, 1px) rotate(-3deg);
+  }
+  50% {
+    transform: translate(3px, -1px) rotate(3deg);
+  }
+}
+@keyframes pack-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rim) 55%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px var(--rarity-epic)) brightness(1.35);
+  }
+}
+
+/* Tear: the halves split along the jagged edge, fly apart and fade. */
+.pack[data-torn] .pack__body {
+  animation: none;
+}
+.pack[data-torn] .pack__half--top {
+  animation: pack-tear-top calc(400ms / var(--speed)) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.pack[data-torn] .pack__half--bottom {
+  animation: pack-tear-bottom calc(500ms / var(--speed)) ease-in forwards;
+}
+@keyframes pack-tear-top {
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120px) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@keyframes pack-tear-bottom {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(40px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* ---------- Fan + cards ---------- */
+.opening__cards {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 16px 12px;
+}
+.fan,
+.bulk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 300px;
+  margin: 0 auto;
+}
+/* 5+ cards: three columns so the whole fan fits the thumb zone without scrolling. */
+.fan[data-count='5'],
+.fan[data-count='6'],
+.fan[data-count='7'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 380px;
+}
+.fan[data-count='5'] .card__name,
+.fan[data-count='6'] .card__name,
+.fan[data-count='7'] .card__name {
+  font-size: 11px;
+}
+.bulk {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.card {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  perspective: 900px;
+  --glow: var(--rarity-common);
+  --flip-dur: 250ms;
+  --fan-delay: 0ms;
+  --pop: 1;
+  --from-x: 0px;
+  --from-y: -200px;
+  transform: translate(var(--from-x), var(--from-y)) scale(0.4);
+  opacity: 0;
+  transition:
+    transform calc(300ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1.1) var(--fan-delay),
+    opacity calc(200ms / var(--speed)) ease-out var(--fan-delay);
+}
+.card[data-fanned] {
+  transform: none;
+  opacity: 1;
+}
+.card[data-rarity='uncommon'] {
+  --glow: var(--rarity-uncommon);
+}
+.card[data-rarity='rare'] {
+  --glow: var(--rarity-rare);
+}
+.card[data-rarity='epic'] {
+  --glow: var(--rarity-epic);
+}
+.card[data-rarity='legendary'] {
+  --glow: var(--rarity-legendary);
+}
+.card[data-rarity='mythic'] {
+  --glow: var(--rarity-mythic);
+}
+.card__inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform var(--flip-dur) cubic-bezier(0.3, 0.1, 0.2, 1);
+  border-radius: var(--radius);
+}
+.card[data-revealed] .card__inner {
+  transform: rotateY(180deg);
+}
+.card__face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.card__back {
+  --rim: var(--tier-rough);
+  background:
+    repeating-linear-gradient(45deg, #0000 0 8px, #0002 8px 16px),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--rim) 70%, #fff) 0%,
+      var(--rim) 50%,
+      #1a1726 100%
+    );
+  border: 2px solid color-mix(in srgb, var(--rim) 70%, #fff);
+}
+.card[data-tier='polished'] .card__back {
+  --rim: var(--tier-polished);
+}
+.card[data-tier='brilliant'] .card__back {
+  --rim: var(--tier-brilliant);
+}
+.card[data-tier='royal'] .card__back {
+  --rim: var(--tier-royal);
+}
+.card[data-tier='relic'] .card__back {
+  --rim: var(--tier-relic);
+}
+.card__back-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid #fff6;
+  border-radius: 8px;
+}
+.card__front {
+  transform: rotateY(180deg);
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  place-items: center;
+  gap: 2px;
+  padding: 10px 8px 10px;
+  background:
+    radial-gradient(
+      circle at 50% 35%,
+      color-mix(in srgb, var(--glow) 28%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #1c1929, #0f0d18);
+  border: 2px solid color-mix(in srgb, var(--glow) 70%, #000);
+  box-shadow:
+    0 0 0 0 var(--glow),
+    0 0 18px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+.card[data-rarity='common'] .card__front {
+  box-shadow: none;
+  border-color: #2b2838;
+}
+.card__name {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.15;
+}
+.card__rarity {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--glow);
+}
+.card__ribbon {
+  position: absolute;
+  top: 10px;
+  right: -28px;
+  width: 100px;
+  padding: 2px 0;
+  transform: rotate(45deg);
+  background: var(--accent);
+  color: #120a24;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+.card__star,
+.card__shards {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #0009;
+  font-size: 11px;
+  color: var(--rarity-legendary);
+}
+.card__shards {
+  color: var(--accent);
+}
+/* Shatter: cracks along the facets, card tilts. */
+.card__cracks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(28deg, #0000 48%, #fffa 49%, #fffa 50%, #0000 51%),
+    linear-gradient(-55deg, #0000 38%, #fff8 39%, #fff8 40%, #0000 41%),
+    linear-gradient(80deg, #0000 62%, #fff7 63%, #fff7 64%, #0000 65%);
+  opacity: 0;
+}
+.card[data-revealed][data-shatter] .card__cracks {
+  animation: card-crack calc(400ms / var(--speed)) ease-out 120ms forwards;
+}
+@keyframes card-crack {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Landing pop per rarity (scale to --pop then settle). */
+.card[data-stage='land'] .card__inner,
+.card[data-revealed]:not([data-active]) .card__inner {
+  transform: rotateY(180deg);
+}
+.card[data-stage='land'] {
+  animation: card-pop calc(360ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+@keyframes card-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(var(--pop));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.card[data-active] {
+  z-index: 2;
+}
+
+/* Legendary: slow-mo charge before the flip, gold radial flash on landing. */
+.card[data-rarity='legendary'][data-stage='pre'] .card__back {
+  animation: card-charge calc(600ms / var(--speed)) ease-in forwards;
+}
+@keyframes card-charge {
+  0% {
+    box-shadow: 0 0 0 0 var(--glow);
+    filter: brightness(1);
+  }
+  100% {
+    box-shadow: 0 0 40px 6px var(--glow);
+    filter: brightness(1.6);
+  }
+}
+.card[data-rarity='legendary'][data-revealed] .card__front {
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--glow) 70%, transparent),
+    0 0 48px color-mix(in srgb, var(--glow) 35%, transparent);
+}
+
+/* Mythic: beam from the card, float in place, other cards dim. */
+.card[data-rarity='mythic'][data-stage='pre'] .card__back {
+  animation: card-charge calc(700ms / var(--speed)) ease-in forwards;
+}
+.card__beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 600px;
+  height: 600px;
+  transform: translate(-50%, -50%) scale(0);
+  background: conic-gradient(
+    from 0deg,
+    #ff5ab3 0deg,
+    #ffc145 40deg,
+    #5ad37a 80deg,
+    #4aa3ff 120deg,
+    #b05cff 160deg,
+    #ff5ab3 200deg,
+    #ffc145 240deg,
+    #5ad37a 280deg,
+    #4aa3ff 320deg,
+    #ff5ab3 360deg
+  );
+  mask: radial-gradient(circle, #000 0%, #0008 25%, transparent 60%);
+  -webkit-mask: radial-gradient(circle, #000 0%, #0008 25%, transparent 60%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+.card[data-rarity='mythic'][data-revealed] .card__beam {
+  animation: card-beam calc(2400ms / var(--speed)) ease-out forwards;
+}
+@keyframes card-beam {
+  0% {
+    transform: translate(-50%, -50%) scale(0) rotate(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.2) rotate(120deg);
+    opacity: 0;
+  }
+}
+.card[data-rarity='mythic'][data-revealed]:not([data-stage='land']) .card__inner,
+.card[data-rarity='mythic'][data-stage='land'] .card__inner {
+  animation: card-float 2.6s ease-in-out infinite;
+}
+@keyframes card-float {
+  0%,
+  100% {
+    transform: rotateY(180deg) translateY(0);
+  }
+  50% {
+    transform: rotateY(180deg) translateY(-6px);
+  }
+}
+.opening[data-active-rarity='mythic'] .opening__cards {
+  z-index: 4;
+}
+.opening[data-active-rarity='mythic'] .card:not([data-active]) {
+  opacity: 0.35;
+  transition: opacity 300ms;
+}
+
+/* Bulk grid: fade/slide in with a short stagger, no shake, no slow-mo. */
+.bulk .card {
+  --from-x: 0px;
+  --from-y: 24px;
+  transform: translate(0, var(--from-y)) scale(0.9);
+}
+.bulk .card[data-fanned] {
+  transform: none;
+}
+.bulk .card__name {
+  font-size: 10px;
+}
+.bulk .card__rarity {
+  font-size: 8px;
+}
+.bulk .gem {
+  width: 44px;
+  height: 44px;
+}
+
+/* ---------- Bottom bar: summary, skip, hints (thumb zone) ---------- */
+.opening__bar {
+  position: relative;
+  z-index: 2;
+  padding: 8px 16px calc(8px + var(--safe-bottom));
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+}
+.opening__hint,
+.summary__hint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.opening__skip {
+  min-width: 120px;
+}
+.btn--ghost {
+  background: var(--bg-raised);
+  color: var(--fg);
+  border: 1px solid #2b2838;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.summary {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+.summary__totals {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.summary__totals dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.summary__totals dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.summary__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+/* ---------- Reduced motion: no sway, shake, slow-mo, beam; glow stays. ---------- */
+.opening[data-reduced-motion] .pack__body,
+.opening[data-reduced-motion] .pack__half,
+.opening[data-reduced-motion] .opening__stage,
+.opening[data-reduced-motion] .card__beam,
+.opening[data-reduced-motion] .card__inner,
+.opening[data-reduced-motion] .card[data-stage='land'],
+.opening[data-reduced-motion] .card__back,
+.opening[data-reduced-motion] .opening__fx {
+  animation: none !important;
+}
+.opening[data-reduced-motion] .pack[data-torn] .pack__half {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.opening[data-reduced-motion] .card {
+  transition-duration: 120ms, 120ms;
+  transition-delay: 0ms, 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack__body {
+    animation: none;
+  }
+}
+
+/* Debug lab overlay. */
+.lab {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: var(--safe-top);
+  background: var(--bg);
+}
+.lab__controls {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  padding-right: 80px; /* leave room for the debug toggle */
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.lab__controls > * {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  font: inherit;
+}
+
+/* Collectible-gem feel (art direction: chunky, spinning, low-poly). The gem
+   spins in on landing (one fast turn that eases into a bounce), then keeps a
+   slow idle spin. Wrapper is a span so WP7's renderer can drop in unchanged. */
+.gem-spin {
+  display: inline-grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.gem-spin .gem {
+  filter: drop-shadow(0 4px 6px #0008)
+    drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 60%, transparent));
+}
+.card[data-revealed] .gem-spin {
+  animation:
+    gem-spin-in calc(700ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both,
+    gem-idle 2.8s linear calc(700ms / var(--speed)) infinite;
+}
+.card[data-rarity='legendary'][data-revealed] .gem-spin,
+.card[data-rarity='mythic'][data-revealed] .gem-spin {
+  animation:
+    gem-spin-in calc(1100ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both,
+    gem-idle 2.2s linear calc(1100ms / var(--speed)) infinite;
+}
+/* Bulk grid: spin-in only, no idle loop across 60 cards. */
+.bulk .card[data-revealed] .gem-spin {
+  animation: gem-spin-in calc(500ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both;
+}
+@keyframes gem-spin-in {
+  0% {
+    transform: perspective(300px) translateY(18px) scale(0.2) rotateY(-540deg);
+    opacity: 0;
+  }
+  60% {
+    transform: perspective(300px) translateY(-6px) scale(1.18) rotateY(-30deg);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(300px) translateY(0) scale(1) rotateY(0);
+  }
+}
+@keyframes gem-idle {
+  0% {
+    transform: perspective(300px) rotateY(0) translateY(0);
+  }
+  25% {
+    transform: perspective(300px) rotateY(90deg) translateY(-3px);
+  }
+  50% {
+    transform: perspective(300px) rotateY(180deg) translateY(0);
+  }
+  75% {
+    transform: perspective(300px) rotateY(270deg) translateY(-3px);
+  }
+  100% {
+    transform: perspective(300px) rotateY(360deg) translateY(0);
+  }
+}
+.opening[data-reduced-motion] .gem-spin {
+  animation: none !important;
+}
