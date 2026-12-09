@@ -116,7 +116,7 @@ Never commit any of these. `android/.gitignore` already excludes `keystore.prope
       display, upload to the 6.9" slot; Apple scales for smaller iPhones) and `android/`
       1080x1920 (Play phone). Order: Mythic reveal, bulk open, collection, mine, upgrades, Refine.
       Regenerate after UI changes: `npm run build`, `npx vite preview --port 4173`, then
-      `npm run screenshots:store` (uses a simulated 2.5 h save, seed 11).
+      `npm run screenshots:store` (uses a simulated 3 h save, seed 11, not yet refined).
 - [ ] Listing text: drafts in [listing.md](listing.md), paste into each console.
 - [ ] Privacy policy URL live: needs GitHub Pages enabled (Settings > Pages > Source: GitHub
       Actions). The page is `public/privacy.html` →

@@ -4,7 +4,7 @@
  * player could reach.
  *
  *   npm run build && npx vite preview --port 4173 &
- *   npm run screenshots:store [-- --url http://localhost:4173/ --hours 2.5 --seed 11]
+ *   npm run screenshots:store [-- --url http://localhost:4173/ --hours 3 --seed 11]
  *
  * Writes docs/store/screenshots/{ios,android}/NN-name.png:
  *   ios:     1320x2868 (iPhone 6.9" display; Apple scales down for smaller iPhones)
@@ -20,7 +20,7 @@ import { createGreedyPolicy, simulate } from '@facet/engine';
 const { values } = parseArgs({
   options: {
     url: { type: 'string', default: 'http://localhost:4173/' },
-    hours: { type: 'string', default: '2.5' },
+    hours: { type: 'string', default: '3' },
     seed: { type: 'string', default: '11' },
   },
 });
@@ -32,7 +32,8 @@ const report = simulate({
   seed: Number(values.seed),
   durationS: Number(values.hours) * 3600,
   sampleEveryS: 3600,
-  policy: createGreedyPolicy(),
+  // Hold off refining so the save sits at a ready-to-Refine moment (Prisms on Refine > 0).
+  policy: createGreedyPolicy({ refineAtPrisms: 99 }),
 });
 const save = report.finalState;
 // A real player has looked at their collection: keep NEW only on the 6 latest finds.
