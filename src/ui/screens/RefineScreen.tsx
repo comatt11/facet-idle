@@ -41,7 +41,9 @@ export function RefineScreen() {
     const result = dispatch(() => store.actions.refine());
     if (!result) return;
     void haptic('success');
-    pushToast(`Refined: +${formatNumber(result.prisms)} Prisms, +${result.keys} Key`);
+    pushToast(
+      `Refined: +${formatNumber(result.prisms)} ${result.prisms === 1 ? 'Prism' : 'Prisms'}, +${result.keys} ${result.keys === 1 ? 'Key' : 'Keys'}`,
+    );
   };
 
   return (
@@ -54,7 +56,8 @@ export function RefineScreen() {
           <div>
             <dt>Collection score</dt>
             <dd data-testid="refine-score">
-              {formatNumber(score)} / {formatNumber(REFINE_SCORE_THRESHOLD)}
+              {formatNumber(score)}
+              {score < REFINE_SCORE_THRESHOLD && ` / ${formatNumber(REFINE_SCORE_THRESHOLD)}`}
             </dd>
           </div>
           <div>
@@ -160,7 +163,7 @@ export function RefineScreen() {
       {confirming.value && (
         <ConfirmSheet
           title="Refine now?"
-          confirmLabel={`Refine for ${formatNumber(preview)} Prisms`}
+          confirmLabel={`Refine for ${formatNumber(preview)} ${preview === 1 ? 'Prism' : 'Prisms'}`}
           onConfirm={doRefine}
           onCancel={() => (confirming.value = false)}
         >

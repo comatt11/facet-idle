@@ -350,8 +350,11 @@ button {
   gap: 4px;
 }
 .segmented__btn {
+  position: relative;
   appearance: none;
   border: 0;
+  padding: 0 4px;
+  white-space: nowrap;
   background: none;
   min-height: var(--tap-min);
   border-radius: calc(var(--radius) - 4px);
@@ -837,8 +840,10 @@ button {
   top: -2px;
 }
 .segmented__count {
-  display: inline-block;
-  margin-left: 6px;
+  /* Pinned to the corner: inline, it wrapped under long labels (Workshop) at 390 px. */
+  position: absolute;
+  top: -4px;
+  right: -2px;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;
@@ -869,11 +874,12 @@ button {
   }
 }
 .segmented__count--dot {
+  top: 6px;
+  right: 6px;
   min-width: 8px;
   width: 8px;
   height: 8px;
   padding: 0;
-  vertical-align: middle;
 }
 .segmented__sub {
   margin-left: 6px;
@@ -889,12 +895,14 @@ button {
 }
 .mine-rates {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* The turret card carries a count and a bigger rate; it gets the wider column. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 8px;
   margin: 0;
 }
 .mine-rate {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
@@ -906,8 +914,6 @@ button {
 }
 .mine-rate dt {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fg-muted);
   font-size: 12px;
   white-space: nowrap;

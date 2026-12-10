@@ -96,8 +96,8 @@ export function LodeHud({ source, content }: { source: LodeSource; content: Cont
           <b>{cap(view.family)} layer</b>
           <span class="muted lode-hud__layer-text">
             {view.mastery > 0
-              ? `mastery ${bonusPct(view.masteryMult)} damage`
-              : `collect ${cap(view.family)} gems to hit harder`}
+              ? `${bonusPct(view.masteryMult)} damage`
+              : `${cap(view.family)} gems add damage`}
           </span>
         </span>
       </span>
@@ -153,7 +153,7 @@ export function BossPanel({
   const hint = b.projectedWin
     ? 'Idle damage wins now.'
     : Number.isFinite(b.readyInS) && b.readyInS > 0
-      ? `Ready in about ${clock(b.readyInS)}. Tapping the weak point wins it sooner.`
+      ? `Idle damage wins in about ${clock(b.readyInS)}. Tap the weak point to win sooner.`
       : 'Tap the weak point during the fight to win it.';
   return (
     <div class="boss-panel" data-testid="boss-panel">
