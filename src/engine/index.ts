@@ -94,6 +94,10 @@ export {
 } from './phase2-fixtures';
 export type { ColossusFixtureOptions, Phase2FixtureOptions } from './phase2-fixtures';
 
+/** Coherence pass: where Dust comes from (Mine Power panel, NEW card payoff). */
+export { gemPayoff, incomeBreakdown } from './income';
+export type { GemPayoff, IncomeBreakdown, IncomeFactor, IncomeFactorId } from './income';
+
 /** Turret expansion (T0): battery view, sockets, Armory, Volley, fixtures for UI labs. */
 export { batteryHeat, batteryView } from './battery';
 export { socketPoints, socketUnlockMet, socketUnlockProgress, socketView } from './systems/sockets';

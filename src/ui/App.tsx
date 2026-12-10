@@ -92,7 +92,7 @@ export function App() {
             )}
             <h1>{ROUTE_TITLES[r]}</h1>
           </div>
-          {r === 'mine' && <MineScreen />}
+          {r === 'mine' && <MineScreen onNavigate={navigate} />}
           {r === 'packs' && <PacksSlot onCollection={() => go('collection')} />}
           {r === 'collection' && <CollectionSlot />}
           {r === 'upgrades' && <UpgradesScreen />}

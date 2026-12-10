@@ -107,6 +107,10 @@ export const PACK_SOURCES = [
   'crate',
   'colossus',
   'deepStart',
+  /** First-socket reward of a family (turret expansion, T1). */
+  'socket',
+  /** Turret expansion (T2): Armory Mark III reward. */
+  'armory',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
