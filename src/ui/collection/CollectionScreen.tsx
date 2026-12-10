@@ -9,6 +9,7 @@ import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
 import { FAMILIES, RARITIES } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
+import { MilestoneTrack } from '../trophies';
 import { GemCard } from './GemCard';
 import { GemDetailSheet } from './GemDetailSheet';
 import { SetBonusPanel } from './SetBonusPanel';
@@ -50,7 +51,12 @@ export function CollectionScreen() {
       /* WP2 implements markSeen; until then the badge clears locally only. */
     }
   };
-  return <CollectionView content={store.content} collection={collection} onSeen={markSeen} />;
+  return (
+    <>
+      <MilestoneTrack />
+      <CollectionView content={store.content} collection={collection} onSeen={markSeen} />
+    </>
+  );
 }
 
 export function CollectionView({
