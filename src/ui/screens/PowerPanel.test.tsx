@@ -27,9 +27,7 @@ describe('PowerPanel', () => {
     s.run.upgrades = { ...s.run.upgrades, 'rich-veins': 1 };
     const b = breakdown(s);
     const go = vi.fn();
-    const { getByTestId } = render(
-      <PowerPanel breakdown={b} state={s} onNavigate={go} />,
-    );
+    const { getByTestId } = render(<PowerPanel breakdown={b} state={s} onNavigate={go} />);
     expect(getByTestId('mine-count').textContent).toBe(String(b.turrets));
     expect(getByTestId('power-prismLight').textContent).toContain('x2');
     getByTestId('power-radiant');

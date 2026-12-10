@@ -408,15 +408,10 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         />
       )}
 
-      <PowerPanel
-        breakdown={breakdown}
-        state={state}
-        onNavigate={onNavigate}
-      >
+      <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
         {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
         <BatteryEntry />
       </PowerPanel>
-
     </div>
   );
 }
