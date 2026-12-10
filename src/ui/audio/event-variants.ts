@@ -184,9 +184,7 @@ export const EVENT_CLIP_VARIANTS: Variants = {
     return plays;
   },
   'auto.turret': ({ count }) => [{ clip: 'autoTurret', gain: (count ?? 1) > 1 ? 1 : 0.8 }],
-  'auto.pack': ({ tier }) => [
-    { clip: 'autoPack', rate: semis(tierIndex(tier) * 2) },
-  ],
+  'auto.pack': ({ tier }) => [{ clip: 'autoPack', rate: semis(tierIndex(tier) * 2) }],
   // Later Colossi are bigger: down a semitone each, up to a fourth.
   'colossus.arrive': ({ number }) => [
     { clip: 'colossusArrive', rate: semis(-Math.min(5, Math.max(0, (number ?? 1) - 1))) },
