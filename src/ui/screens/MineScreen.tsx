@@ -325,6 +325,73 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       </button>
       {/* Turret expansion mount slots (T3, T6): render nothing until their packages land. */}
       <VolleyButton stage={stageRef} />
+      {/* Rates and turret buying sit right under the stage: visible while mining. */}
+      <div class="mine-bar" data-testid="mine-bar">
+        <dl class="mine-rates">
+          <div class="mine-rate">
+            <dt>
+              <span class="mine-rate__count" ref={countRef}>
+                {formatNumber(owned)}
+              </span>{' '}
+              {owned === 1 ? 'turret' : 'turrets'}
+            </dt>
+            <dd>
+              <span data-testid="mine-income">{formatNumber(breakdown.total)}</span> Dust/s
+            </dd>
+          </div>
+          <div class="mine-rate">
+            <dt>Taps</dt>
+            <dd>
+              <span data-testid="mine-tap-income">{formatNumber(tapRate.rate.value)}</span> Dust/s
+            </dd>
+          </div>
+        </dl>
+        <div class="buy-row">
+          <button
+            type="button"
+            class={`btn buy ${canBuy ? 'buy--ready' : 'btn--dim'}`}
+            onClick={() => buy(1)}
+            data-testid="buy-mine"
+            data-affordable={canBuy ? 'true' : 'false'}
+          >
+            <span
+              class="buy__fill"
+              aria-hidden="true"
+              style={{ transform: `scaleX(${Math.min(1, dust / cost)})` }}
+            />
+            <span class="buy__text">
+              Buy turret
+              <small>
+                {formatNumber(cost)} Dust
+                {canBuy ? '' : ` · ${timeToAfford(dust, cost, income)}`}
+              </small>
+            </span>
+          </button>
+          {toSeam > 1 && (
+            <button
+              type="button"
+              class={`btn buy ${canSeam ? 'buy--ready' : 'btn--dim'}`}
+              onClick={() => buy(toSeam)}
+              data-testid="buy-seam"
+              data-affordable={canSeam ? 'true' : 'false'}
+              aria-label={`Buy ${toSeam} turrets to reach the next Seam for ${formatNumber(seamCost)} Dust`}
+            >
+              <span
+                class="buy__fill"
+                aria-hidden="true"
+                style={{ transform: `scaleX(${Math.min(1, dust / seamCost)})` }}
+              />
+              <span class="buy__text">
+                Buy {toSeam} to Seam
+                <small>
+                  {formatNumber(seamCost)} Dust
+                  {canSeam ? '' : ` · ${timeToAfford(dust, seamCost, income)}`}
+                </small>
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
       <Emplacements
         stage={stageRef}
         still={still}
@@ -341,62 +408,10 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         />
       )}
 
-      <PowerPanel
-        breakdown={breakdown}
-        state={state}
-        tapRate={tapRate.rate.value}
-        onNavigate={onNavigate}
-        countRef={countRef}
-      >
+      <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
         {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
         <BatteryEntry />
       </PowerPanel>
-
-      <div class="buy-row">
-        <button
-          type="button"
-          class={`btn buy ${canBuy ? 'buy--ready' : 'btn--dim'}`}
-          onClick={() => buy(1)}
-          data-testid="buy-mine"
-          data-affordable={canBuy ? 'true' : 'false'}
-        >
-          <span
-            class="buy__fill"
-            aria-hidden="true"
-            style={{ transform: `scaleX(${Math.min(1, dust / cost)})` }}
-          />
-          <span class="buy__text">
-            Buy turret
-            <small>
-              {formatNumber(cost)} Dust
-              {canBuy ? '' : ` · ${timeToAfford(dust, cost, income)}`}
-            </small>
-          </span>
-        </button>
-        {toSeam > 1 && (
-          <button
-            type="button"
-            class={`btn buy ${canSeam ? 'buy--ready' : 'btn--dim'}`}
-            onClick={() => buy(toSeam)}
-            data-testid="buy-seam"
-            data-affordable={canSeam ? 'true' : 'false'}
-            aria-label={`Buy ${toSeam} turrets to reach the next Seam for ${formatNumber(seamCost)} Dust`}
-          >
-            <span
-              class="buy__fill"
-              aria-hidden="true"
-              style={{ transform: `scaleX(${Math.min(1, dust / seamCost)})` }}
-            />
-            <span class="buy__text">
-              Buy {toSeam} to Seam
-              <small>
-                {formatNumber(seamCost)} Dust
-                {canSeam ? '' : ` · ${timeToAfford(dust, seamCost, income)}`}
-              </small>
-            </span>
-          </button>
-        )}
-      </div>
     </div>
   );
 }

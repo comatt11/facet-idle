@@ -22,7 +22,9 @@ async function settled(l: Locator) {
 // Y2 hardpoint ring on the lab mock (?debug&lab=emplacements), plus the real
 // store path through the picker.
 
-test('lab ring: tap a hardpoint, place a turret, it drops in without errors', async ({ page }) => {
+test('lab ring: the stage has no hardpoint tap spots; the strip places a turret', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -32,14 +34,21 @@ test('lab ring: tap a hardpoint, place a turret, it drops in without errors', as
   // The lode HUD (and its family-layer line) appears after the first engine
   // tick and pushes the stage down; tap only once the layout has settled.
   await expect(page.getByTestId('lode-layer')).toBeVisible();
-  // Tapping the ring spot opens the picker and does not mine.
-  const spot = page.getByTestId('hp-ring-slot-1');
   await expect(page.getByTestId('nextup-goal')).toBeVisible();
-  await settled(spot);
-  const box = (await spot.boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  await spot.tap();
+  await settled(ring);
+  // Taps over the ring's plates mine: no picker opens (Dallas: accidental taps).
+  await expect(page.locator('[data-testid^="hp-ring-slot-"]')).toHaveCount(0);
+  const box = (await ring.boundingBox())!;
+  for (const [fx, fy] of [
+    [0.5, 0.12],
+    [0.8, 0.3],
+    [0.8, 0.7],
+  ] as const) {
+    await page.touchscreen.tap(box.x + box.width * fx, box.y + box.height * fy);
+  }
+  await expect(page.getByTestId('hp-picker')).toBeHidden();
+  // Placing happens from the Hardpoints strip.
+  await page.getByTestId('hp-slot-1').tap();
   await expect(page.getByTestId('hp-picker')).toBeVisible();
   await expect(page.getByTestId('hp-row-mortar')).toContainText('Reach depth 50');
   await page.getByTestId('hp-place-gatling').tap();

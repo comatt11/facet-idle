@@ -38,3 +38,21 @@ test('Mine: buy buttons show affordability and a Seam push strikes the Seam', as
   await page.getByTestId('buy-seam').tap();
   await expect(page.getByTestId('mine-count')).toHaveText('5');
 });
+
+for (const width of [390, 360]) {
+  test(`Mine at ${width} px: rates and Buy buttons sit under the stage without scrolling`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 2000));
+    for (const id of ['mine-income', 'mine-tap-income', 'buy-mine', 'buy-seam']) {
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+    }
+    const stage = (await page.getByTestId('mine-tap').boundingBox())!;
+    const bar = (await page.getByTestId('mine-bar').boundingBox())!;
+    expect(bar.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+    expect(bar.y - (stage.y + stage.height)).toBeLessThan(24);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+  });
+}

@@ -267,12 +267,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(String(h.opensAt), p.x, p.y + 15);
-    } else if (!h.type) {
-      // Empty socket: a pulsing plus says "tap to place".
-      ctx.fillStyle = '#b388ff';
-      ctx.fillRect(Math.round(p.x - 7), Math.round(p.y - 1), 14, 4);
-      ctx.fillRect(Math.round(p.x - 2), Math.round(p.y - 6), 4, 14);
     }
+    // An empty open plate stays bare: placing happens in the Hardpoints strip,
+    // so the stage shows no "+" that invites a tap while mining.
   };
 
   const turret = (
