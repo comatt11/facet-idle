@@ -11,7 +11,6 @@ import { formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
 import type { GemActions } from '../workshop/useGemActions';
 import { useGemActions } from '../workshop/useGemActions';
-import { MilestoneTrack } from '../trophies';
 import { GemCard } from './GemCard';
 import { GemDetailSheet } from './GemDetailSheet';
 import { SetBonusPanel } from './SetBonusPanel';
@@ -41,7 +40,8 @@ function fixtureFromUrl(): { content: Content; collection: Collection } | null {
   return { content: FIXTURE_CONTENT, collection: state.collection };
 }
 
-export function CollectionScreen() {
+/** Store-backed gem grid. `sets={false}` leaves out the set panel (the Sets segment shows it). */
+export function CollectionScreen({ sets = true }: { sets?: boolean } = {}) {
   const store = useStore();
   const actions = useGemActions();
   const fixture = fixtureFromUrl();
@@ -55,15 +55,13 @@ export function CollectionScreen() {
     }
   };
   return (
-    <>
-      <MilestoneTrack />
-      <CollectionView
-        content={store.content}
-        collection={collection}
-        onSeen={markSeen}
-        actions={actions}
-      />
-    </>
+    <CollectionView
+      content={store.content}
+      collection={collection}
+      onSeen={markSeen}
+      actions={actions}
+      sets={sets}
+    />
   );
 }
 
@@ -72,12 +70,15 @@ export function CollectionView({
   collection,
   onSeen,
   actions,
+  sets = true,
 }: {
   content: Content;
   collection: Collection;
   onSeen?: (id: GemId) => void;
   /** Workshop actions in the gem sheet (craft, pin, Radiant). Omitted for fixtures. */
   actions?: GemActions;
+  /** Show the set bonus panel under the grid. */
+  sets?: boolean;
 }) {
   const selected = useSignal<GemDef | null>(null);
   /** Badges cleared this session, so the UI updates even if the action is a stub. */
@@ -153,7 +154,7 @@ export function CollectionView({
         </section>
       )}
 
-      <SetBonusPanel sets={allSetProgress(content, view)} />
+      {sets && <SetBonusPanel sets={allSetProgress(content, view)} />}
 
       {selected.value && (
         <GemDetailSheet

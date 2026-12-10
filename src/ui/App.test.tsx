@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import type { Content } from '@facet/content';
 import { CONTENT } from '@facet/content';
 import type { GameStore } from '@facet/engine';
 import { createStore } from '@facet/engine';
 import { signal } from '@preact/signals';
 import { App, initialRoute } from './App';
+import { applyLocation, collectionSegment, goalLocation, upgradesSegment } from './nav';
+import { dispatchBack } from './platform';
 import { StoreProvider } from './store-context';
 
 /** A small catalog so the Upgrades and Refine screens have rows to render. */
@@ -86,27 +88,61 @@ describe('App shell', () => {
     expect(getByTestId('screen-mine')).toBeTruthy();
   });
 
-  it('reaches every screen from the tab bar and the More menu', () => {
-    const { getByTestId, getByRole } = mount();
+  it('gives every system one home: tabs, segments, and Settings behind the gear', () => {
+    const { getByTestId, getByRole, queryByTestId } = mount();
     const tab = (name: string) => fireEvent.click(getByRole('button', { name }));
     tab('Packs');
     expect(getByTestId('screen-packs')).toBeTruthy();
     tab('Collection');
     expect(getByTestId('screen-collection')).toBeTruthy();
+    expect(getByTestId('milestone-1')).toBeTruthy();
+    expect(getByTestId('collection')).toBeTruthy();
+    expect(queryByTestId('set-panel')).toBeNull();
+    fireEvent.click(getByTestId('collection-seg-sets'));
+    expect(getByTestId('set-panel')).toBeTruthy();
+    fireEvent.click(getByTestId('collection-seg-workshop'));
+    expect(getByTestId('screen-workshop')).toBeTruthy();
     tab('Upgrades');
     expect(getByTestId('screen-upgrades')).toBeTruthy();
-    tab('More');
-    expect(getByTestId('screen-more')).toBeTruthy();
-    fireEvent.click(getByTestId('more-refine'));
+    fireEvent.click(getByTestId('tree-prisms'));
     expect(getByTestId('screen-refine')).toBeTruthy();
-    fireEvent.click(getByTestId('back'));
-    fireEvent.click(getByTestId('more-settings'));
+    expect(getByTestId('automation-panel')).toBeTruthy();
+    tab('Goals');
+    expect(getByTestId('screen-goals')).toBeTruthy();
+    expect(getByTestId('trophies-count')).toBeTruthy();
+    expect(getByTestId('lifetime-stats')).toBeTruthy();
+    // Settings opens over the current tab, which stays lit; back returns to it.
+    fireEvent.click(getByTestId('open-settings'));
     expect(getByTestId('screen-settings')).toBeTruthy();
+    expect(queryByTestId('automation-panel')).toBeNull();
+    expect(getByRole('button', { name: 'Goals' }).getAttribute('aria-current')).toBe('page');
     fireEvent.click(getByTestId('back'));
-    fireEvent.click(getByTestId('more-stats'));
-    expect(getByTestId('screen-stats')).toBeTruthy();
+    expect(getByTestId('screen-goals')).toBeTruthy();
     tab('Mine');
     expect(getByTestId('screen-mine')).toBeTruthy();
+  });
+
+  it('Android back closes Settings, then falls through', () => {
+    const { getByTestId } = mount();
+    fireEvent.click(getByTestId('open-settings'));
+    let handled = false;
+    void act(() => {
+      handled = dispatchBack();
+    });
+    expect(handled).toBe(true);
+    expect(getByTestId('screen-mine')).toBeTruthy();
+    expect(dispatchBack()).toBe(false);
+  });
+
+  it('Next-up lands on the segment a goal names', () => {
+    expect(goalLocation('prisms')).toEqual({ screen: 'upgrades', segment: 'prisms' });
+    expect(goalLocation('workshop')).toEqual({ screen: 'collection', segment: 'workshop' });
+    expect(goalLocation('sets')).toEqual({ screen: 'collection', segment: 'sets' });
+    expect(goalLocation('goals')).toEqual({ screen: 'goals' });
+    applyLocation(goalLocation('workshop'));
+    expect(collectionSegment.value).toBe('workshop');
+    applyLocation(goalLocation('prisms'));
+    expect(upgradesSegment.value).toBe('prisms');
   });
 
   it('dispatches tap and buyMine to the store and toasts engine errors', () => {
@@ -146,8 +182,8 @@ describe('App shell', () => {
       .spyOn(store.actions, 'refine')
       .mockImplementation(() => ({ prisms: 1, keys: 1, scoreBefore: 300 }));
     const perk = vi.spyOn(store.actions, 'buyPrismPerk').mockImplementation(() => undefined);
-    fireEvent.click(getByRole('button', { name: 'More' }));
-    fireEvent.click(getByTestId('more-refine'));
+    fireEvent.click(getByRole('button', { name: 'Upgrades' }));
+    fireEvent.click(getByTestId('tree-prisms'));
     const open = getByTestId('refine-open') as HTMLButtonElement;
     expect(open.disabled).toBe(true);
     canRefine.value = true;
@@ -163,9 +199,8 @@ describe('App shell', () => {
   });
 
   it('Settings writes through updateSettings and hard reset needs RESET typed', () => {
-    const { store, getByTestId, getByRole } = mount();
-    fireEvent.click(getByRole('button', { name: 'More' }));
-    fireEvent.click(getByTestId('more-settings'));
+    const { store, getByTestId } = mount();
+    fireEvent.click(getByTestId('open-settings'));
     fireEvent.click(getByTestId('setting-muted'));
     expect(store.state.value.settings.audio.muted).toBe(true);
     fireEvent.change(getByTestId('setting-motion'), { target: { value: 'on' } });

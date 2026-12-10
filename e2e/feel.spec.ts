@@ -21,9 +21,8 @@ test('the first pack earns a trophy banner after the reveal, and it is claimed o
   await expect(page.getByTestId('summary')).toBeVisible();
   await expect(page.getByTestId('banner')).toContainText('First Tear');
   await page.getByTestId('opening-close').tap();
-  await nav.getByRole('button', { name: 'More', exact: true }).tap();
-  await expect(page.getByTestId('badge-more')).toBeVisible();
-  await page.getByTestId('more-stats').tap();
+  await expect(page.getByTestId('badge-goals')).toBeVisible();
+  await nav.getByRole('button', { name: 'Goals', exact: true }).tap();
   const medal = page.getByTestId('medal-first-pack');
   await expect(medal).toHaveAttribute('data-status', 'ready');
   await medal.tap();
