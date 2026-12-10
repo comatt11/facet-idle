@@ -43,7 +43,7 @@ describe('queue conveyor', () => {
       (s) => (s.packQueue = fixtureSealedQueue()),
     );
     fireEvent.click(getAllByTestId('conveyor-pack')[4]!);
-    // The overlay shows the picked (Prismatic) pack on stage.
+    // The overlay shows the picked (Pristine) pack on stage.
     expect(getByTestId('pack').dataset.seal).toBe('prismatic');
     const seen: string[] = [];
     store.events.on('pack.opened', (r) => seen.push(`${r.tier}:${r.seal ?? '-'}`));

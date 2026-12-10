@@ -53,25 +53,31 @@ test('Phase 1 systems work together in one session', async ({ page }) => {
   await expect(page.getByTestId('lode-depth')).toContainText(String(s1.run.lode.depth));
 
   // A Glint: wait for one to spawn, then catch it on the Mine screen. It drifts,
-  // so tap without waiting for it to settle and try again if the tap missed.
+  // and a touch at its last known position can miss it and land on a hardpoint
+  // under it, so the click goes to the Glint's own button (glint.spec.ts covers
+  // real touches). Try again if that Glint had already flown off.
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.evaluate(() => {
       const f = window.__facet!;
       for (let i = 0; i < 400 && !f.state.value.glint.active; i++) f.actions.debug.warp(1);
     });
-    await page.getByTestId('glint').tap({ force: true });
+    await page.getByTestId('glint').dispatchEvent('click');
     if (await page.evaluate(() => window.__facet!.state.value.stats.glintsCaught > 0)) break;
   }
   const caught = await page.evaluate(() => window.__facet!.state.value.stats.glintsCaught);
   expect(caught).toBe(1);
 
-  // Boss packs and bought packs through the real opening flow.
-  await page.evaluate(() =>
-    window.__facet!.actions.debug.grantPacks([
+  // Boss packs and bought packs through the real opening flow. The Glint's own
+  // packs are opened first, so the sealed pack is the next one in the queue.
+  await page.evaluate(() => {
+    const f = window.__facet!;
+    const queued = f.state.value.packQueue.length;
+    if (queued > 0) f.actions.openPacks(queued);
+    f.actions.debug.grantPacks([
       { tier: 'rough', seal: 'gilded', family: null, source: 'boss' },
       { tier: 'rough', seal: null, family: null, source: 'boss' },
-    ]),
-  );
+    ]);
+  });
   const nav = page.getByRole('navigation');
   await nav.getByRole('button', { name: 'Packs', exact: true }).tap();
   await page.getByTestId('open-packs').tap();

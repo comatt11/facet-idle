@@ -167,7 +167,8 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
     requires: 'quick-tear',
     effect: { kind: 'autoOpener', intervalS: 10 },
   },
-  // Refinery: Fine Grinder -> Crafting Bench -> Cheaper Craft, branches Star Polish and Fusion Press.
+  // Workshop (tree id 'refinery', kept for saves): Fine Grinder -> Crafting Bench -> Cheaper Craft,
+  // branches Master Grinder (id 'star-polish') and Fusion Press.
   {
     id: 'fine-grinder',
     tree: 'refinery',
@@ -203,7 +204,7 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
   {
     id: 'star-polish',
     tree: 'refinery',
-    name: 'Star Polish',
+    name: 'Master Grinder',
     description: 'Duplicates of a 5-star gem give Shards x3.',
     maxLevel: 1,
     baseCost: 800,

@@ -148,7 +148,7 @@ describe('seal effects (rollPack)', () => {
         for (const slot of r.slots) if (slot.gem.family !== null) expect(slot.gem.family).toBe(f);
   });
 
-  it('Gilded lifts the average rarity; Prismatic sets the best slot floor', () => {
+  it('Gilded lifts the average rarity; Pristine sets the best slot floor', () => {
     expect(meanRank(roll('rough', 'gilded', 3000))).toBeGreaterThan(
       meanRank(roll('rough', null, 3000)),
     );

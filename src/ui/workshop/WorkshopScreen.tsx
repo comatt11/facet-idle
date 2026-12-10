@@ -161,7 +161,7 @@ export function WorkshopScreen() {
       >
         {!actions.craftUnlocked && (
           <p class="workshop__intro" data-testid="workshop-craft-locked">
-            Buy Crafting Bench in Upgrades › Refinery to craft missing gems.
+            Buy Crafting Bench in Upgrades › Workshop to craft missing gems.
           </p>
         )}
         {pinned && (

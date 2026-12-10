@@ -161,7 +161,7 @@ export const LUMEN_GEMS: readonly GemDef[] = [
   },
   {
     id: 'lumen-radiant-heart',
-    name: 'Radiant Heart',
+    name: 'Daybreak Heart',
     family: 'lumen',
     rarity: 'epic',
     cut: 'heart',

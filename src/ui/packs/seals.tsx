@@ -20,7 +20,7 @@ export const SEAL_STYLE: Readonly<Record<SealId, SealStyle>> = {
   family: { name: 'Family', glyph: '◆', wax: '#7a6cff', short: 'one family' },
   twin: { name: 'Twin', glyph: '×2', wax: '#2fa7a0', short: 'opens twice' },
   prismatic: {
-    name: 'Prismatic',
+    name: 'Pristine',
     glyph: '✦',
     wax: 'conic-gradient(from 0deg, #ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff, #ff5ab3)',
     short: 'best slot Legendary',
@@ -48,8 +48,8 @@ export function sealText(seal: SealId, family: Family | null, tier?: string): st
   if (seal === 'family' && family) return `Family seal: every gem is ${familyName(family)}.`;
   if (seal === 'prismatic')
     return tier === 'brilliant' || tier === 'royal'
-      ? 'Prismatic seal: the best gem is Legendary.'
-      : 'Prismatic seal: the best gem is Epic.';
+      ? 'Pristine seal: the best gem is Legendary.'
+      : 'Pristine seal: the best gem is Epic.';
   const s = SEAL_STYLE[seal];
   return `${s.name} seal: ${s.short}.`;
 }

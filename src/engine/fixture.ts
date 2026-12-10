@@ -151,7 +151,7 @@ export const FIXTURE_UPGRADES: UpgradeNodeDef[] = [
     { kind: 'craftDiscount', perLevel: 0.1 },
     'crafting-bench',
   ),
-  node('star-polish', 'refinery', 'Star Polish', 1, 800, { kind: 'starPolish', mult: 3 }),
+  node('star-polish', 'refinery', 'Master Grinder', 1, 800, { kind: 'starPolish', mult: 3 }),
 ];
 
 function node(

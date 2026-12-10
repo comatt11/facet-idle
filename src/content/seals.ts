@@ -18,7 +18,7 @@ export const SEALS_DEF: readonly SealDef[] = [
   { id: 'twin', name: 'Twin', description: 'Opens twice.', weight: 0.12 },
   {
     id: 'prismatic',
-    name: 'Prismatic',
+    name: 'Pristine',
     description: 'The best slot becomes Legendary (Epic below Brilliant).',
     weight: 0.03,
   },

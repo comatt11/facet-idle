@@ -12,7 +12,7 @@ export const RELIC_EFFECTS: readonly RelicEffectDef[] = [
   },
   {
     id: 'every-tenth-pack-doubles',
-    name: 'Pack Echo',
+    name: 'Twin Packs',
     description: 'Every 10th pack opened is duplicated: its contents are rolled and granted twice.',
   },
   {
@@ -49,7 +49,7 @@ export const RELIC_EFFECTS: readonly RelicEffectDef[] = [
   },
   {
     id: 'auto-opener-half-interval',
-    name: 'Overclock',
+    name: 'Quick Gears',
     description: 'Auto-Opener and Auto-Opener Mk II open a pack every 5 s instead of 10 s.',
   },
   {
@@ -64,7 +64,7 @@ export const RELIC_EFFECTS: readonly RelicEffectDef[] = [
   },
   {
     id: 'fusion-to-mythic',
-    name: 'Crucible',
+    name: 'Mythic Fusion',
     description: 'The Fusion Press can fuse three shattered Legendaries into a Mythic.',
   },
 ];
@@ -73,7 +73,7 @@ export const RELIC_EFFECTS: readonly RelicEffectDef[] = [
 export const RELIC_GEMS: readonly GemDef[] = [
   {
     id: 'relic-hourglass-shard',
-    name: 'Hourglass Shard',
+    name: 'Hourglass Sand',
     family: null,
     rarity: 'mythic',
     cut: 'marquise',
@@ -83,7 +83,7 @@ export const RELIC_GEMS: readonly GemDef[] = [
   },
   {
     id: 'relic-twin-prism',
-    name: 'Twin Prism',
+    name: 'Twin Stone',
     family: null,
     rarity: 'mythic',
     cut: 'trillion',
@@ -103,7 +103,7 @@ export const RELIC_GEMS: readonly GemDef[] = [
   },
   {
     id: 'relic-philosophers-geode',
-    name: "Philosopher's Geode",
+    name: "Philosopher's Stone",
     family: null,
     rarity: 'mythic',
     cut: 'round',

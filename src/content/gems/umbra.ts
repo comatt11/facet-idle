@@ -161,7 +161,7 @@ export const UMBRA_GEMS: readonly GemDef[] = [
   },
   {
     id: 'umbra-nightmare-shard',
-    name: 'Nightmare Shard',
+    name: 'Nightmare Splinter',
     family: 'umbra',
     rarity: 'epic',
     cut: 'emerald',
