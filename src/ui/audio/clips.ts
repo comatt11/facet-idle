@@ -5,45 +5,8 @@
 import type { GameEventName } from '@facet/engine';
 import { EVENT_NAMES } from '@facet/engine';
 import type { ClipSpec, Voice } from './synth';
-
-const note = (freq: number, at: number, dur: number, extra: Partial<Voice> = {}): Voice => ({
-  wave: 'sine',
-  freq,
-  at,
-  dur,
-  decay: 6,
-  ...extra,
-});
-
-/** Fake room: repeat voices `taps` times, each later and quieter. */
-const echo = (voices: Voice[], taps = 3, delay = 0.11, feedback = 0.45): Voice[] =>
-  voices.flatMap((v) =>
-    Array.from({ length: taps + 1 }, (_, k) => ({
-      ...v,
-      at: (v.at ?? 0) + k * delay,
-      gain: (v.gain ?? 1) * Math.pow(feedback, k),
-    })),
-  );
-
-/** Glassy high twinkles, the shared top layer for Rare and up. */
-const twinkle = (at: number, freqs: number[], step = 0.045, gain = 0.25): Voice[] =>
-  freqs.map((f, i) => note(f, at + i * step, 0.22, { decay: 16, gain, wave: 'triangle' }));
-
-/** Low impact: sub drop plus a noise crack. Layered under Epic and up. */
-const impact = (at: number, sub = 90, gain = 1): Voice[] => [
-  { wave: 'sine', freq: sub, freqEnd: sub * 0.4, at, dur: 0.45, decay: 6, gain },
-  { wave: 'noise', at, dur: 0.06, attack: 0.001, release: 0.04, tone: 0.7, gain: 0.5 * gain },
-  {
-    wave: 'noise',
-    at,
-    dur: 0.6,
-    attack: 0.002,
-    release: 0.4,
-    tone: 0.25,
-    decay: 5,
-    gain: 0.3 * gain,
-  },
-];
+import { echo, impact, note, twinkle } from './voices';
+import { PHASE1_CLIPS } from './clips-phase1';
 
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
@@ -300,6 +263,7 @@ export const CLIPS = {
       },
     ],
   },
+  ...PHASE1_CLIPS,
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -330,27 +294,27 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'tier.unlocked': 'tierUnlocked',
   'key.dropped': 'key',
   'achievement.unlocked': 'achievement',
-  // Phase 1 placeholders from the existing set; X8 gives each its own clip.
-  'lode.crack': 'mineTap',
-  'lode.break': 'shatter',
-  'boss.start': 'charge',
-  'boss.win': 'revealLegendary',
-  'boss.fail': 'whoosh',
-  'pack.granted': 'collect',
-  'glint.spawn': 'tellRare',
-  'glint.catch': 'collect',
-  'frenzy.start': 'charge',
-  'frenzy.end': 'whoosh',
-  'seal.crack': 'tear',
-  'choice.offered': 'tellEpic',
-  'choice.picked': 'cardNew',
-  'trophy.unlocked': 'achievement',
-  'trophy.claimed': 'coin',
-  'milestone.claimed': 'setComplete',
-  'commission.done': 'upgradeBuy',
-  'crate.ready': 'tierUnlocked',
-  'gem.crafted': 'cardNew',
-  'gem.radiant': 'revealMythic',
+  // Phase 1 (X8). Payload-aware variants and layers live in EVENT_CLIP_VARIANTS.
+  'lode.crack': 'crack2',
+  'lode.break': 'lodeBreak',
+  'boss.start': 'bossArrive',
+  'boss.win': 'bossDefeat',
+  'boss.fail': 'bossRetreat',
+  'pack.granted': 'packDrop',
+  'glint.spawn': 'glintSpawn',
+  'glint.catch': 'glintCatch',
+  'frenzy.start': 'frenzyStart',
+  'frenzy.end': 'frenzyEnd',
+  'seal.crack': 'sealBreak',
+  'choice.offered': 'choiceOffer',
+  'choice.picked': 'choicePick',
+  'trophy.unlocked': 'trophyUnlock',
+  'trophy.claimed': 'trophyClaim',
+  'milestone.claimed': 'milestone',
+  'commission.done': 'commissionDone',
+  'crate.ready': 'crateReady',
+  'gem.crafted': 'gemCraft',
+  'gem.radiant': 'gemRadiant',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
@@ -360,6 +324,11 @@ export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'hud.shards.count': 60,
   'pack.hover': 150,
   'card.flip': 30,
+  // Late-game damage can break several lodes a second; keep it a rhythm, not a roar.
+  'lode.crack': 90,
+  'lode.break': 160,
+  'pack.granted': 120,
+  'trophy.claimed': 80,
 };
 
 export const SOUND_EVENTS: readonly GameEventName[] = EVENT_NAMES;
