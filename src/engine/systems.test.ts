@@ -141,7 +141,7 @@ describe('Phase 1 actions (X0)', () => {
   it('stubs throw NotImplementedError and leave state untouched', () => {
     const store = makeStore();
     const before = store.state.value;
-    for (const call of [() => store.actions.challengeBoss(), () => store.actions.chooseGem(0, 0)])
+    for (const call of [() => store.actions.chooseGem(0, 0)])
       expect(call).toThrow(NotImplementedError);
     expect(store.state.value).toBe(before);
   });

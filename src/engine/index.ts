@@ -40,7 +40,7 @@ export {
 export type { MilestoneReward } from './systems/trophies';
 
 /** Phase 1 (X0): lode maths for the Mine screen, systems contract, fixtures for UI labs. */
-export { isBossDepth, lodeBaseHp } from './systems/lode';
+export { bossHp, isBossDepth, lodeBaseHp } from './systems/lode';
 export { commissionTier, haulCap, haulSize, haulTier, previewHaul } from './systems/commissions';
 export type { ActionEvent, EngineSystem, SystemContext } from './systems';
 export {

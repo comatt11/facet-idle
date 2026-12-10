@@ -32,6 +32,11 @@ function makeStore(patch: (s: GameState) => void = () => {}, c: Content = conten
   return { store, advanceClock: (ms: number) => (now += ms) };
 }
 
+/** A lode that never breaks, so break payouts stay out of exact Dust checks (lodes: systems/lode.test.ts). */
+const unbreakable = (s: GameState) => {
+  s.run.lode.hp = s.run.lode.maxHp = 1e300;
+};
+
 const gemsOf = (pred: (g: GemDef) => boolean) => content.gems.filter(pred);
 const own = (s: GameState, gems: readonly GemDef[], stars = 0) => {
   for (const g of gems)
@@ -150,6 +155,7 @@ describe('tap', () => {
     expect(store.state.value.stats.totalTaps).toBe(1);
 
     const b = makeStore((s) => {
+      unbreakable(s);
       s.run.mines = 10;
       s.run.upgrades['steady-hands'] = 3;
     });
@@ -158,6 +164,7 @@ describe('tap', () => {
     expect(b.store.state.value.currencies.dust).toBeCloseTo(3 * bIncome);
 
     const c = makeStore((s) => {
+      unbreakable(s);
       s.run.mines = 10;
       own(
         s,
@@ -172,6 +179,7 @@ describe('tap', () => {
 
   it("Miner's Lantern makes a tap worth at least 1 s of income", () => {
     const { store } = makeStore((s) => {
+      unbreakable(s);
       s.run.mines = 50;
       own(s, [relic(RELIC_EFFECTS.tapOneSecond)]);
     });
@@ -753,7 +761,10 @@ describe('refine', () => {
 
 describe('collectOffline', () => {
   it('credits elapsed * incomeAtSave * 50%, capped at 8 h', () => {
-    const { store } = makeStore((s) => (s.incomeAtSave = 10));
+    const { store } = makeStore((s) => {
+      unbreakable(s);
+      s.incomeAtSave = 10;
+    });
     const r = store.actions.collectOffline(T0 + 3600_000);
     expect(r).toEqual({
       elapsedS: 3600,
@@ -837,7 +848,7 @@ describe('misc actions', () => {
   });
 
   it('debug.grant and debug.warp', () => {
-    const { store } = makeStore();
+    const { store } = makeStore(unbreakable);
     store.actions.debug.grant('keys', 3);
     expect(store.state.value.currencies.keys).toBe(3);
     store.actions.debug.warp(60);
