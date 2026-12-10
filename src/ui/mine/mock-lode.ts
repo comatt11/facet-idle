@@ -8,7 +8,14 @@ import { signal, computed } from '@preact/signals';
 import type { LodeTraitDef, LodeTraitId } from '@facet/content';
 import { LODE_TUNING } from '@facet/content';
 import type { LodeState, LodeView, QueuedPack } from '@facet/engine';
-import { createEmitter, fixtureLode, isBossDepth, lodeBaseHp, queuedPack } from '@facet/engine';
+import {
+  createEmitter,
+  fixtureLode,
+  isBossDepth,
+  lodeBaseHp,
+  lodeFamily,
+  queuedPack,
+} from '@facet/engine';
 import type { LodeSource } from './lode-source';
 import { prng } from './lode-look';
 
@@ -20,6 +27,8 @@ export interface MockLodeOptions {
   breakS?: number;
   /** Boss fights lose on idle damage (to see the fail path). */
   bossFails?: boolean;
+  /** Mastery of every family, 0..1, for the layer chip. Default 0. */
+  mastery?: number;
   traits: readonly LodeTraitDef[];
   seed?: number;
 }
@@ -71,6 +80,9 @@ export function createMockLode(o: MockLodeOptions): MockLode {
     const win = d * LODE_TUNING.bossDurationS >= fightHp;
     return {
       depth: l.depth,
+      family: lodeFamily(l),
+      mastery: o.mastery ?? 0,
+      masteryMult: 1 + LODE_TUNING.masteryDamage * (o.mastery ?? 0),
       hpFraction: f,
       crackStage: crackStageOf(f),
       damagePerSecond: d,

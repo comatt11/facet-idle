@@ -12,6 +12,7 @@ import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
 import type { GameStore } from './store';
 import { openHardpoints, unlockBuyable } from './systems/emplacements';
+import { radiantReadyIds } from './systems/radiant';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
 
 /**
@@ -141,6 +142,8 @@ export interface PlayerPolicyOptions {
   pressWaitS?: number;
   /** Spend Prisms by PRISM_PLAN (Phase 2). false = the Phase 1 perk order. Default true. */
   prismPlan?: boolean;
+  /** Make 5-star gems Radiant as soon as their duplicates allow. Default true. */
+  radiant?: boolean;
 }
 
 const attempt = (fn: () => void): boolean => {
@@ -187,6 +190,7 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const useFusion = opts.fusion ?? true;
   const usePlan = opts.prismPlan ?? true;
   const pressWaitS = opts.pressWaitS ?? 300;
+  const useRadiant = opts.radiant ?? true;
   let glintsSeen = 0;
   let glintCaught = 0;
   let glintWasActive = false;
@@ -220,6 +224,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         for (const step of claimableMilestones(s(), content))
           attemptAny(() => actions.claimMilestone(step));
       }
+
+      // Radiant: push every ready 5-star gem (cheap check every 30 s).
+      if (useRadiant && elapsedS % 30 === 0)
+        for (const id of radiantReadyIds(s(), content)) attempt(() => actions.makeRadiant(id));
 
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Content, LodeTraitId } from '@facet/content';
 import { BOSS_DROPS, CONTENT, LODE_TRAITS_DEF, LODE_TUNING } from '@facet/content';
 import { computeMods } from '../mods';
-import { incomePerSecond } from '../economy';
+import { collectionScore, familyMastery, incomePerSecond } from '../economy';
 import { fixtureLode } from '../phase1-fixtures';
 import { createInitialState } from '../state';
 import { createStore } from '../store';
-import type { GameState } from '../types';
+import type { CollectionEntry, GameState } from '../types';
 import {
   bossHp,
   bossPacks,
@@ -14,7 +14,10 @@ import {
   breakShards,
   geodeTier,
   isBossDepth,
+  layerFamily,
   lodeBaseHp,
+  lodeFamily,
+  masteryMult,
   pickTrait,
   traitDamageMult,
   traitDef,
@@ -122,18 +125,31 @@ describe('lode rules', () => {
   it('boss drops follow the depth table, capped one tier above the best unlocked', () => {
     const s = createInitialState();
     s.run.unlockedTiers = ['rough'];
+    // The first unsealed pack carries a Family seal of the boss's layer.
     expect(bossPacks(s, CONTENT, 10)).toEqual([
-      { tier: 'rough', seal: null, family: null, source: 'boss' },
+      { tier: 'rough', seal: 'family', family: 'ember', source: 'boss' },
       { tier: 'rough', seal: null, family: null, source: 'boss' },
     ]);
     expect(bossPacks(s, CONTENT, 20).map((p) => p.tier)).toEqual(['polished', 'rough']);
     // Brilliant and Royal are capped at Polished while only Rough is unlocked.
     expect(bossPacks(s, CONTENT, 40).map((p) => p.tier)).toEqual(['polished', 'polished']);
-    expect(bossPacks(s, CONTENT, 30)[0]).toMatchObject({ tier: 'polished', seal: 'gilded' });
+    expect(bossPacks(s, CONTENT, 30)).toMatchObject([
+      { tier: 'polished', seal: 'gilded', family: null },
+      { tier: 'polished', seal: 'family', family: 'verdant' },
+    ]);
     s.run.unlockedTiers = ['rough', 'polished', 'brilliant'];
     expect(bossPacks(s, CONTENT, 60).map((p) => p.tier)).toEqual(['royal']);
-    expect(bossPacks(s, CONTENT, 70)[0]!.seal).toBeNull();
-    for (const d of [50, 80, 120]) expect(bossPacks(s, CONTENT, d)[0]!.seal).not.toBeNull();
+    // Depth 70 closes the second Ember layer.
+    expect(bossPacks(s, CONTENT, 70)[0]).toMatchObject({ seal: 'family', family: 'ember' });
+    for (const d of [50, 80, 120]) {
+      const p = bossPacks(s, CONTENT, d)[0]!;
+      expect(p.seal).not.toBeNull();
+      // A random seal that comes up Family is the layer's family too.
+      expect(p.family).toBe(p.seal === 'family' ? layerFamily(d) : null);
+    }
+    // Content without a Family seal: nothing is sealed.
+    const noSeals = { ...CONTENT, seals: [] };
+    expect(bossPacks(s, noSeals, 10).map((p) => p.seal)).toEqual([null, null]);
     expect(BOSS_DROPS[0]!.fromDepth).toBe(10);
   });
 
@@ -448,5 +464,145 @@ describe('lode system: offline and Refine', () => {
     expect(s.run.lode.upcoming).toHaveLength(LODE_TUNING.previewCount);
     expect(s.run.lode.skin).not.toBeNull();
     expect(s.records).toMatchObject({ bestDepth: 47, bossDepths: [10, 20, 30, 40] });
+  });
+});
+
+describe('family layers and mastery', () => {
+  const own = (stars = 0, radiant = false): CollectionEntry => ({
+    stars,
+    overflow: 0,
+    firstFound: T0,
+    seen: true,
+    radiant,
+  });
+  const gemsOf = (family: string) => CONTENT.gems.filter((g) => g.family === family);
+  /** Own every gem of a family at 5 stars and Radiant: mastery 1. */
+  const master = (s: GameState, family: string) => {
+    for (const g of gemsOf(family)) s.collection[g.id] = own(5, true);
+  };
+
+  it('every 10 depths is one family layer, in FAMILIES order, wrapping after 60', () => {
+    expect([1, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 60, 61, 70].map(layerFamily)).toEqual([
+      'ember',
+      'ember',
+      'tide',
+      'tide',
+      'verdant',
+      'verdant',
+      'storm',
+      'storm',
+      'umbra',
+      'umbra',
+      'lumen',
+      'lumen',
+      'ember',
+      'ember',
+    ]);
+    // A farm lode under a boss stays in the boss's layer.
+    expect(lodeFamily(fixtureLode({ depth: 20, boss: 'farming' }))).toBe('tide');
+    expect(lodeFamily(fixtureLode({ depth: 21 }))).toBe('verdant');
+  });
+
+  it('mastery is the share of a family owned, starred and Radiant', () => {
+    const s = createInitialState({ now: T0, seed: 1 });
+    expect(familyMastery(s, CONTENT).ember).toBe(0);
+    const ember = gemsOf('ember');
+    // One gem owned: 1 of 20 x 7 points.
+    s.collection[ember[0]!.id] = own();
+    expect(familyMastery(s, CONTENT).ember).toBeCloseTo(1 / 140);
+    // 5 stars: 6 points. Radiant: the 7th.
+    s.collection[ember[0]!.id] = own(5);
+    expect(familyMastery(s, CONTENT).ember).toBeCloseTo(6 / 140);
+    s.collection[ember[0]!.id] = own(5, true);
+    expect(familyMastery(s, CONTENT).ember).toBeCloseTo(7 / 140);
+    master(s, 'ember');
+    expect(familyMastery(s, CONTENT)).toMatchObject({ ember: 1, tide: 0 });
+    // Relics have no family and add no mastery.
+    const relic = CONTENT.gems.find((g) => g.family === null)!;
+    s.collection[relic.id] = own(5);
+    expect(familyMastery(s, CONTENT)).toMatchObject({ ember: 1, tide: 0, lumen: 0 });
+    const m = computeMods(s, CONTENT);
+    expect(masteryMult(m, 'ember')).toBe(1 + LODE_TUNING.masteryDamage);
+    expect(masteryMult(m, 'tide')).toBe(1);
+  });
+
+  it('Radiant counts as a 6th star for collection score', () => {
+    const s = createInitialState({ now: T0, seed: 1 });
+    const g = gemsOf('ember').find((x) => x.rarity === 'common')!;
+    s.collection[g.id] = own(5);
+    expect(collectionScore(s, CONTENT)).toBeCloseTo(2);
+    s.collection[g.id] = own(5, true);
+    expect(collectionScore(s, CONTENT)).toBeCloseTo(2.2);
+  });
+
+  it('mastery multiplies damage in its own layer only, and never core Dust', () => {
+    const run = (depth: number, mastered: boolean) => {
+      const { store, log } = makeStore((s) => {
+        s.run.mines = 1;
+        if (mastered) master(s, 'ember');
+        placeLode(s, depth);
+      });
+      const s0 = store.state.value;
+      // Income is the same with or without mastery once the collection bonus is divided out.
+      const inc = income(s0);
+      const hp0 = s0.run.lode.hp;
+      store.actions.tick(1);
+      const view = store.derived.lode.value;
+      return { dealt: (hp0 - store.state.value.run.lode.hp) / inc, view, store, log };
+    };
+    // Depth 31 is far too tough to break in a tick, so the HP lost is the damage dealt.
+    const base = run(61, false); // second Ember layer
+    const ember = run(61, true);
+    const storm = run(31, true);
+    expect(base.dealt).toBeCloseTo(1);
+    expect(ember.dealt).toBeCloseTo(1 + LODE_TUNING.masteryDamage);
+    expect(storm.dealt).toBeCloseTo(1);
+    expect(ember.view).toMatchObject({ family: 'ember', mastery: 1, masteryMult: 3 });
+    expect(storm.view).toMatchObject({ family: 'storm', mastery: 0, masteryMult: 1 });
+
+    // A break in a mastered layer pays the same core Dust as seconds of income.
+    const brk = (mastered: boolean) => {
+      const { store, log } = makeStore((s) => {
+        if (mastered) master(s, 'ember');
+        placeLode(s, 3, { hp: 1e-9 });
+      });
+      const maxHp = store.state.value.run.lode.maxHp;
+      store.actions.tick(0.001);
+      const e = log.find((x) => x.name === 'lode.break')!.payload as { dust: number };
+      return e.dust / maxHp;
+    };
+    expect(brk(false)).toBeCloseTo(0.1);
+    expect(brk(true)).toBeCloseTo(0.1 / (1 + LODE_TUNING.masteryDamage));
+  });
+
+  it('a lode is drawn as an owned gem of its layer; a boss as the best one', () => {
+    const tide = gemsOf('tide');
+    const common = tide.find((g) => g.rarity === 'common')!;
+    const epic = tide.find((g) => g.rarity === 'epic')!;
+    const { store } = makeStore((s) => {
+      s.run.mines = 1;
+      s.collection[common.id] = own(3);
+      s.collection[epic.id] = own();
+      // An Ember gem is never used in the Tide layer.
+      s.collection[gemsOf('ember')[0]!.id] = own(5);
+      placeLode(s, 11, { hp: 1e-9 });
+    });
+    for (let d = 12; d <= 19; d++) {
+      store.actions.tick(0.001);
+      store.actions.replaceState({
+        ...store.state.value,
+        run: { ...store.state.value.run, lode: { ...store.state.value.run.lode, hp: 1e-9 } },
+      });
+      expect([common.id, epic.id]).toContain(store.state.value.run.lode.skin);
+    }
+    store.actions.tick(0.001);
+    const lode = store.state.value.run.lode;
+    expect(lode.depth).toBe(20);
+    expect(lode.boss).not.toBeNull();
+    expect(lode.skin).toBe(epic.id);
+    // No gem of the layer owned: no skin (the UI draws the family's default look).
+    const bare = makeStore((s) => placeLode(s, 21, { hp: 1e-9 }));
+    bare.store.actions.tick(0.001);
+    expect(bare.store.state.value.run.lode).toMatchObject({ depth: 22, skin: null });
   });
 });

@@ -74,6 +74,9 @@ export type { RadiantStatus, RadiantView } from './systems/radiant';
 export type { DamageMods } from './economy';
 export { neutralDamageMods } from './economy';
 export { damageModsFactor, lodeDps } from './systems/lode';
+/** Family layers and mastery: the collection as the Mine's power. */
+export { layerFamily, lodeFamily, masteryMult } from './systems/lode';
+export { familyMastery, familyMasteryOf, MASTERY_POINTS_PER_GEM } from './economy';
 export {
   emplacementView,
   hardpointStrengths,
