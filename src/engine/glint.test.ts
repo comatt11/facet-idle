@@ -48,15 +48,20 @@ describe('Glint spawn', () => {
       gaps.push(time - last);
       last = time;
     });
-    for (let i = 0; i < 400_000; i++) {
-      time += 1;
-      store.actions.tick(1);
+    // 2 s steps: half the store ticks of 1 s steps (each full tick runs every system),
+    // still ~1,700 spawns for the weights. Gaps are measured to the step.
+    const STEP = 2;
+    for (let i = 0; i < 400_000 / STEP; i++) {
+      time += STEP;
+      store.actions.tick(STEP);
     }
     gaps.shift();
-    for (const g of gaps) {
-      expect(g).toBeGreaterThanOrEqual(GLINT_TUNING.minIntervalS + GLINT_TUNING.lifeS - 1);
-      expect(g).toBeLessThanOrEqual(GLINT_TUNING.maxIntervalS + GLINT_TUNING.lifeS + 1);
-    }
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(
+      GLINT_TUNING.minIntervalS + GLINT_TUNING.lifeS - STEP,
+    );
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(
+      GLINT_TUNING.maxIntervalS + GLINT_TUNING.lifeS + STEP,
+    );
     const n = counts.frenzy + counts.strike + counts.pack;
     expect(counts.frenzy / n).toBeCloseTo(0.45, 1);
     expect(counts.strike / n).toBeCloseTo(0.35, 1);

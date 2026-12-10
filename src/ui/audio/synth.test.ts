@@ -10,11 +10,14 @@ describe('synth', () => {
     for (const [id, spec] of Object.entries(CLIPS)) {
       const pcm = renderClip(spec, SR);
       expect(pcm.length, id).toBe(Math.ceil(clipDuration(spec) * SR));
+      // One expect per clip, not per sample: per-sample expects cost seconds on CI.
       let peak = 0;
+      let finite = true;
       for (const s of pcm) {
-        expect(Number.isFinite(s), id).toBe(true);
-        peak = Math.max(peak, Math.abs(s));
+        if (!Number.isFinite(s)) finite = false;
+        else peak = Math.max(peak, Math.abs(s));
       }
+      expect(finite, id).toBe(true);
       expect(peak, id).toBeGreaterThan(0.1);
       expect(peak, id).toBeLessThanOrEqual(1);
     }
