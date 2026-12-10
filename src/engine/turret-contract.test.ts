@@ -350,18 +350,18 @@ describe('Derived.battery and Derived.armory', () => {
 
   it('socket view: locked sockets show progress toward their unlock', () => {
     const s = createInitialState({ now: T0 });
-    s.records.bestDepth = 10;
+    s.records.bestDepth = 15;
     s.refines = 1;
     const v = createStore({ content: CONTENT, initial: s, now: () => T0 }).derived.battery.value;
     expect(v.sockets.map((x) => [x.open, x.progress])).toEqual([
       [false, 0.5],
       [false, 0.5],
-      [false, 0.1],
+      [false, 15 / 130],
     ]);
   });
 
   it('armory view: every type at Mark I, next cost and affordability', () => {
-    const store = makeStore((s) => (s.currencies.shards = 500));
+    const store = makeStore((s) => (s.currencies.shards = MARK_COSTS[2]! + 100));
     const a = store.derived.armory.value;
     expect(a.totalMarks).toBe(0);
     expect(a.types).toHaveLength(6);

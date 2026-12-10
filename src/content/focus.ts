@@ -26,19 +26,19 @@ export const FOCUS_ELEMENTS_DEF: readonly FocusElementDef[] = [
   {
     family: 'storm',
     name: 'Arc',
-    description: 'Crit damage against lodes +3% per point.',
-    effect: { kind: 'critDamage', perPoint: 0.03 },
+    description: 'Crit damage against lodes +2% per point.',
+    effect: { kind: 'critDamage', perPoint: 0.02 },
   },
   {
     family: 'umbra',
     name: 'Eclipse',
-    description: 'Boss timer +0.5 s per point.',
-    effect: { kind: 'bossTime', perPoint: 0.5 },
+    description: 'Boss timer +0.25 s per point.',
+    effect: { kind: 'bossTime', perPoint: 0.25 },
   },
   {
     family: 'lumen',
     name: 'Flare',
-    description: 'Lode damage during a Volley +5% per point.',
-    effect: { kind: 'volleyDamage', perPoint: 0.05 },
+    description: 'Lode damage during a Volley +3.5% per point.',
+    effect: { kind: 'volleyDamage', perPoint: 0.035 },
   },
 ];

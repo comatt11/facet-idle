@@ -4,19 +4,32 @@
  *   npm run balance -- [--seeds 3] [--hours 26]
  */
 import { parseArgs } from 'node:util';
-import { CONTENT } from '@facet/content';
+import type { FocusSocketUnlock } from '@facet/content';
+import { CONTENT, FOCUS_SOCKET_UNLOCKS, LODE_TUNING, MARK_COSTS } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { REFINE_TARGETS, RUN_TARGETS, runBalance } from '../src/engine/balance';
 
 const { values } = parseArgs({
   options: {
     seeds: { type: 'string', default: '3' },
+    'first-seed': { type: 'string', default: '1' },
     hours: { type: 'string', default: '26' },
     prices: { type: 'string' },
     unlocks: { type: 'string' },
     taps: { type: 'string', default: '2' },
     opens: { type: 'string', default: '0.2' },
     phase1: { type: 'boolean', default: false },
+    // --no-turret: the player ignores sockets, Marks and boss Volleys (the pre-T10 player).
+    'no-turret': { type: 'boolean', default: false },
+    // Armory experiments: --mark-costs 400,4000,40000,400000 (Marks II-V)
+    'mark-costs': { type: 'string' },
+    // Isolate one turret behaviour: --only sockets|armory|volleys
+    only: { type: 'string' },
+    // Socket experiments: --focus storm=0.02,lumen=0.04 (perPoint)  --socket-depths 30,100
+    focus: { type: 'string' },
+    'socket-depths': { type: 'string' },
+    // Boss experiments: --boss-hp 7 (LODE_TUNING.bossHpMult)
+    'boss-hp': { type: 'string' },
   },
 });
 // Experiment overrides: --prices 25,1000,40000,2500000  --unlocks 25,50,100
@@ -34,13 +47,50 @@ if (values.prices || values.unlocks) {
     })),
   };
 }
-const seeds = Array.from({ length: Number(values.seeds) }, (_, i) => i + 1);
+if (values['mark-costs']) {
+  const costs = MARK_COSTS as number[];
+  values['mark-costs'].split(',').forEach((c, i) => (costs[i + 2] = Number(c)));
+}
+if (values.focus) {
+  const per = new Map(
+    values.focus.split(',').map((kv) => {
+      const [k, v] = kv.split('=');
+      return [k!, Number(v)] as const;
+    }),
+  );
+  content = {
+    ...content,
+    focusElements: content.focusElements.map((f) =>
+      per.has(f.family) ? { ...f, effect: { ...f.effect, perPoint: per.get(f.family)! } } : f,
+    ),
+  };
+}
+if (values['socket-depths']) {
+  const depths = values['socket-depths'].split(',').map(Number);
+  let i = 0;
+  for (const u of FOCUS_SOCKET_UNLOCKS as FocusSocketUnlock[])
+    if (u.kind === 'depthRecord') (u as { depth: number }).depth = depths[i++] ?? u.depth;
+}
+if (values['boss-hp'])
+  (LODE_TUNING as { bossHpMult: number }).bossHpMult = Number(values['boss-hp']);
+const seeds = Array.from(
+  { length: Number(values.seeds) },
+  (_, i) => i + Number(values['first-seed']),
+);
 const reports = seeds.map((s) =>
   runBalance(content, s, Number(values.hours), {
     tapsPerS: Number(values.taps),
     opensPerS: Number(values.opens),
     // --phase1: the player ignores emplacements, Fusion and the Prism plan.
     ...(values.phase1 ? { emplacements: false, fusion: false, prismPlan: false } : {}),
+    ...(values['no-turret'] ? { sockets: false, armory: false, bossVolleys: false } : {}),
+    ...(values.only
+      ? {
+          sockets: values.only === 'sockets',
+          armory: values.only === 'armory',
+          bossVolleys: values.only === 'volleys',
+        }
+      : {}),
   }),
 );
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -104,6 +154,22 @@ for (const r of reports) {
       .map(([id, l]) => `${id}:${l}`)
       .join(
         ' ',
-      )}; fusions ${st.stats.fusions}, colossi ${st.stats.colossiDefeated} (hp ${(st.colossus.maxHp > 0 ? (100 * st.colossus.hp) / st.colossus.maxHp : 0).toFixed(0)}%), auto turrets ${st.stats.autoTurrets}, auto packs ${st.stats.autoPacks}, best depth ${st.records.bestDepth}`,
+      )}; fusions ${st.stats.fusions}, colossi ${st.stats.colossiDefeated} (hp ${(st.colossus.maxHp > 0 ? (100 * st.colossus.hp) / st.colossus.maxHp : 0).toFixed(0)}%), auto turrets ${st.stats.autoTurrets}, auto packs ${st.stats.autoPacks}, best depth ${st.records.bestDepth}; marks ${Object.entries(
+      st.armory.marks,
+    )
+      .map(([t, m]) => `${t}:${m}`)
+      .join(
+        ' ',
+      )}; sockets ${st.sockets.gems.map((g) => g ?? '-').join('/')}; volleys ${st.stats.volleysFired}`,
+  );
+}
+
+// Armory pacing (plan: first Mark II in run 2, the five ring types at Mark III near hour 8, first Mark V after hour 12).
+for (const r of reports) {
+  const first = (mark: number, n = 1) => r.marks.filter((m) => m.mark === mark)[n - 1];
+  const f = (m: (typeof r.marks)[number] | undefined) =>
+    m ? `${m.hours.toFixed(1)}h (run ${m.run + 1})` : '-';
+  console.log(
+    `seed ${r.sim.seed} Marks: first II ${f(first(2))}, 5th III ${f(first(3, 5))}, first IV ${f(first(4))}, first V ${f(first(5))}`,
   );
 }

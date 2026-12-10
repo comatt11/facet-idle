@@ -108,8 +108,8 @@ describe('SocketStrip', () => {
     expect(slot(0).textContent).toContain('Scorch');
     expect(slot(1).dataset.state).toBe('empty');
     expect(slot(2).dataset.state).toBe('locked');
-    expect(slot(2).textContent).toContain('Reach depth 100');
-    expect(slot(2).textContent).toContain('61/100');
+    expect(slot(2).textContent).toContain('Reach depth 130');
+    expect(slot(2).textContent).toContain('61/130');
     expect(r.getAllByRole('button').length).toBeGreaterThanOrEqual(FOCUS_SOCKET_COUNT);
     // The picker lists no Ember gem for socket 2 (Ember is in socket 1).
     fireEvent.click(slot(1));

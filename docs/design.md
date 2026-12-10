@@ -475,3 +475,39 @@ The Mining tree became the Turrets tree (save id still `mining`). Turret Dust = 
 
 Re-measured (3 seeds): income at 2 / 10 / 25 / 45 / 60 min 2 / 114 / 3,604 / 43,236 / 781,736; Refine 1 / 2 / 3 / 5 / 8 / 12 at 0.99 / 1.51 / 1.86 / 2.63 / 8.21 / 18.07 h; Prisms 1 / 3 / 5 / 13 / 35 / 66. Refines 1 to 2 now hit the table; the 60-minute income spike (+161%) comes from Royal duplicate Shards buying the new nodes at once.
 
+
+### Turret expansion balance (T10, 2026-12-10)
+Plan: https://claude.ai/artifact/W9ytir9Twm2mVm8sZk3TGM. The balance player now sockets its best gems (best gem per family, families ranked by points x a weight: Storm, Verdant, Lumen, Umbra, then Ember and Tide, which the sim barely uses), buys Armory Marks for its ring types cheapest-first alongside tree nodes, and turns Auto-Volley off to fire banked charges during boss fights. `npm run balance -- --no-turret` is the old player.
+
+Tuning (levers in the plan's order):
+
+| Lever | Plan | Now | Why |
+| --- | --- | --- | --- |
+| Mark costs II / III / IV / V | 400 / 4k / 40k / 400k | 1,000 / 10k / 100k / 1M | Marks II-IV came too early and pulled late Refines forward |
+| Mark step (share of Mark I numbers) | 25% | 20%, Resonator 15% | A Mark V ring was 3.7x the lode damage of Mark I; now 2.9x |
+| Storm / Lumen / Umbra per point | 3% / 5% / 0.5 s | 2% / 3.5% / 0.25 s | Three Radiant sockets were up to 5.7 depths at a boss wall (two banked Volleys + a longer timer); now at most 3.9 |
+| Socket 1 / 3 unlock (depth record) | 20 / 100 | 30 / 130 | Socket 1 in run 1 and socket 3 by hour 3 pulled Refines 2-8 forward |
+| First-socket Family pack | best tier | one tier under best | Six best-tier packs pulled Refines 2 and 3 forward ~8% |
+
+Boss HP is not a pacing lever with this player: harder bosses stall more runs, and a stalled run refines, so Refines came earlier.
+
+Guardrails (first hour on 10 seeds x 3 h; late rows on 8 seeds x 11 h; "main" is the old player on the same seeds):
+
+| Metric | Bound | Main | Now |
+| --- | --- | --- | --- |
+| First Refine | 0.9-1.1 h | 1.02 h | 1.03 h |
+| Opens in the first hour | 55-65 | 58 | 57 |
+| Free share of opens | 25-35% | 24% | 29% |
+| Depth at first Refine | 55-65 | 62 | 62 |
+| Income at 60 min | 225k-375k | 221k | 215k |
+| Refines 2 / 3 | within 15% of main | 1.80 / 2.35 h | 1.67 / 2.18 h (-7% / -7%) |
+| Refine 8 | no earlier than main | 6.39 h | 5.78 h (-10%) |
+| Refine 12 | no earlier than main | ~10.0 h | ~9.9 h |
+| Mark V ring vs Mark I | at most 3x | - | 2.9x (unit test) |
+| Three 24-point sockets | at most 4 depths | - | 3.9 at a boss, 2.2 on lodes (unit test) |
+| Hand-fired Volleys alone | first Refine at most 10% sooner | 1.02 h | 1.02 h |
+| Armory pacing | II in run 2, five IIIs ~8 h, V after 12 h | - | II in run 2-3, five IIIs at 4.4-8.5 h, no V in 26 h |
+
+Misses: Refine 8 lands ~10% earlier than main (seed spread is about 1 h either way, but the direction held on every lever tried). 60-minute income is under the 225k floor, as it already was on main with 10 seeds (the plan's 315k was a 3-seed figure). Hand-fired Volleys alone take Refine 8 about 5% earlier; that timing edge is the point of the feature, so it was left in. Next lever if the Refine 8 gap matters: socket 2's Refine-count unlock, or Mark II/III costs.
+
+Performance: 300 turrets, a Mark V ring and a Volley salvo at 4x CPU throttle in headless Chromium: 236 frames, median 16.7 ms, none over 50 ms. No real-device check was possible from the build container; CI Playwright is the proxy.

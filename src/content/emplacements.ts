@@ -14,7 +14,7 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
     unlock: { kind: 'start' },
     effect: { kind: 'lancer', damage: 0.2, bossMult: 3 },
     marks: {
-      perMark: 0.25,
+      perMark: 0.2,
       iii: 'Its damage share ignores Armored.',
       v: 'The boss multiplier also applies to the Colossus.',
     },
@@ -26,7 +26,7 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
     unlock: { kind: 'start' },
     effect: { kind: 'gatling', rampPerS: 0.1, rampCap: 1 },
     marks: {
-      perMark: 0.25,
+      perMark: 0.2,
       iii: 'Keeps half its ramp through a break.',
       v: 'Ramp builds twice as fast.',
     },
@@ -38,7 +38,7 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
     unlock: { kind: 'depthRecord', depth: 50 },
     effect: { kind: 'mortar', lowHpBelow: 0.25, lowHpBonus: 0.5 },
     marks: {
-      perMark: 0.25,
+      perMark: 0.2,
       iii: 'The low-HP threshold rises to 35%.',
       v: 'Each break chips the next lode for 10% of its HP.',
     },
@@ -55,7 +55,7 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
       traitWeightBonus: { rich: 0.05, shardbearing: 0.05, geode: 0.02 },
     },
     marks: {
-      perMark: 0.25,
+      perMark: 0.2,
       iii: 'Geode packs are the best unlocked tier.',
       v: 'Geode packs arrive sealed.',
     },
@@ -67,7 +67,7 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
     unlock: { kind: 'refines', count: 3 },
     effect: { kind: 'resonator', neighbourBonus: 0.5 },
     marks: {
-      perMark: 0.25,
+      perMark: 0.15,
       iii: 'Also boosts slots two away at half strength.',
       v: 'A boosted turret ignores the copy penalty.',
     },
@@ -78,6 +78,6 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
     description: 'Each crit adds +2% crit damage for 10 s, stacking 25 times.',
     unlock: { kind: 'depthAndPrisms', depth: 100, prisms: 6 },
     effect: { kind: 'prismLance', critDamagePerStack: 0.02, stackS: 10, maxStacks: 25 },
-    marks: { perMark: 0.25, iii: 'Stacks last 20 s.', v: 'Up to 40 stacks.' },
+    marks: { perMark: 0.2, iii: 'Stacks last 20 s.', v: 'Up to 40 stacks.' },
   },
 ];

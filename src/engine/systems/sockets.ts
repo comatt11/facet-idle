@@ -29,7 +29,7 @@ import type { Mods } from '../economy';
 import { gemById } from '../economy';
 import { ActionError } from '../errors';
 import type { CollectionEntry, GameState, Goal, QueuedPack, SocketView } from '../types';
-import { bestDustTier, lodeFamily } from './lode';
+import { geodeTier, lodeFamily } from './lode';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Points multiplier for a socketed gem whose family matches the current lode layer. */
@@ -171,13 +171,17 @@ export function settleSockets(s: GameState, ctx: SystemContext): void {
   if (open) s.sockets = { ...s.sockets, open };
 }
 
-/** The first-socket reward of a family: one Family-sealed pack at the best unlocked Dust tier. */
+/**
+ * The first-socket reward of a family: one Family-sealed pack one tier under
+ * the best unlocked Dust tier (the Geode rule). T10: at the best tier, the six
+ * packs pulled Refines 2 and 3 forward by ~8%.
+ */
 export function socketRewardPack(
   s: Readonly<GameState>,
   content: Content,
   family: Family,
 ): QueuedPack {
-  return { tier: bestDustTier(s, content), seal: 'family', family, source: 'socket' };
+  return { tier: geodeTier(s, content), seal: 'family', family, source: 'socket' };
 }
 
 /**

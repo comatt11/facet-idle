@@ -76,16 +76,16 @@ describe('Armory text and meters', () => {
   const gat = CONTENT.emplacements.find((d) => d.id === 'gatling')!;
 
   it('next Mark text adds III and V behaviours from content', () => {
-    expect(nextMarkText(gat, 2)).toBe('+25% numbers.');
+    expect(nextMarkText(gat, 2)).toBe('+20% numbers.');
     expect(nextMarkText(gat, 3)).toContain(gat.marks.iii);
     expect(nextMarkText(gat, 5)).toContain(gat.marks.v);
-    expect(markScale(gat, 5)).toBeCloseTo(2, 5);
+    expect(markScale(gat, 5)).toBeCloseTo(1 + 4 * gat.marks.perMark, 5);
   });
 
   it('meter caps follow the Gatling Mark and Lance Mark V', () => {
     expect(meterCaps(CONTENT, {})).toEqual({ rampCap: 1, maxStacks: 25 });
     const c = meterCaps(CONTENT, fixtureArmory(5).marks);
-    expect(c.rampCap).toBeCloseTo(2, 5);
+    expect(c.rampCap).toBeCloseTo(1 + 4 * gat.marks.perMark, 5);
     expect(c.maxStacks).toBe(40);
   });
 
@@ -95,12 +95,12 @@ describe('Armory text and meters', () => {
     expect(q.gallery).toBe(true);
     const per = emplacementLabParams('?debug&lab=emplacements&marks=lancer:3,nope:2')!;
     expect(per.marks).toEqual({ lancer: 3 });
-    const m = createMockEmplacements(CONTENT, { ...q, marks: 1, shards: 5_000 });
+    const m = createMockEmplacements(CONTENT, { ...q, marks: 1, shards: 12_000 });
     expect(m.armory.value.types.every((t) => t.mark === 1)).toBe(true);
     expect(m.buyMark('lancer')).toBe(true);
     expect(m.buyMark('lancer')).toBe(true);
     expect(m.buyMark('lancer')).toBe(false);
-    expect(m.state.value.currencies.shards).toBe(5_000 - MARK_COSTS[2]! - MARK_COSTS[3]!);
+    expect(m.state.value.currencies.shards).toBe(12_000 - MARK_COSTS[2]! - MARK_COSTS[3]!);
     expect(m.armory.value.types.find((t) => t.id === 'lancer')!.mark).toBe(3);
   });
 });
@@ -114,10 +114,10 @@ describe('<ArmorySheet>', () => {
     const { getByTestId } = render(<ArmorySheet source={src} onClose={() => {}} />);
     expect(getByTestId('armory-list').children).toHaveLength(6);
     expect(getByTestId('armory-mark-gatling').textContent).toBe('Mark IV');
-    expect(getByTestId('armory-next-lancer').textContent).toMatch(/^Mark II: \+25% numbers/);
+    expect(getByTestId('armory-next-lancer').textContent).toMatch(/^Mark II: \+20% numbers/);
     expect(getByTestId('armory-next-gatling').textContent).toContain('Ramp builds twice as fast');
     const buyGat = getByTestId('armory-buy-gatling') as HTMLButtonElement;
-    expect(buyGat.disabled).toBe(true); // 400k > 100k
+    expect(buyGat.disabled).toBe(true); // 1M > 100k
     fireEvent.click(getByTestId('armory-buy-lancer'));
     const row = getByTestId('armory-row-lancer');
     expect(row.dataset.mark).toBe('2');
