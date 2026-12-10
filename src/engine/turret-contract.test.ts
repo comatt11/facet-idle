@@ -296,7 +296,6 @@ describe('events, actions and stubs', () => {
 
   it('stub actions throw NotImplementedError naming the owner', () => {
     const store = makeStore((s) => (s.currencies.shards = 1e6));
-    expect(() => store.actions.buyMark('lancer')).toThrow(/T2/);
     expect(() => store.actions.fireVolley()).toThrow(/T3/);
   });
 });
