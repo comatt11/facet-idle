@@ -465,3 +465,7 @@
   width: 26px;
   height: 35px;
 }
+/* Keeps the overlay rows steady when the compact conveyor hides during a reveal. */
+.opening-overlay__queue {
+  min-height: 50px;
+}

@@ -4,6 +4,7 @@
  * "Open" mounts the WP3 reveal full screen against the real engine.
  */
 import { useSignal, useSignalEffect } from '@preact/signals';
+import { useCallback } from 'preact/hooks';
 import type { PackTier, PackTierDef } from '@facet/content';
 import {
   computeMods,
@@ -19,6 +20,7 @@ import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { TweenNumber } from '../fx';
 import { PackOpening } from '../opening';
+import type { RevealState } from '../opening/revealMachine';
 import { useStore } from '../store-context';
 import { JewelersChoice } from './JewelersChoice';
 import { QueueConveyor } from './QueueConveyor';
@@ -47,9 +49,15 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const store = useStore();
   const opening = useSignal(false);
   const choosing = useSignal(false);
+  /** A single reveal or bulk grid is running (the compact conveyor hides). */
+  const revealing = useSignal(false);
   /** Queue index the next open takes (tap a pack on the conveyor). Resets to the head after each open. */
   const nextIndex = useSignal(0);
   const lastTier = useSignal<PackTier>('rough');
+  const onRevealState = useCallback((r: RevealState) => {
+    const busy = r.phase.kind !== 'idle' && r.phase.kind !== 'summary';
+    if (busy !== revealing.peek()) revealing.value = busy;
+  }, []);
   // Welcome-back "Open now" (Return Haul) lands here.
   useSignalEffect(() => {
     if (!openPacksRequest.value) return;
@@ -104,13 +112,18 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
             Done
           </button>
         </div>
-        <QueueConveyor
-          queue={queue}
-          content={store.content}
-          selected={pickIndex}
-          onPick={(i) => (nextIndex.value = i)}
-          compact
-        />
+        {/* Hidden while a pack reveals: keeps the reveal's frame budget as it was. */}
+        <div class="opening-overlay__queue" data-hidden={revealing.value ? '' : undefined}>
+          {!revealing.value && (
+            <QueueConveyor
+              queue={queue}
+              content={store.content}
+              selected={pickIndex}
+              onPick={(i) => (nextIndex.value = i)}
+              compact
+            />
+          )}
+        </div>
         <PackOpening
           tier={next?.tier ?? lastTier.value}
           seal={next?.seal ?? null}
@@ -126,6 +139,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           onReroll={(i) => dispatch(() => store.actions.rerollCard(i)) ?? null}
           keys={state.currencies.keys}
           quickTearLevel={quickTear}
+          onState={onRevealState}
           onCollection={() => {
             opening.value = false;
             onCollection?.();
