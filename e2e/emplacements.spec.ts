@@ -1,4 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+/**
+ * Wait until a locator stops moving: the HUD above the Mine stage (Next-up
+ * goal, lode HUD) mounts after the first engine ticks and pushes it down.
+ */
+async function settled(l: Locator) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await l.boundingBox());
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+}
 
 // Y2 hardpoint ring on the lab mock (?debug&lab=emplacements), plus the real
 // store path through the picker.
@@ -12,6 +31,8 @@ test('lab ring: tap a hardpoint, place a turret, it drops in without errors', as
   await expect(ring).toHaveAttribute('data-open', '3');
   // Tapping the ring spot opens the picker and does not mine.
   const spot = page.getByTestId('hp-ring-slot-1');
+  await expect(page.getByTestId('nextup-goal')).toBeVisible();
+  await settled(spot);
   const box = (await spot.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
