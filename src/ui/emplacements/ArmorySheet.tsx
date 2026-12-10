@@ -121,7 +121,7 @@ function ArmoryRow({
       data-mark={t.mark}
     >
       <span class="armory-row__icon">
-        <TypeIcon key={`${t.id}${t.mark}`} type={t.id} size={52} mark={t.mark} />
+        <TypeIcon key={`${t.id}${t.mark}`} type={t.id} size={52} mark={t.mark} plinth />
       </span>
       <div class="hp-row__text">
         <strong>
@@ -183,7 +183,7 @@ export function ArmoryGallery() {
         <div class="armory-gallery__row" key={t}>
           {Array.from({ length: MARK_MAX }, (_, i) => (
             <figure key={i} class="armory-gallery__cell">
-              <TypeIcon type={t} size={56} mark={i + 1} />
+              <TypeIcon type={t} size={56} mark={i + 1} plinth />
               <figcaption>
                 {t} {markNumeral(i + 1)}
               </figcaption>

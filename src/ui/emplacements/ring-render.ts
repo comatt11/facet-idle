@@ -29,6 +29,15 @@ import {
   type SlotPlace,
 } from './ring-layout';
 import {
+  GEM_FOOT,
+  LIGHTS,
+  PLINTH,
+  markGemSprite,
+  plinthOrigin,
+  plinthPalette,
+  plinthSprite,
+} from './plinth';
+import {
   LOOKS,
   markGlintRow,
   markLook,
@@ -62,7 +71,7 @@ export const MARK_UP = { hop: 0.2, bolt0: 0.22, end: 1 } as const;
 /** Mark V glint: one sweep along the gold trim every `period` s. */
 const GLINT = { period: 2.6, sweep: 0.5 } as const;
 /** Meters under the plate: Gatling ramp bar, Prism Lance pips (one per `perPip` stacks). */
-export const METER = { w: 34, h: 4, y: 27, pip: 4, gap: 1, perPip: 5 } as const;
+export const METER = { w: 34, h: 4, y: 33, pip: 4, gap: 1, perPip: 5 } as const;
 
 export interface RingInput {
   hardpoints: readonly HardpointView[];
@@ -128,6 +137,10 @@ interface Tracer {
 interface Sprites {
   base: HTMLCanvasElement | null;
   head: HTMLCanvasElement | null;
+  plinth: HTMLCanvasElement | null;
+  gem: HTMLCanvasElement | null;
+  gemW: number;
+  gemH: number;
 }
 
 export interface RingRenderer {
@@ -152,8 +165,16 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     let s = sprites.get(k);
     if (!s) {
       const look = markLook(t, mark);
-      const pal = paletteFor(look);
-      s = { base: rasterize(look.base, pal), head: look.head ? rasterize(look.head, pal) : null };
+      const pal = plinthPalette(look, paletteFor(look));
+      const gem = markGemSprite(mark);
+      s = {
+        base: rasterize(look.base, pal),
+        head: look.head ? rasterize(look.head, pal) : null,
+        plinth: rasterize(plinthSprite(t, mark), pal),
+        gem: gem ? rasterize(gem, pal) : null,
+        gemW: gem ? spriteSize(gem).w : 0,
+        gemH: gem ? spriteSize(gem).h : 0,
+      };
       sprites.set(k, s);
     }
     return s;
@@ -215,9 +236,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     // Clear a pocket in the battery so the hardpoint reads apart from the turrets behind it.
     const manned = h.open && h.type !== null;
     const rx = manned ? 34 : 28;
-    const ry = manned ? 36 : 22;
+    const ry = manned ? 42 : 22;
     // Kept inside the stage so the pocket never shows a cut edge at the top.
-    const cy = Math.max(p.y - (manned ? 12 : 0), -STAGE.h / 2 + ry);
+    const cy = Math.max(p.y - (manned ? 8 : 0), -STAGE.h / 2 + ry);
     ctx.save();
     ctx.translate(p.x, cy);
     ctx.scale(1, ry / rx);
@@ -231,13 +252,37 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     ctx.fill();
     ctx.restore();
     if (manned) {
-      // A ring in the type's colour on the ground.
-      ctx.strokeStyle = LOOKS[h.type!].accent;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 2;
+      // A pool of the type's light under the plinth, brighter with each Mark.
+      const look = LOOKS[h.type!];
+      const mark = markOf(h.type!);
+      ctx.save();
+      ctx.translate(p.x, p.y + 16);
+      ctx.scale(1, 0.38);
+      const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 44);
+      pool.addColorStop(0, look.accent);
+      pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.globalAlpha = 0.2 + 0.07 * (mark - 1);
+      ctx.fillStyle = pool;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 6, 30, 11, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      const sp = spritesOf(h.type!, mark);
+      if (sp.plinth) {
+        const o = plinthOrigin(HP_PIXEL);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          sp.plinth,
+          Math.round(p.x + o.dx),
+          Math.round(p.y + o.dy),
+          PLINTH.w * HP_PIXEL,
+          PLINTH.h * HP_PIXEL,
+        );
+      }
+      ctx.fillStyle = '#9aa5bd';
+      for (const [bx, by] of boltSpots(x, y, w, hgt)) ctx.fillRect(bx, by, 3, 3);
+      return;
     }
     ctx.globalAlpha = h.open ? 1 : 0.5;
     ctx.fillStyle = '#1a1428';
@@ -279,6 +324,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     squash: number,
     alpha: number,
     mark = markOf(type),
+    orb = true,
   ) => {
     const ctx = active;
     if (!ctx) return;
@@ -310,7 +356,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       );
       ctx.restore();
     }
-    if (type === 'resonator') {
+    if (type === 'resonator' && orb) {
       // The orb between the prongs.
       ctx.fillStyle = look.accent;
       ctx.beginPath();
@@ -321,6 +367,25 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       ctx.arc(m.px, hy, 4, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
+  };
+
+  /** The Mark gem on the plinth's front face (Mark II+). */
+  const markGem = (p: SlotPlace, type: EmplacementTypeId, alpha = 1) => {
+    const ctx = active;
+    const sp = spritesOf(type, markOf(type));
+    if (!ctx || !sp.gem) return;
+    const o = plinthOrigin(HP_PIXEL);
+    const px = HP_PIXEL;
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      sp.gem,
+      Math.round(p.x + o.dx + (GEM_FOOT.x - sp.gemW / 2) * px),
+      Math.round(p.y + o.dy + (GEM_FOOT.y - sp.gemH) * px),
+      sp.gemW * px,
+      sp.gemH * px,
+    );
     ctx.globalAlpha = 1;
   };
 
@@ -450,6 +515,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           }
           boltDown(p, k - MARK_UP.bolt0 + DROP.bolt0);
           turret(p, h.type, dy, squash, alpha);
+          markGem(p, h.type);
           // White flash on the new sprite, fading over the hop.
           if (k < MARK_UP.hop * 1.5) {
             ctx.globalCompositeOperation = 'lighter';
@@ -480,7 +546,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           settled = true;
         } else boltDown(p, k);
       }
-      turret(p, h.type, dy, squash, alpha);
+      // Settled Resonators draw their orb per frame (it bobs) unless motion is reduced.
+      turret(p, h.type, dy, squash, alpha, markOf(h.type), still || !settled || h.strength <= 0);
+      markGem(p, h.type);
       if (settled && h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
     }
     shooters = ready;
@@ -558,6 +626,179 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     ctx.globalAlpha = 1;
   };
 
+  /** A point on a turret head, in head sprite px from its pivot, rotated with the head. */
+  const onHead = (m: Mount, ux: number, uy: number): [number, number] => {
+    const c = Math.cos(m.aim);
+    const sn = Math.sin(m.aim);
+    const px = HP_PIXEL;
+    return [m.px + (ux * c - uy * sn) * px, m.py + (ux * sn + uy * c) * px];
+  };
+  /** Head rows (relative to the pivot) that hold barrels or rails. */
+  const barrelRows = (type: EmplacementTypeId): number[] => {
+    const head = markLook(type, markOf(type)).head;
+    if (!head) return [];
+    const out: number[] = [];
+    head.rows.forEach((r, y) => {
+      if (/[Gg]{4}/.test(r)) out.push(y + 0.5 - head.pivot.y);
+    });
+    return out;
+  };
+  const dot = (x: number, y: number, size: number, color: string, alpha: number) => {
+    const ctx = active!;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  };
+  const gatRamp = (): number => {
+    if (!input) return 0;
+    const gat = input.hardpoints.reduce(
+      (a, x) => a + (x.open && x.type === 'gatling' ? x.strength : 0),
+      0,
+    );
+    return gat > 0 ? Math.max(0, Math.min(1, live().gatlingBonus / (gat * caps().rampCap))) : 0;
+  };
+
+  /**
+   * Idle life for one settled turret: Mark lights and gem, plus each type's
+   * own motion. A handful of rects per turret, six turrets at most.
+   */
+  const idle = (p: SlotPlace, h: HardpointView, m: Mount, t: number) => {
+    const ctx = active;
+    if (!ctx || !h.type) return;
+    const type = h.type;
+    const look = LOOKS[type];
+    const mark = markOf(type);
+    const ph = slotPhase(h.slot);
+    const px = HP_PIXEL;
+    const o = plinthOrigin(px);
+    const ox = p.x + o.dx;
+    const oy = p.y + o.dy;
+    // Mark II+: the running lights breathe.
+    if (mark >= 2) {
+      const a = 0.5 + 0.5 * Math.sin(t * 3.2 + ph * 6.283);
+      for (const [lx, ly] of LIGHTS) {
+        const cx = ox + (lx + 0.5) * px;
+        const cy = oy + (ly + 0.5) * px;
+        dot(cx, cy, 9, look.accent, 0.25 * a);
+        dot(cx, cy, 3, '#ffffff', 0.4 + 0.6 * a);
+      }
+    }
+    // Mark IV+: the gem glows; Mark V: a star glints on it.
+    if (mark >= 4) {
+      const gx = ox + GEM_FOOT.x * px;
+      const gy = oy + (GEM_FOOT.y - (mark >= 5 ? 3 : 2.5)) * px;
+      ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 2.4 + ph * 6.283);
+      ctx.fillStyle = look.glow;
+      ctx.beginPath();
+      ctx.arc(gx, gy, mark >= 5 ? 13 : 10, 0, Math.PI * 2);
+      ctx.fill();
+      if (mark >= 5) {
+        const u = (t / 1.9 + ph) % 1;
+        if (u < 0.3) {
+          const k = Math.sin((u / 0.3) * Math.PI);
+          const sx = gx - 4;
+          const sy = gy - 5;
+          const r = 2 + 6 * k;
+          ctx.globalAlpha = k;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(Math.round(sx - r), Math.round(sy - 1), Math.round(r * 2), 2);
+          ctx.fillRect(Math.round(sx - 1), Math.round(sy - r), 2, Math.round(r * 2));
+        }
+      }
+    }
+    switch (type) {
+      case 'lancer': {
+        // Capacitor lights fill along both rails as the shot charges.
+        const charge = chargeOf('lancer', h.slot, t, 0);
+        const rows = barrelRows('lancer');
+        for (let i = 0; i < 3; i++) {
+          const lit = charge > (i + 1) / 4;
+          if (!lit) continue;
+          for (const uy of rows) {
+            const [x, y] = onHead(m, 4 + i * 3.5, uy);
+            dot(x, y, 3, i === 2 ? '#ffffff' : look.glow, 0.95);
+          }
+        }
+        break;
+      }
+      case 'gatling': {
+        // Barrel tips heat from orange to white with the spin-up.
+        const ramp = gatRamp();
+        if (ramp <= 0.05) break;
+        const head = markLook('gatling', mark).head!;
+        const tip = look.muzzleX - 2.5 - head.pivot.x;
+        const col = ramp >= 0.999 ? '#fff1b0' : ramp > 0.6 ? '#ffb347' : '#ff7a2a';
+        for (const uy of barrelRows('gatling')) {
+          const [x, y] = onHead(m, tip, uy);
+          dot(x, y, 4, col, 0.35 + 0.6 * ramp);
+        }
+        break;
+      }
+      case 'mortar': {
+        // Vents puff steam for a moment after each launch.
+        const period = TIMING.mortar.period;
+        const since = ((t / period + ph) % 1) * period - (period - TIMING.mortar.flight);
+        if (since < 0 || since > 0.7) break;
+        const k = since / 0.7;
+        for (const side of [-1, 1]) {
+          const x = p.x + side * (20 + k * 6);
+          const y = m.by + 5 * px - k * 22;
+          ctx.globalAlpha = 0.55 * (1 - k);
+          ctx.fillStyle = '#d9d2ea';
+          ctx.beginPath();
+          ctx.arc(x, y, 3 + k * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'prospector': {
+        // A beacon blinks on the dish rim.
+        const u = (t * 1.1 + ph) % 1;
+        if (u > 0.22) break;
+        const head = markLook('prospector', mark).head!;
+        const [x, y] = onHead(m, 7 - head.pivot.x, 1.5 - head.pivot.y);
+        dot(x, y, 11, look.accent, 0.3);
+        dot(x, y, 4, '#ffffff', 1);
+        break;
+      }
+      case 'resonator': {
+        // The orb bobs and breathes between the prongs.
+        const bob = Math.sin(t * 2.4 + ph * 6.283) * 2.5;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + ph * 6.283);
+        const y = m.py + bob;
+        ctx.globalAlpha = 0.2 + 0.15 * pulse;
+        ctx.fillStyle = look.glow;
+        ctx.beginPath();
+        ctx.arc(m.px, y, 10 + 2 * pulse + (mark - 1) * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = look.accent;
+        ctx.beginPath();
+        ctx.arc(m.px, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = look.glow;
+        ctx.beginPath();
+        ctx.arc(m.px, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.round(m.px - 3), Math.round(y - 3), 2, 2);
+        break;
+      }
+      case 'prism-lance': {
+        // Light runs up the crystal now and then.
+        const u = (t / 2.4 + ph) % 1;
+        if (u > 0.22) break;
+        const k = u / 0.22;
+        const x = m.bx + (4 + k * 4) * px;
+        const y = m.by + (3.5 - k * 2.5) * px;
+        dot(x, y, 6, look.glow, 0.5 * Math.sin(k * Math.PI));
+        dot(x, y, 3, '#ffffff', Math.sin(k * Math.PI));
+        break;
+      }
+    }
+    ctx.globalAlpha = 1;
+  };
+
   /** Per-frame layer (the turret renderer's fx canvas, under the static layer): shots and particles. */
   const drawFx = (dt: number) => {
     const ctx = active;
@@ -610,11 +851,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         inner.lineTo(tr.x, tr.y);
         return true;
       });
+      const gm = markOf('gatling');
       ctx.lineCap = 'butt';
       ctx.strokeStyle = LOOKS.gatling.accent;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4 + (gm >= 3 ? 1 : 0) + (gm >= 5 ? 1 : 0);
       ctx.stroke(outer);
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = gm >= 5 ? '#fff1b0' : '#ffffff';
       ctx.lineWidth = 2;
       ctx.stroke(inner);
     }
@@ -699,7 +941,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const ctx = active;
     if (!ctx || !h.type) return;
     const look = LOOKS[h.type];
-    const power = Math.min(1.4, 0.55 + 0.45 * h.strength);
+    // Shots grow with the Armory Mark; Mark IV+ adds a second layer per type.
+    const mk = markOf(h.type);
+    const power = Math.min(1.4, 0.55 + 0.45 * h.strength) * (1 + 0.12 * (mk - 1));
     const slot = h.slot;
     const cycleOf = (period: number) => t / period + slotPhase(slot);
     const crossed = (period: number): { c: number; u: number; hit: boolean } => {
@@ -730,6 +974,16 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         if (since < TIMING.lancer.beam) {
           const k = since / TIMING.lancer.beam;
+          if (mk >= 4) {
+            ctx.globalAlpha = 0.35 * (1 - k);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = look.glow;
+            ctx.lineWidth = 22 * power * (1 - k * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(m.mx, m.my);
+            ctx.lineTo(m.hx, m.hy);
+            ctx.stroke();
+          }
           beam(m, look.accent, '#ffffff', 10 * power, k);
           ctx.fillStyle = '#ffffff';
           ctx.globalAlpha = 1 - k;
@@ -797,7 +1051,18 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             color: '#ffffff',
             width: 3,
           });
-          spray(m.hx, m.hy, 12, look.glow, 200, 90);
+          if (mk >= 4)
+            ring({
+              x: m.hx,
+              y: m.hy,
+              r0: 10,
+              r1: 56 * power,
+              life: 0.55,
+              max: 0.55,
+              color: mk >= 5 ? '#ffd166' : look.glow,
+              width: 2,
+            });
+          spray(m.hx, m.hy, 12 + (mk - 1) * 2, look.glow, 200, 90);
         }
         // The flight ends exactly as the cycle rolls over (the hit above).
         const flightStart = TIMING.mortar.period - TIMING.mortar.flight;
@@ -853,18 +1118,19 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           const k = since / TIMING.prospector.ping;
           const a = Math.atan2(m.hy - m.my, m.hx - m.mx);
           const len = Math.hypot(m.hx - m.mx, m.hy - m.my) * Math.min(1, k * 2);
+          const wedge = 0.22 + 0.04 * (mk - 1);
           ctx.globalAlpha = 0.35 * (1 - k);
           ctx.fillStyle = look.accent;
           ctx.beginPath();
           ctx.moveTo(m.mx, m.my);
-          ctx.arc(m.mx, m.my, len, a - 0.22, a + 0.22);
+          ctx.arc(m.mx, m.my, len, a - wedge, a + wedge);
           ctx.closePath();
           ctx.fill();
           ctx.globalAlpha = 0.9 * (1 - k);
           ctx.strokeStyle = look.glow;
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(m.mx, m.my, len, a - 0.22, a + 0.22);
+          ctx.arc(m.mx, m.my, len, a - wedge, a + wedge);
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
@@ -885,6 +1151,17 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             color: look.accent,
             width: 2,
           });
+          if (mk >= 3)
+            ring({
+              x: top.px,
+              y: top.py,
+              r0: 2,
+              r1: 20 + mk * 4,
+              life: 0.6,
+              max: 0.6,
+              color: look.glow,
+              width: 1 + (mk >= 5 ? 1 : 0),
+            });
         }
         break;
       }
@@ -914,9 +1191,13 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           ctx.moveTo(m.mx, m.my);
           ctx.lineTo(sx, sy);
           ctx.stroke();
-          const cols = ['#ff4d6d', '#4dffb5', '#4d8bff'];
+          const cols =
+            mk >= 4
+              ? ['#ff4d6d', '#ffd84d', '#4dffb5', '#4d8bff', '#c44dff']
+              : ['#ff4d6d', '#4dffb5', '#4d8bff'];
+          const mid = (cols.length - 1) / 2;
           cols.forEach((col, i) => {
-            const off = (i - 1) * 9;
+            const off = (i - mid) * (mk >= 4 ? 6 : 9);
             ctx.strokeStyle = col;
             ctx.lineWidth = 3 * power;
             ctx.beginPath();
@@ -942,14 +1223,77 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     shooters.length > 0 ||
     (input?.hardpoints.some((h) => h.boostedBy.length > 0) ?? false);
   let dirty = true;
+  /**
+   * The static layer is kept in an offscreen copy so idle motion can draw on
+   * top of the turrets each frame: only the boxes around the turrets are
+   * restored from the copy and redrawn, never the whole canvas, and no extra
+   * stage canvas is added.
+   */
+  const cacheCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (cacheCanvas) {
+    cacheCanvas.width = canvas.width;
+    cacheCanvas.height = canvas.height;
+  }
+  const cache = cacheCanvas?.getContext('2d') ?? null;
+  const toStage = (c: CanvasRenderingContext2D) =>
+    c.setTransform(dpr, 0, 0, dpr, (STAGE.w / 2) * dpr, (STAGE.h / 2) * dpr);
   const redrawStatic = () => {
     if (!own) return;
-    own.setTransform(1, 0, 0, 1, 0, 0);
-    own.clearRect(0, 0, canvas.width, canvas.height);
-    own.setTransform(dpr, 0, 0, dpr, (STAGE.w / 2) * dpr, (STAGE.h / 2) * dpr);
-    active = own;
+    const target = cache ?? own;
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    target.clearRect(0, 0, canvas.width, canvas.height);
+    toStage(target);
+    active = target;
     drawStatic();
+    active = own;
+    if (cache && cacheCanvas) {
+      own.setTransform(1, 0, 0, 1, 0, 0);
+      own.clearRect(0, 0, canvas.width, canvas.height);
+      own.drawImage(cacheCanvas, 0, 0);
+      toStage(own);
+    }
+    idleBoxes = [];
+    idleStep = -1;
     dirty = false;
+  };
+
+  /** Stage-space boxes the idle layer drew into last frame. */
+  let idleBoxes: [number, number, number, number][] = [];
+  const IDLE_BOX = { left: 52, right: 52, up: 84, down: 36 } as const;
+  /** Idle motion steps at this rate (pixel-art cadence, and two of three frames cost nothing). */
+  const IDLE_HZ = 20;
+  let idleStep = -1;
+  const drawIdle = (t: number, force: boolean) => {
+    if (!own || !cache || !cacheCanvas) return;
+    const step = Math.floor(t * IDLE_HZ);
+    if (!force && step === idleStep) return;
+    idleStep = step;
+    t = step / IDLE_HZ;
+    const boxes = shooters.map(({ h }): [number, number, number, number] => {
+      const p = places[h.slot]!;
+      return [
+        p.x - IDLE_BOX.left,
+        p.y - IDLE_BOX.up,
+        IDLE_BOX.left + IDLE_BOX.right,
+        IDLE_BOX.up + IDLE_BOX.down,
+      ];
+    });
+    own.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x, y, w, h] of [...idleBoxes, ...boxes]) {
+      const sx = Math.max(0, Math.floor((x + STAGE.w / 2) * dpr));
+      const sy = Math.max(0, Math.floor((y + STAGE.h / 2) * dpr));
+      const sw = Math.min(canvas.width - sx, Math.ceil(w * dpr) + 1);
+      const sh = Math.min(canvas.height - sy, Math.ceil(h * dpr) + 1);
+      if (sw <= 0 || sh <= 0) continue;
+      own.clearRect(sx, sy, sw, sh);
+      own.drawImage(cacheCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
+    }
+    toStage(own);
+    active = own;
+    own.imageSmoothingEnabled = false;
+    for (const f of shooters) idle(places[f.h.slot]!, f.h, f.m, t);
+    own.globalAlpha = 1;
+    idleBoxes = boxes;
   };
 
   /** Live: one more layer on the turret renderer's per-frame fx canvas (no per-frame canvas of our own). */
@@ -957,7 +1301,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const paint = (fxCtx: CanvasRenderingContext2D, dt: number) => {
     lastPaint = performance.now();
     clock += dt;
-    if (dirty || anyAnim()) redrawStatic();
+    const redrew = dirty || anyAnim();
+    if (redrew) redrawStatic();
+    drawIdle(clock, redrew);
     active = fxCtx;
     fxCtx.save();
     fxCtx.imageSmoothingEnabled = false;
