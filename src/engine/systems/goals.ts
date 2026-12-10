@@ -20,6 +20,7 @@ import {
 } from '../economy';
 import { ECONOMY } from '../tuning';
 import type { GameState, Goal, GoalKind, LodeView } from '../types';
+import { openHardpoints, unlockBuyable } from './emplacements';
 
 /** Lower = shown first among goals with the same reachability. */
 export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
@@ -32,7 +33,7 @@ export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
   tierUnlock: 6,
   setNearlyDone: 7,
   seam: 8,
-  // Phase 2 kinds: no goal is produced for them until Y1 / Y5 add one.
+  // Phase 2 kinds. Colossus: no goal until Y5 adds one.
   hardpoint: 9,
   colossus: 10,
 };
@@ -232,6 +233,41 @@ function refineGoal(s: GameState, content: Content, m: Mods): Goal[] {
   ];
 }
 
+/**
+ * Hardpoint (Y1): an open hardpoint left empty while a type can go in it, else
+ * a Prism unlock that can be bought now.
+ */
+function hardpointGoal(s: GameState, content: Content): Goal[] {
+  const open = openHardpoints(s);
+  if (s.emplacements.unlocked.length > 0) {
+    for (let slot = 0; slot < open; slot++) {
+      if ((s.emplacements.loadout[slot] ?? null) !== null) continue;
+      return [
+        {
+          kind: 'hardpoint',
+          label: `Hardpoint ${slot + 1} open: place an emplacement`,
+          progress: 1,
+          reachable: true,
+          screen: 'mine',
+        },
+      ];
+    }
+  }
+  for (const def of content.emplacements) {
+    if (def.unlock.kind !== 'depthAndPrisms' || !unlockBuyable(s, def)) continue;
+    return [
+      {
+        kind: 'hardpoint',
+        label: `Unlock ${def.name} for ${plural(def.unlock.prisms, 'Prism')}`,
+        progress: 1,
+        reachable: true,
+        screen: 'mine',
+      },
+    ];
+  }
+  return [];
+}
+
 export function compareGoals(a: Goal, b: Goal): number {
   if (a.reachable !== b.reachable) return a.reachable ? -1 : 1;
   const p = GOAL_PRIORITY[a.kind] - GOAL_PRIORITY[b.kind];
@@ -250,6 +286,7 @@ export function nextGoals(s: GameState, content: Content, m: Mods, lode: LodeVie
     ...refineGoal(s, content, m),
     ...tierGoals(s, content),
     ...setGoals(s, content, m),
+    ...hardpointGoal(s, content),
     seamGoal(s),
   ].sort(compareGoals);
 }
