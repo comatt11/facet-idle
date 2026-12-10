@@ -22,8 +22,10 @@ import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
 import { useHeldIncome } from './held-income';
 import { useTapRate } from './tap-rate';
-import { Turrets } from './Turrets';
-import './turrets.css';
+import { lookFromBattery, Turrets, useTurretLab, VolleyButton } from '../turrets';
+import '../turrets/turrets.css';
+import { SocketStrip } from '../sockets';
+import { BatteryEntry } from '../battery';
 import { Lode, type LodeHandle } from '../mine/Lode';
 import { BossPanel, LodeHud, LodePreview } from '../mine/LodeHud';
 import { useLodeSource } from '../mine/useLodeSource';
@@ -72,7 +74,10 @@ export function MineScreen() {
   const bursts = useSignal<Burst[]>([]);
   const income = store.derived.incomePerSecond.value;
   const fire = store.derived.turretFire.value;
-  const vein = state.run.vein;
+  const battery = store.derived.battery.value;
+  // ?debug&lab=turrets: a mock battery from URL parameters (never the save).
+  const turretLab = useTurretLab(store.content);
+  const vein = state.run.volley;
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
   const lodeRef = useRef<LodeHandle>(null);
@@ -232,7 +237,8 @@ export function MineScreen() {
     const s = store.state.peek();
     const struck = seamsFor(s.run.mines) > seamsBefore;
     if (s.settings.haptics) void haptic(struck ? 'success' : 'medium');
-    audio?.playClip(struck ? 'tierUnlocked' : 'coin', { rate: struck ? 1 : 1.15 });
+    // A Seam is voiced by the engine's seam.struck event (audio EVENT_CLIPS).
+    if (!struck) audio?.playClip('coin', { rate: 1.15 });
     pop(countRef.current, struck ? 1.6 : 1);
     if (struck) {
       pushBanner({
@@ -295,9 +301,14 @@ export function MineScreen() {
             </span>
           )}
           <Turrets
-            count={miners}
+            count={turretLab ? turretLab.params.turrets : miners}
             fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
-            shotsPerS={fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)}
+            shotsPerS={
+              turretLab
+                ? turretLab.params.rate
+                : fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)
+            }
+            look={turretLab ? turretLab.look : lookFromBattery(battery)}
             still={still}
             onHit={held.take}
             onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
@@ -315,11 +326,14 @@ export function MineScreen() {
           </span>
         ))}
       </button>
+      {/* Turret expansion mount slots (T3, T6): render nothing until their packages land. */}
+      <VolleyButton stage={stageRef} />
       <Emplacements
         stage={stageRef}
         still={still}
         onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
       />
+      <SocketStrip />
 
       <Colossus />
 
@@ -329,6 +343,9 @@ export function MineScreen() {
           onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
         />
       )}
+
+      {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
+      <BatteryEntry />
 
       <Panel title="Output">
         <dl class="kv">

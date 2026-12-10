@@ -101,6 +101,30 @@ export interface GameEvents {
   /** Every 10% of HP lost: stage 1..9. */
   'colossus.crack': { stage: number };
   'colossus.defeat': { family: Family; number: number; packs: QueuedPack[] };
+  // Turret expansion ------------------------------------------------------
+  /** A Gem Socket opened (depth record or Refine count met). */
+  'socket.open': { slot: number };
+  /** A socket's gem changed (null = emptied). `reward` = first-socket pack of that family. */
+  'socket.set': {
+    slot: number;
+    gemId: GemId | null;
+    family: Family | null;
+    reward: QueuedPack[];
+  };
+  /** An Armory Mark was bought. `reward` = Mark III pack / Mark V Key. */
+  'mark.bought': {
+    type: EmplacementTypeId;
+    mark: number;
+    reward: { packs: QueuedPack[]; keys: number };
+  };
+  /** A Volley charge filled (charges = banked after it, in manual mode). */
+  'volley.ready': { charges: number };
+  /** A Volley started firing. */
+  'volley.fire': { auto: boolean; durationS: number; mult: number };
+  /** The Volley burst ended. */
+  'volley.end': Record<string, never>;
+  /** A turret purchase struck a Seam: the battery's plating rank is now `rank`. */
+  'seam.struck': { rank: number; turrets: number };
 }
 
 export type GameEventName = keyof GameEvents;
@@ -159,6 +183,13 @@ export const EVENT_NAMES = [
   'colossus.arrive',
   'colossus.crack',
   'colossus.defeat',
+  'socket.open',
+  'socket.set',
+  'mark.bought',
+  'volley.ready',
+  'volley.fire',
+  'volley.end',
+  'seam.struck',
 ] as const satisfies readonly GameEventName[];
 
 export const revealEventFor = (rarity: Rarity): GameEventName => `card.reveal.${rarity}`;

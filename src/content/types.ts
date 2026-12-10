@@ -404,6 +404,84 @@ export interface EmplacementDef {
   description: string;
   unlock: EmplacementUnlock;
   effect: EmplacementEffect;
+  /** Turret expansion (T0): Armory Marks II to V for this type. */
+  marks: EmplacementMarksDef;
+}
+
+// ---------------------------------------------------------------------------
+// Turret expansion (schema 4, T0): Gem Sockets, Armory Marks, Volley
+// ---------------------------------------------------------------------------
+
+/** Sockets on the basic battery. */
+export const FOCUS_SOCKET_COUNT = 3;
+
+/**
+ * What opens socket i. Unlocks are permanent: a save that already meets one
+ * opens that socket on load (migration 3 to 4 and the sockets system).
+ */
+export type FocusSocketUnlock =
+  { kind: 'depthRecord'; depth: number } | { kind: 'refines'; count: number };
+
+export const FOCUS_SOCKET_UNLOCKS: readonly FocusSocketUnlock[] = [
+  { kind: 'depthRecord', depth: 20 },
+  { kind: 'refines', count: 2 },
+  { kind: 'depthRecord', depth: 100 },
+];
+
+/** Socket points by rarity, before the star bonus. */
+export const FOCUS_RARITY_POINTS: Readonly<Record<Rarity, number>> = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  epic: 5,
+  legendary: 8,
+  mythic: 12,
+};
+/** Each star adds this fraction of the rarity points. */
+export const FOCUS_STAR_BONUS = 0.1;
+/** A Radiant gem's points are multiplied by this. */
+export const FOCUS_RADIANT_MULT = 2;
+
+/**
+ * What one socket point of a family's element does. Damage only: no element
+ * touches Dust income.
+ */
+export type FocusEffect =
+  /** Tap and weak-point damage +perPoint (fraction) per point. Mods.damage.tapMult. */
+  | { kind: 'tapDamage'; perPoint: number }
+  /** Lode damage while away +perPoint per point. Mods.damage.offlineMult. */
+  | { kind: 'offlineDamage'; perPoint: number }
+  /** Geode lode roll weight +perPoint per point. Mods.damage.traitWeightBonus.geode. */
+  | { kind: 'geodeWeight'; perPoint: number }
+  /** Crit damage against lodes +perPoint per point. Mods.damage.critBonus. */
+  | { kind: 'critDamage'; perPoint: number }
+  /** Boss timer +perPoint seconds per point. Mods.damage.bossTimeS. */
+  | { kind: 'bossTime'; perPoint: number }
+  /** Lode damage during a Volley +perPoint per point. Mods.damage.volleyMult. */
+  | { kind: 'volleyDamage'; perPoint: number };
+
+/** One family's socket element. One row per family. */
+export interface FocusElementDef {
+  family: Family;
+  /** Element name shown in the socket picker, e.g. "Scorch". */
+  name: string;
+  description: string;
+  effect: FocusEffect;
+}
+
+/** Highest Armory Mark. Every type starts at Mark I. */
+export const MARK_MAX = 5;
+/** Shard cost to reach Mark i (index = Mark). Indexes 0 and 1 are unused (Mark I is free). */
+export const MARK_COSTS: readonly number[] = [0, 0, 400, 4_000, 40_000, 400_000];
+
+/** Marks for one hardpoint type. */
+export interface EmplacementMarksDef {
+  /** Each Mark past I adds this fraction of the type's Mark I numbers (0.25: Mark V = x2). */
+  perMark: number;
+  /** Behaviour Mark III adds, for the Armory sheet. */
+  iii: string;
+  /** Behaviour Mark V adds, for the Armory sheet. */
+  v: string;
 }
 
 /** Everything the engine needs. One object, validated once at startup. */
@@ -423,4 +501,6 @@ export interface Content {
   commissions: readonly CommissionDef[];
   /** Phase 2. Empty is valid (hardpoints open but nothing can be placed). */
   emplacements: readonly EmplacementDef[];
+  /** Turret expansion. Empty is valid (sockets hold gems but do nothing). */
+  focusElements: readonly FocusElementDef[];
 }

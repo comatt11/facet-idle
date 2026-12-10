@@ -11,7 +11,7 @@
 import { HARDPOINT_COUNT, type EmplacementTypeId } from '@facet/content';
 import type { HardpointView } from '@facet/engine';
 import { stageOverlay } from '../mine/shatter';
-import { STAGE } from '../screens/turret-layout';
+import { STAGE } from '../turrets/layout';
 import {
   HP_PIXEL,
   PLATE,

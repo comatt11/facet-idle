@@ -86,6 +86,16 @@ export interface GameActions {
   setHardpoint(slot: number, type: EmplacementTypeId | null): void;
   /** Buy a Prism-cost emplacement unlock once its depth record is met. */
   unlockEmplacement(id: EmplacementTypeId): void;
+  // Turret expansion -------------------------------------------------------
+  /**
+   * Socket an owned family gem into an open socket, or empty it (null). A gem
+   * whose family is already in another socket is rejected. Free, any time. (T1)
+   */
+  setSocket(slot: number, gemId: GemId | null): void;
+  /** Buy the next Armory Mark of a hardpoint type with Shards. Permanent. (T2) */
+  buyMark(type: EmplacementTypeId): void;
+  /** Fire one banked Volley charge by hand (Auto-Volley off). (T3) */
+  fireVolley(): void;
   /** Compute and apply offline earnings for the gap up to `nowMs`. Returns what was granted. */
   collectOffline(nowMs: number): OfflineResult;
   /** Clear the NEW badge. */

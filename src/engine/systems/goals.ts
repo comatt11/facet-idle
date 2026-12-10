@@ -36,6 +36,9 @@ export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
   // Phase 2 kinds. Colossus: no goal until Y5 adds one.
   hardpoint: 9,
   colossus: 10,
+  // Turret expansion kinds: socket (T1, an empty open socket), mark (T2 or T10).
+  socket: 11,
+  mark: 12,
 };
 
 /** Refine is suggested once it pays at least this many Prisms. */

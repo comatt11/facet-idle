@@ -14,7 +14,7 @@
 import type { Content, LodeTraitDef, LodeTraitId, PackTier, SealId } from '@facet/content';
 import { BOSS_DROPS, BOSS_FIRST_CLEAR, FAMILIES, LODE_TUNING, PACK_TIERS } from '@facet/content';
 import type { Mods } from '../economy';
-import { incomePerSecond } from '../economy';
+import { incomePerSecond, volleyActive } from '../economy';
 import { ActionError, NotImplementedError } from '../errors';
 import type { BossFight, GameState, LodeState, LodeView, QueuedPack } from '../types';
 import { offerChoice } from './choice';
@@ -73,8 +73,25 @@ export function traitDamageMult(trait: LodeTraitDef, m: Mods): number {
   const nonCrit = 1 - m.critChance;
   const crit = m.critChance * m.critMult;
   const total = nonCrit + crit;
-  if (!(total > 0)) return trait.nonCritDamageMult;
-  return (nonCrit * trait.nonCritDamageMult + crit) / total;
+  const base =
+    total > 0 ? (nonCrit * trait.nonCritDamageMult + crit) / total : trait.nonCritDamageMult;
+  // Turret expansion: armorPierce of the damage ignores the trait (Lancer Mark III).
+  const pierce = Math.min(1, Math.max(0, m.damage.armorPierce));
+  return pierce + (1 - pierce) * base;
+}
+
+/**
+ * Extra crit damage against lodes (Mods.damage.critBonus, Storm socket) as a
+ * multiplier on turret damage: income already counts crits at critMult, so
+ * this is the expected bolt with crits at critMult x (1 + critBonus) over the
+ * expected bolt without. 1 when critBonus is 0.
+ */
+export function critBonusFactor(m: Mods): number {
+  const cb = m.damage.critBonus;
+  if (!(cb > 0) || !(m.critChance > 0)) return 1;
+  const c = m.critChance;
+  const without = 1 + c * (m.critMult - 1);
+  return (1 + c * (m.critMult * (1 + cb) - 1)) / without;
 }
 
 /** 32-bit hash of a few integers (murmur3 finaliser over a running mix). */
@@ -98,6 +115,7 @@ const roll = (s: Readonly<GameState>, salt: number, n: number): number =>
 const SALT_TRAIT = 1;
 const SALT_SKIN = 2;
 const SALT_SEAL = 3;
+const SALT_GEODE_SEAL = 4;
 
 /**
  * Pick a trait for a lode at `depth` from a uniform draw u. `bonus` is added to
@@ -140,6 +158,42 @@ export function geodeTier(s: Readonly<GameState>, content: Content): PackTier {
   const tiers = dustTiers(content);
   const idx = Math.max(0, bestUnlockedIndex(s, content) - 1);
   return tiers.filter((t) => PACK_TIERS.indexOf(t) <= idx).pop() ?? 'rough';
+}
+
+/** Best unlocked Dust tier (Geode packs with Mods.damage.geodeBestTier, Prospector Mark III). */
+export function bestDustTier(s: Readonly<GameState>, content: Content): PackTier {
+  const tiers = dustTiers(content);
+  const idx = bestUnlockedIndex(s, content);
+  return tiers.filter((t) => PACK_TIERS.indexOf(t) <= idx).pop() ?? 'rough';
+}
+
+/** Weighted seal pick from a uniform draw u (null when content has no seals). */
+function sealFromRoll(content: Content, u: number): SealId | null {
+  const seals = content.seals.filter((x) => x.weight > 0);
+  const total = seals.reduce((a, x) => a + x.weight, 0);
+  let x = u * total;
+  for (const sd of seals) {
+    x -= sd.weight;
+    if (x < 0) return sd.id;
+  }
+  return seals.length > 0 ? seals[seals.length - 1]!.id : null;
+}
+
+/**
+ * The pack a Geode lode drops: one tier under the best (or the best with
+ * geodeBestTier), sealed with geodeSealed (Prospector Marks III and V).
+ */
+export function geodePack(s: Readonly<GameState>, content: Content, m: Mods): QueuedPack {
+  const d = m.damage;
+  const tier = d.geodeBestTier ? bestDustTier(s, content) : geodeTier(s, content);
+  if (!d.geodeSealed) return { tier, seal: null, family: null, source: 'geode' };
+  const n = s.stats.lodesBroken;
+  const seal = sealFromRoll(content, roll(s, SALT_GEODE_SEAL, n * 2));
+  const family =
+    seal === 'family'
+      ? FAMILIES[Math.floor(roll(s, SALT_GEODE_SEAL, n * 2 + 1) * FAMILIES.length)]!
+      : null;
+  return { tier, seal, family, source: 'geode' };
 }
 
 /** Per-run boss packs for a boss depth, capped at one tier above the best unlocked. */
@@ -236,9 +290,11 @@ function startFight(s: GameState, ctx: SystemContext): void {
   lode.trait = bossTrait(ctx.content, lode.depth);
   lode.maxHp = bossHp(lode.depth) * traitDef(ctx.content, lode.trait).hpMult;
   lode.hp = lode.maxHp;
+  // Turret expansion: Mods.damage.bossTimeS (Umbra socket) lengthens every fight.
+  const durationS = LODE_TUNING.bossDurationS + Math.max(0, ctx.mods.damage.bossTimeS);
   const fight: BossFight = {
-    timeLeftS: LODE_TUNING.bossDurationS,
-    durationS: LODE_TUNING.bossDurationS,
+    timeLeftS: durationS,
+    durationS,
     weakPointInS: LODE_TUNING.weakPointEveryS / 2,
     weakPointLeftS: 0,
   };
@@ -278,8 +334,13 @@ function startFarming(s: GameState, content: Content): void {
  * worth the same seconds of turret Dust; without this, ring damage turns into
  * Dust income and the damage -> depth -> Dust loop runs away.
  */
-export function coreDust(lode: Readonly<LodeState>, trait: LodeTraitDef, m: Mods): number {
-  return (lode.maxHp * trait.coreFraction) / Math.max(1, damageModsFactor(lode, m));
+export function coreDust(
+  lode: Readonly<LodeState>,
+  trait: LodeTraitDef,
+  m: Mods,
+  volley = false,
+): number {
+  return (lode.maxHp * trait.coreFraction) / Math.max(1, damageModsFactor(lode, m, volley));
 }
 
 interface BreakPayout {
@@ -293,16 +354,14 @@ interface BreakPayout {
  * core only: income keeps flowing while a boss waits, but farming earns no
  * Shards or packs, so skipping a boss never beats fighting it.
  */
-function payBreak(s: GameState, ctx: SystemContext, emit: boolean): BreakPayout {
+function payBreak(s: GameState, ctx: SystemContext, emit: boolean, coreDiv = 1): BreakPayout {
   const lode = s.run.lode;
   const trait = traitDef(ctx.content, lode.trait);
   const depth = lodeDepth(lode);
-  const dust = coreDust(lode, trait, ctx.mods);
+  const dust = coreDust(lode, trait, ctx.mods, volleyActive(s, ctx.mods)) / Math.max(1, coreDiv);
   const shards = lode.farming ? 0 : breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs: QueuedPack[] =
-    trait.dropsPack && !lode.farming
-      ? [{ tier: geodeTier(s, ctx.content), seal: null, family: null, source: 'geode' }]
-      : [];
+    trait.dropsPack && !lode.farming ? [geodePack(s, ctx.content, ctx.mods)] : [];
   ctx.addDust(s, dust);
   if (shards > 0) ctx.addShards(s, shards);
   s.stats.lodesBroken += 1;
@@ -314,19 +373,31 @@ function payBreak(s: GameState, ctx: SystemContext, emit: boolean): BreakPayout 
 }
 
 /** Break the current lode (normal or farm) and bring in the next one. */
-function breakLode(s: GameState, ctx: SystemContext, online = true): BreakPayout {
-  const out = payBreak(s, ctx, online);
+function breakLode(s: GameState, ctx: SystemContext, online = true, coreDiv = 1): BreakPayout {
+  const out = payBreak(s, ctx, online, coreDiv);
   const lode = s.run.lode;
   if (lode.farming) spawnLode(s, ctx.content, { boss: false });
   else arrive(s, ctx, lode.depth + 1, online);
+  chipNext(s, ctx);
   return out;
+}
+
+/**
+ * Mods.damage.nextLodeChip (Mortar Mark V): the lode that just arrived starts
+ * missing that share of its HP. Never a boss in a fight.
+ */
+function chipNext(s: GameState, ctx: SystemContext): void {
+  const chip = Math.min(1, Math.max(0, ctx.mods.damage.nextLodeChip));
+  const lode = s.run.lode;
+  if (!(chip > 0) || lode.boss) return;
+  lode.hp = lode.maxHp * (1 - chip);
 }
 
 function winBoss(s: GameState, ctx: SystemContext): void {
   const lode = s.run.lode;
   const depth = lode.depth;
   const trait = traitDef(ctx.content, lode.trait);
-  const dust = coreDust(lode, trait, ctx.mods);
+  const dust = coreDust(lode, trait, ctx.mods, volleyActive(s, ctx.mods));
   const shards = breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs = bossPacks(s, ctx.content, depth);
   const firstClear = !s.records.bossDepths.includes(depth);
@@ -355,6 +426,7 @@ function winBoss(s: GameState, ctx: SystemContext): void {
   }
   ctx.events.emit('boss.win', { depth, packs, firstClear });
   arrive(s, ctx, depth + 1, true);
+  chipNext(s, ctx);
 }
 
 function failBoss(s: GameState, ctx: SystemContext): void {
@@ -401,20 +473,27 @@ function damage(s: GameState, amount: number, ctx: SystemContext): void {
 
 /**
  * Phase 2 damage multiplier on the current lode (Mods.damage): all lodes, the
- * boss bonus during a fight, the low-HP bonus at or under lowHpBelow.
+ * boss bonus during a fight, the low-HP bonus at or under lowHpBelow; turret
+ * expansion: the crit bonus and, while a Volley fires (`volley`), volleyMult.
+ * Core Dust divides by this, so none of it turns into Dust income.
  */
-export function damageModsFactor(lode: Readonly<LodeState>, m: Mods): number {
+export function damageModsFactor(lode: Readonly<LodeState>, m: Mods, volley = false): number {
   const d = m.damage;
   let f = d.mult;
   if (lode.boss) f *= d.bossMult;
   if (d.lowHpBelow > 0 && lode.maxHp > 0 && lode.hp / lode.maxHp <= d.lowHpBelow) f *= d.lowHpMult;
+  f *= critBonusFactor(m);
+  if (volley) f *= d.volleyMult;
   return f;
 }
 
 /** Trait and damage-mod multiplier on the current lode. */
 function currentDamageFactor(s: Readonly<GameState>, content: Content, m: Mods): number {
   const lode = s.run.lode;
-  return traitDamageMult(traitDef(content, lode.trait), m) * damageModsFactor(lode, m);
+  return (
+    traitDamageMult(traitDef(content, lode.trait), m) *
+    damageModsFactor(lode, m, volleyActive(s, m))
+  );
 }
 
 /** Damage per second against the current lode (trait and Phase 2 damage mods applied). */
@@ -432,10 +511,14 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
   const income = incomePerSecond(s, content, m);
   const trait = bossTrait(content, lode.depth);
   const dps =
-    income * traitDamageMult(traitDef(content, trait), m) * m.damage.mult * m.damage.bossMult;
+    income *
+    traitDamageMult(traitDef(content, trait), m) *
+    m.damage.mult *
+    m.damage.bossMult *
+    critBonusFactor(m);
   if (!(dps > 0)) return Infinity;
   const need = bossHp(lode.depth) * traitDef(content, trait).hpMult;
-  const deal = dps * LODE_TUNING.bossDurationS;
+  const deal = dps * (LODE_TUNING.bossDurationS + Math.max(0, m.damage.bossTimeS));
   return deal >= need ? 0 : (need - deal) / dps;
 }
 
@@ -487,7 +570,8 @@ export const lodeSystem: EngineSystem = {
         fight.weakPointLeftS = 0;
         dmg *= LODE_TUNING.weakPointDamageS / LODE_TUNING.tapDamageS;
       }
-      damage(s, dmg, ctx);
+      // Turret expansion: Mods.damage.tapMult (Ember socket).
+      damage(s, dmg * ctx.mods.damage.tapMult, ctx);
     } else if (a.type === 'collectOffline') {
       a.result.lodesBroken += offlineBreaks(s, a.result.dust, ctx);
     }
@@ -506,6 +590,10 @@ function offlineBreaks(s: GameState, pool: number, ctx: SystemContext): number {
   let broken = 0;
   const packs: QueuedPack[] = [];
   const mult = traitDamageMult;
+  // Turret expansion: Mods.damage.offlineMult (Tide socket) scales the pool; the
+  // cores it breaks are divided by it, so it adds depth and drops, not Dust.
+  const offline = Math.max(1, ctx.mods.damage.offlineMult);
+  pool *= offline;
   while (pool > 0 && broken < LODE_TUNING.offlineMaxBreaks) {
     const eff = mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods) * ctx.mods.damage.mult;
     const need = s.run.lode.hp / eff;
@@ -514,7 +602,7 @@ function offlineBreaks(s: GameState, pool: number, ctx: SystemContext): number {
       break;
     }
     pool -= need;
-    packs.push(...breakLode(s, ctx, false).packs);
+    packs.push(...breakLode(s, ctx, false, offline).packs);
     broken++;
   }
   ctx.grantPacks(s, packs);

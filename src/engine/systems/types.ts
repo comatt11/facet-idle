@@ -86,7 +86,11 @@ export type ActionEvent =
   | { type: 'collectOffline'; elapsedS: number; awayS: number; result: OfflineResult }
   // Phase 2
   | { type: 'setHardpoint'; slot: number; emplacement: EmplacementTypeId | null }
-  | { type: 'unlockEmplacement'; id: EmplacementTypeId };
+  | { type: 'unlockEmplacement'; id: EmplacementTypeId }
+  // Turret expansion
+  | { type: 'setSocket'; slot: number; gemId: GemId | null }
+  | { type: 'buyMark'; emplacement: EmplacementTypeId; mark: number }
+  | { type: 'fireVolley' };
 
 export interface EngineSystem {
   readonly id: string;
@@ -96,6 +100,11 @@ export interface EngineSystem {
    * recompute, including the persistence offline preview.
    */
   mods?(s: Readonly<GameState>, content: Content, m: Mods): void;
+  /**
+   * Turret expansion. Every tick and warp step, before income is credited
+   * (the Volley timer: income must see a burst that starts this step). dtS > 0.
+   */
+  preTick?(s: GameState, dtS: number, ctx: SystemContext): void;
   /** Every tick and warp step, after income is credited. dtS > 0. */
   tick?(s: GameState, dtS: number, ctx: SystemContext): void;
   /** After a pack is applied (manual, bulk, auto-opener, offline). */

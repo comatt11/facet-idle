@@ -70,6 +70,17 @@ describe('Mods.damage (applied by the lode system)', () => {
       overkillCarry: false,
       shardMult: 1,
       traitWeightBonus: {},
+      // Turret expansion (schema 4) fields, neutral.
+      tapMult: 1,
+      offlineMult: 1,
+      critBonus: 0,
+      bossTimeS: 0,
+      volleyMult: 1,
+      armorPierce: 0,
+      nextLodeChip: 0,
+      geodeBestTier: false,
+      geodeSealed: false,
+      colossusBossMult: false,
     });
     expect(m.fusion).toBeNull();
   });

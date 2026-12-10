@@ -275,5 +275,6 @@ export function createFixtureContent(): Content {
     seals: [],
     commissions: [],
     emplacements: [],
+    focusElements: [],
   };
 }

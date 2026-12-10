@@ -38,9 +38,12 @@ afterEach(() => {
 });
 
 describe('systems registry', () => {
-  it('registers every Phase 1 and Phase 2 system once, trophies last', () => {
+  it('registers every Phase 1, Phase 2 and turret system once, trophies last', () => {
     const ids = SYSTEMS.map((s) => s.id);
     expect(ids).toEqual([
+      'volley',
+      'sockets',
+      'armory',
       'emplacements',
       'lode',
       'seals',

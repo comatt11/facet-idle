@@ -34,6 +34,7 @@ import {
   MAX_CRIT_CHANCE,
   BASE_TAP_DUST,
   DEFAULT_VEIN,
+  VOLLEY_BANK,
   ECONOMY,
   FREE_PACK_CHANCE,
   LUCK_CAP_WITH_LOUPE,
@@ -64,7 +65,12 @@ export interface Mods {
   /** Floor on a tap, in seconds of income (Lantern relic). */
   minTapSeconds: number;
   tapMult: number;
-  vein: { intervalS: number; mult: number; durationS: number } | null;
+  /**
+   * Volley (Overcharge as a charge, turret expansion). Null until the Overcharge
+   * node is owned. A charge fills in intervalS; firing gives mult x fire rate for
+   * durationS; up to bank charges can be held (manual mode, systems/volley.ts).
+   */
+  volley: { intervalS: number; mult: number; durationS: number; bank: number } | null;
   /** Fraction kept of a Dust pack price (0.85 = 15% off). */
   priceMult: number;
   /** Chance a Dust pack purchase is refunded (Fool's Coin relic). */
@@ -124,6 +130,27 @@ export interface DamageMods {
   shardMult: number;
   /** Added to trait roll weights (0.05 = 5 points). */
   traitWeightBonus: Partial<Record<LodeTraitId, number>>;
+  // Turret expansion (T0). Filled by the sockets (T1) and armory (T2) mods hooks.
+  /** Tap and weak-point damage multiplier (Ember socket). */
+  tapMult: number;
+  /** Damage multiplier on the offline lode and Colossus pool (Tide socket). */
+  offlineMult: number;
+  /** Extra crit-bolt damage against lodes, as a fraction of a crit (Storm socket). 0 = off. */
+  critBonus: number;
+  /** Seconds added to every boss fight timer (Umbra socket). */
+  bossTimeS: number;
+  /** Extra multiplier while a Volley is firing (Lumen socket). */
+  volleyMult: number;
+  /** 0..1 share of turret damage that ignores a trait's non-crit penalty (Lancer Mark III). */
+  armorPierce: number;
+  /** 0..1 of the next normal lode's HP removed when a lode breaks (Mortar Mark V). */
+  nextLodeChip: number;
+  /** Geode packs are the best unlocked Dust tier, not one under (Prospector Mark III). */
+  geodeBestTier: boolean;
+  /** Geode packs arrive with a random seal (Prospector Mark V). */
+  geodeSealed: boolean;
+  /** bossMult also applies to the Colossus (Lancer Mark V). */
+  colossusBossMult: boolean;
 }
 
 export const neutralDamageMods = (): DamageMods => ({
@@ -134,6 +161,16 @@ export const neutralDamageMods = (): DamageMods => ({
   overkillCarry: false,
   shardMult: 1,
   traitWeightBonus: {},
+  tapMult: 1,
+  offlineMult: 1,
+  critBonus: 0,
+  bossTimeS: 0,
+  volleyMult: 1,
+  armorPierce: 0,
+  nextLodeChip: 0,
+  geodeBestTier: false,
+  geodeSealed: false,
+  colossusBossMult: false,
 });
 
 export const upgradeLevel = (state: GameState, id: string): number => state.run.upgrades[id] ?? 0;
@@ -225,7 +262,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     tapSeconds: 0,
     minTapSeconds: relics.has(RELIC_EFFECTS.tapOneSecond) ? 1 : 0,
     tapMult: setEffects.has(SET_EFFECTS.emberTapX5) ? 5 : 1,
-    vein: null,
+    volley: null,
     priceMult: setEffects.has(SET_EFFECTS.umbraDiscount15) ? 0.85 : 1,
     freePackChance: relics.has(RELIC_EFFECTS.freePack5) ? FREE_PACK_CHANCE : 0,
     extraSlots: 0,
@@ -297,10 +334,11 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
         m.tapSeconds += e.perLevel * level;
         break;
       case 'richVeins':
-        m.vein = {
+        m.volley = {
           intervalS: e.intervalS || DEFAULT_VEIN.intervalS,
           mult: e.mult || DEFAULT_VEIN.mult,
           durationS: e.durationS || DEFAULT_VEIN.durationS,
+          bank: VOLLEY_BANK,
         };
         break;
       case 'packDiscount':
@@ -424,7 +462,7 @@ export interface TurretFire {
   boltsPerShot: number;
   critChance: number;
   critMult: number;
-  /** Overcharge (Rich Veins) burst active right now. */
+  /** A Volley (Overcharge) is firing right now. */
   overcharged: boolean;
   /** Fire-rate multiplier while overcharged (1 when not owned). */
   overchargeMult: number;
@@ -436,12 +474,16 @@ export function turretFire(state: GameState, mods: Mods): TurretFire {
     boltsPerShot: mods.boltsPerShot,
     critChance: mods.critChance,
     critMult: mods.critMult,
-    overcharged: mods.vein !== null && state.run.vein.activeForS > 0,
-    overchargeMult: mods.vein?.mult ?? 1,
+    overcharged: volleyActive(state, mods),
+    overchargeMult: mods.volley?.mult ?? 1,
   };
 }
 
-/** Dust per second, ignoring the Rich Veins burst. */
+/** A Volley (Overcharge burst) is firing: owned and run.volley.activeForS > 0. */
+export const volleyActive = (state: GameState, mods: Mods): boolean =>
+  mods.volley !== null && state.run.volley.activeForS > 0;
+
+/** Dust per second, ignoring the Volley burst. */
 export function baseIncome(state: GameState, content: Content, mods: Mods): number {
   return (
     mineOutput(state.run.mines, mods.extraMines) *
@@ -452,11 +494,10 @@ export function baseIncome(state: GameState, content: Content, mods: Mods): numb
   );
 }
 
-/** Dust per second right now, including an active vein. */
+/** Dust per second right now, including an active Volley. */
 export function incomePerSecond(state: GameState, content: Content, mods: Mods): number {
   const base = baseIncome(state, content, mods);
-  const veinActive = mods.vein !== null && state.run.vein.activeForS > 0;
-  return veinActive && mods.vein ? base * mods.vein.mult : base;
+  return volleyActive(state, mods) && mods.volley ? base * mods.volley.mult : base;
 }
 
 export function tapDust(state: GameState, content: Content, mods: Mods): number {

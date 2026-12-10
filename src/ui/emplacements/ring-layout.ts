@@ -1,7 +1,7 @@
 /**
  * Where the six hardpoints sit on the Mine stage. Pure: no DOM. Coordinates
  * are CSS px relative to the gem centre (the stage centre), like the turret
- * battery (src/ui/screens/turret-layout.ts), so bolt hits line up with the lode.
+ * battery (src/ui/turrets/layout.ts), so bolt hits line up with the lode.
  */
 import { HARDPOINT_COUNT, type EmplacementTypeId } from '@facet/content';
 import { LOOKS, spriteSize, type TypeLook } from './sprites';

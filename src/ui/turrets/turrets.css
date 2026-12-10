@@ -1,4 +1,4 @@
-/* Mine turrets (Turrets.tsx): two canvases over the gem (turret-render.ts). */
+/* Mine turrets (Turrets.tsx): two canvases over the gem (render/). */
 .mine__stage {
   position: relative;
   width: 340px;
