@@ -24,3 +24,5 @@ export { mineCost, mineCostAt, nextSeamAt, seamMultiplier, seamsFor } from './ec
 export { prismsForScore } from './economy';
 export type { Mods, TurretFire } from './economy';
 export { turretFire, turretMult } from './economy';
+export { achievementProgress } from './achievements';
+export type { AchievementProgress } from './achievements';
