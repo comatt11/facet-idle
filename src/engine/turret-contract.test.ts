@@ -300,7 +300,6 @@ describe('events, actions and stubs', () => {
     expect(() => store.actions.setSocket(0, null)).toThrow(NotImplementedError);
     expect(() => store.actions.setSocket(0, null)).toThrow(/T1/);
     expect(() => store.actions.buyMark('lancer')).toThrow(/T2/);
-    expect(() => store.actions.fireVolley()).toThrow(/T3/);
   });
 });
 

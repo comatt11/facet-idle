@@ -22,7 +22,7 @@ import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
 import { useHeldIncome } from './held-income';
 import { useTapRate } from './tap-rate';
-import { lookFromBattery, Turrets, useTurretLab, VolleyButton } from '../turrets';
+import { lookFromBattery, Turrets, useTurretLab, VolleyButton, volleyStatus } from '../turrets';
 import '../turrets/turrets.css';
 import { SocketStrip } from '../sockets';
 import { BatteryEntry } from '../battery';
@@ -50,8 +50,6 @@ const COMBO_GAP_MS = 380;
 /** Rapid Fire (engine id 'deeper-shafts'): its level speeds up the turrets' shots. */
 const FIRE_RATE_UPGRADE = 'deeper-shafts';
 const MINE_COLORS: readonly [string, string] = ['#9b6bff', '#e6dbff'];
-/** Overcharge (engine id 'rich-veins'): its timer row only shows once it is owned. */
-const OVERCHARGE_UPGRADE = 'rich-veins';
 
 /** Multipliers keep one decimal while small: x2.1, x4.4, x19.4, then x86, x1.2K. */
 export const formatMult = (m: number): string =>
@@ -77,7 +75,6 @@ export function MineScreen() {
   const battery = store.derived.battery.value;
   // ?debug&lab=turrets: a mock battery from URL parameters (never the save).
   const turretLab = useTurretLab(store.content);
-  const vein = state.run.volley;
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
   const lodeRef = useRef<LodeHandle>(null);
@@ -367,14 +364,10 @@ export function MineScreen() {
             <dt>Run time</dt>
             <dd>{formatDuration(state.run.elapsedS)}</dd>
           </div>
-          {(state.run.upgrades[OVERCHARGE_UPGRADE] ?? 0) > 0 && (
+          {battery.volley.owned && (
             <div>
-              <dt>Overcharge</dt>
-              <dd data-testid="mine-overcharge">
-                {vein.activeForS > 0
-                  ? `10x for ${formatDuration(vein.activeForS)}`
-                  : `in ${formatDuration(vein.nextInS)}`}
-              </dd>
+              <dt>Volley</dt>
+              <dd data-testid="mine-volley">{volleyStatus(battery.volley)}</dd>
             </div>
           )}
         </dl>
