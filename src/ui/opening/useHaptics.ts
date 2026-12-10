@@ -49,6 +49,9 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
   'set.complete': 'success',
   'tier.unlocked': 'success',
   'key.dropped': 'medium',
+  'achievement.unlocked': 'success',
+  'upgrade.buy': 'medium',
+  'pack.bought': 'light',
 };
 
 /** Play a pattern. Delayed steps use timers; haptics are fire-and-forget. */

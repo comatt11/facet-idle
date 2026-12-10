@@ -27,7 +27,7 @@ export const MAX_CRIT_CHANCE = 0.3;
  */
 export const ECONOMY = {
   mineBaseCost: 95,
-  mineCostGrowth: 1.345,
+  mineCostGrowth: 1.38,
   seamStep: 5,
   seamMult: 2.1,
   collectionPower: 1,

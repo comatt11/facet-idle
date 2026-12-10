@@ -1,4 +1,5 @@
 import { useSignal } from '@preact/signals';
+import { Banners, useRewardBanners } from './components/Banners';
 import { Hud } from './components/Hud';
 import type { Route, TabId } from './components/TabBar';
 import { TabBar } from './components/TabBar';
@@ -24,7 +25,7 @@ const ROUTE_TITLES: Record<Route, string> = {
   upgrades: 'Upgrades',
   refine: 'Refine',
   settings: 'Settings',
-  stats: 'Stats',
+  stats: 'Achievements',
   more: 'More',
 };
 
@@ -35,6 +36,7 @@ export function App() {
   const store = useStore();
   useGameLoop(store);
   useHaptics(store);
+  useRewardBanners(store);
   // One switch for every juice effect (settings override, else the OS query).
   setFxReducedMotion(useReducedMotion(store.state.value.settings.reducedMotion));
   const route = useSignal<Route>(initialRoute(store.state.peek().run.elapsedS));
@@ -78,6 +80,7 @@ export function App() {
         <TabBar route={r} onSelect={onTab} />
       </div>
       <Toasts />
+      <Banners />
       <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>

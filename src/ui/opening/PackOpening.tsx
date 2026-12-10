@@ -21,6 +21,7 @@ import {
   type PendingBatch,
 } from '../fx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { setBannerHold } from '../components/Banners';
 import { useStore } from '../store-context';
 import { BulkGrid } from './BulkGrid';
 import { Card } from './Card';
@@ -437,6 +438,14 @@ export function PackOpening({
   );
 
   useEffect(() => () => clearTimer(), []);
+  // Reward banners wait for the reveal: the engine credits a pack when it opens, so a
+  // "first Epic" banner would otherwise show before the card flips. Idle counts: the open
+  // that earns the banner happens on the tap that leaves idle.
+  const revealing = !['summary', 'bulk'].includes(state.phase.kind);
+  useEffect(() => {
+    setBannerHold(revealing);
+    return () => setBannerHold(false);
+  }, [revealing]);
 
   // Pack gestures: tap opens, hold opens with the long tell, swipe up opens 10.
   useEffect(() => {

@@ -617,3 +617,115 @@ button {
   background: color-mix(in srgb, #e5484d 18%, transparent);
   color: var(--fg);
 }
+
+/* ---------- Reward banners ---------- */
+.banners {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(var(--safe-top, 0px) + var(--hud-height) + 22px);
+  z-index: 1000;
+  display: grid;
+  justify-items: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #221f36;
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: banner-in 260ms ease-out;
+}
+.banner--unlock {
+  border-color: #ffc145;
+}
+.banner--set {
+  border-color: #5ad37a;
+}
+.banner__icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #14121f;
+  font-size: 16px;
+}
+.banner--unlock .banner__icon {
+  background: #ffc145;
+}
+.banner--set .banner__icon {
+  background: #5ad37a;
+}
+.banner__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.banner__title {
+  font-weight: 700;
+  font-size: 14px;
+}
+.banner__text {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+@keyframes banner-in {
+  from {
+    transform: translateY(-16px) scale(0.96);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(2px) scale(1.02);
+    opacity: 1;
+  }
+}
+
+/* ---------- Achievements list ---------- */
+.ach {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.ach:first-of-type {
+  border-top: 0;
+}
+.ach__name {
+  font-weight: 600;
+}
+.ach__desc {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.ach__state {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-size: 12px;
+  color: var(--fg-muted);
+  text-align: right;
+}
+.ach--done .ach__state {
+  color: #5ad37a;
+}
+.ach .meter {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}

@@ -61,6 +61,10 @@ import {
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
 } from './tuning';
 import type { GameState, OpenResult, RefineResult, RevealedCard, RunState } from './types';
+import { newlyEarned } from './achievements';
+
+/** Tap-count achievements stop at this many lifetime taps; later taps skip the check. */
+const TAP_ACHIEVEMENT_MAX = 50;
 
 export interface Derived {
   /** Dust per second after every multiplier. */
@@ -136,11 +140,33 @@ export function createStore(opts: StoreOptions): GameStore {
   const starred = new WeakSet<RevealedCard>();
 
   const mods = computed(() => computeMods(state.value, content));
+  const achievementById = new Map(content.achievements.map((a) => [a.id, a]));
+  /**
+   * Set by any action that can earn an achievement; the next commit settles them.
+   * Starts true so a loaded save is credited for what it already did.
+   */
+  let achievementsDirty = true;
+
+  /** Record newly earned achievements on the draft, pay their rewards, emit one event each. */
+  const settleAchievements = (s: GameState) => {
+    achievementsDirty = false;
+    for (const id of newlyEarned(s, content)) {
+      s.achievements.push(id);
+      const reward = achievementById.get(id)?.reward;
+      if (reward) {
+        if (reward.currency === 'shards') addShards(s, reward.amount);
+        else if (reward.currency === 'dust') addDust(s, reward.amount);
+        else s.currencies[reward.currency] += reward.amount;
+      }
+      events.emit('achievement.unlocked', { id });
+    }
+  };
 
   /** Run `fn` on a draft and commit it. Throws from `fn` leave state untouched. */
   const edit = <T>(fn: (s: GameState, m: Mods) => T): T => {
     const s = draft(state.value);
     const out = fn(s, mods.peek());
+    if (achievementsDirty) settleAchievements(s);
     state.value = s;
     return out;
   };
@@ -283,6 +309,7 @@ export function createStore(opts: StoreOptions): GameStore {
       setsCompleted,
     };
     lastOpen = { result, roll };
+    achievementsDirty = true;
     events.emit('pack.opened', result);
     return result;
   };
@@ -378,6 +405,7 @@ export function createStore(opts: StoreOptions): GameStore {
       edit((s, m) => {
         addDust(s, tapDust(s, content, m));
         s.stats.totalTaps += 1;
+        if (s.stats.totalTaps <= TAP_ACHIEVEMENT_MAX) achievementsDirty = true;
       });
     },
 
@@ -385,6 +413,7 @@ export function createStore(opts: StoreOptions): GameStore {
       edit((s) => {
         requireFunds(s, 'dust', mineCost(s));
         s.run.mines += 1;
+        achievementsDirty = true;
       });
     },
 
@@ -480,6 +509,7 @@ export function createStore(opts: StoreOptions): GameStore {
           throw new ActionError('locked', `${id} requires ${def.requires}`);
         requireFunds(s, 'shards', upgradeCost(def.baseCost, def.costGrowth, level));
         s.run.upgrades[id] = level + 1;
+        achievementsDirty = true;
         events.emit('upgrade.buy', { id, level: level + 1 });
       });
     },
@@ -509,6 +539,7 @@ export function createStore(opts: StoreOptions): GameStore {
         settleMilestones(s, uniqueBefore);
         settleSets(s, setsBefore);
         unlockTiers(s, computeMods(s, content));
+        achievementsDirty = true;
       });
     },
 
@@ -533,6 +564,7 @@ export function createStore(opts: StoreOptions): GameStore {
         autoAcc = 0;
         lastOpen = null;
         unlockTiers(s, computeMods(s, content));
+        achievementsDirty = true;
         const result: RefineResult = { prisms, keys: m.refineKeys, scoreBefore: score };
         events.emit('refine.done', result);
         return result;
@@ -580,6 +612,7 @@ export function createStore(opts: StoreOptions): GameStore {
       autoAcc = 0;
       lastOpen = null;
       forcedRarity.value = null;
+      achievementsDirty = true;
       state.value = next;
     },
 
