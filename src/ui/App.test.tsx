@@ -161,7 +161,7 @@ describe('App shell', () => {
     const { store, getByTestId, getByRole, queryByTestId } = mount();
     const buy = vi.spyOn(store.actions, 'buyUpgrade').mockImplementation(() => undefined);
     fireEvent.click(getByRole('button', { name: 'Upgrades' }));
-    expect(getByTestId('upgrade-deeper-shafts').textContent).toContain('5 ◈');
+    expect(getByTestId('upgrade-deeper-shafts').textContent).toContain('5 ✦');
     expect(getByTestId('upgrade-rich-veins').textContent).toContain('Requires Deeper Shafts');
     fireEvent.click(getByRole('button', { name: 'Buy Deeper Shafts' }));
     expect(buy).toHaveBeenCalledWith('deeper-shafts');

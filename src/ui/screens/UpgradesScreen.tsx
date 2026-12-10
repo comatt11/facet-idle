@@ -178,7 +178,7 @@ function ShardTree({ tree }: { tree: TreeId }) {
               onClick={(e) => buy(node, e.currentTarget)}
               aria-label={`Buy ${node.name}`}
             >
-              {maxed ? 'MAX' : `${formatNumber(cost)} ◈`}
+              {maxed ? 'MAX' : `${formatNumber(cost)} ✦`}
             </button>
           </div>
         );
