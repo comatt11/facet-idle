@@ -1039,6 +1039,36 @@
   box-shadow: none;
   color: #120a24;
 }
+/* NEW card payoff: what the gem adds to Dust and its set progress. */
+.card__payoff {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  line-height: 1.15;
+  text-align: center;
+}
+.card__gain {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.card__set {
+  font-size: 9.5px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.fan .card[data-revealed] .card__payoff {
+  animation: card-text-in calc(280ms / var(--speed)) ease-out
+    calc(var(--flip-dur) + 260ms / var(--speed)) backwards;
+}
 /* Name and rarity rise in after the landing. */
 .fan .card[data-revealed] .card__name,
 .fan .card[data-revealed] .card__rarity {
@@ -1520,6 +1550,7 @@
 .opening[data-reduced-motion] .card__rays,
 .opening[data-reduced-motion] .card__name,
 .opening[data-reduced-motion] .card__rarity,
+.opening[data-reduced-motion] .card__payoff,
 .opening[data-reduced-motion] .opening__fx,
 .opening[data-reduced-motion] .pack__aura,
 .opening[data-reduced-motion] .pack__slit,

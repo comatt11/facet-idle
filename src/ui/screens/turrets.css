@@ -52,3 +52,85 @@
     scale: 0.96;
   }
 }
+
+/* Power panel (PowerPanel.tsx): where Dust / s comes from, one row per factor. */
+.power__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.power__total-label {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+.power__total-value {
+  font-size: 22px;
+  font-weight: 700;
+}
+.power__rows {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  border-top: 1px solid #ffffff12;
+}
+.power__row {
+  border-bottom: 1px solid #ffffff12;
+}
+.power__row .seam__pips {
+  padding: 0 0 8px;
+}
+.power__line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.power__line--link {
+  cursor: pointer;
+}
+.power__line--link:active {
+  background: #ffffff0a;
+}
+.power__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.power__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.power__detail {
+  color: var(--fg-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.power__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.power__go {
+  width: 10px;
+  color: var(--fg-muted);
+  font-size: 18px;
+}
+.power__line:not(.power__line--link)::after {
+  content: '';
+  width: 10px;
+}
+.power__row--hot .power__value {
+  color: var(--rarity-legendary);
+}

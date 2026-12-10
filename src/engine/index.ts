@@ -93,3 +93,7 @@ export {
   phase2FixtureState,
 } from './phase2-fixtures';
 export type { ColossusFixtureOptions, Phase2FixtureOptions } from './phase2-fixtures';
+
+/** Coherence pass: where Dust comes from (Mine Power panel, NEW card payoff). */
+export { gemPayoff, incomeBreakdown } from './income';
+export type { GemPayoff, IncomeBreakdown, IncomeFactor, IncomeFactorId } from './income';
