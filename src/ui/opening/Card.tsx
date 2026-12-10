@@ -1,4 +1,5 @@
 import type { PackTier } from '@facet/content';
+import type { GemPayoff } from '@facet/engine';
 import { formatNumber } from '@facet/engine';
 import { GemGlyph } from './GemGlyph';
 import type { CardView, Stage } from './revealMachine';
@@ -22,7 +23,16 @@ export interface CardProps {
   lite?: boolean;
   /** Legendary / Mythic single reveal: the card flies to centre stage for its flip. */
   showcase?: boolean;
+  /** NEW card: what the gem adds (income, set progress). */
+  payoff?: GemPayoff | null;
 }
+
+/** "+4.2%", "+12%", "<0.1%": the income a NEW gem adds. */
+export const formatGain = (g: number): string => {
+  const pct = g * 100;
+  if (pct < 0.05) return '<0.1%';
+  return `+${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`;
+};
 
 /**
  * Layers, outside in: the button is the grid slot (deal flight, showcase move),
@@ -41,6 +51,7 @@ export function Card({
   selected,
   lite = false,
   showcase = false,
+  payoff = null,
 }: CardProps) {
   const { gem, card, revealed } = view;
   const t = TREATMENT[gem.rarity];
@@ -89,6 +100,18 @@ export function Card({
             <span class="card__name">{gem.name}</span>
             <span class="card__rarity">{gem.rarity}</span>
             {card.isNew && <span class="card__ribbon">NEW</span>}
+            {card.isNew && payoff && payoff.incomeGain > 0 && (
+              <span class="card__payoff" data-testid="card-payoff">
+                <span class="card__gain">{formatGain(payoff.incomeGain)} Dust</span>
+                {payoff.set && (
+                  <span class="card__set">
+                    {payoff.set.owned >= payoff.set.total
+                      ? `${payoff.set.name} done`
+                      : `${payoff.set.name} ${payoff.set.owned}/${payoff.set.total}`}
+                  </span>
+                )}
+              </span>
+            )}
             {!card.isNew && !shattered && (
               <span class="card__star" aria-label={`now ${card.starsAfter} stars`}>
                 +1 ★
