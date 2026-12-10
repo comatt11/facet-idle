@@ -3,7 +3,7 @@
  * conveyor (tap any pack to open it next) and pending Jeweler's Choice offers.
  * "Open" mounts the WP3 reveal full screen against the real engine.
  */
-import { useSignal } from '@preact/signals';
+import { useSignal, useSignalEffect } from '@preact/signals';
 import type { PackTier, PackTierDef } from '@facet/content';
 import {
   computeMods,
@@ -14,6 +14,7 @@ import {
 } from '@facet/engine';
 import type { GameState } from '@facet/engine';
 import { Pack as PackArt } from '../art';
+import { openPacksRequest } from '../commissions/nav';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { TweenNumber } from '../fx';
@@ -49,6 +50,12 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   /** Queue index the next open takes (tap a pack on the conveyor). Resets to the head after each open. */
   const nextIndex = useSignal(0);
   const lastTier = useSignal<PackTier>('rough');
+  // Welcome-back "Open now" (Return Haul) lands here.
+  useSignalEffect(() => {
+    if (!openPacksRequest.value) return;
+    openPacksRequest.value = false;
+    if (store.state.peek().packQueue.length > 0) opening.value = true;
+  });
   const state = store.state.value;
   const prices = store.derived.packPrice.value;
   const queue = state.packQueue;
