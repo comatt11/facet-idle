@@ -3,9 +3,11 @@ import { rewardText } from '../components/Banners';
 import type { Route } from '../components/TabBar';
 import { Panel } from '../components/Panel';
 import { useStore } from '../store-context';
+import { useRadiantReady } from '../workshop';
 
 const LINKS: { route: Route; label: string; blurb: string }[] = [
   { route: 'refine', label: 'Refine', blurb: 'Prestige for Prisms and permanent perks' },
+  { route: 'workshop', label: 'Workshop', blurb: 'Craft missing gems, make 5★ gems Radiant' },
   { route: 'stats', label: 'Achievements', blurb: 'Goals, rewards and lifetime numbers' },
   { route: 'settings', label: 'Settings', blurb: 'Audio, motion, install, save' },
 ];
@@ -15,6 +17,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const store = useStore();
   const refineReady = store.derived.canRefine.value;
   const earned = store.state.value.achievements.length;
+  const radiantReady = useRadiantReady();
   return (
     <div class="stack" data-testid="screen-more">
       {LINKS.map((l) => (
@@ -29,6 +32,11 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
             <div class="row__title">
               {l.label}
               {l.route === 'refine' && refineReady && <span class="pill">ready</span>}
+              {l.route === 'workshop' && radiantReady > 0 && (
+                <span class="pill" data-testid="more-workshop-ready">
+                  {radiantReady} ready
+                </span>
+              )}
               {l.route === 'stats' && (
                 <span class="row__level" data-testid="more-achievements-count">
                   {earned}/{store.content.achievements.length}

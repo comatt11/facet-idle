@@ -49,3 +49,46 @@
     animation: none;
   }
 }
+
+/* Radiant (Workshop X5): an iridescent overlay on every facet. steps() keeps
+   the repaint to a few per second per gem, so a grid full of Radiant gems
+   stays cheap; each facet starts on its own phase (inline animation-delay). */
+@keyframes gem-radiant {
+  0% {
+    fill: #ff7ad9;
+  }
+  17% {
+    fill: #ffd56b;
+  }
+  33% {
+    fill: #8dff9e;
+  }
+  50% {
+    fill: #6be4ff;
+  }
+  67% {
+    fill: #8f8bff;
+  }
+  83% {
+    fill: #f08bff;
+  }
+  100% {
+    fill: #ff7ad9;
+  }
+}
+.gem__radiant polygon {
+  fill: #6be4ff;
+  fill-opacity: 0.42;
+  animation: gem-radiant 6s steps(18) infinite;
+}
+.gem__radiant polygon:nth-child(3n + 1) {
+  fill: #ff7ad9;
+}
+.gem__radiant polygon:nth-child(3n + 2) {
+  fill: #ffd56b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gem__radiant polygon {
+    animation: none;
+  }
+}

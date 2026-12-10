@@ -18,6 +18,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { PacksSlot, CollectionSlot } from './screens/slots';
 import { UpgradesScreen } from './screens/UpgradesScreen';
 import { useStore } from './store-context';
+import { WorkshopScreen } from './workshop';
 
 const ROUTE_TITLES: Record<Route, string> = {
   mine: 'Mine',
@@ -27,6 +28,7 @@ const ROUTE_TITLES: Record<Route, string> = {
   refine: 'Refine',
   settings: 'Settings',
   stats: 'Achievements',
+  workshop: 'Workshop',
   more: 'More',
 };
 
@@ -47,7 +49,7 @@ export function App() {
   };
   const onTab = (tab: TabId) => go(tab);
   const r = route.value;
-  const isSub = r === 'refine' || r === 'settings' || r === 'stats';
+  const isSub = r === 'refine' || r === 'settings' || r === 'stats' || r === 'workshop';
 
   return (
     <>
@@ -77,6 +79,7 @@ export function App() {
           {r === 'refine' && <RefineScreen />}
           {r === 'settings' && <SettingsScreen />}
           {r === 'stats' && <StatsScreen />}
+          {r === 'workshop' && <WorkshopScreen />}
         </main>
         <TabBar route={r} onSelect={onTab} badges={tabBadges(store)} />
       </div>

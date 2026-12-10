@@ -11,3 +11,6 @@ export function useStore(): GameStore {
   if (!store) throw new Error('useStore outside <StoreProvider>');
   return store;
 }
+
+/** The store, or null outside a provider (fixture renders of shared components). */
+export const useOptionalStore = (): GameStore | null => useContext(StoreContext);

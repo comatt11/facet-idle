@@ -41,3 +41,15 @@ export {
   phase1FixtureState,
 } from './phase1-fixtures';
 export type { LodeFixtureOptions, Phase1FixtureOptions } from './phase1-fixtures';
+
+/** X5 Workshop: craft price and Radiant rules. */
+export { craftCost } from './economy';
+export {
+  RADIANT_BONUS_FRACTION,
+  RADIANT_DUPES,
+  radiantBonus,
+  radiantIncomeMult,
+  radiantReadyIds,
+  radiantView,
+} from './systems/radiant';
+export type { RadiantStatus, RadiantView } from './systems/radiant';
