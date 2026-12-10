@@ -37,6 +37,16 @@ export function Gallery() {
         ))}
       </div>
 
+      <h2>Radiant</h2>
+      <div class="gallery__row" data-testid="gallery-radiant">
+        {CUTS.map((cut) => (
+          <div key={cut}>
+            <Gem cut={cut} colors={DEMO} size={72} radiant class="gem-idle" />
+            <div class="gallery__label">{cut}</div>
+          </div>
+        ))}
+      </div>
+
       <h2>Rarity treatment</h2>
       <div class="gallery__row">
         {RARITIES.map((r) => (

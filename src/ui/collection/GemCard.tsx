@@ -1,6 +1,7 @@
 import type { GemDef } from '@facet/content';
 import { MAX_STARS } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
+import { radiantView } from '@facet/engine';
 import { GemGlyph } from './GemGlyph';
 
 export function Stars({ stars }: { stars: number }) {
@@ -26,6 +27,7 @@ export function GemCard({
 }) {
   const owned = entry !== undefined;
   const isNew = owned && !entry.seen;
+  const radiant = radiantView(gem, entry).status;
   return (
     <button
       type="button"
@@ -33,12 +35,18 @@ export function GemCard({
       data-rarity={gem.rarity}
       data-gem-id={gem.id}
       data-owned={owned ? 'true' : 'false'}
+      data-radiant={radiant}
       aria-label={owned ? `${gem.name}, ${gem.rarity}` : `Undiscovered ${gem.rarity} gem`}
       onClick={() => onSelect(gem)}
     >
-      <GemGlyph gem={gem} silhouette={!owned} size={36} />
+      <GemGlyph gem={gem} silhouette={!owned} radiant={radiant === 'radiant'} size={36} />
       {owned && <Stars stars={entry.stars} />}
       {isNew && <span class="gem-card__new">NEW</span>}
+      {!isNew && radiant === 'ready' && (
+        <span class="gem-card__ready" aria-label="Ready to make Radiant">
+          ✦
+        </span>
+      )}
     </button>
   );
 }

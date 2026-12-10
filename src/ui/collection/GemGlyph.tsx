@@ -5,10 +5,12 @@ import { Gem } from '../art';
 export function GemGlyph({
   gem,
   silhouette = false,
+  radiant = false,
   size = 40,
 }: {
   gem: GemDef;
   silhouette?: boolean;
+  radiant?: boolean;
   size?: number;
 }) {
   return (
@@ -18,6 +20,7 @@ export function GemGlyph({
       rarity={gem.rarity}
       size={size}
       silhouette={silhouette}
+      radiant={radiant}
       class={silhouette ? 'gem-glyph gem-glyph--silhouette' : 'gem-glyph'}
     />
   );
