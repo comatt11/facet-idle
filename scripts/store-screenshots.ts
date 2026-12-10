@@ -115,8 +115,8 @@ const SHOTS: [string, Shot][] = [
   [
     'refine',
     async (page) => {
-      await tab(page, 'More');
-      await page.getByTestId('more-refine').tap();
+      await tab(page, 'Upgrades');
+      await page.getByTestId('tree-prisms').tap();
       await settle(page);
     },
   ],

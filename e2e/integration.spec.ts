@@ -32,8 +32,7 @@ test('buy and open real packs, gems land in the collection', async ({ page }) =>
 test('settings export produces a code that imports back', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1234));
-  await page.getByRole('navigation').getByRole('button', { name: 'More', exact: true }).tap();
-  await page.getByTestId('more-settings').tap();
+  await page.getByTestId('open-settings').tap();
   await page.getByTestId('export-save').tap();
   const code = await page.getByTestId('export-code').inputValue();
   expect(code.length).toBeGreaterThan(20);

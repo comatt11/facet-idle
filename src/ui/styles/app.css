@@ -53,9 +53,10 @@ button {
 }
 
 .hud {
+  position: relative;
   display: grid;
   gap: 2px;
-  padding: 6px 12px 4px;
+  padding: 6px 48px 4px 12px;
   background: var(--bg-raised);
   border-bottom: 1px solid #221f30;
   font-variant-numeric: tabular-nums;
@@ -89,6 +90,24 @@ button {
   text-align: center;
   font-size: 11px;
   color: var(--fg-muted);
+}
+.hud__gear {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  appearance: none;
+  background: none;
+  border: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.hud__gear:active {
+  color: var(--accent);
 }
 
 .screen {
@@ -156,6 +175,8 @@ button {
 /* ---------- Primitives ---------- */
 .stack {
   display: grid;
+  /* minmax(0, 1fr): a wide child (milestone track) must not widen the column past the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .panel {
@@ -322,7 +343,7 @@ button {
 .segmented {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   background: var(--bg-raised);
   border-radius: var(--radius);
   padding: 4px;
@@ -846,4 +867,17 @@ button {
   .buy__fill {
     transition: none;
   }
+}
+.segmented__count--dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  vertical-align: middle;
+}
+.segmented__sub {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
 }

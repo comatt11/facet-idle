@@ -5,8 +5,9 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Goal, GoalKind } from '@facet/engine';
+import { goalLocation } from '../nav';
+import type { NavTarget } from '../screens';
 import { useStore } from '../store-context';
-import type { Route } from './TabBar';
 import './nextup.css';
 
 const ICONS: Record<GoalKind, string> = {
@@ -25,13 +26,12 @@ const ICONS: Record<GoalKind, string> = {
   mark: '✚',
 };
 
-/** Where a goal's tap lands. Trophies live on Achievements, Commissions on the More screen. */
-export const goalRoute = (g: Goal): Route =>
-  g.kind === 'trophyClaim' ? 'stats' : g.kind === 'commission' ? 'more' : g.screen;
+/** Where a goal's tap lands: its tab, and the segment for sets, workshop and prisms. */
+export const goalTarget = (g: Goal): NavTarget => goalLocation(g.screen);
 
 const goalKey = (g: Goal | undefined): string => (g ? `${g.kind}|${g.reachable}` : '');
 
-export function NextUp({ onNavigate }: { onNavigate: (r: Route) => void }) {
+export function NextUp({ onNavigate }: { onNavigate: (to: NavTarget) => void }) {
   const store = useStore();
   const top = store.derived.nextGoals.value[0];
   const frenzyS = store.state.value.glint.frenzyLeftS;
@@ -52,7 +52,7 @@ export function NextUp({ onNavigate }: { onNavigate: (r: Route) => void }) {
           key={pulse}
           type="button"
           class={`nextup__goal ${top.reachable ? 'nextup__goal--ready' : ''} ${pulse > 0 ? 'nextup__goal--pulse' : ''}`}
-          onClick={() => onNavigate(goalRoute(top))}
+          onClick={() => onNavigate(goalTarget(top))}
           data-testid="nextup-goal"
           data-kind={top.kind}
         >
