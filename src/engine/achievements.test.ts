@@ -1,73 +1,198 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT } from '@facet/content';
-import { achievementProgress, createInitialState, createStore } from './index';
+import { CONTENT, TROPHY_TRACKS } from '@facet/content';
+import {
+  achievementProgress,
+  ActionError,
+  claimableMilestones,
+  claimableTrophies,
+  createInitialState,
+  createStore,
+  milestoneReward,
+  milestoneSteps,
+  NotImplementedError,
+  RENOWN_CAP,
+} from './index';
 
 const make = (patch: (s: ReturnType<typeof createInitialState>) => void = () => {}) => {
   const initial = createInitialState({ now: 0, seed: 7 });
   patch(initial);
   const store = createStore({ content: CONTENT, initial, now: () => 0 });
   const unlocked: string[] = [];
-  store.events.on('achievement.unlocked', ({ id }) => unlocked.push(id));
-  return { store, unlocked };
+  const claimed: string[] = [];
+  store.events.on('trophy.unlocked', ({ id }) => unlocked.push(id));
+  store.events.on('trophy.claimed', ({ id }) => claimed.push(id));
+  return { store, unlocked, claimed };
 };
 
-describe('achievements', () => {
-  it('every achievement in the catalog has an engine rule', () => {
+const own = (s: ReturnType<typeof createInitialState>, n: number) => {
+  for (const g of CONTENT.gems.slice(0, n))
+    s.collection[g.id] = { stars: 1, overflow: 0, firstFound: 0, seen: true, radiant: false };
+};
+
+describe('trophy catalog', () => {
+  it('has 60 trophies: 12 tracks of 5 tiers with rising goals', () => {
+    expect(CONTENT.achievements).toHaveLength(60);
+    for (const track of TROPHY_TRACKS) {
+      const tiers = CONTENT.achievements.filter((a) => a.track === track);
+      expect(
+        tiers.map((a) => a.tier),
+        track,
+      ).toEqual([1, 2, 3, 4, 5]);
+      for (let i = 1; i < tiers.length; i++)
+        expect(tiers[i]!.goal!, track).toBeGreaterThan(tiers[i - 1]!.goal!);
+    }
+  });
+
+  it('pays 25/100/400/1,500/5,000 Shards by tier and 8 Keys on top tiers', () => {
+    const keys = CONTENT.achievements.filter((a) => a.reward?.currency === 'keys');
+    expect(keys.reduce((n, a) => n + a.reward!.amount, 0)).toBe(8);
+    expect(keys.every((a) => a.tier === 5)).toBe(true);
+    const shardsByTier = [25, 100, 400, 1_500, 5_000];
+    for (const a of CONTENT.achievements)
+      if (a.reward?.currency === 'shards') expect(a.reward.amount).toBe(shardsByTier[a.tier! - 1]);
+  });
+
+  it('every trophy has an engine rule', () => {
     const s = createInitialState({ now: 0, seed: 1 });
     for (const a of CONTENT.achievements)
       expect(achievementProgress(a.id, s, CONTENT), a.id).not.toBeNull();
   });
 
+  it('the full-catalog goals match the catalog', () => {
+    const goal = (id: string) => CONTENT.achievements.find((a) => a.id === id)!.goal;
+    expect(goal('gems-132')).toBe(CONTENT.gems.length);
+    expect(goal('all-relics')).toBe(CONTENT.gems.filter((g) => g.family === null).length);
+    expect(goal('sets-20')).toBe(CONTENT.sets.length);
+    expect(goal('five-star-120')).toBe(CONTENT.gems.filter((g) => g.family !== null).length);
+  });
+});
+
+describe('trophies', () => {
   it('a fresh game has earned nothing', () => {
     const { store, unlocked } = make();
     store.actions.tick(0.1);
     expect(unlocked).toEqual([]);
     expect(store.state.value.achievements).toEqual([]);
+    expect(store.derived.renown.value).toBe(0);
   });
 
-  it('the first pack unlocks First Tear once and pays its Shards', () => {
-    const { store, unlocked } = make((s) => (s.currencies.dust = 1e6));
+  it('the first pack unlocks First Tear once; Shards and Renown wait for the claim', () => {
+    const { store, unlocked, claimed } = make((s) => (s.currencies.dust = 1e6));
     store.actions.buyPack('rough', 2);
     const result = store.actions.openPack();
-    expect(unlocked).toContain('first-pack');
-    const reward = CONTENT.achievements.find((a) => a.id === 'first-pack')!.reward!;
-    expect(store.state.value.currencies.shards).toBe(result.shards + reward.amount);
+    expect(unlocked).toEqual(['first-pack']);
+    expect(store.state.value.currencies.shards).toBe(result.shards);
+    expect(claimableTrophies(store.state.value, CONTENT)).toEqual(['first-pack']);
+
+    const income = store.derived.incomePerSecond.value;
+    store.actions.claimTrophy('first-pack');
+    expect(claimed).toEqual(['first-pack']);
+    expect(store.state.value.currencies.shards).toBe(result.shards + 25);
+    expect(store.derived.renown.value).toBeCloseTo(0.01);
+    expect(store.derived.incomePerSecond.value).toBeCloseTo(income * 1.01);
+
+    expect(() => store.actions.claimTrophy('first-pack')).toThrow(ActionError);
     store.actions.openPack();
     expect(unlocked.filter((id) => id === 'first-pack')).toHaveLength(1);
     expect(store.state.value.achievements.filter((id) => id === 'first-pack')).toHaveLength(1);
   });
 
-  it('taps, turrets and upgrades count', () => {
-    const { store, unlocked } = make((s) => {
-      s.currencies.dust = 1e9;
-      s.currencies.shards = 100;
-    });
-    for (let i = 0; i < 50; i++) store.actions.tap();
-    expect(unlocked).toContain('taps-50');
-    for (let i = 0; i < 4; i++) store.actions.buyMine();
-    expect(unlocked).toContain('turrets-5');
-    expect(unlocked).not.toContain('turrets-10');
-    const dust = store.state.value.currencies.dust;
-    store.actions.buyUpgrade('deeper-shafts');
-    expect(unlocked).toContain('first-upgrade');
-    expect(store.state.value.currencies.dust).toBeGreaterThan(dust);
-    expect(achievementProgress('turrets-10', store.state.value, CONTENT)).toEqual({
-      value: 5,
-      goal: 10,
-    });
+  it('refuses unknown and unearned trophies without touching state', () => {
+    const { store } = make();
+    const before = store.state.value;
+    expect(() => store.actions.claimTrophy('nope')).toThrow(ActionError);
+    expect(() => store.actions.claimTrophy('packs-10')).toThrow(ActionError);
+    expect(store.state.value).toBe(before);
   });
 
-  it('a loaded save is credited on the first tick for what it already did', () => {
+  it('taps past 50 keep counting', () => {
+    const { store, unlocked } = make((s) => (s.stats.totalTaps = 495));
+    store.actions.tick(0.1);
+    for (let i = 0; i < 5; i++) store.actions.tap();
+    expect(unlocked).toEqual(expect.arrayContaining(['taps-50', 'taps-500']));
+  });
+
+  it('Dust earned unlocks during play', () => {
+    const { store, unlocked } = make((s) => (s.stats.totalDustEarned = 99_999.5));
+    store.actions.debug.grant('dust', 1e6);
+    store.actions.buyMine();
+    store.actions.tick(1);
+    expect(unlocked).toContain('dust-1e5');
+  });
+
+  it('a loaded save is credited within 5 s of play and paid only on claim', () => {
     const { store, unlocked } = make((s) => {
       s.stats.totalPacksOpened = 120;
       s.refines = 1;
+      own(s, 12);
     });
-    store.actions.tick(0.1);
+    for (let i = 0; i < 6; i++) store.actions.tick(1);
     expect(unlocked).toEqual(
-      expect.arrayContaining(['first-pack', 'packs-10', 'packs-100', 'first-refine']),
+      expect.arrayContaining(['first-pack', 'packs-10', 'packs-100', 'first-refine', 'gems-10']),
     );
-    const before = store.state.value.currencies.shards;
-    store.actions.tick(0.1);
-    expect(store.state.value.currencies.shards).toBe(before);
+    expect(store.state.value.currencies.shards).toBe(0);
+  });
+
+  it('never pays a trophy the v1 migration marked as paid, but counts its Renown', () => {
+    const { store } = make((s) => {
+      s.stats.totalPacksOpened = 12;
+      s.achievements = ['first-pack', 'packs-10', 'turrets-5'];
+      s.trophiesClaimed = ['first-pack', 'packs-10', 'turrets-5'];
+    });
+    expect(() => store.actions.claimTrophy('packs-10')).toThrow(ActionError);
+    // turrets-5 is a retired launch achievement: no Renown.
+    expect(store.derived.renown.value).toBeCloseTo(0.02);
+  });
+
+  it('Renown caps at +60%', () => {
+    const { store } = make((s) => {
+      s.achievements = CONTENT.achievements.map((a) => a.id);
+      s.trophiesClaimed = [...s.achievements];
+    });
+    expect(store.derived.renown.value).toBeCloseTo(RENOWN_CAP);
+  });
+});
+
+describe('milestone track', () => {
+  it('has a step per 10 catalog gems with Choices at 3/6/9 and Keys at 4/8/12', () => {
+    expect(milestoneSteps(CONTENT)).toBe(13);
+    expect(milestoneReward(1)).toEqual({ step: 1, gems: 10, shards: 10, keys: 0, choice: false });
+    expect(milestoneReward(3).choice).toBe(true);
+    expect(milestoneReward(4).keys).toBe(1);
+    expect(milestoneReward(12)).toMatchObject({ shards: 120, keys: 1 });
+  });
+
+  it('steps are claimed by hand, in any order, once', () => {
+    const { store } = make((s) => own(s, 45));
+    const events: number[] = [];
+    store.events.on('milestone.claimed', ({ step }) => events.push(step));
+    expect(claimableMilestones(store.state.value, CONTENT)).toEqual([1, 2, 3, 4]);
+    store.actions.claimMilestone(4);
+    store.actions.claimMilestone(1);
+    const s = store.state.value;
+    expect(s.currencies.shards).toBe(40 + 10);
+    expect(s.currencies.keys).toBe(1);
+    expect(events).toEqual([4, 1]);
+    expect(claimableMilestones(s, CONTENT)).toEqual([2, 3]);
+    expect(() => store.actions.claimMilestone(1)).toThrow(ActionError);
+    expect(() => store.actions.claimMilestone(5)).toThrow(ActionError);
+    expect(() => store.actions.claimMilestone(0)).toThrow(ActionError);
+  });
+
+  it('a Choice step pays nothing unless the Choice is offered', () => {
+    const { store } = make((s) => own(s, 30));
+    const before = store.state.value;
+    try {
+      store.actions.claimMilestone(3);
+    } catch (e) {
+      // Jeweler's Choice (X4) not merged yet: the step stays claimable.
+      expect(e).toBeInstanceOf(NotImplementedError);
+      expect(store.state.value).toBe(before);
+      return;
+    }
+    const s = store.state.value;
+    expect(s.milestonesClaimed).toEqual([3]);
+    expect(s.choices.at(-1)?.source).toBe('milestone');
+    expect(s.currencies.shards).toBe(30);
   });
 });

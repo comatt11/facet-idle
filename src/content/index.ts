@@ -11,10 +11,10 @@ export { PACKS, ROYAL_KEY_DROP_CHANCE, REROLL_KEY_COST, MUSEUM_MYTHIC_PITY_PACKS
 export { UPGRADES, UPGRADE_COST_GROWTH } from './upgrades';
 export { PRISM_PERKS, OFFLINE_BASE_CAP_HOURS, OFFLINE_BASE_RATE } from './perks';
 export { SETS, SET_EFFECT_IDS, FAMILY_COMPLETE_KEYS } from './sets';
-export { ACHIEVEMENTS } from './achievements';
+export { ACHIEVEMENTS, TROPHY_TIER_SHARDS, TROPHY_TRACK_NAMES } from './achievements';
 export { LODE_TUNING, LODE_TRAITS_DEF } from './lodes';
 export { SEAL_TUNING, SEALS_DEF } from './seals';
-export { COMMISSIONS } from './commissions';
+export { COMMISSIONS, COMMISSION_TUNING, HAUL_TUNING } from './commissions';
 import type { Content } from './types';
 import { GEMS } from './gems/index';
 import { RELIC_EFFECTS } from './relics';

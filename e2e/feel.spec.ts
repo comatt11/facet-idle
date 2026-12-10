@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-test('the first pack earns an achievement banner after the reveal, and it is listed', async ({
+test('the first pack earns a trophy banner after the reveal, and it is claimed on Trophies', async ({
   page,
 }) => {
   await page.goto('/');
@@ -22,8 +22,13 @@ test('the first pack earns an achievement banner after the reveal, and it is lis
   await expect(page.getByTestId('banner')).toContainText('First Tear');
   await page.getByTestId('opening-close').tap();
   await nav.getByRole('button', { name: 'More', exact: true }).tap();
+  await expect(page.getByTestId('badge-more')).toBeVisible();
   await page.getByTestId('more-stats').tap();
-  await expect(page.getByTestId('ach-first-pack')).toHaveAttribute('data-done', 'true');
+  const medal = page.getByTestId('medal-first-pack');
+  await expect(medal).toHaveAttribute('data-status', 'ready');
+  await medal.tap();
+  await expect(medal).toHaveAttribute('data-status', 'claimed');
+  await expect(page.getByTestId('renown')).toContainText('+1% Dust');
 });
 
 test('Mine: buy buttons show affordability and a Seam push strikes the Seam', async ({ page }) => {
@@ -33,7 +38,4 @@ test('Mine: buy buttons show affordability and a Seam push strikes the Seam', as
   await expect(page.getByTestId('buy-seam')).toHaveAttribute('data-affordable', 'true');
   await page.getByTestId('buy-seam').tap();
   await expect(page.getByTestId('mine-count')).toHaveText('5');
-  await expect(page.getByTestId('banner').first()).toBeVisible();
-  // Shards from the First Seam achievement light up the Upgrades tab.
-  await expect(page.getByTestId('badge-upgrades')).toBeVisible();
 });

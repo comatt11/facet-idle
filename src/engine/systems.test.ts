@@ -27,9 +27,15 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
 /** Attach hooks to a registered system for one test. */
 const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
+// Real hooks, restored after each test so a test's stand-in hooks never leak.
+const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
+const REAL_SYSTEMS: Partial<EngineSystem>[] = SYSTEMS.map((sys) => ({ ...sys }));
+
 afterEach(() => {
-  for (const sys of SYSTEMS)
-    for (const k of ['mods', 'tick', 'packOpened', 'refine', 'action'] as const) delete sys[k];
+  SYSTEMS.forEach((sys, i) => {
+    for (const k of HOOK_KEYS) delete sys[k];
+    Object.assign(sys, REAL_SYSTEMS[i]);
+  });
 });
 
 describe('systems registry', () => {
@@ -137,12 +143,6 @@ describe('Phase 1 actions (X0)', () => {
     const before = store.state.value;
     for (const call of [
       () => store.actions.challengeBoss(),
-      () => store.actions.catchGlint(),
-      () => store.actions.claimTrophy('first-pack'),
-      () => store.actions.claimMilestone(1),
-      () => store.actions.rollCommissions('2026-12-10'),
-      () => store.actions.claimCommission(0),
-      () => store.actions.claimCommissionCrate(),
       () => store.actions.chooseGem(0, 0),
       () => store.actions.makeRadiant(content.gems[0]!.id),
     ])
@@ -166,7 +166,7 @@ describe('Phase 1 actions (X0)', () => {
     expect(store.state.value.packQueue[0]).toMatchObject({ tier: 'royal', seal: 'twin' });
   });
 
-  it('records auto-paid achievements and milestones as claimed', () => {
+  it('earned trophies and milestones wait for a claim', () => {
     const store = createStore({
       content: CONTENT,
       initial: createInitialState({ now: T0 }),
@@ -177,12 +177,13 @@ describe('Phase 1 actions (X0)', () => {
     store.actions.openPacks(5);
     const s = store.state.value;
     expect(s.achievements).toContain('first-pack');
-    expect(s.trophiesClaimed).toEqual(s.achievements);
+    expect(s.trophiesClaimed).toEqual([]);
+    expect(s.milestonesClaimed).toEqual([]);
   });
 });
 
 describe('Derived Phase 1 fields', () => {
-  it('lode view reads the lode, nextGoals and renown are empty stubs', () => {
+  it('lode view reads the lode, renown starts at 0', () => {
     const store = makeStore();
     const v = store.derived.lode.value;
     expect(v).toMatchObject({
@@ -192,7 +193,6 @@ describe('Derived Phase 1 fields', () => {
       isBossDepth: false,
       boss: null,
     });
-    expect(store.derived.nextGoals.value).toEqual([]);
     expect(store.derived.renown.value).toBe(0);
   });
 

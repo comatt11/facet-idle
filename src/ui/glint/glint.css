@@ -1,0 +1,164 @@
+/* Glints (X6). Above screens, sheets and the pack opening; below the particle canvas. */
+.glint-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1100;
+}
+.glint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 228, 138, 0.55) 0%,
+    rgba(255, 196, 64, 0.18) 38%,
+    transparent 68%
+  );
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  will-change: transform;
+  display: grid;
+  place-items: center;
+  animation: glint-in 260ms ease-out;
+}
+.glint:focus-visible {
+  outline: 2px solid #ffe48a;
+}
+.glint__gem {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 90, 0.9));
+  animation: glint-spin 1.1s linear infinite;
+}
+.glint__flare {
+  fill: #fffbe6;
+  opacity: 0.85;
+  transform-origin: 0 0;
+  animation: glint-flare 0.9s ease-in-out infinite alternate;
+}
+.glint--caught {
+  pointer-events: none;
+}
+.glint--caught .glint__gem {
+  animation: glint-catch 160ms ease-out forwards;
+}
+.glint--missed {
+  pointer-events: none;
+  animation: glint-out 340ms ease-in forwards;
+}
+@keyframes glint-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes glint-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes glint-spin {
+  0% {
+    transform: rotate(-8deg) scaleX(1);
+  }
+  50% {
+    transform: rotate(8deg) scaleX(0.82);
+  }
+  100% {
+    transform: rotate(-8deg) scaleX(1);
+  }
+}
+@keyframes glint-flare {
+  from {
+    transform: scale(0.75) rotate(0deg);
+  }
+  to {
+    transform: scale(1.15) rotate(45deg);
+  }
+}
+@keyframes glint-catch {
+  to {
+    transform: scale(1.7);
+    filter: drop-shadow(0 0 14px #fff) brightness(1.6);
+  }
+}
+
+.glint-prize {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 10px rgba(0, 0, 0, 0.8);
+  animation: glint-prize 1.4s ease-out forwards;
+}
+.glint-prize__title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffe48a;
+}
+.glint-prize__sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+}
+@keyframes glint-prize {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  26% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -110%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -160%) scale(0.95);
+  }
+}
+
+/* Frenzy: the HUD Dust counter turns gold and glows. */
+:root[data-frenzy] [data-testid='hud-dust'] .hud__value,
+:root[data-frenzy] [data-testid='hud-dust'] .hud__label {
+  color: #ffd54a;
+  text-shadow: 0 0 8px rgba(255, 196, 64, 0.75);
+}
+:root[data-frenzy] [data-testid='hud-income'] {
+  color: #ffd54a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glint,
+  .glint__gem,
+  .glint__flare,
+  .glint-prize {
+    animation-duration: 1ms;
+  }
+  .glint-prize {
+    animation: glint-prize-still 1.4s linear forwards;
+  }
+}
+@keyframes glint-prize-still {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

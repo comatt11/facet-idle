@@ -6,7 +6,7 @@
  */
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import type { Currency } from '@facet/content';
+import type { AchievementDef, Currency } from '@facet/content';
 import type { GameStore } from '@facet/engine';
 import { formatNumber } from '@facet/engine';
 
@@ -77,14 +77,32 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function useRewardBanners(store: GameStore): void {
   useEffect(() => {
     const { content, events } = store;
+    const trophyBatch: AchievementDef[] = [];
     const offs = [
-      events.on('achievement.unlocked', ({ id }) => {
+      // Trophies earned in one action (or a loaded save) share one banner.
+      events.on('trophy.unlocked', ({ id }) => {
         const def = content.achievements.find((a) => a.id === id);
         if (!def) return;
-        pushBanner({
-          tone: 'achievement',
-          title: def.name,
-          text: def.reward ? `${def.description} ${rewardText(def.reward)}` : def.description,
+        trophyBatch.push(def);
+        if (trophyBatch.length > 1) return;
+        queueMicrotask(() => {
+          const defs = trophyBatch.splice(0);
+          const one = defs.length === 1 ? defs[0] : undefined;
+          pushBanner(
+            one
+              ? {
+                  tone: 'achievement',
+                  title: `Trophy: ${one.name}`,
+                  text: one.reward
+                    ? `${one.description} Claim ${rewardText(one.reward)} in More › Trophies.`
+                    : one.description,
+                }
+              : {
+                  tone: 'achievement',
+                  title: `${defs.length} trophies earned`,
+                  text: `${defs.map((d) => d.name).join(', ')}. Claim them in More › Trophies.`,
+                },
+          );
         });
       }),
       events.on('tier.unlocked', ({ tier }) => {
