@@ -15,11 +15,23 @@
  * ever wasted). Banked charges live in run.volley and reset on Refine.
  */
 import type { Mods } from '../economy';
-import { NotImplementedError } from '../errors';
+import { ActionError } from '../errors';
 import type { GameState, VolleyView } from '../types';
 import type { EngineSystem, SystemContext } from './types';
 
-/** Advance the meter and any burst by dtS (the schema 3 Overcharge timer). */
+type VolleyMods = NonNullable<Mods['volley']>;
+
+/** Start a Volley burst. */
+function startVolley(s: GameState, v: VolleyMods, auto: boolean, ctx: SystemContext): void {
+  s.run.volley.activeForS = v.durationS;
+  s.stats.volleysFired += 1;
+  ctx.events.emit('volley.fire', { auto, durationS: v.durationS, mult: v.mult });
+}
+
+/**
+ * Advance the meter and any burst by dtS (the schema 3 Overcharge timer, plus
+ * the manual bank). The meter does not move while a burst runs, in either mode.
+ */
 export function advanceVolley(s: GameState, dtS: number, ctx: SystemContext): void {
   const v = ctx.mods.volley;
   if (!v) return;
@@ -29,18 +41,35 @@ export function advanceVolley(s: GameState, dtS: number, ctx: SystemContext): vo
     if (st.activeForS === 0) ctx.events.emit('volley.end', {});
     return;
   }
-  st.nextInS -= dtS;
-  if (st.nextInS <= 0) {
-    st.activeForS = v.durationS;
-    st.nextInS = v.intervalS;
-    s.stats.volleysFired += 1;
-    ctx.events.emit('volley.fire', { auto: true, durationS: v.durationS, mult: v.mult });
+  const auto = s.settings.automation.volley;
+  // Auto-Volley switched on with charges in the bank: spend them first, one per
+  // burst, before the meter moves again (no banked charge is ever lost).
+  if (auto && st.charges > 0) {
+    st.charges -= 1;
+    startVolley(s, v, true, ctx);
+    return;
   }
+  st.nextInS -= dtS;
+  if (st.nextInS > 0) return;
+  st.nextInS = v.intervalS;
+  if (auto || st.charges >= v.bank) {
+    // Auto-Volley (today's cycle), or a full meter on a full bank: fire now.
+    startVolley(s, v, true, ctx);
+    return;
+  }
+  st.charges += 1;
+  ctx.events.emit('volley.ready', { charges: st.charges });
 }
 
 /** Fire one banked charge by hand. */
-export function fireVolley(_s: GameState, _ctx: SystemContext): void {
-  throw new NotImplementedError('fireVolley', 'T3 Volley');
+export function fireVolley(s: GameState, ctx: SystemContext): void {
+  const v = ctx.mods.volley;
+  if (!v) throw new ActionError('locked', 'Volley needs the Overcharge upgrade');
+  const st = s.run.volley;
+  if (st.activeForS > 0) throw new ActionError('not-available', 'a Volley is already firing');
+  if (st.charges <= 0) throw new ActionError('not-available', 'no Volley charge banked');
+  st.charges -= 1;
+  startVolley(s, v, false, ctx);
 }
 
 /** Derived.battery.volley. */

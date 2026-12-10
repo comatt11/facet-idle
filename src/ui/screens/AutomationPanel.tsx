@@ -49,6 +49,22 @@ export function AutomationPanel() {
           </label>
         );
       })}
+      {/* Volley (T3): not a Prism perk, so always switchable. Off banks charges for the Mine's Volley button. */}
+      <label class="toggle">
+        <span>Auto-Volley fires each Volley as it charges</span>
+        <input
+          type="checkbox"
+          checked={auto.volley}
+          onChange={(e) =>
+            dispatch(() =>
+              store.actions.updateSettings({
+                automation: { ...auto, volley: e.currentTarget.checked },
+              }),
+            )
+          }
+          data-testid="setting-auto-volley"
+        />
+      </label>
     </Panel>
   );
 }

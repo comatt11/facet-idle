@@ -1,0 +1,194 @@
+/* Volley button (T3): overlays the lower right of the Mine tap target. */
+
+/* The button shares the Mine's grid cell instead of sitting inside the tap target. */
+.stack > .mine {
+  grid-area: 1 / 1;
+}
+.volley {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 10px 0;
+  pointer-events: none;
+}
+.volley > * {
+  pointer-events: auto;
+}
+
+.volley__frenzy {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 193, 69, 0.18);
+  border: 1px solid rgba(255, 193, 69, 0.55);
+  color: var(--rarity-legendary);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.volley__btn {
+  --ring: var(--accent);
+  position: relative;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: 56px;
+  height: 56px;
+  min-width: var(--tap-min);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #2c2348 0%, #130f20 75%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.volley__btn:disabled {
+  cursor: default;
+}
+.volley__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.volley__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.volley__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 4;
+}
+.volley__fill {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 4;
+  stroke-linecap: round;
+  /* Matches the 100 ms game loop: the ring creeps instead of stepping. */
+  transition: stroke-dashoffset 0.1s linear;
+}
+.volley__label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.volley__pips {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.volley__pips i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.volley__pips i.on {
+  background: var(--rarity-legendary);
+  box-shadow: 0 0 6px var(--rarity-legendary);
+}
+.volley__cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  text-align: center;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+
+.volley__btn--ready {
+  --ring: var(--rarity-legendary);
+  box-shadow:
+    0 0 0 2px rgba(255, 193, 69, 0.55),
+    0 0 18px rgba(255, 193, 69, 0.55);
+  animation: volley-ready 1.4s ease-in-out infinite;
+}
+.volley__btn--ready .volley__label {
+  color: #fff3c9;
+}
+.volley__btn--firing {
+  --ring: #ffffff;
+  background: radial-gradient(circle at 50% 40%, #fff1c2 0%, #ff9f43 45%, #5a2a10 100%);
+  box-shadow: 0 0 22px rgba(255, 170, 70, 0.8);
+  color: #2a1404;
+}
+.volley__btn--firing .volley__cap {
+  color: #4a2408;
+}
+
+@keyframes volley-ready {
+  50% {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .volley__btn--ready {
+    animation: none;
+  }
+}
+
+/* Core glow behind the gem (a compositor layer: opacity and scale only). */
+.volley-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 184px;
+  height: 184px;
+  margin: -92px 0 0 -92px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(205, 170, 255, 0.55) 0%,
+    rgba(150, 95, 255, 0.28) 40%,
+    rgba(120, 70, 255, 0) 70%
+  );
+  transition:
+    opacity 0.1s linear,
+    transform 0.1s linear;
+  will-change: opacity, transform;
+}
+.volley-core--ready,
+.volley-core--firing {
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 190, 0.45) 0%,
+    rgba(255, 175, 70, 0.3) 40%,
+    rgba(255, 140, 40, 0) 70%
+  );
+}
+.volley-core--ready {
+  animation: volley-breathe 1.5s ease-in-out infinite;
+}
+@keyframes volley-breathe {
+  50% {
+    opacity: 0.6;
+    scale: 0.92;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .volley-core--ready {
+    animation: none;
+  }
+}
