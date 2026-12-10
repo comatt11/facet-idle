@@ -99,9 +99,7 @@ export function VolleyButton({ stage }: VolleyButtonProps) {
   const fire = () => {
     if (lab) return;
     if (v.auto) {
-      pushToast(
-        'Auto-Volley is on. Switch it off in Upgrades > Prisms > Automation to bank charges.',
-      );
+      pushToast('Auto-Volley is on. Switch it off in Goals > Prisms > Automation to bank charges.');
       return;
     }
     if (!canFire) return;

@@ -9,7 +9,6 @@ import { pop } from '../fx';
 import { upgradesSegment } from '../nav';
 import type { UpgradesSegment } from '../screens';
 import { useStore } from '../store-context';
-import { RefineScreen } from './RefineScreen';
 
 const TREE_LABELS: Record<TreeId, string> = {
   mining: 'Turrets',
@@ -46,23 +45,24 @@ function readyNodes(
 }
 
 /**
- * Upgrades tab: the three Shard trees, then Prisms (Refine, Prism perks,
- * automation). One segment visible at a time to keep rows tappable.
+ * Upgrades tab: the three Shard trees. One segment visible at a time to keep
+ * rows tappable. Prisms (Refine, Prism perks, automation) live on the Goals tab.
  */
 export function UpgradesScreen() {
   const store = useStore();
   const seg = upgradesSegment.value;
   const state = store.state.value;
-  const refineReady = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
-  const segments: UpgradesSegment[] = [...TREES, 'prisms'];
+  const segments: readonly UpgradesSegment[] = TREES;
   return (
     <div class="stack" data-testid="screen-upgrades">
       <div class="segmented" role="tablist" aria-label="Upgrades">
         {segments.map((id) => {
-          const ready =
-            id === 'prisms'
-              ? 0
-              : readyNodes(store.content.upgrades, state.run.upgrades, state.currencies.shards, id);
+          const ready = readyNodes(
+            store.content.upgrades,
+            state.run.upgrades,
+            state.currencies.shards,
+            id,
+          );
           return (
             <button
               key={id}
@@ -73,24 +73,17 @@ export function UpgradesScreen() {
               onClick={() => (upgradesSegment.value = id)}
               data-testid={`tree-${id}`}
             >
-              {id === 'prisms' ? 'Prisms' : TREE_LABELS[id]}
+              {TREE_LABELS[id]}
               {ready > 0 && (
                 <span class="segmented__count" data-testid={`tree-ready-${id}`}>
                   {ready}
                 </span>
               )}
-              {id === 'prisms' && refineReady && (
-                <span
-                  class="segmented__count segmented__count--dot"
-                  data-testid="tree-ready-prisms"
-                  aria-label="Refine ready"
-                />
-              )}
             </button>
           );
         })}
       </div>
-      {seg === 'prisms' ? <RefineScreen /> : <ShardTree tree={seg} />}
+      <ShardTree tree={seg} />
     </div>
   );
 }

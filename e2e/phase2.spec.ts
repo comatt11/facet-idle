@@ -95,8 +95,8 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
   });
   expect(auto).toBeGreaterThan(0);
   const nav = page.getByRole('navigation');
-  await nav.getByRole('button', { name: 'Upgrades', exact: true }).tap();
-  await page.getByTestId('tree-prisms').tap();
+  await nav.getByRole('button', { name: 'Goals', exact: true }).tap();
+  await page.getByTestId('goals-seg-prisms').tap();
   await expect(page.getByTestId('setting-auto-foreman')).toBeChecked();
   await expect(page.getByTestId('setting-auto-auto-challenge')).toBeChecked();
   // Switching Foreman off stops it.

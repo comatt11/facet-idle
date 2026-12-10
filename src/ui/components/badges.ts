@@ -34,7 +34,7 @@ export function tabBadges(store: GameStore): TabBadges {
     claimableMilestones(state, store.content).length + radiantReadyIds(state, store.content).length;
   for (const id in state.collection) if (!state.collection[id]!.seen) unseen++;
 
-  // Upgrades: a dot for a Refine that pays at least one Prism when no Shard node is affordable.
+  // Goals: a dot for a Refine that pays at least one Prism when nothing else there is claimable.
   const refine = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
 
   // Goals: trophies to claim, plus one for a Commission or crate to claim.
@@ -42,5 +42,5 @@ export function tabBadges(store: GameStore): TabBadges {
     claimableTrophies(state, store.content).length +
     (commissionsReady(state, store.content) ? 1 : 0);
 
-  return { packs, collection: unseen, upgrades: upgrades || refine, goals };
+  return { packs, collection: unseen, upgrades, goals: goals === 0 && refine ? true : goals };
 }

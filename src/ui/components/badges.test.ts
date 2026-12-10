@@ -13,7 +13,7 @@ const make = (dust = 0, shards = 0) => {
 
 describe('tabBadges', () => {
   it('shows nothing on a fresh game', () => {
-    expect(tabBadges(make())).toEqual({ packs: false, collection: 0, upgrades: false, goals: 0 });
+    expect(tabBadges(make())).toEqual({ packs: false, collection: 0, upgrades: 0, goals: 0 });
   });
 
   it('dots Packs when the best unlocked tier is affordable, counts the queue once bought', () => {

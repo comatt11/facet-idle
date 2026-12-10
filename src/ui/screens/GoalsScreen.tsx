@@ -1,16 +1,58 @@
 import { formatDuration, formatNumber } from '@facet/engine';
 import { CommissionsCard } from '../commissions';
 import { Panel } from '../components/Panel';
+import { goalsSegment } from '../nav';
+import type { GoalsSegment } from '../screens';
+import { GOALS_SEGMENTS } from '../screens';
 import { useStore } from '../store-context';
 import { TrophiesPanel } from '../trophies';
+import { RefineScreen } from './RefineScreen';
 
-/** Goals tab: today's Commissions, Trophies and Renown, lifetime numbers. */
+const SEGMENT_LABELS: Record<GoalsSegment, string> = {
+  goals: 'Goals',
+  prisms: 'Prisms',
+};
+
+/**
+ * Goals tab, two segments: Goals (today's Commissions, Trophies and Renown,
+ * lifetime numbers) and Prisms (Refine, Prism perks, automation).
+ */
 export function GoalsScreen() {
+  const store = useStore();
+  const seg = goalsSegment.value;
+  const refineReady = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
   return (
     <div class="stack" data-testid="screen-goals">
-      <CommissionsCard />
-      <TrophiesPanel />
-      <LifetimePanel />
+      <div class="segmented" role="tablist" aria-label="Goals">
+        {GOALS_SEGMENTS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={seg === id}
+            class="segmented__btn"
+            onClick={() => (goalsSegment.value = id)}
+            data-testid={`goals-seg-${id}`}
+          >
+            {SEGMENT_LABELS[id]}
+            {id === 'prisms' && refineReady && (
+              <span
+                class="segmented__count segmented__count--dot"
+                data-testid="prisms-ready"
+                aria-label="Refine ready"
+              />
+            )}
+          </button>
+        ))}
+      </div>
+      {seg === 'goals' && (
+        <>
+          <CommissionsCard />
+          <TrophiesPanel />
+          <LifetimePanel />
+        </>
+      )}
+      {seg === 'prisms' && <RefineScreen />}
     </div>
   );
 }
