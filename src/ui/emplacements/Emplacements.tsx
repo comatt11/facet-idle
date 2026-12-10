@@ -1,0 +1,228 @@
+/**
+ * The hardpoint ring (Phase 2, Y2). Mounted once on the Mine screen, right
+ * after the tap target: the ring itself is portalled into the Mine stage so it
+ * shares the gem's coordinates, and a strip of six slot buttons sits below the
+ * stage for touch and screen readers. Tapping a hardpoint (ring or strip)
+ * opens the picker sheet.
+ *
+ * Lab: ?debug&lab=emplacements (ring=boss|rush|farm|mixed|empty|a,b,-,c
+ * open=0..6 unlocked=all|start|a,b depth=N prisms=N), or add ring=... to
+ * ?debug&lab=mine for a live lode underneath. The lab never touches the save.
+ */
+import { createPortal } from 'preact/compat';
+import type { RefObject } from 'preact';
+import { useComputed } from '@preact/signals';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { formatNumber, type EmplacementView } from '@facet/engine';
+import { Panel } from '../components/Panel';
+import { shake } from '../fx';
+import { useStore } from '../store-context';
+import { HardpointPicker, pct } from './HardpointPicker';
+import { PLATE, slotPlaces } from './ring-layout';
+import { createRingRenderer, type RingCallbacks, type RingRenderer } from './ring-render';
+import {
+  createMockEmplacements,
+  emplacementLabParams,
+  storeEmplacementSource,
+  type EmplacementSource,
+  type MockEmplacementSource,
+} from './source';
+import { STAGE } from '../screens/turret-layout';
+import { TypeIcon } from './TypeIcon';
+import './emplacements.css';
+
+const PLACES = slotPlaces();
+
+export interface EmplacementsProps {
+  /** The Mine stage (gem centre = its centre). The ring draws inside it. */
+  stage: RefObject<HTMLElement | null>;
+  /** Reduced motion: a still ring, no shots, no drop-in. */
+  still: boolean;
+  /** Damaging shots land here (stage-centre coords), like turret bolts. */
+  onBolt?: ((x: number, y: number) => void) | undefined;
+  /** Fire sounds and other per-shot hooks. */
+  onShot?: RingCallbacks['onShot'];
+  onShellLand?: RingCallbacks['onShellLand'];
+}
+
+export function Emplacements({ stage, still, onBolt, onShot, onShellLand }: EmplacementsProps) {
+  const store = useStore();
+  const lab = useMemo(
+    () => (typeof location === 'undefined' ? null : emplacementLabParams(location.search)),
+    [],
+  );
+  const source = useMemo<EmplacementSource>(
+    () => (lab ? createMockEmplacements(store.content, lab) : storeEmplacementSource(store)),
+    [store, lab],
+  );
+  useEffect(() => {
+    if (!('step' in source)) return;
+    const mock = source as MockEmplacementSource;
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      mock.step(Math.min(0.25, (now - last) / 1000));
+      last = now;
+    }, 100);
+    return () => clearInterval(id);
+  }, [source]);
+
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setHost(stage.current), [stage]);
+  const [picking, setPicking] = useState<number | null>(null);
+  const closePicker = useCallback(() => setPicking(null), []);
+  // Re-render (and re-draw the static ring) only when the ring itself changes;
+  // the Gatling ramp and Lance stacks are read per frame and by BatteryLine.
+  const ringKey = useComputed(() => ringSignature(source.view.value)).value;
+  const view = useMemo(() => source.view.peek(), [ringKey, source]);
+
+  const cbs = useRef<RingCallbacks>({});
+  cbs.current = {
+    onBolt: (x, y) => onBolt?.(x, y),
+    onLand: () => shake(stage.current, 4, 220),
+    onShot: (t, i) => onShot?.(t, i),
+    onShellLand: () => onShellLand?.(),
+  };
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderer = useRef<RingRenderer | null>(null);
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const r = createRingRenderer(c, {
+      onBolt: (x, y) => cbs.current.onBolt?.(x, y),
+      onLand: (s) => cbs.current.onLand?.(s),
+      onShot: (t, i) => cbs.current.onShot?.(t, i),
+      onShellLand: () => cbs.current.onShellLand?.(),
+      live: () => source.view.peek(),
+    });
+    renderer.current = r;
+    return () => {
+      r.destroy();
+      renderer.current = null;
+    };
+  }, [host, source]);
+  useEffect(() => {
+    renderer.current?.update(view, still);
+  }, [view, still, host]);
+
+  const defs = source.content.emplacements;
+  const nameOf = (id: string) => defs.find((d) => d.id === id)?.name ?? id;
+  const open = (slot: number) => setPicking(slot);
+
+  const ring = (
+    <div
+      class={`hp-ring${still ? ' hp-ring--still' : ''}`}
+      data-testid="hp-ring"
+      data-open={view.openCount}
+      data-loadout={view.hardpoints.map((h) => h.type ?? '-').join(',')}
+    >
+      <canvas ref={canvasRef} class="hp-ring__canvas" aria-hidden="true" />
+      {view.hardpoints.map((h) => {
+        const p = PLACES[h.slot]!;
+        if (!h.open) return null;
+        return (
+          <span
+            key={h.slot}
+            class={`hp-ring__hit${h.type ? '' : ' hp-ring__hit--empty'}`}
+            aria-hidden="true"
+            data-testid={`hp-ring-slot-${h.slot}`}
+            style={{
+              left: `${STAGE.w / 2 + p.x - PLATE - 4}px`,
+              top: `${STAGE.h / 2 + p.y - PLATE * 1.6}px`,
+            }}
+            // The ring sits inside the Mine's tap target: keep this tap from mining.
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              open(h.slot);
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <>
+      {host && createPortal(ring, host)}
+      <Panel
+        title="Hardpoints"
+        aside={<span class="muted">{view.openCount}/6 open</span>}
+        testId="hp-strip-panel"
+      >
+        <div class="hp-strip" role="group" aria-label="Hardpoints">
+          {view.hardpoints.map((h) => {
+            const label = !h.open
+              ? `Hardpoint ${h.slot + 1}, opens at ${h.opensAt} turrets`
+              : h.type
+                ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Resonator' : ''}`
+                : `Hardpoint ${h.slot + 1}: empty, choose a turret`;
+            return (
+              <button
+                type="button"
+                key={h.slot}
+                class={`hp-slot${h.open ? '' : ' hp-slot--closed'}${h.type && h.open ? ' hp-slot--full' : ''}${h.boostedBy.length ? ' hp-slot--boosted' : ''}`}
+                onClick={() => open(h.slot)}
+                aria-label={label}
+                data-testid={`hp-slot-${h.slot}`}
+              >
+                {!h.open ? (
+                  <>
+                    <span class="hp-slot__lock" aria-hidden="true" />
+                    <small>{h.opensAt}</small>
+                  </>
+                ) : h.type ? (
+                  <>
+                    <TypeIcon type={h.type} size={30} />
+                    <small>{pct(h.strength)}</small>
+                  </>
+                ) : (
+                  <>
+                    <span class="hp-slot__plus" aria-hidden="true">
+                      +
+                    </span>
+                    <small>Empty</small>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <BatteryLine source={source} />
+        {lab && 'openNext' in source && (
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm"
+            onClick={() => (source as MockEmplacementSource).openNext()}
+            data-testid="hp-lab-open"
+          >
+            Lab: open next hardpoint
+          </button>
+        )}
+      </Panel>
+      {picking !== null && <HardpointPicker source={source} slot={picking} onClose={closePicker} />}
+    </>
+  );
+}
+
+/** What the static ring depends on: slot states, types, strengths, links. */
+export const ringSignature = (v: EmplacementView): string =>
+  v.hardpoints
+    .map((h) => `${h.open ? 1 : 0}${h.type ?? '-'}${h.strength.toFixed(3)}${h.boostedBy.join('')}`)
+    .join('|') +
+  `#${v.unlocked.join(',')}#${v.locked.map((l) => `${l.progress.toFixed(2)}${l.buyable ? 1 : 0}`).join(',')}`;
+
+/** Live Gatling spin-up and Prism Lance stacks (changes every tick, so it renders alone). */
+function BatteryLine({ source }: { source: EmplacementSource }) {
+  const v = source.view.value;
+  const gat = v.hardpoints.some((h) => h.type === 'gatling' && h.strength > 0);
+  const lance = v.hardpoints.some((h) => h.type === 'prism-lance' && h.strength > 0);
+  if (!gat && !lance) return null;
+  return (
+    <p class="muted hp-battery" data-testid="hp-battery">
+      {gat && <span>Gatling spin-up +{pct(v.gatlingBonus)}</span>}
+      {gat && lance && ' · '}
+      {lance && <span>Lance stacks {formatNumber(v.lanceStacks)}</span>}
+    </p>
+  );
+}
