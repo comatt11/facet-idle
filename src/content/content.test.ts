@@ -128,7 +128,7 @@ describe('upgrades and perks', () => {
     });
   });
 
-  it('defines the 7 Prism perks', () => {
+  it('defines the 7 Phase 1 Prism perks and the 4 automation perks', () => {
     expect(CONTENT.prismPerks.map((p) => p.id)).toEqual([
       'head-start',
       'prism-light',
@@ -137,6 +137,10 @@ describe('upgrades and perks', () => {
       'skip-the-rough',
       'clear-cut',
       'auto-opener-mk2',
+      'auto-challenge',
+      'foreman',
+      'deep-start',
+      'quartermaster',
     ]);
   });
 });
