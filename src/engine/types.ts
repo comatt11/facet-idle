@@ -107,6 +107,8 @@ export const PACK_SOURCES = [
   'crate',
   'colossus',
   'deepStart',
+  /** Turret expansion (T2): Armory Mark III reward. */
+  'armory',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
