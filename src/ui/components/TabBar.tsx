@@ -54,7 +54,7 @@ export function TabBar({
           <span
             class="nav__icon"
             aria-hidden="true"
-            data-fx-target={id === 'collection' ? 'collection' : undefined}
+            data-fx-target={id === 'collection' || id === 'packs' ? id : undefined}
           >
             {TAB_ICONS[id]}
             {badges[id] ? (

@@ -24,6 +24,10 @@ import { useHeldIncome } from './held-income';
 import { useTapRate } from './tap-rate';
 import { Turrets } from './Turrets';
 import './turrets.css';
+import { Lode, type LodeHandle } from '../mine/Lode';
+import { BossPanel, LodeHud, LodePreview } from '../mine/LodeHud';
+import { useLodeSource } from '../mine/useLodeSource';
+import '../mine/mine.css';
 
 interface Burst {
   id: number;
@@ -69,12 +73,18 @@ export function MineScreen() {
   const vein = state.run.vein;
   const audio = useAudio();
   const gemRef = useRef<HTMLSpanElement>(null);
+  const lodeRef = useRef<LodeHandle>(null);
+  // The breakable lode (store, or the lab mock under ?debug&lab=mine).
+  const { source: lodeSource, lab } = useLodeSource(store);
+  const live = lodeSource.live.value;
+  const fighting = live && lodeSource.lode.value.boss !== null;
   const combo = useRef({ n: 0, last: 0, lastFly: 0 });
   // Bought turrets plus upgrade turrets (Extra Turret): every one of them produces.
-  const miners = useComputed(() => {
+  const owned = useComputed(() => {
     const s = store.state.value;
     return s.run.mines + computeMods(s, store.content).extraMines;
   }).value;
+  const miners = lab?.turrets ?? owned;
   const still = useReducedMotion(state.settings.reducedMotion);
   // Idle Dust shows up on the HUD as turret bolts land (not under reduced motion).
   const held = useHeldIncome(store, !still);
@@ -82,15 +92,15 @@ export function MineScreen() {
   const tapRate = useTapRate();
 
   const onTap = (e: PointerEvent) => {
-    const before = store.state.peek().currencies.dust;
+    const weak = live && (lodeRef.current?.onWeakPoint(e.clientX, e.clientY) ?? false);
+    let gained = 0;
     const ok = dispatch(() => {
-      store.actions.tap();
+      gained = lodeSource.tap(weak);
       return true;
     });
     if (!ok) return;
     const settings = store.state.peek().settings;
-    if (settings.haptics) void haptic('light');
-    const gained = store.state.peek().currencies.dust - before;
+    if (settings.haptics) void haptic(weak ? 'heavy' : 'light');
     tapRate.add(gained);
 
     const now = performance.now();
@@ -113,7 +123,7 @@ export function MineScreen() {
 
     if (fxReducedMotion()) return;
     // Gem squash and stretch, tilted toward the side that was hit.
-    const gem = gemRef.current;
+    const gem = (live ? lodeRef.current?.body() : null) ?? gemRef.current;
     if (gem && typeof gem.animate === 'function') {
       const g = gem.getBoundingClientRect();
       const tilt = ((e.clientX - (g.left + g.width / 2)) / Math.max(1, g.width)) * 14;
@@ -158,6 +168,21 @@ export function MineScreen() {
         lifeMs: 320,
         width: 3,
       });
+      if (weak) {
+        // Weak point: a heavy crit.
+        ps.burst({
+          ...at,
+          count: 24,
+          colors: ['#ffd166', '#ffffff', '#ff3b5c'],
+          speed: 360,
+          gravity: 300,
+          lifeMs: 700,
+          size: 5,
+          shape: 'star',
+        });
+        ps.ring({ ...at, radius: 90, color: '#ffd166', lifeMs: 420, width: 5 });
+        shake(stageRef.current, 5, 180);
+      }
     }
     // A Dust mote flies to the HUD now and then (not every tap: rapid taps would flood it).
     if (gained > 0 && now - c.lastFly > 140) {
@@ -245,24 +270,38 @@ export function MineScreen() {
     <div class="stack" data-testid="screen-mine">
       <button
         type="button"
-        class="mine"
+        class={`mine${fighting ? ' mine--boss' : ''}`}
         onPointerDown={onTap}
-        aria-label="Tap the gem for Dust"
+        aria-label={
+          fighting ? 'Tap the boss gem; tap the glint for a big hit' : 'Tap the gem for Dust'
+        }
         data-testid="mine-tap"
       >
+        {live && <LodeHud source={lodeSource} content={store.content} />}
         <span class="mine__stage" ref={stageRef}>
-          <span ref={gemRef} class="mine__gem" aria-hidden="true">
-            <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
-          </span>
+          {live ? (
+            <Lode
+              source={lodeSource}
+              content={store.content}
+              still={still}
+              haptics={state.settings.haptics}
+              handle={lodeRef}
+            />
+          ) : (
+            <span ref={gemRef} class="mine__gem" aria-hidden="true">
+              <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
+            </span>
+          )}
           <Turrets
             count={miners}
             fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
             shotsPerS={fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)}
             still={still}
             onHit={held.take}
+            onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
           />
         </span>
-        <span class="mine__label">Tap to mine</span>
+        {live ? <LodePreview source={lodeSource} /> : <span class="mine__label">Tap to mine</span>}
         {bursts.value.map((b) => (
           <span
             key={b.id}
@@ -274,6 +313,13 @@ export function MineScreen() {
           </span>
         ))}
       </button>
+
+      {live && (
+        <BossPanel
+          source={lodeSource}
+          onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
+        />
+      )}
 
       <Panel title="Output">
         <dl class="kv">
