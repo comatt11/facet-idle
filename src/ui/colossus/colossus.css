@@ -1,0 +1,395 @@
+/* Colossus (Y5): src/ui/colossus. */
+.colossus {
+  --colossus: #a855f7;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(
+      120% 140% at 0% 50%,
+      color-mix(in srgb, var(--colossus) 22%, transparent),
+      transparent 60%
+    ),
+    var(--bg-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--colossus) 35%, transparent);
+}
+.colossus--down {
+  opacity: 0.85;
+}
+.colossus__gem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+.colossus__gem::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--colossus) 55%, transparent),
+    transparent 65%
+  );
+  animation: colossus-breathe 4s ease-in-out infinite;
+}
+.colossus__gem > .gem {
+  position: relative;
+  display: block;
+}
+.colossus__gem--ghost::before {
+  opacity: 0.35;
+}
+.colossus__gem--ghost > .gem {
+  opacity: 0.3;
+}
+.colossus__cracks {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  overflow: visible;
+  pointer-events: none;
+}
+.colossus__crack-dark {
+  fill: none;
+  stroke: #12081c;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.colossus__crack-lit {
+  fill: none;
+  stroke: #fff6d6;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.colossus__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.colossus__title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.colossus__title b {
+  color: var(--colossus);
+}
+.colossus__num,
+.colossus__sub,
+.colossus__reward {
+  color: var(--fg-muted);
+  font-size: 0.78rem;
+}
+.colossus__sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The slow second bar: the fill eases over 1.6 s, the trail lags 3 s behind. */
+.colossus-hp {
+  position: relative;
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.6),
+    0 0 0 2px color-mix(in srgb, var(--colossus) 30%, transparent);
+  overflow: hidden;
+}
+.colossus-hp__trail,
+.colossus-hp__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  border-radius: inherit;
+}
+.colossus-hp__trail {
+  background: #fff;
+  opacity: 0.55;
+  transition: transform 3s ease-out 1.2s;
+}
+.colossus-hp__fill {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--colossus) 55%, #fff) 0%,
+    var(--colossus) 55%,
+    color-mix(in srgb, var(--colossus) 60%, #000) 100%
+  );
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+  transition: transform 1.6s ease-out;
+}
+.colossus-hp__notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.colossus-hp__notch.is-broken {
+  background: rgba(255, 246, 214, 0.5);
+}
+
+@keyframes colossus-breathe {
+  50% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- Kill moment ---------- */
+.colossus-kill {
+  --colossus: #a855f7;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.colossus-kill__blackout,
+.colossus-kill__beam,
+.colossus-kill__flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.colossus-kill__blackout {
+  background: radial-gradient(circle at 50% 46%, rgba(4, 2, 10, 0.9) 0%, #000 70%);
+  animation: colossus-blackout 500ms ease-out both;
+}
+.colossus-kill__beam {
+  inset: auto;
+  left: 50%;
+  top: 46%;
+  width: 900px;
+  height: 900px;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    #ff5ab3 0deg,
+    transparent 14deg,
+    #ffc145 40deg,
+    transparent 54deg,
+    #5ad37a 80deg,
+    transparent 94deg,
+    #4aa3ff 120deg,
+    transparent 134deg,
+    var(--colossus) 160deg,
+    transparent 174deg,
+    #ff5ab3 200deg,
+    transparent 214deg,
+    #ffc145 240deg,
+    transparent 254deg,
+    #4aa3ff 280deg,
+    transparent 294deg,
+    var(--colossus) 320deg,
+    transparent 334deg
+  );
+  mask: radial-gradient(circle, #000 0%, transparent 62%);
+  opacity: 0;
+  scale: 0.2;
+}
+.colossus-kill[data-phase='charge'] .colossus-kill__beam {
+  animation: colossus-beam-in 1400ms ease-in forwards;
+}
+.colossus-kill[data-phase='burst'] .colossus-kill__beam,
+.colossus-kill[data-phase='card'] .colossus-kill__beam {
+  opacity: 0.85;
+  scale: 1.1;
+  animation: colossus-beam-spin 14s linear infinite;
+}
+.colossus-kill__flash {
+  background: radial-gradient(
+    circle at 50% 42%,
+    #fff 0%,
+    color-mix(in srgb, var(--colossus) 60%, transparent) 30%,
+    transparent 70%
+  );
+  opacity: 0;
+}
+.colossus-kill[data-phase='burst'] .colossus-kill__flash {
+  animation: colossus-flash 900ms ease-out forwards;
+}
+.colossus-kill__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  padding: 0 20px;
+  transform: translateY(-4%);
+}
+.colossus-kill__gem,
+.colossus-kill__card {
+  grid-area: 1 / 1;
+}
+.colossus-kill__gem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 200px;
+  filter: drop-shadow(0 0 28px var(--colossus));
+}
+.colossus-kill__gem > .gem {
+  display: block;
+}
+.colossus-kill__gem .colossus__crack-dark {
+  stroke-width: 2.4;
+}
+.colossus-kill__gem .colossus__crack-lit {
+  stroke-width: 1.2;
+  stroke: #fff;
+  animation: colossus-crack-glow 500ms ease-in-out infinite alternate;
+}
+.colossus-kill[data-phase='burst'] .colossus-kill__gem,
+.colossus-kill[data-phase='card'] .colossus-kill__gem {
+  opacity: 0;
+  scale: 1.6;
+  transition:
+    opacity 180ms ease-out,
+    scale 180ms ease-out;
+}
+.colossus-kill__card {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  opacity: 0;
+  translate: 0 16px;
+  pointer-events: none;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
+}
+.colossus-kill[data-phase='card'] .colossus-kill__card {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition:
+    opacity 400ms ease-out,
+    translate 400ms ease-out;
+}
+.colossus-kill__eyebrow {
+  margin: 0;
+  color: var(--colossus);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+.colossus-kill__card h2 {
+  margin: 0;
+  font-size: 1.9rem;
+  text-shadow:
+    0 0 18px var(--colossus),
+    0 2px 0 #000;
+}
+.colossus-kill__reward {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(21, 19, 31, 0.85);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier-relic) 60%, transparent);
+}
+.colossus-kill__pack {
+  width: 22px;
+  height: 30px;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #ffb3e4, var(--tier-relic) 55%, #8a1e6a);
+  box-shadow: 0 0 12px var(--tier-relic);
+}
+.colossus-kill__next {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
+.colossus-kill__card .btn {
+  min-height: 48px;
+  min-width: 160px;
+  margin-top: 10px;
+}
+
+/* Reduced motion: the card at once over a still blackout and beam; glow stays. */
+.colossus-kill[data-still] .colossus-kill__gem {
+  display: none;
+}
+.colossus-kill[data-still] *,
+.colossus-kill[data-still] .colossus-kill__beam {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes colossus-blackout {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes colossus-beam-in {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+    rotate: 0deg;
+  }
+  100% {
+    opacity: 0.7;
+    scale: 0.9;
+    rotate: 90deg;
+  }
+}
+@keyframes colossus-beam-spin {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes colossus-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes colossus-crack-glow {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colossus__gem::before,
+  .colossus-hp__trail,
+  .colossus-hp__fill {
+    animation: none;
+    transition: none;
+  }
+}
+
+.welcome-back__colossus {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}

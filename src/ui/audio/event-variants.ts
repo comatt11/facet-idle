@@ -6,9 +6,10 @@
  */
 import type { GameEventName, GameEvents, QueuedPack } from '@facet/engine';
 import type { GemId, PackTier, Rarity } from '@facet/content';
-import { GEMS, PACK_TIERS, RELIC_GEMS } from '@facet/content';
+import { GEMS, PACK_TIERS, RARITIES, RELIC_GEMS } from '@facet/content';
 import type { ClipId } from './clips';
 import { EVENT_CLIPS } from './clips';
+import { firePlay } from './fire';
 
 export interface ClipPlay {
   clip: ClipId;
@@ -63,6 +64,20 @@ export const advanceRate = (depth: number | undefined): number =>
   Math.pow(2, (Math.max(1, depth ?? 1) % 10) / 12);
 
 const semis = (n: number) => Math.pow(2, n / 12);
+
+/** Fusion climbs a semitone per chain link (link 1 = as rendered), capped at an octave. */
+export const fusionRate = (chain: number | undefined): number =>
+  semis(Math.min(12, Math.max(0, Math.floor(chain ?? 1) - 1)));
+
+/** The rarity a fusion of three `from` gems produces. */
+const fusedRarity = (from: Rarity | undefined): Rarity | null => {
+  const i = from ? RARITIES.indexOf(from) : -1;
+  return i >= 0 ? (RARITIES[Math.min(RARITIES.length - 1, i + 1)] ?? null) : null;
+};
+
+/** Colossus cracks groan deeper as HP falls: stage 1..9, down to a fifth lower. */
+export const colossusCrackRate = (stage: number | undefined): number =>
+  semis(-Math.min(9, Math.max(1, stage ?? 1)) * (7 / 9));
 
 export const EVENT_CLIP_VARIANTS: Variants = {
   'lode.crack': ({ stage, depth }) => {
@@ -144,6 +159,58 @@ export const EVENT_CLIP_VARIANTS: Variants = {
     { clip: 'milestone', rate: semis(Math.min(5, ((step ?? 1) - 1) % 6)) },
   ],
   'commission.done': ({ slot }) => [{ clip: 'commissionDone', rate: semis(((slot ?? 0) % 3) * 2) }],
+  // Phase 2 (Y6) -------------------------------------------------------------
+  // Each hardpoint opens a whole step higher than the last, slot 0..5.
+  'hardpoint.open': ({ slot }) => [
+    { clip: 'hardpointOpen', rate: semis(Math.min(10, Math.max(0, slot ?? 0) * 2)) },
+  ],
+  // Clamp on, then one test shot of the placed type.
+  'emplacement.placed': ({ type }) =>
+    type === null
+      ? [{ clip: 'emplacementCleared' }]
+      : type
+        ? [{ clip: 'emplacementPlaced' }, { ...firePlay(type), delay: 0.28 }]
+        : [{ clip: 'emplacementPlaced' }],
+  'emplacement.unlocked': ({ id }) => [
+    { clip: 'emplacementUnlocked' },
+    ...(id ? [{ ...firePlay(id), delay: 0.5, gain: 0.8 }] : []),
+  ],
+  'fusion.slam': ({ from, chain }) => {
+    const rate = fusionRate(chain);
+    const plays: ClipPlay[] = [{ clip: 'fusionSlam', rate }];
+    // Sparkle for what came out, timed with the slam (0.18 s into the clip).
+    for (const l of rarityLayer(fusedRarity(from), 0.18 / rate))
+      plays.push({ ...l, rate: (l.rate ?? 1) * rate });
+    return plays;
+  },
+  'auto.turret': ({ count }) => [{ clip: 'autoTurret', gain: (count ?? 1) > 1 ? 1 : 0.8 }],
+  'auto.pack': ({ tier }) => [{ clip: 'autoPack', rate: semis(tierIndex(tier) * 2) }],
+  // Later Colossi are bigger: down a semitone each, up to a fourth.
+  'colossus.arrive': ({ number }) => [
+    { clip: 'colossusArrive', rate: semis(-Math.min(5, Math.max(0, (number ?? 1) - 1))) },
+  ],
+  'colossus.crack': ({ stage }) => {
+    const s = Math.min(9, Math.max(1, stage ?? 1));
+    const plays: ClipPlay[] = [
+      { clip: 'colossusCrack', rate: colossusCrackRate(s), gain: 0.6 + s * 0.045 },
+    ];
+    // Past half HP the shell starts to give: the lode groan joins.
+    if (s >= 5) plays.push({ clip: 'crack3', rate: 0.6, gain: 0.3 + (s - 5) * 0.1, delay: 0.04 });
+    return plays;
+  },
+  'colossus.defeat': ({ number, packs }) => {
+    const rate = semis(-Math.min(5, Math.max(0, (number ?? 1) - 1)) / 2);
+    const plays: ClipPlay[] = [{ clip: 'colossusFall', rate }];
+    if (packs?.length) {
+      const best = bestTier(packs);
+      plays.push({
+        clip: best >= tierIndex('royal') ? 'packDropRare' : 'packDrop',
+        delay: 1.4,
+        rate: semis(best * 2),
+      });
+    }
+    return plays;
+  },
 };
 
 /** The plays for an event with this payload. Falls back to the event's default clip. */

@@ -1,4 +1,5 @@
 import { useSignal } from '@preact/signals';
+import type { AutomationSettings } from '@facet/engine';
 import { createInitialState } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
@@ -42,6 +43,56 @@ export function InstallPanel() {
           Open this page on your phone to install it as an app.
         </p>
       )}
+    </Panel>
+  );
+}
+
+/** Automation perks with an on/off switch: perk id, settings.automation key, label. */
+export const AUTOMATION_SWITCHES: readonly {
+  perk: string;
+  key: keyof AutomationSettings;
+  label: string;
+}[] = [
+  { perk: 'foreman', key: 'foreman', label: 'Foreman buys turrets' },
+  { perk: 'quartermaster', key: 'quartermaster', label: 'Quartermaster buys packs' },
+  { perk: 'auto-challenge', key: 'autoChallenge', label: 'Auto-Challenge retries bosses' },
+];
+
+/** Switches for the automation Prism perks; unowned ones are shown disabled. */
+export function AutomationPanel() {
+  const store = useStore();
+  const state = store.state.value;
+  const auto = state.settings.automation;
+  const owned = AUTOMATION_SWITCHES.filter((a) => (state.prismPerks[a.perk] ?? 0) > 0);
+  return (
+    <Panel title="Automation" testId="automation-panel">
+      {owned.length === 0 && (
+        <p class="muted">Buy Foreman, Quartermaster or Auto-Challenge with Prisms on Refine.</p>
+      )}
+      {AUTOMATION_SWITCHES.map((a) => {
+        const has = (state.prismPerks[a.perk] ?? 0) > 0;
+        return (
+          <label key={a.key} class="toggle">
+            <span>
+              {a.label}
+              {has ? '' : ' (not owned)'}
+            </span>
+            <input
+              type="checkbox"
+              checked={has && auto[a.key]}
+              disabled={!has}
+              onChange={(e) =>
+                dispatch(() =>
+                  store.actions.updateSettings({
+                    automation: { ...auto, [a.key]: e.currentTarget.checked },
+                  }),
+                )
+              }
+              data-testid={`setting-auto-${a.perk}`}
+            />
+          </label>
+        );
+      })}
     </Panel>
   );
 }
@@ -131,6 +182,8 @@ export function SettingsScreen() {
           />
         </label>
       </Panel>
+
+      <AutomationPanel />
 
       <InstallPanel />
 

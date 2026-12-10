@@ -28,6 +28,7 @@ import { Lode, type LodeHandle } from '../mine/Lode';
 import { BossPanel, LodeHud, LodePreview } from '../mine/LodeHud';
 import { useLodeSource } from '../mine/useLodeSource';
 import '../mine/mine.css';
+import { Colossus } from '../colossus';
 
 interface Burst {
   id: number;
@@ -313,6 +314,8 @@ export function MineScreen() {
           </span>
         ))}
       </button>
+
+      <Colossus />
 
       {live && (
         <BossPanel

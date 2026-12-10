@@ -17,7 +17,6 @@ import {
   fixtureLode,
   FIXTURE_LOADOUTS,
   minesForOpenHardpoints,
-  NotImplementedError,
   phase2FixtureState,
   queuedPack,
 } from './index';
@@ -212,13 +211,6 @@ describe('Phase 2 store contract', () => {
     const results = store.actions.openPacks(3);
     expect(results).toEqual([]);
     expect(batches).toHaveLength(1);
-  });
-
-  it('stub actions name their owning package', () => {
-    const store = makeStore();
-    expect(() => store.actions.setHardpoint(0, 'lancer')).toThrow(NotImplementedError);
-    expect(() => store.actions.setHardpoint(0, 'lancer')).toThrow(/Y1/);
-    expect(() => store.actions.unlockEmplacement('prism-lance')).toThrow(/Y1/);
   });
 
   it('Refine records the best run and restarts run tracking', () => {
