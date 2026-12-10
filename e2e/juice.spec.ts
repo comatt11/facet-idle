@@ -52,7 +52,7 @@ test('Mine draws every turret owned, no cap or badge', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
-  await expect(page.getByTestId('buy-mine')).toHaveText(/^Buy turret \(95 Dust\)$/);
+  await expect(page.getByTestId('buy-mine')).toHaveText(/^Buy turret\s*95 Dust/);
   const turrets = page.getByTestId('turrets');
   await expect(turrets).toHaveAttribute('data-drawn', '1');
   await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e300));

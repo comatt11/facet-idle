@@ -28,7 +28,18 @@ export const tabForRoute = (route: Route): TabId =>
     ? 'more'
     : route;
 
-export function TabBar({ route, onSelect }: { route: Route; onSelect: (tab: TabId) => void }) {
+/** A number shows a count, true shows a dot, anything else shows nothing. */
+export type TabBadges = Partial<Record<TabId, number | boolean>>;
+
+export function TabBar({
+  route,
+  onSelect,
+  badges = {},
+}: {
+  route: Route;
+  onSelect: (tab: TabId) => void;
+  badges?: TabBadges;
+}) {
   const active = tabForRoute(route);
   return (
     <nav class="nav" aria-label="Main">
@@ -46,6 +57,14 @@ export function TabBar({ route, onSelect }: { route: Route; onSelect: (tab: TabI
             data-fx-target={id === 'collection' ? 'collection' : undefined}
           >
             {TAB_ICONS[id]}
+            {badges[id] ? (
+              <span
+                class={`nav__badge ${badges[id] === true ? 'nav__badge--dot' : ''}`}
+                data-testid={`badge-${id}`}
+              >
+                {badges[id] === true ? '' : Math.min(99, badges[id])}
+              </span>
+            ) : null}
           </span>
           {TAB_LABELS[id]}
         </button>

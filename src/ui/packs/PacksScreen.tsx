@@ -106,7 +106,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
         {queue.length > 0 ? (
           <button
             type="button"
-            class="btn btn--block"
+            class="btn btn--block btn--pulse"
             onClick={() => (opening.value = true)}
             data-testid="open-packs"
           >
@@ -122,8 +122,13 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
         const currency = def.price.currency;
         const have = state.currencies[currency];
         const sym = currency === 'keys' ? '⚷' : '◆';
-        const bulkCost =
-          currency === 'dust' ? packCost(def, mods, packsBoughtThisRun(state, def.id), BULK) : 0;
+        // Bulk button buys as many as the Dust covers, up to BULK (prices rise per pack).
+        const boughtSoFar = packsBoughtThisRun(state, def.id);
+        let bulk = 0;
+        if (currency === 'dust' && isUnlocked)
+          while (bulk < BULK && packCost(def, mods, boughtSoFar, bulk + 1) <= have) bulk++;
+        const bulkN = Math.max(2, bulk);
+        const bulkCost = currency === 'dust' ? packCost(def, mods, boughtSoFar, bulkN) : 0;
         return (
           <div
             key={def.id}
@@ -152,12 +157,14 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
               {currency === 'dust' && (
                 <button
                   type="button"
-                  class={`btn btn--sm ${isUnlocked && have >= bulkCost ? '' : 'btn--dim'}`}
+                  class={`btn btn--sm btn--narrow ${bulk >= 2 ? '' : 'btn--dim'}`}
                   disabled={!isUnlocked}
-                  onClick={() => dispatch(() => store.actions.buyPack(def.id, BULK))}
-                  aria-label={`Buy 10 ${def.name} for ${formatNumber(bulkCost)} Dust`}
+                  onClick={() => dispatch(() => store.actions.buyPack(def.id, bulkN))}
+                  aria-label={`Buy ${bulkN} ${def.name} for ${formatNumber(bulkCost)} Dust`}
+                  data-testid={`bulk-${def.id}`}
                 >
-                  ×{BULK}
+                  ×{bulkN}
+                  <small>{formatNumber(bulkCost)}</small>
                 </button>
               )}
             </div>

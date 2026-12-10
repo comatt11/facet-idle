@@ -4,6 +4,7 @@ import { TREES } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
+import { pop } from '../fx';
 import { useStore } from '../store-context';
 
 const TREE_LABELS: Record<TreeId, string> = {
@@ -30,6 +31,24 @@ export function UpgradesScreen() {
   const levels = state.run.upgrades;
   const shards = state.currencies.shards;
   const nodes = store.content.upgrades.filter((u) => u.tree === tree.value);
+  const lastBought = useSignal<string | null>(null);
+  /** Affordable, unlocked, not maxed nodes per tree, for the tab counts. */
+  const ready = (id: TreeId): number =>
+    store.content.upgrades.filter((u) => {
+      const level = levels[u.id] ?? 0;
+      return (
+        u.tree === id &&
+        level < u.maxLevel &&
+        (!u.requires || (levels[u.requires] ?? 0) >= 1) &&
+        shards >= upgradeCost(u, level)
+      );
+    }).length;
+  const buy = (node: UpgradeNodeDef, el: HTMLElement) => {
+    const ok = dispatch(() => (store.actions.buyUpgrade(node.id), true));
+    if (ok !== true) return;
+    lastBought.value = node.id;
+    pop(el.closest('.row')?.querySelector('.row__level'), 1.5);
+  };
 
   return (
     <div class="stack" data-testid="screen-upgrades">
@@ -45,6 +64,11 @@ export function UpgradesScreen() {
             data-testid={`tree-${id}`}
           >
             {TREE_LABELS[id]}
+            {ready(id) > 0 && (
+              <span class="segmented__count" data-testid={`tree-ready-${id}`}>
+                {ready(id)}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -71,7 +95,10 @@ export function UpgradesScreen() {
         return (
           <div
             key={node.id}
-            class={`row ${locked ? 'row--locked' : ''}`}
+            class={`row ${locked ? 'row--locked' : ''} ${affordable && !maxed && !locked ? 'row--ready' : ''} ${lastBought.value === node.id ? 'row--bought' : ''}`}
+            onAnimationEnd={() => {
+              if (lastBought.peek() === node.id) lastBought.value = null;
+            }}
             data-testid={`upgrade-${node.id}`}
           >
             <div class="row__main">
@@ -87,7 +114,7 @@ export function UpgradesScreen() {
               type="button"
               class={`btn btn--sm ${affordable && !maxed && !locked ? '' : 'btn--dim'}`}
               disabled={maxed || locked}
-              onClick={() => dispatch(() => store.actions.buyUpgrade(node.id))}
+              onClick={(e) => buy(node, e.currentTarget)}
               aria-label={`Buy ${node.name}`}
             >
               {maxed ? 'MAX' : `${formatNumber(cost)} ◈`}

@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { Banners, useRewardBanners } from './components/Banners';
+import { tabBadges } from './components/badges';
 import { Hud } from './components/Hud';
 import type { Route, TabId } from './components/TabBar';
 import { TabBar } from './components/TabBar';
@@ -77,7 +78,7 @@ export function App() {
           {r === 'settings' && <SettingsScreen />}
           {r === 'stats' && <StatsScreen />}
         </main>
-        <TabBar route={r} onSelect={onTab} />
+        <TabBar route={r} onSelect={onTab} badges={tabBadges(store)} />
       </div>
       <Toasts />
       <Banners />
