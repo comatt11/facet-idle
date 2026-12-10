@@ -5,6 +5,7 @@
 import type { OfflineResult, RevealedCard } from '@facet/engine';
 import { RARITIES } from '@facet/content';
 import { formatDuration, formatNumber } from '@facet/engine';
+import { ColossusAway } from '../colossus/ColossusAway';
 import { HaulCart } from '../commissions/HaulCart';
 import { useStore } from '../store-context';
 
@@ -50,6 +51,7 @@ export function WelcomeBack({ result, onCollect, onOpenNow }: WelcomeBackProps) 
           </span>
           <span class="welcome-back__label">Dust</span>
         </p>
+        <ColossusAway result={result} />
         <HaulCart packs={result.haul} />
         {cards.length > 0 && (
           <>
