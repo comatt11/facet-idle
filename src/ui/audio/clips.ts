@@ -336,6 +336,15 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'colossus.arrive': 'colossusArrive',
   'colossus.crack': 'colossusCrack',
   'colossus.defeat': 'colossusFall',
+  // Turret expansion (T0 placeholders; T9 replaces them with turret clips).
+  'socket.open': 'hardpointOpen',
+  'socket.set': 'emplacementPlaced',
+  'mark.bought': 'upgradeBuy',
+  'volley.ready': 'glintSpawn',
+  'volley.fire': 'charge',
+  'volley.end': 'frenzyEnd',
+  // The Mine's buy button used to play this itself; the event now voices every Seam (Foreman too).
+  'seam.struck': 'tierUnlocked',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */

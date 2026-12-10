@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT, EMPLACEMENT_TYPES, HARDPOINT_COUNT } from '@facet/content';
 import { createStore, phase2FixtureState } from '@facet/engine';
 import { StoreProvider } from '../store-context';
-import { STAGE } from '../screens/turret-layout';
+import { STAGE } from '../turrets/layout';
 import { Emplacements, ringSignature } from './Emplacements';
 import { strengthWhy } from './HardpointPicker';
 import { HIT_RADIUS, HP_PIXEL, mountFor, slotPlaces } from './ring-layout';

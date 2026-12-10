@@ -28,7 +28,7 @@ import {
   type EmplacementSource,
   type MockEmplacementSource,
 } from './source';
-import { STAGE } from '../screens/turret-layout';
+import { STAGE } from '../turrets/layout';
 import { TypeIcon } from './TypeIcon';
 import './emplacements.css';
 

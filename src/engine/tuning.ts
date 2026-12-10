@@ -65,6 +65,13 @@ export const OFFLINE_BASE_RATE = 0.5;
 
 /** Rich Veins defaults when the upgrade node omits them. */
 export const DEFAULT_VEIN = { intervalS: 60, mult: 10, durationS: 5 };
+/** Volley charges that can be banked (manual mode). A full meter on a full bank fires one. */
+export const VOLLEY_BANK = 2;
+/**
+ * Battery heat (Derived.battery.heat): 0 up to coolShotsPerS (the fastest rate
+ * the Mine draws one bolt per shot), 1 at hotShotsPerS, log-scaled between.
+ */
+export const BATTERY_HEAT = { coolShotsPerS: 1 / 0.3, hotShotsPerS: 100 / 3 };
 
 /** Polished stays unlocked at run start once the player has refined at least once. */
 export const TIER_UNLOCKED_AFTER_FIRST_REFINE: PackTier = 'polished';

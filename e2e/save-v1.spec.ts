@@ -32,7 +32,7 @@ test('a schema 1 save loads, migrates and plays', async ({ page }) => {
     };
   });
   const old = JSON.parse(v1) as { packQueue: string[]; refines: number };
-  expect(s.v).toBe(3);
+  expect(s.v).toBe(4);
   expect(s.refines).toBe(old.refines);
   expect(s.depth).toBe(1);
   expect(s.queue.map((q) => q.tier)).toEqual(old.packQueue);

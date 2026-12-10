@@ -13,12 +13,17 @@
  * and low-HP bonuses do not apply), a tap deals what it deals a lode (the larger
  * of its Dust and LODE_TUNING.tapDamageS of turret damage), and offline Dust
  * lands as one lump (OfflineResult.colossusDamage). Damage past 0 HP is lost.
+ *
+ * Turret expansion (T0): colossusDamageMult adds the crit bonus, volleyMult
+ * while a Volley fires and bossMult with colossusBossMult (Lancer Mark V);
+ * taps take tapMult and the offline lump offlineMult.
  */
 import type { Content, Family } from '@facet/content';
 import { COLOSSUS_TUNING, LODE_TUNING } from '@facet/content';
 import type { Mods } from '../economy';
-import { incomePerSecond } from '../economy';
+import { incomePerSecond, volleyActive } from '../economy';
 import type { ColossusView, GameState, QueuedPack } from '../types';
+import { critBonusFactor } from './lode';
 import type { EngineSystem, SystemContext } from './types';
 
 /** 0..9: a crack at every 10% of HP lost. */
@@ -40,7 +45,16 @@ const isUp = (s: Readonly<GameState>): boolean =>
 
 /** Damage per second landing on the Colossus (0 when none is up). */
 export function colossusDps(s: Readonly<GameState>, content: Content, m: Mods): number {
-  return isUp(s) ? incomePerSecond(s, content, m) * m.damage.mult : 0;
+  return isUp(s) ? incomePerSecond(s, content, m) * colossusDamageMult(s, m) : 0;
+}
+
+/** Mods.damage multiplier on turret damage against the Colossus (no volley outside a Volley). */
+export function colossusDamageMult(s: Readonly<GameState>, m: Mods): number {
+  const d = m.damage;
+  let f = d.mult * critBonusFactor(m);
+  if (d.colossusBossMult) f *= d.bossMult;
+  if (volleyActive(s, m)) f *= d.volleyMult;
+  return f;
 }
 
 /** True when a Colossus should arrive at `now`. */
@@ -139,7 +153,11 @@ export const colossusSystem: EngineSystem = {
     if (a.type === 'tap') {
       if (!isUp(s)) return;
       const dps = colossusDps(s, ctx.content, ctx.mods);
-      colossusDamage(s, Math.max(a.dust, dps * LODE_TUNING.tapDamageS), ctx);
+      colossusDamage(
+        s,
+        Math.max(a.dust, dps * LODE_TUNING.tapDamageS) * ctx.mods.damage.tapMult,
+        ctx,
+      );
     } else if (a.type === 'collectOffline') {
       const { result } = a;
       // A Colossus that came due while away only takes the damage after it arrived.
@@ -151,7 +169,10 @@ export const colossusSystem: EngineSystem = {
         const sinceS = Math.max(0, (s.lastSeen - dueAt) / 1000);
         share = Math.min(1, sinceS / result.elapsedS);
       }
-      result.colossusDamage += colossusDamage(s, result.dust * share * ctx.mods.damage.mult, ctx);
+      const d = ctx.mods.damage;
+      const mult =
+        d.mult * critBonusFactor(ctx.mods) * (d.colossusBossMult ? d.bossMult : 1) * d.offlineMult;
+      result.colossusDamage += colossusDamage(s, result.dust * share * mult, ctx);
     }
   },
 };

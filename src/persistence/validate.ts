@@ -7,8 +7,10 @@ import {
   CURRENCIES,
   EMPLACEMENT_TYPES,
   FAMILIES,
+  FOCUS_SOCKET_COUNT,
   HARDPOINT_COUNT,
   LODE_TRAITS,
+  MARK_MAX,
   PACK_TIERS,
   SEALS,
 } from '@facet/content';
@@ -142,6 +144,35 @@ export function validateState(raw: unknown): string[] {
     strArray(emp.unlocked, 'emplacements.unlocked', EMPLACEMENT_TYPES);
   }
 
+  const sockets = raw.sockets;
+  if (!isObj(sockets)) err('sockets', 'expected object');
+  else {
+    const g = sockets.gems;
+    if (!Array.isArray(g) || g.length !== FOCUS_SOCKET_COUNT)
+      err('sockets.gems', `expected ${FOCUS_SOCKET_COUNT} entries`);
+    else
+      g.forEach((x: unknown, i) => {
+        if (x !== null && !isStr(x)) err(`sockets.gems[${i}]`, 'expected string or null');
+      });
+    const o = sockets.open;
+    if (!Array.isArray(o) || o.length !== FOCUS_SOCKET_COUNT || !o.every(isBool))
+      err('sockets.open', `expected ${FOCUS_SOCKET_COUNT} booleans`);
+    strArray(sockets.rewarded, 'sockets.rewarded', FAMILIES);
+  }
+
+  const armory = raw.armory;
+  if (!isObj(armory)) err('armory', 'expected object');
+  else {
+    const marks = armory.marks;
+    if (!isObj(marks)) err('armory.marks', 'expected object');
+    else
+      for (const t of EMPLACEMENT_TYPES) {
+        const m = marks[t];
+        if (!isNum(m) || !Number.isInteger(m) || m < 1 || m > MARK_MAX)
+          err(`armory.marks.${t}`, `expected an integer 1..${MARK_MAX}`);
+      }
+  }
+
   const col = raw.colossus;
   if (!isObj(col)) err('colossus', 'expected object');
   else {
@@ -209,11 +240,12 @@ export function validateState(raw: unknown): string[] {
     else
       for (const [k, v] of Object.entries(bsu))
         if (!isBool(v)) err(`run.bonusSlotUsed.${k}`, 'expected boolean');
-    const vein = run.vein;
-    if (!isObj(vein)) err('run.vein', 'expected object');
+    const volley = run.volley;
+    if (!isObj(volley)) err('run.volley', 'expected object');
     else {
-      num(vein, 'run.vein', 'nextInS', { min: 0 });
-      num(vein, 'run.vein', 'activeForS', { min: 0 });
+      num(volley, 'run.volley', 'nextInS', { min: 0 });
+      num(volley, 'run.volley', 'activeForS', { min: 0 });
+      num(volley, 'run.volley', 'charges', { min: 0 });
     }
     const lode = run.lode;
     if (!isObj(lode)) err('run.lode', 'expected object');
@@ -257,7 +289,7 @@ export function validateState(raw: unknown): string[] {
     const auto = settings.automation;
     if (!isObj(auto)) err('settings.automation', 'expected object');
     else
-      for (const k of ['foreman', 'quartermaster', 'autoChallenge'])
+      for (const k of ['foreman', 'quartermaster', 'autoChallenge', 'volley'])
         bool(auto, 'settings.automation', k);
   }
 
@@ -279,6 +311,8 @@ export function validateState(raw: unknown): string[] {
       'colossiDefeated',
       'autoTurrets',
       'autoPacks',
+      'volleysFired',
+      'marksBought',
     ])
       num(stats, 'stats', k, { min: 0 });
   }

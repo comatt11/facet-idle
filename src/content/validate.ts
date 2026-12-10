@@ -128,6 +128,19 @@ export function validateContent(content: Content): ValidationIssue[] {
   for (const e of content.emplacements) {
     if (!(EMPLACEMENT_TYPES as readonly string[]).includes(e.id))
       issues.push({ path: `emplacements.${e.id}`, message: 'unknown emplacement type' });
+    if (!(e.marks.perMark >= 0))
+      issues.push({ path: `emplacements.${e.id}.marks`, message: 'perMark must be >= 0' });
+  }
+  // Turret expansion: one socket element per family at most.
+  dup(
+    'focusElements',
+    content.focusElements.map((f) => f.family),
+  );
+  for (const f of content.focusElements) {
+    if (!(FAMILIES as readonly string[]).includes(f.family))
+      issues.push({ path: `focusElements.${f.family}`, message: 'unknown family' });
+    if (!(f.effect.perPoint >= 0))
+      issues.push({ path: `focusElements.${f.family}`, message: 'perPoint must be >= 0' });
   }
   for (const a of content.achievements) {
     if (a.track !== undefined && (a.tier === undefined || a.goal === undefined))

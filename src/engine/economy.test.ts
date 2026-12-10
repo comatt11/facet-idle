@@ -89,16 +89,16 @@ describe('tick', () => {
     expect(JSON.stringify(before)).toBe(json);
   });
 
-  it('Rich Veins multiplies income while a vein is active', () => {
+  it('Overcharge (Volley) multiplies income while a Volley fires', () => {
     const { store } = makeStore((s) => {
       s.run.upgrades['rich-veins'] = 1;
-      s.run.vein = { nextInS: 1, activeForS: 0 };
+      s.run.volley = { nextInS: 1, activeForS: 0, charges: 0 };
     });
     store.actions.tick(1);
-    expect(store.state.value.run.vein.activeForS).toBe(5);
+    expect(store.state.value.run.volley.activeForS).toBe(5);
     expect(store.derived.incomePerSecond.value).toBeCloseTo(10);
     store.actions.tick(5);
-    expect(store.state.value.run.vein.activeForS).toBe(0);
+    expect(store.state.value.run.volley.activeForS).toBe(0);
     expect(store.derived.incomePerSecond.value).toBeCloseTo(1);
   });
 

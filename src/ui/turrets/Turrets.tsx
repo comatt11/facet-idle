@@ -2,8 +2,9 @@ import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { formatNumber } from '@facet/engine';
 import { popTarget } from '../fx';
-import { STAGE, layoutTurrets } from './turret-layout';
-import { createTurretRenderer, type TurretRenderer } from './turret-render';
+import { STAGE, layoutTurrets } from './layout';
+import { createTurretRenderer, type TurretRenderer } from './render';
+import { DEFAULT_LOOK, type BatteryLook } from './look';
 
 /** Shot interval: Rapid Fire levels shorten it, down to a floor. */
 export const BASE_SHOT_S = 1.4;
@@ -34,15 +35,25 @@ interface TurretsProps {
   onHit?: () => number;
   /** Every bolt that lands, at stage-centre coords (the lode flashes the facet it hits). */
   onBolt?: ((x: number, y: number) => void) | undefined;
+  /** What every render layer draws from (Derived.battery via lookFromBattery, or the lab). */
+  look?: BatteryLook;
 }
 
 /**
  * Every owned turret (bought plus Extra Turret), ringed around the Mine gem and
  * shooting it. All turrets are shown: the layout adds rings and shrinks the
- * pixel size as the count grows (turret-layout.ts), and a two-canvas renderer
- * draws them (turret-render.ts), so hundreds stay within the frame budget.
+ * pixel size as the count grows (layout.ts), and a two-canvas renderer
+ * draws them (render/), so hundreds stay within the frame budget.
  */
-export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit, onBolt }: TurretsProps) {
+export function Turrets({
+  count,
+  fireRateLevel,
+  shotsPerS,
+  still,
+  onHit,
+  onBolt,
+  look = DEFAULT_LOOK,
+}: TurretsProps) {
   const baseRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<TurretRenderer | null>(null);
@@ -86,6 +97,10 @@ export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit, onBolt 
       renderer.current = null;
     };
   }, [count > 0]);
+
+  useEffect(() => {
+    renderer.current?.setLook(look);
+  }, [look, count > 0]);
 
   useEffect(() => {
     renderer.current?.update(layout, period, still);

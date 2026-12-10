@@ -14,20 +14,25 @@ fails the build when two content items share a name or when a system word is use
 
 ## Mine
 
-| Word       | Meaning                                                | In code                    |
-| ---------- | ------------------------------------------------------ | -------------------------- |
-| Mine       | The first tab.                                         | screen `mine`              |
-| turret     | Bought with Dust; fires at the lode.                   | `run.mines`, tree `mining` |
-| Seam       | Every 5 turrets bought multiplies turret output.       | `seamStep`, `seamMult`     |
-| lode       | The breakable gem in the Mine. Never "the gem".        | `run.lode`                 |
-| depth      | Lodes broken in a row this run, plus one.              | `lode.depth`               |
-| trait      | Plain, Rich, Shardbearing, Brittle, Armored, Geode.    | `LodeTraitDef`             |
-| boss       | The lode at every 10th depth, on a 30 s timer.         | `lode.boss`                |
-| weak point | The tap target during a boss fight. Never "glint".     | `weakPointLeftS`           |
-| hardpoint  | One of 6 ring slots that hold a special turret.        | `emplacements`             |
-| Overcharge | The 60 s fire-rate burst upgrade.                      | `rich-veins`, `vein`       |
-| Glint      | The tap event with a prize: Frenzy, Strike or a pack.  | `glint`                    |
-| Colossus   | The multi-day boss. The word is used for nothing else. | `colossus`                 |
+| Word       | Meaning                                                | In code                     |
+| ---------- | ------------------------------------------------------ | --------------------------- |
+| Mine       | The first tab.                                         | screen `mine`               |
+| turret     | Bought with Dust; fires at the lode.                   | `run.mines`, tree `mining`  |
+| Seam       | Every 5 turrets bought multiplies turret output.       | `seamStep`, `seamMult`      |
+| lode       | The breakable gem in the Mine. Never "the gem".        | `run.lode`                  |
+| depth      | Lodes broken in a row this run, plus one.              | `lode.depth`                |
+| trait      | Plain, Rich, Shardbearing, Brittle, Armored, Geode.    | `LodeTraitDef`              |
+| boss       | The lode at every 10th depth, on a 30 s timer.         | `lode.boss`                 |
+| weak point | The tap target during a boss fight. Never "glint".     | `weakPointLeftS`            |
+| hardpoint  | One of 6 ring slots that hold a special turret.        | `emplacements`              |
+| Overcharge | The 60 s fire-rate burst upgrade.                      | `rich-veins`, `Mods.volley` |
+| Glint      | The tap event with a prize: Frenzy, Strike or a pack.  | `glint`                     |
+| Colossus   | The multi-day boss. The word is used for nothing else. | `colossus`                  |
+| Volley     | Overcharge as a charge: fire by hand, bank 2, or auto. | `run.volley`, `volley.*`    |
+| socket     | One of 3 battery slots that hold an owned gem.         | `sockets`, `setSocket`      |
+| element    | What a socketed gem's family does (Scorch, Arc...).    | `focusElements`             |
+| Armory     | Permanent Marks I to V per hardpoint type.             | `armory`, `buyMark`         |
+| Mark       | One Armory level of a hardpoint type.                  | `armory.marks`              |
 
 ## Packs
 

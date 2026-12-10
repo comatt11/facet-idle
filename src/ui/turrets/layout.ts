@@ -3,14 +3,7 @@
  * around the gem, inner ring first; when they no longer fit, the whole battery
  * steps down to a smaller pixel size so every turret stays on screen.
  */
-import {
-  BARREL,
-  BARREL_MUZZLE_X,
-  BARREL_PIVOT,
-  BASE,
-  BASE_PIVOT,
-  spriteSize,
-} from './turret-sprite';
+import { BARREL, BARREL_MUZZLE_X, BARREL_PIVOT, BASE, BASE_PIVOT, spriteSize } from './sprites';
 
 /** Stage the turrets are drawn in (CSS px), gem at its centre. */
 export const STAGE = { w: 340, h: 280 } as const;

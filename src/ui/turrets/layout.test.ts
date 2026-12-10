@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PIXEL_STEPS, STAGE, capacityAt, layoutTurrets } from './turret-layout';
-import { turretCycle } from './turret-render';
+import { PIXEL_STEPS, STAGE, capacityAt, layoutTurrets } from './layout';
+import { turretCycle } from './render';
 import { MIN_SHOT_S, shotPeriodS } from './Turrets';
 
 describe('turret layout', () => {

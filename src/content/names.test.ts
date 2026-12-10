@@ -18,6 +18,7 @@ const KINDS = [
   'seals',
   'commissions',
   'emplacements',
+  'focusElements',
 ] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -53,6 +54,10 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   overclock: ['upgrades'],
   overcharge: ['upgrades'],
   frenzy: [],
+  // Turret expansion.
+  volley: [],
+  socket: [],
+  armory: [],
 };
 
 /** Names that use a reserved word on purpose, with the reason. */

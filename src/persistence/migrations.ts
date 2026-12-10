@@ -122,10 +122,65 @@ export const migrateV2toV3 = (raw: Raw): Raw => {
   return out;
 };
 
+/**
+ * 3 -> 4 (turret expansion). run.vein becomes run.volley with the same timer
+ * (nextInS, activeForS: a save mid-Overcharge stays mid-Volley) and no banked
+ * charges. Sockets start empty, opened where the save already meets the unlock
+ * (depth record 20, 2 Refines, depth record 100: the schema 4 values, as
+ * literals). Every Armory type at Mark I, Auto-Volley on, zeroed counters.
+ * Malformed input passes through for validateState to report.
+ */
+export const migrateV3toV4 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  const records = isObj(raw.records) ? raw.records : null;
+  const bestDepth = records && typeof records.bestDepth === 'number' ? records.bestDepth : 0;
+  const refines = typeof raw.refines === 'number' ? raw.refines : 0;
+
+  if (isObj(raw.run) && !('volley' in raw.run)) {
+    const { vein, ...run } = raw.run;
+    const v = isObj(vein) ? vein : {};
+    out.run = {
+      ...run,
+      volley: {
+        nextInS: typeof v.nextInS === 'number' ? v.nextInS : 60,
+        activeForS: typeof v.activeForS === 'number' ? v.activeForS : 0,
+        charges: 0,
+      },
+    };
+  }
+  out.sockets ??= {
+    gems: [null, null, null],
+    open: [bestDepth >= 20, refines >= 2, bestDepth >= 100],
+    rewarded: [],
+  };
+  out.armory ??= {
+    marks: {
+      lancer: 1,
+      gatling: 1,
+      mortar: 1,
+      prospector: 1,
+      resonator: 1,
+      'prism-lance': 1,
+    },
+  };
+  if (
+    isObj(raw.settings) &&
+    isObj(raw.settings.automation) &&
+    !('volley' in raw.settings.automation)
+  )
+    out.settings = {
+      ...raw.settings,
+      automation: { ...raw.settings.automation, volley: true },
+    };
+  if (isObj(raw.stats)) out.stats = { volleysFired: 0, marksBought: 0, ...raw.stats };
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
   { from: 2, to: 3, migrate: migrateV2toV3 },
+  { from: 3, to: 4, migrate: migrateV3toV4 },
 ];
 
 export type MigrateResult =
