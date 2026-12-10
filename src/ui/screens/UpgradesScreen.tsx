@@ -2,6 +2,7 @@ import { useSignal } from '@preact/signals';
 import type { TreeId, UpgradeNodeDef } from '@facet/content';
 import { TREES } from '@facet/content';
 import { formatNumber } from '@facet/engine';
+import { BatteryPreview, kickPreview, nodeValues, noteTurretUpgrade } from '../battery';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { pop } from '../fx';
@@ -106,11 +107,18 @@ function ShardTree({ tree }: { tree: TreeId }) {
     if (ok !== true) return;
     lastBought.value = node.id;
     pop(el.closest('.row')?.querySelector('.row__level'), 1.5);
+    if (tree === 'mining') {
+      // T8: the preview fires a salvo at once; the Mine plays a wave on return.
+      kickPreview(node.effect.kind);
+      noteTurretUpgrade(node.id);
+      pop(el.closest('.row')?.querySelector('.row__vals'), 1.3);
+    }
   };
 
   return (
     <div class="stack" data-testid={`tree-view-${tree}`}>
       <p class="muted">{TREE_BLURB[tree]}</p>
+      {tree === 'mining' && <BatteryPreview />}
 
       {nodes.length === 0 && (
         <Panel>
@@ -127,6 +135,7 @@ function ShardTree({ tree }: { tree: TreeId }) {
         const locked = requiredLevel < 1;
         const cost = upgradeCost(node, level);
         const affordable = shards >= cost;
+        const vals = tree === 'mining' && !locked ? nodeValues(node, state, store.content) : null;
         const requiredName = node.requires
           ? (store.content.upgrades.find((u) => u.id === node.requires)?.name ?? node.requires)
           : '';
@@ -147,6 +156,20 @@ function ShardTree({ tree }: { tree: TreeId }) {
                 </span>
               </div>
               <div class="row__desc">{locked ? `Requires ${requiredName}` : node.description}</div>
+              {vals && (
+                <div class="row__vals" data-testid={`upgrade-vals-${node.id}`}>
+                  <span data-testid={`upgrade-now-${node.id}`}>{vals.now}</span>
+                  {vals.next !== null && (
+                    <>
+                      {' → '}
+                      <span class="row__vals-next" data-testid={`upgrade-next-${node.id}`}>
+                        {vals.next}
+                      </span>
+                    </>
+                  )}
+                  {vals.unit && <span class="row__vals-unit"> {vals.unit}</span>}
+                </div>
+              )}
             </div>
             <button
               type="button"
