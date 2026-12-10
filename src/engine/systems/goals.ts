@@ -21,6 +21,7 @@ import {
 import { ECONOMY } from '../tuning';
 import type { GameState, Goal, GoalKind, LodeView } from '../types';
 import { openHardpoints, unlockBuyable } from './emplacements';
+import { emptySocketGoal } from './sockets';
 
 /** Lower = shown first among goals with the same reachability. */
 export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
@@ -290,6 +291,7 @@ export function nextGoals(s: GameState, content: Content, m: Mods, lode: LodeVie
     ...tierGoals(s, content),
     ...setGoals(s, content, m),
     ...hardpointGoal(s, content),
+    ...emptySocketGoal(s, content),
     seamGoal(s),
   ].sort(compareGoals);
 }

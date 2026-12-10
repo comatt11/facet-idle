@@ -8,6 +8,7 @@ import type { ClipSpec, Voice } from './synth';
 import { echo, impact, note, twinkle } from './voices';
 import { PHASE1_CLIPS } from './clips-phase1';
 import { PHASE2_CLIPS } from './clips-phase2';
+import { TURRET_CLIPS } from './clips-turrets';
 
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
@@ -275,6 +276,7 @@ export const CLIPS = {
   },
   ...PHASE1_CLIPS,
   ...PHASE2_CLIPS,
+  ...TURRET_CLIPS,
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -336,15 +338,15 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'colossus.arrive': 'colossusArrive',
   'colossus.crack': 'colossusCrack',
   'colossus.defeat': 'colossusFall',
-  // Turret expansion (T0 placeholders; T9 replaces them with turret clips).
-  'socket.open': 'hardpointOpen',
-  'socket.set': 'emplacementPlaced',
-  'mark.bought': 'upgradeBuy',
-  'volley.ready': 'glintSpawn',
-  'volley.fire': 'charge',
-  'volley.end': 'frenzyEnd',
-  // The Mine's buy button used to play this itself; the event now voices every Seam (Foreman too).
-  'seam.struck': 'tierUnlocked',
+  // Turret expansion (T9). Variants in EVENT_CLIP_VARIANTS; the fire bed in fire.ts.
+  'socket.open': 'socketOpen',
+  'socket.set': 'socketLumen',
+  'mark.bought': 'markBoltDown',
+  'volley.ready': 'volleyReady',
+  'volley.fire': 'volleySlam',
+  'volley.end': 'volleyEnd',
+  // The only Seam sound: the Mine's buy button and the Foreman both reach it through the event.
+  'seam.struck': 'seamRankUp',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
@@ -364,6 +366,11 @@ export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'auto.pack': 1000,
   // A bulk open can chain several fusions; the grid spaces them, this is a floor.
   'fusion.slam': 60,
+  // A bulk buy or the Foreman can strike several Seams in one step: one fanfare.
+  'seam.struck': 400,
+  'mark.bought': 120,
+  'socket.set': 60,
+  'volley.end': 200,
 };
 
 export const SOUND_EVENTS: readonly GameEventName[] = EVENT_NAMES;
