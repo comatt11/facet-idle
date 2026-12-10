@@ -110,6 +110,44 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
     ['heavy', 550],
     ['success', 800],
   ],
+  // Phase 2 (Y6). Timed to the clip hits in audio/clips-phase2.ts. Automation
+  // (auto.turret, auto.pack) is background work and gets no haptic on purpose.
+  'hardpoint.open': [
+    ['heavy', 0],
+    ['medium', 400],
+  ],
+  'emplacement.placed': [
+    ['medium', 0],
+    ['light', 90],
+  ],
+  'emplacement.unlocked': [
+    ['medium', 0],
+    ['success', 380],
+  ],
+  // Three inputs tap in, the slam lands at 180 ms.
+  'fusion.slam': [
+    ['light', 0],
+    ['light', 60],
+    ['light', 120],
+    ['heavy', 180],
+  ],
+  // Footfalls at 0, 300 and 600 ms, then the horn.
+  'colossus.arrive': [
+    ['heavy', 0],
+    ['heavy', 300],
+    ['heavy', 600],
+    ['medium', 800],
+    ['heavy', 1000],
+  ],
+  'colossus.crack': 'medium',
+  'colossus.defeat': [
+    ['heavy', 0],
+    ['heavy', 80],
+    ['heavy', 200],
+    ['medium', 400],
+    ['heavy', 600],
+    ['success', 1000],
+  ],
 };
 
 const REVEAL_BY_RARITY: Record<Rarity, GameEventName> = {
@@ -211,7 +249,51 @@ export const EVENT_HAPTIC_VARIANTS: { [E in GameEventName]?: HapticResolver<E> }
     ['heavy', 180],
     ...rarityPattern(gemRarity(gemId), 360),
   ],
+  // Unbolting a turret is a soft tap, not a clamp.
+  'emplacement.placed': ({ type }) =>
+    type === null
+      ? 'light'
+      : [
+          ['medium', 0],
+          ['light', 90],
+        ],
+  'fusion.slam': ({ chain }) => fusionHaptic(chain),
+  // Shallow cracks knock, past half HP they double, the last one rolls.
+  'colossus.crack': ({ stage }) => {
+    const s = stage ?? 1;
+    if (s >= 9)
+      return [
+        ['heavy', 0],
+        ['heavy', 80],
+        ['medium', 180],
+      ];
+    return s >= 5
+      ? [
+          ['medium', 0],
+          ['heavy', 60],
+        ]
+      : 'medium';
+  },
 };
+
+/**
+ * Fusion haptic: the slam speeds up with the sound (a semitone per link) and
+ * grows a beat per link, up to 3 extra, so a long chain feels like it builds.
+ */
+export function fusionHaptic(chain: number | undefined): HapticStep[] {
+  const link = Math.max(1, Math.floor(chain ?? 1));
+  const rate = Math.pow(2, Math.min(12, link - 1) / 12);
+  const t = (ms: number) => Math.round(ms / rate);
+  const steps: HapticStep[] = [
+    ['light', 0],
+    ['light', t(60)],
+    ['light', t(120)],
+    ['heavy', t(180)],
+  ];
+  for (let i = 1; i < Math.min(4, link); i++) steps.push(['medium', t(180) + i * 70]);
+  if (link >= 3) steps.push(['success', t(180) + Math.min(4, link) * 70]);
+  return steps;
+}
 
 /** Minimum gap between two haptics of the same event, ms. Fast breaks must not buzz nonstop. */
 export const HAPTIC_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
@@ -219,6 +301,8 @@ export const HAPTIC_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'lode.break': 250,
   'pack.granted': 200,
   'trophy.claimed': 120,
+  'fusion.slam': 90,
+  'colossus.crack': 150,
 };
 
 /** Resolve the pattern for an event and payload; null = none. */

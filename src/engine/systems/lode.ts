@@ -546,3 +546,57 @@ export function lodeView(s: GameState, content: Content, m: Mods): LodeView {
       : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Deep Start (Phase 2, Y4)
+// ---------------------------------------------------------------------------
+
+export interface DeepStartPayout {
+  /** Depth the run now starts at (1 = nothing skipped). */
+  depth: number;
+  shards: number;
+  packs: QueuedPack[];
+}
+
+/**
+ * Deep Start depth for a share of the depth record: floor(record x share), one
+ * less when that lands on a boss (a fresh run would only miss it). 1 = no skip.
+ */
+export function deepStartDepth(bestDepth: number, share: number): number {
+  let d = Math.floor(bestDepth * share);
+  if (isBossDepth(d)) d -= 1;
+  return Math.max(1, d);
+}
+
+/**
+ * Move a fresh run (depth 1) down to `target`. Every skipped lode pays its
+ * Shards at its depth (Plain, bosses at their fixed trait); every skipped boss
+ * also pays its per-run packs (source 'deepStart', capped like a real win).
+ * No Dust, no first-clear Keys or choices, no lifetime break counters.
+ */
+export function deepStart(s: GameState, ctx: SystemContext, target: number): DeepStartPayout {
+  const lode = s.run.lode;
+  const depth = Math.floor(target);
+  if (!(depth > lode.depth) || isBossDepth(depth))
+    return { depth: lode.depth, shards: 0, packs: [] };
+  const plain = traitDef(ctx.content, 'plain');
+  let shards = 0;
+  const packs: QueuedPack[] = [];
+  for (let d = lode.depth; d < depth; d++) {
+    if (isBossDepth(d)) {
+      shards += breakShards(d, traitDef(ctx.content, bossTrait(ctx.content, d)));
+      for (const p of bossPacks(s, ctx.content, d)) packs.push({ ...p, source: 'deepStart' });
+      lode.bossesCleared += 1;
+    } else shards += breakShards(d, plain);
+  }
+  shards *= ctx.mods.damage.shardMult;
+  // Fresh previews from the target depth, then arrive (the first one is its trait).
+  const bonus = ctx.mods.damage.traitWeightBonus;
+  lode.upcoming = Array.from({ length: LODE_TUNING.previewCount }, (_, i) =>
+    rollUpcoming(s, ctx.content, depth + i, bonus),
+  );
+  arrive(s, ctx, depth, false);
+  if (shards > 0) ctx.addShards(s, shards);
+  ctx.grantPacks(s, packs);
+  return { depth, shards, packs };
+}

@@ -94,3 +94,22 @@ export const burst = (at: number, dur: number, tone: number, gain = 1, decay = 0
   decay,
   gain,
 });
+
+/** Chord: sustained sines with a soft attack. */
+export const chord = (
+  freqs: number[],
+  at: number,
+  dur: number,
+  gain = 0.5,
+  extra: Partial<Voice> = {},
+): Voice[] =>
+  freqs.map((f) => ({
+    wave: 'sine',
+    freq: f,
+    at,
+    dur,
+    attack: 0.03,
+    release: dur * 0.5,
+    gain,
+    ...extra,
+  }));

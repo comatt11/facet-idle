@@ -40,7 +40,7 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['gems-25', 'Shelf', 25, 'Own 25 unique gems.'],
     ['gems-50', 'Display Case', 50, 'Own 50 unique gems.'],
     ['gems-100', 'Vault', 100, 'Own 100 unique gems.'],
-    ['gems-132', 'Full Catalog', 132, 'Own all 132 gems and relics.'],
+    ['gems-132', 'Full Catalog', 133, 'Own all 133 gems and relics.'],
   ],
   depthRecord: [
     ['depth-10', 'Topsoil', 10, 'Reach depth 10.'],
@@ -96,7 +96,7 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['relics-3', 'Oddities', 3, 'Own 3 relics.'],
     ['relics-6', 'Cabinet', 6, 'Own 6 relics.'],
     ['relics-9', 'Hoard', 9, 'Own 9 relics.'],
-    ['all-relics', 'Reliquary', 12, 'Own all 12 relics.'],
+    ['all-relics', 'Reliquary', 13, 'Own all 13 relics.'],
   ],
   sealedPacks: [
     ['sealed-1', 'Break the Seal', 1, 'Open a sealed pack.'],

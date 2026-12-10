@@ -1,11 +1,19 @@
 import { useSignal } from '@preact/signals';
 import { PRISM_FIRST_SCORE, PRISM_SCORE_PER_E, REFINE_SCORE_THRESHOLD } from '@facet/content';
-import { computeMods, formatNumber, prismsForScore } from '@facet/engine';
+import { computeMods, formatNumber, isBossDepth, prismsForScore } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
 import { dispatch, pushToast } from '../dispatch';
 import { haptic } from '../platform';
 import { useStore } from '../store-context';
+import { AUTOMATION_SWITCHES } from './SettingsScreen';
+
+/** Depth a fresh run starts at with Deep Start (mirrors engine deepStartDepth). */
+function deepStartDepth(bestDepth: number, share: number): number {
+  let d = Math.floor(bestDepth * share);
+  if (isBossDepth(d)) d -= 1;
+  return Math.max(1, d);
+}
 
 /** Prestige screen: score vs threshold, preview, confirm, then permanent Prism perks. */
 export function RefineScreen() {
@@ -84,6 +92,17 @@ export function RefineScreen() {
           const level = state.prismPerks[perk.id] ?? 0;
           const maxed = level >= perk.maxLevel;
           const affordable = prisms >= perk.costPerLevel;
+          const sw = AUTOMATION_SWITCHES.find((a) => a.perk === perk.id);
+          const auto = state.settings.automation;
+          const switchOn = sw ? auto[sw.key] : false;
+          const e = perk.effect;
+          const deep =
+            e.kind === 'deepStart' && level > 0
+              ? deepStartDepth(
+                  state.records.bestDepth,
+                  e.depthShareByLevel[Math.min(level, e.depthShareByLevel.length) - 1] ?? 0,
+                )
+              : 0;
           return (
             <div key={perk.id} class="row" data-testid={`perk-${perk.id}`}>
               <div class="row__main">
@@ -94,16 +113,40 @@ export function RefineScreen() {
                   </span>
                 </div>
                 <div class="row__desc">{perk.description}</div>
+                {deep > 1 && (
+                  <div class="row__desc" data-testid="deep-start-depth">
+                    Next run starts at depth {deep}.
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                class={`btn btn--sm ${affordable && !maxed ? '' : 'btn--dim'}`}
-                disabled={maxed}
-                onClick={() => dispatch(() => store.actions.buyPrismPerk(perk.id))}
-                aria-label={`Buy ${perk.name}`}
-              >
-                {maxed ? 'MAX' : `${formatNumber(perk.costPerLevel)} ◇`}
-              </button>
+              {sw && maxed ? (
+                <button
+                  type="button"
+                  class={`btn btn--sm ${switchOn ? '' : 'btn--dim'}`}
+                  aria-pressed={switchOn}
+                  aria-label={`${perk.name} ${switchOn ? 'on' : 'off'}`}
+                  onClick={() =>
+                    dispatch(() =>
+                      store.actions.updateSettings({
+                        automation: { ...auto, [sw.key]: !switchOn },
+                      }),
+                    )
+                  }
+                  data-testid={`perk-switch-${perk.id}`}
+                >
+                  {switchOn ? 'ON' : 'OFF'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  class={`btn btn--sm ${affordable && !maxed ? '' : 'btn--dim'}`}
+                  disabled={maxed}
+                  onClick={() => dispatch(() => store.actions.buyPrismPerk(perk.id))}
+                  aria-label={`Buy ${perk.name}`}
+                >
+                  {maxed ? 'MAX' : `${formatNumber(perk.costPerLevel)} ◇`}
+                </button>
+              )}
             </div>
           );
         })}
