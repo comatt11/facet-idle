@@ -1,50 +1,39 @@
-import type { ScreenId } from '../screens';
-import { SCREEN_LABELS } from '../screens';
+import type { Route, ScreenId } from '../screens';
+import { SCREENS, SCREEN_LABELS } from '../screens';
 
-/** The route the shell is showing. 'more' is a UI-only menu over refine/settings/stats. */
-export type Route = ScreenId | 'more' | 'stats' | 'workshop';
-
-export const TABS = ['mine', 'packs', 'collection', 'upgrades', 'more'] as const;
-export type TabId = (typeof TABS)[number];
-
-export const TAB_LABELS: Record<TabId, string> = {
-  mine: SCREEN_LABELS.mine,
-  packs: SCREEN_LABELS.packs,
-  collection: SCREEN_LABELS.collection,
-  upgrades: SCREEN_LABELS.upgrades,
-  more: 'More',
-};
+export type { Route } from '../screens';
+export const TABS = SCREENS;
+export type TabId = ScreenId;
+export const TAB_LABELS = SCREEN_LABELS;
 
 const TAB_ICONS: Record<TabId, string> = {
   mine: '⛏',
   packs: '▣',
   collection: '◆',
   upgrades: '▲',
-  more: '⋯',
+  goals: '✎',
 };
 
-export const tabForRoute = (route: Route): TabId =>
-  route === 'refine' ||
-  route === 'settings' ||
-  route === 'stats' ||
-  route === 'workshop' ||
-  route === 'more'
-    ? 'more'
-    : route;
+/** Settings shows over the tab it was opened from; that tab stays lit. */
+export const tabForRoute = (route: Route, from: TabId): TabId =>
+  route === 'settings' ? from : route;
 
 /** A number shows a count, true shows a dot, anything else shows nothing. */
 export type TabBadges = Partial<Record<TabId, number | boolean>>;
 
 export function TabBar({
   route,
+  from = 'packs',
   onSelect,
   badges = {},
 }: {
   route: Route;
+  /** The tab under Settings while Settings is open. */
+  from?: TabId;
   onSelect: (tab: TabId) => void;
   badges?: TabBadges;
 }) {
-  const active = tabForRoute(route);
+  const active = tabForRoute(route, from);
   return (
     <nav class="nav" aria-label="Main">
       {TABS.map((id) => (

@@ -5,7 +5,10 @@ import { formatNumber } from '@facet/engine';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { pop } from '../fx';
+import { upgradesSegment } from '../nav';
+import type { UpgradesSegment } from '../screens';
 import { useStore } from '../store-context';
+import { RefineScreen } from './RefineScreen';
 
 const TREE_LABELS: Record<TreeId, string> = {
   mining: 'Turrets',
@@ -23,26 +26,81 @@ const TREE_BLURB: Record<TreeId, string> = {
 export const upgradeCost = (node: UpgradeNodeDef, level: number): number =>
   Math.ceil(node.baseCost * node.costGrowth ** level);
 
-/** Three Shard trees as tabs; one tree visible at a time to keep rows tappable. */
+/** Shards are spent per-tree; ready = unlocked, not maxed, affordable now. */
+function readyNodes(
+  upgrades: readonly UpgradeNodeDef[],
+  levels: Record<string, number>,
+  shards: number,
+  tree: TreeId,
+): number {
+  return upgrades.filter((u) => {
+    const level = levels[u.id] ?? 0;
+    return (
+      u.tree === tree &&
+      level < u.maxLevel &&
+      (!u.requires || (levels[u.requires] ?? 0) >= 1) &&
+      shards >= upgradeCost(u, level)
+    );
+  }).length;
+}
+
+/**
+ * Upgrades tab: the three Shard trees, then Prisms (Refine, Prism perks,
+ * automation). One segment visible at a time to keep rows tappable.
+ */
 export function UpgradesScreen() {
   const store = useStore();
-  const tree = useSignal<TreeId>('mining');
+  const seg = upgradesSegment.value;
+  const state = store.state.value;
+  const refineReady = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
+  const segments: UpgradesSegment[] = [...TREES, 'prisms'];
+  return (
+    <div class="stack" data-testid="screen-upgrades">
+      <div class="segmented" role="tablist" aria-label="Upgrades">
+        {segments.map((id) => {
+          const ready =
+            id === 'prisms'
+              ? 0
+              : readyNodes(store.content.upgrades, state.run.upgrades, state.currencies.shards, id);
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={seg === id}
+              class="segmented__btn"
+              onClick={() => (upgradesSegment.value = id)}
+              data-testid={`tree-${id}`}
+            >
+              {id === 'prisms' ? 'Prisms' : TREE_LABELS[id]}
+              {ready > 0 && (
+                <span class="segmented__count" data-testid={`tree-ready-${id}`}>
+                  {ready}
+                </span>
+              )}
+              {id === 'prisms' && refineReady && (
+                <span
+                  class="segmented__count segmented__count--dot"
+                  data-testid="tree-ready-prisms"
+                  aria-label="Refine ready"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {seg === 'prisms' ? <RefineScreen /> : <ShardTree tree={seg} />}
+    </div>
+  );
+}
+
+function ShardTree({ tree }: { tree: TreeId }) {
+  const store = useStore();
   const state = store.state.value;
   const levels = state.run.upgrades;
   const shards = state.currencies.shards;
-  const nodes = store.content.upgrades.filter((u) => u.tree === tree.value);
+  const nodes = store.content.upgrades.filter((u) => u.tree === tree);
   const lastBought = useSignal<string | null>(null);
-  /** Affordable, unlocked, not maxed nodes per tree, for the tab counts. */
-  const ready = (id: TreeId): number =>
-    store.content.upgrades.filter((u) => {
-      const level = levels[u.id] ?? 0;
-      return (
-        u.tree === id &&
-        level < u.maxLevel &&
-        (!u.requires || (levels[u.requires] ?? 0) >= 1) &&
-        shards >= upgradeCost(u, level)
-      );
-    }).length;
   const buy = (node: UpgradeNodeDef, el: HTMLElement) => {
     const ok = dispatch(() => (store.actions.buyUpgrade(node.id), true));
     if (ok !== true) return;
@@ -51,33 +109,13 @@ export function UpgradesScreen() {
   };
 
   return (
-    <div class="stack" data-testid="screen-upgrades">
-      <div class="segmented" role="tablist" aria-label="Upgrade tree">
-        {TREES.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tree.value === id}
-            class="segmented__btn"
-            onClick={() => (tree.value = id)}
-            data-testid={`tree-${id}`}
-          >
-            {TREE_LABELS[id]}
-            {ready(id) > 0 && (
-              <span class="segmented__count" data-testid={`tree-ready-${id}`}>
-                {ready(id)}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-      <p class="muted">{TREE_BLURB[tree.value]}</p>
+    <div class="stack" data-testid={`tree-view-${tree}`}>
+      <p class="muted">{TREE_BLURB[tree]}</p>
 
       {nodes.length === 0 && (
         <Panel>
           <p class="muted" data-testid="upgrades-empty">
-            No {TREE_LABELS[tree.value]} upgrades in the catalog yet.
+            No {TREE_LABELS[tree]} upgrades in the catalog yet.
           </p>
         </Panel>
       )}

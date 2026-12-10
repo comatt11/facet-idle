@@ -1,11 +1,37 @@
-/** Screen ids for the bottom nav. WP5 owns the screens; keep these ids. */
-export const SCREENS = ['mine', 'packs', 'collection', 'upgrades', 'refine', 'settings'] as const;
+/**
+ * Where things live in the UI. Five bottom tabs, each system has one home:
+ * - Mine: the lode, turrets, emplacements.
+ * - Packs: shop, queue, opening.
+ * - Collection: Gems (milestone track on top), Sets, Workshop.
+ * - Upgrades: the three Shard trees and Prisms (Refine, Prism perks, automation).
+ * - Goals: Commissions, Trophies, lifetime stats.
+ * Settings is not a tab: the gear in the HUD opens it.
+ */
+import type { TreeId } from '@facet/content';
+
+/** Bottom-nav tabs. */
+export const SCREENS = ['mine', 'packs', 'collection', 'upgrades', 'goals'] as const;
 export type ScreenId = (typeof SCREENS)[number];
 export const SCREEN_LABELS: Record<ScreenId, string> = {
   mine: 'Mine',
   packs: 'Packs',
   collection: 'Collection',
   upgrades: 'Upgrades',
-  refine: 'Refine',
-  settings: 'Settings',
+  goals: 'Goals',
 };
+
+/** What the shell shows: a tab, or Settings over it. */
+export type Route = ScreenId | 'settings';
+
+/** Segments of the Collection tab. */
+export const COLLECTION_SEGMENTS = ['gems', 'sets', 'workshop'] as const;
+export type CollectionSegment = (typeof COLLECTION_SEGMENTS)[number];
+
+/** Segments of the Upgrades tab: the three Shard trees, then Prisms. */
+export type UpgradesSegment = TreeId | 'prisms';
+
+/** A place a link or a Next-up goal can jump to. */
+export type NavTarget =
+  | { screen: 'collection'; segment?: CollectionSegment }
+  | { screen: 'upgrades'; segment?: UpgradesSegment }
+  | { screen: Exclude<ScreenId, 'collection' | 'upgrades'> | 'settings' };

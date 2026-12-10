@@ -6,7 +6,7 @@ import { Panel } from '../components/Panel';
 import { dispatch, pushToast } from '../dispatch';
 import { haptic } from '../platform';
 import { useStore } from '../store-context';
-import { AUTOMATION_SWITCHES } from './SettingsScreen';
+import { AUTOMATION_SWITCHES, AutomationPanel } from './AutomationPanel';
 
 /** Depth a fresh run starts at with Deep Start (mirrors engine deepStartDepth). */
 function deepStartDepth(bestDepth: number, share: number): number {
@@ -15,7 +15,10 @@ function deepStartDepth(bestDepth: number, share: number): number {
   return Math.max(1, d);
 }
 
-/** Prestige screen: score vs threshold, preview, confirm, then permanent Prism perks. */
+/**
+ * Upgrades > Prisms: Refine (score vs threshold, preview, confirm), permanent Prism
+ * perks, and the automation switches those perks unlock.
+ */
 export function RefineScreen() {
   const store = useStore();
   const confirming = useSignal(false);
@@ -151,6 +154,8 @@ export function RefineScreen() {
           );
         })}
       </Panel>
+
+      <AutomationPanel />
 
       {confirming.value && (
         <ConfirmSheet

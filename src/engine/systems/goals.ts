@@ -125,7 +125,7 @@ function setGoals(s: GameState, content: Content, m: Mods): Goal[] {
         : `${set.name}: 1 gem short (${gem.name})`,
       progress: 1 - 1 / Math.max(2, setSize(set, content)),
       reachable: canCraft,
-      screen: 'collection',
+      screen: canCraft ? 'workshop' : 'sets',
     };
     if (!best || (g.reachable && !best.reachable)) best = g;
   }
@@ -152,7 +152,7 @@ function wishlistGoal(s: GameState, content: Content, m: Mods): Goal[] {
       label: have >= cost ? `Craft ${gem.name} now` : `Craft ${gem.name}`,
       progress: clamp01(have / cost),
       reachable: have >= cost,
-      screen: 'collection',
+      screen: 'workshop',
     },
   ];
 }
@@ -168,7 +168,7 @@ function trophyGoal(s: GameState, content: Content): Goal[] {
       label: open.length === 1 ? `Claim trophy: ${name}` : `Claim ${open.length} trophies`,
       progress: 1,
       reachable: true,
-      screen: 'collection',
+      screen: 'goals',
     },
   ];
 }
@@ -205,7 +205,7 @@ function commissionGoal(s: GameState, content: Content): Goal[] {
         : `${def.name} (${Math.min(slot.progress, def.goal)}/${def.goal})`,
       progress,
       reachable: done,
-      screen: 'packs',
+      screen: 'goals',
     };
     if (
       !best ||
@@ -228,7 +228,7 @@ function refineGoal(s: GameState, content: Content, m: Mods): Goal[] {
       label: `Refine for ${prisms} Prisms`,
       progress: 1,
       reachable: true,
-      screen: 'refine',
+      screen: 'prisms',
     },
   ];
 }

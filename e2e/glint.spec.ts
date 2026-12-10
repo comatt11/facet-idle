@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-const TABS = ['Mine', 'Packs', 'Collection', 'Upgrades', 'More'] as const;
+const TABS = ['Mine', 'Packs', 'Collection', 'Upgrades', 'Goals'] as const;
 
 test('a Glint is catchable on all five tabs and pays its prize', async ({ page }) => {
   await page.goto('/');

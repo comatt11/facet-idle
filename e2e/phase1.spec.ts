@@ -81,9 +81,8 @@ test('Phase 1 systems work together in one session', async ({ page }) => {
   await page.getByTestId('opening-close').tap();
 
   // Trophies: claim everything by hand, Renown rises, Shards are paid once.
-  await nav.getByRole('button', { name: 'More', exact: true }).tap();
+  await nav.getByRole('button', { name: 'Goals', exact: true }).tap();
   await expect(page.getByTestId('commissions-day')).toBeVisible();
-  await page.getByTestId('more-stats').tap();
   const shardsBefore = await page.evaluate(() => window.__facet!.state.value.currencies.shards);
   await page.getByTestId('claim-all').tap();
   const s2 = await page.evaluate(() => window.__facet!.state.value);
@@ -92,8 +91,8 @@ test('Phase 1 systems work together in one session', async ({ page }) => {
   await expect(page.getByTestId('renown')).toContainText(`+${s2.trophiesClaimed.length}% Dust`);
 
   // Workshop renders against a real mid-game state.
-  await nav.getByRole('button', { name: 'More', exact: true }).tap();
-  await page.getByTestId('more-workshop').tap();
+  await nav.getByRole('button', { name: 'Collection', exact: true }).tap();
+  await page.getByTestId('collection-seg-workshop').tap();
   await expect(page.getByTestId('screen-workshop')).toBeVisible();
 
   // Commissions count the Phase 1 stats: lodes, bosses, Glints, sealed packs.
