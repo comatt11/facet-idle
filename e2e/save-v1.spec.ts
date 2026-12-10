@@ -39,6 +39,9 @@ test('a schema 1 save loads, migrates and plays', async ({ page }) => {
   // Time away since the save: the welcome-back modal comes first.
   await page.getByRole('button', { name: 'Collect', exact: true }).tap();
   await page.getByRole('navigation').getByRole('button', { name: 'Packs', exact: true }).tap();
-  await expect(page.getByTestId('queue-count')).toHaveText(String(old.packQueue.length));
+  // Offline damage breaks lodes (Geodes drop packs), so the queue can only grow.
+  const after = await page.evaluate(() => window.__facet!.state.value.packQueue.length);
+  expect(after).toBeGreaterThanOrEqual(old.packQueue.length);
+  await expect(page.getByTestId('queue-count')).toHaveText(String(after));
   expect(errors).toEqual([]);
 });
