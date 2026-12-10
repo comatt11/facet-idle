@@ -226,3 +226,17 @@ describe('computeOffline', () => {
     expect(RARITIES).toContain('mythic');
   });
 });
+
+describe('Return Haul preview (X7)', () => {
+  it('lists one unsealed pack per 2 h away, capped, one tier under the best unlocked', async () => {
+    const { CONTENT } = await import('@facet/content');
+    const s = createInitialState({ now: 0 });
+    s.run.unlockedTiers = ['rough', 'polished', 'brilliant'];
+    const r = computeOffline(s, 5 * H * 1000, CONTENT);
+    expect(r.haul).toEqual([
+      { tier: 'polished', seal: null, family: null, source: 'haul' },
+      { tier: 'polished', seal: null, family: null, source: 'haul' },
+    ]);
+    expect(computeOffline(s, 100 * H * 1000, CONTENT).haul).toHaveLength(4);
+  });
+});

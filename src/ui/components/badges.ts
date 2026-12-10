@@ -3,6 +3,7 @@
  * visible from any screen.
  */
 import type { GameStore } from '@facet/engine';
+import { commissionsReady } from '../commissions/CommissionsCard';
 import type { TabBadges } from './TabBar';
 
 export function tabBadges(store: GameStore): TabBadges {
@@ -31,8 +32,10 @@ export function tabBadges(store: GameStore): TabBadges {
   let unseen = 0;
   for (const id in state.collection) if (!state.collection[id]!.seen) unseen++;
 
-  // More: a Refine that pays at least one Prism.
-  const more = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
+  // More: a Refine that pays at least one Prism, or a Commission or crate to claim.
+  const more =
+    (store.derived.canRefine.value && store.derived.refinePreview.value >= 1) ||
+    commissionsReady(state, store.content);
 
   return { packs, collection: unseen, upgrades, more };
 }

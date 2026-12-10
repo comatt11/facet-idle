@@ -1,4 +1,5 @@
 import { achievementProgress, formatDuration, formatNumber } from '@facet/engine';
+import { CommissionsCard } from '../commissions';
 import { rewardText } from '../components/Banners';
 import type { Route } from '../components/TabBar';
 import { Panel } from '../components/Panel';
@@ -17,6 +18,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const earned = store.state.value.achievements.length;
   return (
     <div class="stack" data-testid="screen-more">
+      <CommissionsCard />
       {LINKS.map((l) => (
         <button
           key={l.route}
