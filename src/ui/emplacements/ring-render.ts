@@ -3,6 +3,11 @@
  * pixel size, Resonator links, each type's fire, and the placement moments
  * (drop-in and bolt-down, lift-off, a hardpoint opening).
  *
+ * Armory (T7): each type draws at its Mark (sprites.ts markLook); a Mark
+ * bought replays the bolt-down on every placed copy with a "MK III" tag; Mark V
+ * copies carry a gold glint. Under each Gatling plate a ramp bar fills with the
+ * live spin-up, under each Prism Lance plate one pip per 5 stacks.
+ *
  * One canvas over the Mine stage, origin at the gem centre. Everything is a
  * handful of drawImage / fillRect / stroke calls per frame (six turrets at
  * most), effects live in small capped pools. Under reduced motion it draws one
@@ -23,7 +28,15 @@ import {
   type Mount,
   type SlotPlace,
 } from './ring-layout';
-import { LOOKS, paletteFor, rasterize, spriteSize } from './sprites';
+import {
+  LOOKS,
+  markGlintRow,
+  markLook,
+  markNumeral,
+  paletteFor,
+  rasterize,
+  spriteSize,
+} from './sprites';
 
 const DPR_CAP = 1.5;
 const MAX_CHIPS = 120;
@@ -44,11 +57,21 @@ export const TIMING = {
 export const DROP = { fall: 0.36, squash: 0.12, bolt0: 0.5, boltGap: 0.08, end: 0.95 } as const;
 const LIFT_S = 0.3;
 const OPEN_S = 0.8;
+/** Mark-up: hop, bolts drive home again, a ring in the type's colour, the new Mark rises. */
+export const MARK_UP = { hop: 0.2, bolt0: 0.22, end: 1 } as const;
+/** Mark V glint: one sweep along the gold trim every `period` s. */
+const GLINT = { period: 2.6, sweep: 0.5 } as const;
+/** Meters under the plate: Gatling ramp bar, Prism Lance pips (one per `perPip` stacks). */
+export const METER = { w: 34, h: 4, y: 27, pip: 4, gap: 1, perPip: 5 } as const;
 
 export interface RingInput {
   hardpoints: readonly HardpointView[];
   gatlingBonus: number;
   lanceStacks: number;
+  /** Armory Mark per type (1 when absent). */
+  marks?: Readonly<Partial<Record<EmplacementTypeId, number>>>;
+  /** What the meters fill against (defaults: Mark I numbers). */
+  caps?: { rampCap: number; maxStacks: number };
 }
 
 export interface RingCallbacks {
@@ -65,11 +88,13 @@ export interface RingCallbacks {
 }
 
 interface Anim {
-  kind: 'drop' | 'lift' | 'open';
+  kind: 'drop' | 'lift' | 'open' | 'mark';
   start: number;
   /** The type that is lifting off. */
   type?: EmplacementTypeId;
   landed?: boolean;
+  /** The Mark just reached (kind 'mark'). */
+  mark?: number;
 }
 
 interface Chip {
@@ -121,14 +146,15 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   canvas.width = Math.round(STAGE.w * dpr);
   canvas.height = Math.round(STAGE.h * dpr);
   const places = slotPlaces();
-  const sprites = new Map<EmplacementTypeId, Sprites>();
-  const spritesOf = (t: EmplacementTypeId): Sprites => {
-    let s = sprites.get(t);
+  const sprites = new Map<string, Sprites>();
+  const spritesOf = (t: EmplacementTypeId, mark: number): Sprites => {
+    const k = `${t}:${mark}`;
+    let s = sprites.get(k);
     if (!s) {
-      const look = LOOKS[t];
+      const look = markLook(t, mark);
       const pal = paletteFor(look);
       s = { base: rasterize(look.base, pal), head: look.head ? rasterize(look.head, pal) : null };
-      sprites.set(t, s);
+      sprites.set(k, s);
     }
     return s;
   };
@@ -144,6 +170,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   let still = false;
   let clock = 0;
   const live = () => cb.live?.() ?? input ?? { gatlingBonus: 0, lanceStacks: 0 };
+  const markOf = (t: EmplacementTypeId): number => input?.marks?.[t] ?? 1;
+  const caps = () => input?.caps ?? { rampCap: 1, maxStacks: TIMING.prismLance.maxStacks };
   const anims: (Anim | null)[] = Array.from({ length: HARDPOINT_COUNT }, () => null);
   const lastCycle: number[] = [];
   const gatAcc: number[] = Array.from({ length: HARDPOINT_COUNT }, () => 0);
@@ -253,11 +281,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     dy: number,
     squash: number,
     alpha: number,
+    mark = markOf(type),
   ) => {
     const ctx = active;
     if (!ctx) return;
-    const look = LOOKS[type];
-    const sp = spritesOf(type);
+    const look = markLook(type, mark);
+    const sp = spritesOf(type, mark);
     const m = mountOf(p, type);
     const b = spriteSize(look.base);
     const px = HP_PIXEL;
@@ -410,6 +439,31 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       let squash = 1;
       let alpha = 1;
       let settled = true;
+      if (a?.kind === 'mark') {
+        const k = t - a.start;
+        if (k >= MARK_UP.end) anims[h.slot] = null;
+        else {
+          if (k < MARK_UP.hop) {
+            const u = k / MARK_UP.hop;
+            dy = -12 * Math.sin(u * Math.PI);
+            squash = 1 + 0.06 * Math.sin(u * Math.PI);
+          } else if (!a.landed) {
+            a.landed = true;
+            markLanded(p, h.type);
+          }
+          boltDown(p, k - MARK_UP.bolt0 + DROP.bolt0);
+          turret(p, h.type, dy, squash, alpha);
+          // White flash on the new sprite, fading over the hop.
+          if (k < MARK_UP.hop * 1.5) {
+            ctx.globalCompositeOperation = 'lighter';
+            turret(p, h.type, dy, squash, 0.8 * (1 - k / (MARK_UP.hop * 1.5)));
+            ctx.globalCompositeOperation = 'source-over';
+          }
+          markTag(p, a.mark ?? markOf(h.type), k);
+          if (h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
+          continue;
+        }
+      }
       if (a?.kind === 'drop') {
         const k = t - a.start;
         settled = false;
@@ -433,6 +487,78 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       if (settled && h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
     }
     shooters = ready;
+    // Reduced motion: the meters as of this update (live ones draw per frame).
+    if (still) for (const h of hp) if (h.open && h.type) meters(places[h.slot]!, h);
+  };
+
+  /** The Gatling ramp bar or the Prism Lance pips under one plate. */
+  const meters = (p: SlotPlace, h: HardpointView) => {
+    const ctx = active;
+    if (!ctx || !input || h.strength <= 0) return;
+    const y = Math.round(p.y + METER.y);
+    if (h.type === 'gatling') {
+      const gat = input.hardpoints.reduce(
+        (a, x) => a + (x.open && x.type === 'gatling' ? x.strength : 0),
+        0,
+      );
+      const f =
+        gat > 0 ? Math.max(0, Math.min(1, live().gatlingBonus / (gat * caps().rampCap))) : 0;
+      const x = Math.round(p.x - METER.w / 2);
+      ctx.fillStyle = '#1a1428';
+      ctx.fillRect(x - 1, y - 1, METER.w + 2, METER.h + 2);
+      ctx.fillStyle = '#3a3150';
+      ctx.fillRect(x, y, METER.w, METER.h);
+      const fw = Math.round(METER.w * f);
+      if (fw > 0) {
+        ctx.fillStyle = LOOKS.gatling.shade;
+        ctx.fillRect(x, y, fw, METER.h);
+        ctx.fillStyle = LOOKS.gatling.accent;
+        ctx.fillRect(x, y, fw, METER.h - 2);
+        // Hot tip; the whole bar runs white-hot at the cap.
+        ctx.fillStyle = f >= 0.999 ? LOOKS.gatling.glow : '#ffffff';
+        if (f >= 0.999) ctx.fillRect(x, y, fw, 1);
+        ctx.fillRect(x + fw - 2, y, 2, METER.h);
+      }
+    } else if (h.type === 'prism-lance') {
+      const max = caps().maxStacks;
+      const n = Math.ceil(max / METER.perPip);
+      const stacks = Math.max(0, Math.min(max, live().lanceStacks));
+      const step = METER.pip + METER.gap;
+      const x0 = Math.round(p.x - (n * step - METER.gap) / 2);
+      const look = LOOKS['prism-lance'];
+      ctx.fillStyle = '#1a1428';
+      ctx.fillRect(x0 - 1, y - 1, n * step - METER.gap + 2, METER.pip + 2);
+      for (let i = 0; i < n; i++) {
+        const fill = Math.max(0, Math.min(1, (stacks - i * METER.perPip) / METER.perPip));
+        const x = x0 + i * step;
+        ctx.fillStyle = fill >= 1 ? '#ffffff' : fill > 0 ? look.accent : '#3a3150';
+        ctx.fillRect(x, y, METER.pip, METER.pip);
+        if (fill >= 1) {
+          ctx.fillStyle = look.accent;
+          ctx.fillRect(x, y + METER.pip - 1, METER.pip, 1);
+        }
+      }
+    }
+  };
+
+  /** Mark V: a gold glint runs along the trim, once per period, staggered by slot. */
+  const glint = (p: SlotPlace, h: HardpointView, t: number) => {
+    const ctx = active;
+    if (!ctx || !h.type || markOf(h.type) < 5) return;
+    const u = ((t / GLINT.period + slotPhase(h.slot)) % 1) * GLINT.period;
+    if (u > GLINT.sweep) return;
+    const k = u / GLINT.sweep;
+    const m = mountOf(p, h.type);
+    const b = spriteSize(LOOKS[h.type].base);
+    const px = HP_PIXEL;
+    const x = m.bx + Math.round(k * (b.w - 2)) * px;
+    const y = m.by + markGlintRow(h.type) * px;
+    ctx.globalAlpha = Math.sin(k * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, px * 2, px);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(x + px * 0.5, y - px, px, px * 3);
+    ctx.globalAlpha = 1;
   };
 
   /** Per-frame layer (the turret renderer's fx canvas, under the static layer): shots and particles. */
@@ -442,6 +568,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const t = clock;
     linkMotes(input.hardpoints, t);
     for (const f of shooters) {
+      const p = places[f.h.slot]!;
+      meters(p, f.h);
+      glint(p, f.h, t);
       const charge = chargeOf(f.h.type!, f.h.slot, t, live().lanceStacks);
       if (charge > 0) {
         const look = LOOKS[f.h.type!];
@@ -541,7 +670,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       const left = TIMING.lancer.period - u;
       return left < TIMING.lancer.charge ? 1 - left / TIMING.lancer.charge : 0;
     }
-    if (type === 'prism-lance') return 0.35 + 0.65 * (stacks / TIMING.prismLance.maxStacks);
+    if (type === 'prism-lance') return 0.35 + 0.65 * Math.min(1, stacks / caps().maxStacks);
     return 0;
   };
 
@@ -764,7 +893,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       }
       case 'prism-lance': {
         const stacks = live().lanceStacks;
-        const period = TIMING.prismLance.period / (1 + stacks / TIMING.prismLance.maxStacks);
+        const period = TIMING.prismLance.period / (1 + Math.min(1, stacks / caps().maxStacks));
         const { u, hit } = crossed(period);
         const since = u * period;
         if (hit) {
@@ -866,6 +995,10 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           if (now !== before) {
             if (now) anims[h.slot] = { kind: 'drop', start: clock };
             else if (before) anims[h.slot] = { kind: 'lift', start: clock, type: before };
+          } else if (now) {
+            const was = prev.marks?.[now] ?? 1;
+            const is = next.marks?.[now] ?? 1;
+            if (is > was) anims[h.slot] = { kind: 'mark', start: clock, mark: is };
           }
         }
       }
@@ -885,6 +1018,41 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       if (watchdog) clearInterval(watchdog);
     },
   };
+
+  // A Mark-up lands: a ring and sparks in the type's colour (gold at Mark V), a light shake.
+  function markLanded(p: SlotPlace, type: EmplacementTypeId) {
+    const look = LOOKS[type];
+    const gold = markOf(type) >= 5;
+    ring({
+      x: p.x,
+      y: p.y,
+      r0: 8,
+      r1: 40,
+      life: 0.4,
+      max: 0.4,
+      color: gold ? '#ffd166' : look.accent,
+      width: 4,
+    });
+    spray(p.x, p.y - 14, 12, gold ? '#ffd166' : look.glow, 180, 80);
+    cb.onLand?.(p.slot);
+  }
+
+  /** "MK III" rising over the turret. */
+  function markTag(p: SlotPlace, mark: number, k: number) {
+    const ctx = active;
+    if (!ctx) return;
+    const u = Math.min(1, k / MARK_UP.end);
+    ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const y = p.y - 58 - u * 14;
+    const text = `MK ${markNumeral(mark)}`;
+    ctx.fillStyle = '#1a1428';
+    ctx.fillText(text, p.x + 1, y + 1);
+    ctx.fillStyle = mark >= 5 ? '#ffd166' : '#ffffff';
+    ctx.fillText(text, p.x, y);
+    ctx.globalAlpha = 1;
+  }
 
   // The landing moment: a dust puff and a ring on the plate, then the stage shakes.
   function land(slot: number) {

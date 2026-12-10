@@ -130,7 +130,7 @@ export function powerRows(
           ? `Volley ${formatDuration(v.activeForS)} left`
           : v.charges > 0
             ? `${v.charges} Volley ${v.charges === 1 ? 'charge' : 'charges'} ready`
-            : `Volley in ${formatDuration(v.nextInS)}`,
+            : `${s.settings.automation.volley ? 'Auto-Volley' : 'Volley'} in ${formatDuration(Math.ceil(v.nextInS))}`,
       );
     rows.push({
       id: 'burst',

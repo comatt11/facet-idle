@@ -293,11 +293,6 @@ describe('events, actions and stubs', () => {
     expect(seen).toEqual([{ rank: 1, turrets: 5 }]);
     expect(store.derived.battery.value.rank).toBe(1);
   });
-
-  it('stub actions throw NotImplementedError naming the owner', () => {
-    const store = makeStore((s) => (s.currencies.shards = 1e6));
-    expect(() => store.actions.fireVolley()).toThrow(/T3/);
-  });
 });
 
 describe('Derived.battery and Derived.armory', () => {

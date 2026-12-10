@@ -29,7 +29,7 @@ import type { Mods } from '../economy';
 import { gemById } from '../economy';
 import { ActionError } from '../errors';
 import type { CollectionEntry, GameState, Goal, QueuedPack, SocketView } from '../types';
-import { bestDustTier } from './lode';
+import { bestDustTier, lodeFamily } from './lode';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Points multiplier for a socketed gem whose family matches the current lode layer. */
@@ -87,13 +87,11 @@ export function socketView(s: Readonly<GameState>, content: Content): SocketView
 }
 
 /**
- * Family of the lode layer at the run's current depth, or null. Coherence link:
- * a socketed gem of this family counts LAYER_MATCH_MULT x its points. Null
- * until the family-layer change (coherence pass) lands on main; then it reads
- * its layerFamily(depth).
+ * Family of the current lode's layer (coherence family layers). A socketed gem
+ * of this family counts LAYER_MATCH_MULT x its points.
  */
-export function currentLayerFamily(_s: Readonly<GameState>): Family | null {
-  return null;
+export function currentLayerFamily(s: Readonly<GameState>): Family | null {
+  return lodeFamily(s.run.lode);
 }
 
 /**

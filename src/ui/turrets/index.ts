@@ -8,6 +8,6 @@ export { BASE_SHOT_S, MIN_SHOT_S, shotPeriodS, Turrets } from './Turrets';
 export { DEFAULT_LOOK, lookFromBattery } from './look';
 export type { BatteryLook, VolleyPhase } from './look';
 export { STAGE, layoutTurrets } from './layout';
-export { VolleyButton } from './VolleyButton';
+export { labVolleyView, VolleyButton, volleyStatus } from './VolleyButton';
 export { labLook, turretLabParams, useTurretLab } from './TurretLab';
 export type { TurretLab, TurretLabParams } from './TurretLab';
