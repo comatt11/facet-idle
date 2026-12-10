@@ -30,6 +30,7 @@ export type { AchievementProgress } from './achievements';
 
 /** Phase 1 (X0): lode maths for the Mine screen, systems contract, fixtures for UI labs. */
 export { isBossDepth, lodeBaseHp } from './systems/lode';
+export { commissionTier, haulCap, haulSize, haulTier, previewHaul } from './systems/commissions';
 export type { ActionEvent, EngineSystem, SystemContext } from './systems';
 export {
   FIXTURE_COMMISSIONS,

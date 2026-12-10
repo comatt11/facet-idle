@@ -145,9 +145,6 @@ describe('Phase 1 actions (X0)', () => {
       () => store.actions.challengeBoss(),
       () => store.actions.claimTrophy('first-pack'),
       () => store.actions.claimMilestone(1),
-      () => store.actions.rollCommissions('2026-12-10'),
-      () => store.actions.claimCommission(0),
-      () => store.actions.claimCommissionCrate(),
       () => store.actions.chooseGem(0, 0),
       () => store.actions.makeRadiant(content.gems[0]!.id),
     ])
