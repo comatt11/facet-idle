@@ -11,6 +11,7 @@ import { createStore } from '../store';
 import type { GameState } from '../types';
 import {
   applySocketMods,
+  currentLayerFamily,
   emptySocketGoal,
   LAYER_MATCH_MULT,
   socketFamilyPoints,
@@ -52,8 +53,8 @@ const dmg = (s: GameState) => computeMods(s, CONTENT).damage;
 const base = () => dmg(socketed([]));
 
 describe('socket elements (one common, 1 point)', () => {
-  it('Ember Scorch: tap damage +10%', () => {
-    expect(dmg(socketed([gemOf('ember')])).tapMult).toBeCloseTo(base().tapMult * 1.1, 12);
+  it('Ember Scorch: tap damage +10% (x1.5 points: depth 1 is the Ember layer)', () => {
+    expect(dmg(socketed([gemOf('ember')])).tapMult).toBeCloseTo(base().tapMult * 1.15, 12);
   });
   it('Tide Undertow: offline lode damage +4%', () => {
     expect(dmg(socketed([gemOf('tide')])).offlineMult).toBeCloseTo(base().offlineMult * 1.04, 12);
@@ -88,7 +89,7 @@ describe('socket elements (one common, 1 point)', () => {
     expect(socketFamilyPoints(s, CONTENT, null).ember).toBeCloseTo(12 * 1.3, 12);
     own(s, myth, 5, true);
     expect(socketFamilyPoints(s, CONTENT, null).ember).toBe(24);
-    expect(dmg(s).tapMult).toBeCloseTo(base().tapMult * (1 + 24 * 0.1), 12);
+    expect(dmg(s).tapMult).toBeCloseTo(base().tapMult * (1 + 24 * LAYER_MATCH_MULT * 0.1), 12);
   });
 
   it('a closed socket or an unowned gem counts nothing', () => {
@@ -105,6 +106,19 @@ describe('socket elements (one common, 1 point)', () => {
 });
 
 describe('layer link', () => {
+  it('follows the current lode layer: Ember at depth 1, Tide at depth 11', () => {
+    const at = (depth: number) =>
+      socketFamilyPoints(
+        socketed([gemOf('ember'), gemOf('tide')], (s) => {
+          s.run.lode = { ...s.run.lode, depth };
+        }),
+        CONTENT,
+      );
+    expect(at(1)).toEqual({ ember: LAYER_MATCH_MULT, tide: 1 });
+    expect(at(11)).toEqual({ ember: 1, tide: LAYER_MATCH_MULT });
+    expect(currentLayerFamily(socketed([]))).toBe('ember');
+  });
+
   it('a gem matching the current layer counts x1.5 points', () => {
     const s = socketed([gemOf('ember', 'rare'), gemOf('tide')]);
     const p = socketFamilyPoints(s, CONTENT, 'ember');
