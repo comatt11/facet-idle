@@ -8,10 +8,10 @@
  * Every layer draws from one BatteryLook (../look.ts).
  */
 import { stageOverlay } from '../../mine/shatter';
-import { BARREL, BASE, spriteCanvas } from '../sprites';
 import { STAGE, type TurretLayout, type TurretPlace } from '../layout';
 import { baseLayerKey, DEFAULT_LOOK, type BatteryLook } from '../look';
-import { drawBaseLayer } from './base-layer';
+import { barrelsMove, createBaseFx, drawBaseLayer, muzzleAgeFromCycle } from './base-layer';
+import { heatStep } from '../ranks';
 import { addBolt, FIRE_AT, strokeBolts, turretCycle, type Flash } from './bolts';
 import { addImpactFlash, createChips, fillFlashes } from './impacts';
 import { drawVolleyFx } from './volley-fx';
@@ -35,8 +35,6 @@ export function createTurretRenderer(
 ): TurretRenderer {
   const base = baseCanvas.getContext('2d');
   const fx = fxCanvas.getContext('2d');
-  const baseSprite = spriteCanvas(BASE);
-  const barrelSprite = spriteCanvas(BARREL);
   const dpr = Math.min(DPR_CAP, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
   for (const c of [baseCanvas, fxCanvas]) {
     c.width = Math.round(STAGE.w * dpr);
@@ -51,14 +49,22 @@ export function createTurretRenderer(
   let raf = 0;
   let last = 0;
   let lastCycle: number[] = [];
+  let animating = false;
   const chips = createChips();
+  const baseFx = createBaseFx();
+  const clock = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
 
   const drawBase = () => {
-    if (!base || !baseSprite || !barrelSprite) return;
+    if (!base) return;
     base.setTransform(1, 0, 0, 1, 0, 0);
     base.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
     origin(base);
-    drawBaseLayer(base, layout, look, { base: baseSprite, barrel: barrelSprite });
+    // Animated: barrels recoil on the fx canvas each frame; still: they rest here.
+    drawBaseLayer(base, layout, look, {
+      barrels: !animating || !barrelsMove(layout),
+      skip: baseFx.skip(),
+      rank: baseFx.staticRank(look),
+    });
   };
 
   const clearFx = () => {
@@ -77,6 +83,11 @@ export function createTurretRenderer(
 
     clearFx();
     origin(fx);
+    const muzzleAgeS = (i: number) => {
+      const c = turretCycle(i, tS, period);
+      return muzzleAgeFromCycle(c - Math.floor(c), period, FIRE_AT);
+    };
+    if (baseFx.frame(fx, layout, look, tS, muzzleAgeS, dpr)) drawBase();
     const bolts = new Path2D();
     const flashes: Flash[] = [];
     const places = layout.places;
@@ -114,6 +125,9 @@ export function createTurretRenderer(
   return {
     update(next, periodS, still) {
       const resized = next.places.length !== layout.places.length;
+      const wasEmpty = layout.places.length === 0 && !animating;
+      animating = !still && typeof requestAnimationFrame === 'function';
+      baseFx.setLayout(wasEmpty ? { ...next, places: [] } : layout, next, clock(), animating);
       layout = next;
       if (periodS !== period || resized) lastCycle = [];
       period = periodS;
@@ -124,10 +138,15 @@ export function createTurretRenderer(
       if (!still && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(frame);
     },
     setLook(next) {
-      const redraw = baseLayerKey(next) !== baseLayerKey(look);
+      const redraw =
+        baseLayerKey(next) !== baseLayerKey(look) || heatStep(next.heat) !== heatStep(look.heat);
+      baseFx.setLook(look, next, clock(), animating && layout.places.length > 0);
       look = next;
       if (redraw) drawBase();
     },
-    destroy: stop,
+    destroy() {
+      stop();
+      baseFx.clear();
+    },
   };
 }
