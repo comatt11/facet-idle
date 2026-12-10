@@ -4,7 +4,8 @@
  * events only; the context menu and text selection are suppressed for holds.
  */
 export interface GestureHandlers {
-  onTap?: () => void;
+  /** Gets the pointerup event, so a caller can see what was tapped. */
+  onTap?: (e: Event) => void;
   onHold?: () => void;
   onSwipeUp?: () => void;
 }
@@ -103,7 +104,7 @@ export function attachGestures(
     const moved = Math.abs(dx) > slop || Math.abs(dy) > slop;
     const wasConsumed = consumed;
     end();
-    if (!wasConsumed && !moved) handlers.onTap?.();
+    if (!wasConsumed && !moved) handlers.onTap?.(e);
   };
   const cancel = () => end();
   const ctxMenu = (e: Event) => e.preventDefault();

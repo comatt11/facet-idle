@@ -486,6 +486,15 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
             </button>
           )}
         </div>
+        {/* Boss Challenge sits right below Buy turret: visible while mining, outside the tap area. */}
+        {live && (
+          <Guard name="BossPanel">
+            <BossPanel
+              source={lodeSource}
+              onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
+            />
+          </Guard>
+        )}
       </div>
       <Guard name="Emplacements">
         <Emplacements
@@ -501,15 +510,6 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       <Guard name="Colossus">
         <Colossus />
       </Guard>
-
-      {live && (
-        <Guard name="BossPanel">
-          <BossPanel
-            source={lodeSource}
-            onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
-          />
-        </Guard>
-      )}
 
       <Guard name="PowerPanel">
         <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
