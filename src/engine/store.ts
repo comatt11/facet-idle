@@ -54,8 +54,6 @@ import { computeMods } from './mods';
 import {
   FAMILY_COMPLETE_KEYS,
   GEODE_INCOME_SECONDS,
-  MILESTONE_SHARDS_PER_STEP,
-  MILESTONE_UNIQUE_STEP,
   RARITY_RANK,
   REROLL_KEY_COST,
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
@@ -71,7 +69,6 @@ import type {
   RevealedCard,
   RunState,
 } from './types';
-import { newlyEarned } from './achievements';
 import { formatNumber } from './format';
 import type { ActionEvent, SystemContext } from './systems';
 import { SYSTEMS } from './systems';
@@ -82,9 +79,6 @@ import { nextGoals } from './systems/goals';
 import { challengeBoss, lodeView } from './systems/lode';
 import { makeRadiant } from './systems/radiant';
 import { claimMilestone, claimTrophy, renown } from './systems/trophies';
-
-/** Tap-count achievements stop at this many lifetime taps; later taps skip the check. */
-const TAP_ACHIEVEMENT_MAX = 50;
 
 export interface Derived {
   /** Dust per second after every multiplier. */
@@ -177,30 +171,6 @@ export function createStore(opts: StoreOptions): GameStore {
   const starred = new WeakSet<RevealedCard>();
 
   const mods = computed(() => computeMods(state.value, content));
-  const achievementById = new Map(content.achievements.map((a) => [a.id, a]));
-  /**
-   * Set by any action that can earn an achievement; the next commit settles them.
-   * Starts true so a loaded save is credited for what it already did.
-   */
-  let achievementsDirty = true;
-
-  /** Record newly earned achievements on the draft, pay their rewards, emit one event each. */
-  const settleAchievements = (s: GameState) => {
-    achievementsDirty = false;
-    for (const id of newlyEarned(s, content)) {
-      s.achievements.push(id);
-      // Paid on unlock until X3 moves rewards to claimTrophy: record it as claimed.
-      s.trophiesClaimed.push(id);
-      const reward = achievementById.get(id)?.reward;
-      if (reward) {
-        if (reward.currency === 'shards') addShards(s, reward.amount);
-        else if (reward.currency === 'dust') addDust(s, reward.amount);
-        else s.currencies[reward.currency] += reward.amount;
-      }
-      events.emit('achievement.unlocked', { id });
-    }
-  };
-
   /** Context handed to system hooks (src/engine/systems). */
   const makeCtx = (m: Mods): SystemContext => ({
     content,
@@ -233,7 +203,6 @@ export function createStore(opts: StoreOptions): GameStore {
   const edit = <T>(fn: (s: GameState, m: Mods) => T): T => {
     const s = draft(state.value);
     const out = fn(s, mods.peek());
-    if (achievementsDirty) settleAchievements(s);
     state.value = s;
     return out;
   };
@@ -334,18 +303,6 @@ export function createStore(opts: StoreOptions): GameStore {
     return done;
   };
 
-  const settleMilestones = (s: GameState, uniqueBefore: number) => {
-    const uniqueAfter = Object.keys(s.collection).length;
-    const stepBefore = Math.floor(uniqueBefore / MILESTONE_UNIQUE_STEP);
-    const stepAfter = Math.floor(uniqueAfter / MILESTONE_UNIQUE_STEP);
-    for (let step = stepBefore + 1; step <= stepAfter; step++) {
-      // Paid on reach until X3 moves milestones to claimMilestone: record it as claimed.
-      if (s.milestonesClaimed.includes(step)) continue;
-      addShards(s, MILESTONE_SHARDS_PER_STEP * step);
-      s.milestonesClaimed.push(step);
-    }
-  };
-
   const openOne = (s: GameState, m: Mods, index = 0): OpenResult => {
     if (s.packQueue.length === 0) throw new ActionError('empty-queue', 'no packs queued');
     if (!Number.isInteger(index) || index < 0 || index >= s.packQueue.length)
@@ -364,7 +321,6 @@ export function createStore(opts: StoreOptions): GameStore {
 
     const income = incomePerSecond(s, content, m);
     const setsBefore = completedSets(s, content);
-    const uniqueBefore = Object.keys(s.collection).length;
 
     // Reveal events (pack.tear, card.flip, card.reveal.*, card.new, card.shatter) are emitted
     // by the opening UI, which owns reveal timing (WP3). The engine emits pack.opened only.
@@ -380,9 +336,8 @@ export function createStore(opts: StoreOptions): GameStore {
       events.emit('key.dropped', { amount: roll.keysDropped });
     }
 
-    settleMilestones(s, uniqueBefore);
     const setsCompleted = settleSets(s, setsBefore);
-    // Sets and milestones may have changed mods (relics, families): recompute for unlocks.
+    // Sets may have changed mods (relics, families): recompute for unlocks.
     unlockTiers(s, computeMods(s, content));
 
     const result: OpenResult = {
@@ -397,7 +352,6 @@ export function createStore(opts: StoreOptions): GameStore {
       setsCompleted,
     };
     lastOpen = { result, roll };
-    achievementsDirty = true;
     const ctx = makeCtx(m);
     for (const sys of SYSTEMS) sys.packOpened?.(s, result, ctx);
     events.emit('pack.opened', result);
@@ -505,7 +459,6 @@ export function createStore(opts: StoreOptions): GameStore {
         const dust = tapDust(s, content, m);
         addDust(s, dust);
         s.stats.totalTaps += 1;
-        if (s.stats.totalTaps <= TAP_ACHIEVEMENT_MAX) achievementsDirty = true;
         dispatchAction(s, m, { type: 'tap', weak: opts?.weak === true, dust });
       });
     },
@@ -514,7 +467,6 @@ export function createStore(opts: StoreOptions): GameStore {
       edit((s, m) => {
         requireFunds(s, 'dust', mineCost(s));
         s.run.mines += 1;
-        achievementsDirty = true;
         dispatchAction(s, m, { type: 'buyMine' });
       });
     },
@@ -616,7 +568,6 @@ export function createStore(opts: StoreOptions): GameStore {
           throw new ActionError('locked', `${id} requires ${def.requires}`);
         requireFunds(s, 'shards', upgradeCost(def.baseCost, def.costGrowth, level));
         s.run.upgrades[id] = level + 1;
-        achievementsDirty = true;
         dispatchAction(s, m, { type: 'buyUpgrade', id, level: level + 1 });
         events.emit('upgrade.buy', { id, level: level + 1 });
       });
@@ -643,12 +594,9 @@ export function createStore(opts: StoreOptions): GameStore {
         if (gem.family === null) throw new ActionError('invalid', 'relics cannot be crafted');
         requireFunds(s, 'shards', craftCost(gem, m));
         const setsBefore = completedSets(s, content);
-        const uniqueBefore = Object.keys(s.collection).length;
         applyGem(s, m, gem, false, incomePerSecond(s, content, m));
-        settleMilestones(s, uniqueBefore);
         settleSets(s, setsBefore);
         unlockTiers(s, computeMods(s, content));
-        achievementsDirty = true;
         dispatchAction(s, m, { type: 'craftGem', id });
       });
     },
@@ -675,7 +623,6 @@ export function createStore(opts: StoreOptions): GameStore {
         autoAcc = 0;
         lastOpen = null;
         unlockTiers(s, computeMods(s, content));
-        achievementsDirty = true;
         const ctx = makeCtx(m);
         for (const sys of SYSTEMS) sys.refine?.(s, ctx);
         const result: RefineResult = { prisms, keys: m.refineKeys, scoreBefore: score };
@@ -775,7 +722,6 @@ export function createStore(opts: StoreOptions): GameStore {
       autoAcc = 0;
       lastOpen = null;
       forcedRarity.value = null;
-      achievementsDirty = true;
       state.value = next;
     },
 

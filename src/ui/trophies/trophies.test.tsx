@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/preact';
-import { CONTENT } from '@facet/content';
+import { CONTENT, TROPHY_TIER_SHARDS } from '@facet/content';
+
+const [T1, T2] = TROPHY_TIER_SHARDS;
 import type { GameState } from '@facet/engine';
 import { createInitialState, createStore } from '@facet/engine';
 import { StoreProvider } from '../store-context';
@@ -35,7 +37,7 @@ describe('TrophiesPanel', () => {
 
     fireEvent.click(getByTestId('medal-packs-10'));
     expect(store.state.value.trophiesClaimed).toContain('packs-10');
-    expect(store.state.value.currencies.shards).toBe(100);
+    expect(store.state.value.currencies.shards).toBe(T2);
     expect(getByTestId('medal-packs-10').dataset.status).toBe('claimed');
     expect(getByTestId('renown').textContent).toContain('+2% Dust');
     expect(queryByTestId('claim-all')).toBeNull();
@@ -50,7 +52,7 @@ describe('TrophiesPanel', () => {
     expect(getByTestId('claim-all').textContent).toContain('3 trophies');
     fireEvent.click(getByTestId('claim-all'));
     expect(store.state.value.trophiesClaimed).toHaveLength(3);
-    expect(store.state.value.currencies.shards).toBe(25 + 100 + 25);
+    expect(store.state.value.currencies.shards).toBe(T1 + T2 + T1);
     const near = getByTestId('trophies-closest').querySelectorAll('.trophy-near');
     expect(near).toHaveLength(3);
     // taps-500 at 400/500 is the closest locked trophy.

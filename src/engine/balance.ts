@@ -59,6 +59,10 @@ export interface PlayerPolicyOptions {
   seamPaybackS?: number;
   /** Set false to keep the first run going (diagnostics). Default true. */
   refine?: boolean;
+  /** Claim trophies and milestone steps when ready (diagnostics). Default true. */
+  claimTrophies?: boolean;
+  /** Share of Glints the player catches (every Nth one is missed). Default 0.75. 0 = never. */
+  glintCatchRate?: number;
 }
 
 const attempt = (fn: () => void): boolean => {
@@ -99,6 +103,11 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const fillerS = opts.fillerS ?? 10;
   const stallS = opts.stallS ?? 1200;
   const minGain = opts.minGain ?? 2;
+  const claimTrophies = opts.claimTrophies ?? true;
+  const glintCatchRate = opts.glintCatchRate ?? 0.75;
+  let glintsSeen = 0;
+  let glintCaught = 0;
+  let glintWasActive = false;
   let openBudget = 0;
   let lastBuyS = 0;
   return {
@@ -113,10 +122,21 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       const boss = derived.lode.value.boss;
       if (boss && !boss.fighting && boss.projectedWin) attempt(() => actions.challengeBoss());
 
+      // Glints: a player looking at the screen catches most of them, a few seconds in.
+      const glint = s().glint.active;
+      if (glint && !glintWasActive) glintsSeen++;
+      glintWasActive = glint !== null;
+      if (glint && glint.leftS < 6 && glintCaught < glintsSeen * glintCatchRate) {
+        if (attempt(() => actions.catchGlint())) glintCaught++;
+        glintWasActive = false;
+      }
+
       // Claim trophies and milestone steps as soon as they are ready (X3).
-      for (const id of claimableTrophies(s(), content)) attempt(() => actions.claimTrophy(id));
-      for (const step of claimableMilestones(s(), content))
-        attemptAny(() => actions.claimMilestone(step));
+      if (claimTrophies) {
+        for (const id of claimableTrophies(s(), content)) attempt(() => actions.claimTrophy(id));
+        for (const step of claimableMilestones(s(), content))
+          attemptAny(() => actions.claimMilestone(step));
+      }
 
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has

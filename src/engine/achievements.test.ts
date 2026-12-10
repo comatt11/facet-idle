@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT, TROPHY_TRACKS } from '@facet/content';
+import { CONTENT, TROPHY_TIER_SHARDS, TROPHY_TRACKS } from '@facet/content';
 import {
   achievementProgress,
   ActionError,
@@ -43,11 +43,11 @@ describe('trophy catalog', () => {
     }
   });
 
-  it('pays 25/100/400/1,500/5,000 Shards by tier and 8 Keys on top tiers', () => {
+  it('pays TROPHY_TIER_SHARDS by tier and 8 Keys on top tiers', () => {
     const keys = CONTENT.achievements.filter((a) => a.reward?.currency === 'keys');
     expect(keys.reduce((n, a) => n + a.reward!.amount, 0)).toBe(8);
     expect(keys.every((a) => a.tier === 5)).toBe(true);
-    const shardsByTier = [25, 100, 400, 1_500, 5_000];
+    const shardsByTier = TROPHY_TIER_SHARDS;
     for (const a of CONTENT.achievements)
       if (a.reward?.currency === 'shards') expect(a.reward.amount).toBe(shardsByTier[a.tier! - 1]);
   });
@@ -89,7 +89,7 @@ describe('trophies', () => {
     const income = store.derived.incomePerSecond.value;
     store.actions.claimTrophy('first-pack');
     expect(claimed).toEqual(['first-pack']);
-    expect(store.state.value.currencies.shards).toBe(result.shards + 25);
+    expect(store.state.value.currencies.shards).toBe(result.shards + TROPHY_TIER_SHARDS[0]);
     expect(store.derived.renown.value).toBeCloseTo(0.01);
     expect(store.derived.incomePerSecond.value).toBeCloseTo(income * 1.01);
 

@@ -27,7 +27,7 @@ export const MAX_CRIT_CHANCE = 0.3;
  */
 export const ECONOMY = {
   mineBaseCost: 95,
-  mineCostGrowth: 1.38,
+  mineCostGrowth: 1.42,
   seamStep: 5,
   seamMult: 2.1,
   collectionPower: 1,
@@ -47,7 +47,7 @@ export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
   rough: 1.6,
   polished: 1.41,
   brilliant: 1.51,
-  royal: 1.5,
+  royal: 1.72,
   relic: 1,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
@@ -56,12 +56,6 @@ export const BASE_TAP_DUST = 1;
 /** Chance per opened pack to drop 1 Key, by tier. Tiers absent never drop Keys. */
 export const KEY_DROP_CHANCE: Partial<Record<PackTier, number>> = { royal: 0.1 };
 
-/**
- * Step size of store.ts's old milestone auto-pay (settleMilestones). Infinity
- * turns it off: the milestone track is claimed by hand (systems/trophies.ts,
- * MILESTONE_GEMS_PER_STEP). X9: delete settleMilestones and this constant.
- */
-export const MILESTONE_UNIQUE_STEP = Infinity;
 /** Shards per milestone step: step N pays MILESTONE_SHARDS_PER_STEP * N. */
 export const MILESTONE_SHARDS_PER_STEP = 10;
 

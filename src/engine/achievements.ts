@@ -70,15 +70,6 @@ export function achievementProgress(
 }
 
 /**
- * Store.ts's old auto-pay settlement (unlock + pay on earn). Trophies now unlock
- * in systems/trophies and pay on claim, so this earns nothing. X9: delete it with
- * settleAchievements in store.ts.
- */
-export function newlyEarned(_state: GameState, _content: Content): AchievementId[] {
-  return [];
-}
-
-/**
  * Ids in content order that are earned but not yet recorded on the state.
  * `tracks` limits the check (each listed track's counter is read once).
  */
