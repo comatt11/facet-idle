@@ -1,7 +1,7 @@
-/** Thrown by WP0 stubs. WP2 replaces every throw with the real implementation. */
+/** Thrown by contract stubs. The owning work package replaces every throw with the real implementation. */
 export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`${what} is not implemented yet (WP2 economy engine)`);
+  constructor(what: string, owner = 'WP2 economy engine') {
+    super(`${what} is not implemented yet (${owner})`);
     this.name = 'NotImplementedError';
   }
 }

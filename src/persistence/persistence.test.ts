@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, SCHEMA_VERSION } from '@facet/engine';
+import { CONTENT } from '@facet/content';
+import { createInitialState, phase1FixtureState, queuedPack, SCHEMA_VERSION } from '@facet/engine';
 import type { GameState } from '@facet/engine';
 import { createMemoryAdapter, deserialize, serialize, validateState } from './index';
 
@@ -7,18 +8,20 @@ const richState = (): GameState => {
   const s = createInitialState({ now: 1_700_000_000_000, seed: 42 });
   s.currencies.dust = 1234.5;
   s.currencies.keys = 2;
-  s.packQueue = ['rough', 'polished'];
+  s.packQueue = [queuedPack('rough'), queuedPack('polished')];
   s.collection['ember-ruby'] = {
     stars: 2,
     overflow: 0,
     firstFound: 1_700_000_001_000,
     seen: false,
+    radiant: false,
   };
   s.collection['tide-sapphire'] = {
     stars: 5,
     overflow: 3,
     firstFound: 1_700_000_002_000,
     seen: true,
+    radiant: false,
   };
   s.pity.royal = 7;
   s.prismPerks['long-shift'] = 2;
@@ -99,7 +102,7 @@ describe('validateState', () => {
     delete s.stats;
     (s.run as Record<string, unknown>).mines = -1;
     (s.rng as Record<string, unknown>).s = [1, 2, 3];
-    s.packQueue = ['rough', 'golden'];
+    s.packQueue = [queuedPack('rough'), { ...queuedPack('rough'), tier: 'golden' as 'rough' }];
     const errors = validateState(s);
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -122,7 +125,13 @@ describe('validateState', () => {
 
   it('tolerates unknown gem and upgrade ids (catalog may grow)', () => {
     const s = richState();
-    s.collection['future-gem'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['future-gem'] = {
+      stars: 0,
+      overflow: 0,
+      firstFound: 1,
+      seen: true,
+      radiant: false,
+    };
     s.run.upgrades['future-node'] = 1;
     expect(validateState(s)).toEqual([]);
   });
@@ -135,5 +144,14 @@ describe('memory adapter', () => {
     expect(a.get('k')).toBe('v');
     a.remove('k');
     expect(a.get('k')).toBeNull();
+  });
+});
+
+describe('Phase 1 fields', () => {
+  it('a fully populated Phase 1 state validates and round-trips', () => {
+    const s = phase1FixtureState(CONTENT, { lode: { depth: 30, boss: 'fighting' } });
+    expect(validateState(s)).toEqual([]);
+    const r = deserialize(serialize(s));
+    expect(r.ok && r.state).toEqual(s);
   });
 });

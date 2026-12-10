@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, GemDef } from '@facet/content';
 import { CUTS, FAMILIES, RARITIES } from '@facet/content';
-import { createInitialState } from '@facet/engine';
+import { createInitialState, queuedPack } from '@facet/engine';
 import {
   computeOffline,
   computeOfflineBudget,
@@ -70,6 +70,9 @@ const content: Content = {
   ],
   relicEffects: [],
   achievements: [],
+  lodeTraits: [],
+  seals: [],
+  commissions: [],
 };
 
 const T0 = 1_700_000_000_000;
@@ -105,28 +108,46 @@ describe('offlineParams', () => {
   it('Tide family set adds 4 h; a partial family does not', () => {
     const s = createInitialState({ now: 0 });
     for (const g of tideGems.slice(0, 2))
-      s.collection[g.id] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+      s.collection[g.id] = { stars: 0, overflow: 0, firstFound: 1, seen: true, radiant: false };
     expect(offlineParams(s, content).capS).toBe(8 * H);
-    s.collection['tide-3'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['tide-3'] = { stars: 0, overflow: 0, firstFound: 1, seen: true, radiant: false };
     expect(offlineParams(s, content).capS).toBe(12 * H);
   });
 
   it('Hourglass Shard relic sets rate to 100%', () => {
     const s = createInitialState({ now: 0 });
-    s.collection['hourglass-shard'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['hourglass-shard'] = {
+      stars: 0,
+      overflow: 0,
+      firstFound: 1,
+      seen: true,
+      radiant: false,
+    };
     expect(offlineParams(s, content).rate).toBe(1);
   });
 
   it("Sleeper's Pillow adds 8 h to the cap", () => {
     const s = createInitialState({ now: 0 });
-    s.collection['sleepers-pillow'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['sleepers-pillow'] = {
+      stars: 0,
+      overflow: 0,
+      firstFound: 1,
+      seen: true,
+      radiant: false,
+    };
     expect(offlineParams(s, content).capS).toBe(16 * H);
   });
 
   it("Tinker's Gear halves the Mk II interval", () => {
     const s = createInitialState({ now: 0 });
     s.prismPerks['auto-opener-mk2'] = 1;
-    s.collection['tinkers-gear'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['tinkers-gear'] = {
+      stars: 0,
+      overflow: 0,
+      firstFound: 1,
+      seen: true,
+      radiant: false,
+    };
     expect(offlineParams(s, content).autoOpenIntervalS).toBe(5);
   });
 
@@ -163,7 +184,7 @@ describe('computeOffline', () => {
 
   it('never goes negative when the clock moved backwards', () => {
     const r = computeOffline(away(), T0 - 5000, content);
-    expect(r).toEqual({ elapsedS: 0, awayS: 0, dust: 0, opened: [] });
+    expect(r).toEqual({ elapsedS: 0, awayS: 0, dust: 0, opened: [], haul: [], lodesBroken: 0 });
   });
 
   it('zero income yields zero dust', () => {
@@ -173,7 +194,13 @@ describe('computeOffline', () => {
   it('applies the full perk and relic stack', () => {
     const s = away();
     s.prismPerks['long-shift'] = 2; // 16 h cap
-    s.collection['hourglass-shard'] = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection['hourglass-shard'] = {
+      stars: 0,
+      overflow: 0,
+      firstFound: 1,
+      seen: true,
+      radiant: false,
+    };
     const r = computeOffline(s, T0 + 20 * H * 1000, content);
     expect(r.elapsedS).toBe(16 * H);
     expect(r.dust).toBe(16 * H * 100 * 1);
@@ -181,7 +208,7 @@ describe('computeOffline', () => {
 
   it('counts offline packs only with Auto-Opener Mk II, bounded by the queue', () => {
     const s = away();
-    s.packQueue = ['rough', 'rough', 'rough'];
+    s.packQueue = [queuedPack('rough'), queuedPack('rough'), queuedPack('rough')];
     expect(computeOfflineBudget(s, T0 + 100_000, content).packsToOpen).toBe(0);
     s.prismPerks['auto-opener-mk2'] = 1;
     expect(computeOfflineBudget(s, T0 + 25_000, content).packsToOpen).toBe(2);

@@ -14,10 +14,12 @@ import {
   SET_EFFECTS,
   simulate,
 } from './index';
-import { computeMods, effectiveWeights, mineCostAt, packPrice, prismsForScore } from './economy';
+import { computeMods } from './mods';
+import { effectiveWeights, mineCostAt, packPrice, prismsForScore } from './economy';
 import { rollPack } from './packs';
 import { createRng, seedState } from './rng';
-import type { GameState } from './types';
+import type { GameState, QueuedPack } from './types';
+import { queuedPack } from './state';
 
 const content = createFixtureContent();
 const T0 = 1_700_000_000_000;
@@ -32,11 +34,13 @@ function makeStore(patch: (s: GameState) => void = () => {}, c: Content = conten
 
 const gemsOf = (pred: (g: GemDef) => boolean) => content.gems.filter(pred);
 const own = (s: GameState, gems: readonly GemDef[], stars = 0) => {
-  for (const g of gems) s.collection[g.id] = { stars, overflow: 0, firstFound: T0, seen: true };
+  for (const g of gems)
+    s.collection[g.id] = { stars, overflow: 0, firstFound: T0, seen: true, radiant: false };
 };
 const relic = (effect: string) => content.gems.find((g) => g.relicEffect === effect)!;
 const rank = (r: Rarity) => RARITIES.indexOf(r);
-const queue = (tier: PackTier, n: number): PackTier[] => Array.from({ length: n }, () => tier);
+const queue = (tier: PackTier, n: number): QueuedPack[] =>
+  Array.from({ length: n }, () => queuedPack(tier));
 
 const expectActionError = (fn: () => unknown, code: ActionError['code']) => {
   try {
@@ -96,7 +100,7 @@ describe('tick', () => {
   it('Auto-Opener opens one queued pack per interval', () => {
     const { store } = makeStore((s) => {
       s.run.upgrades['auto-opener'] = 1;
-      s.packQueue = ['rough', 'rough', 'rough'];
+      s.packQueue = [queuedPack('rough'), queuedPack('rough'), queuedPack('rough')];
     });
     store.actions.tick(9);
     expect(store.state.value.packQueue).toHaveLength(3);
@@ -187,7 +191,11 @@ describe('buyPack', () => {
     store.events.on('pack.bought', (p) => bought.push(p.count));
     expect(store.derived.packPrice.value.rough).toBe(10);
     store.actions.buyPack('rough', 3);
-    expect(store.state.value.packQueue).toEqual(['rough', 'rough', 'rough']);
+    expect(store.state.value.packQueue).toEqual([
+      queuedPack('rough'),
+      queuedPack('rough'),
+      queuedPack('rough'),
+    ]);
     expect(store.state.value.currencies.dust).toBe(6);
     expect(store.derived.packPrice.value.rough).toBe(Math.ceil(10 * g ** 3));
     expect(bought).toEqual([3]);
@@ -241,7 +249,7 @@ describe('buyPack', () => {
 
 describe('openPack', () => {
   it('rolls gemsPerPack cards, applies them and emits pack.opened only (UI owns reveal events)', () => {
-    const { store } = makeStore((s) => (s.packQueue = ['rough']));
+    const { store } = makeStore((s) => (s.packQueue = [queuedPack('rough')]));
     const names: string[] = [];
     for (const n of EVENT_NAMES) store.events.on(n, () => names.push(n));
     const r = store.actions.openPack();
@@ -262,8 +270,8 @@ describe('openPack', () => {
   });
 
   it('is deterministic for the same saved RNG state', () => {
-    const a = makeStore((s) => (s.packQueue = ['royal', 'royal']));
-    const b = makeStore((s) => (s.packQueue = ['royal', 'royal']));
+    const a = makeStore((s) => (s.packQueue = [queuedPack('royal'), queuedPack('royal')]));
+    const b = makeStore((s) => (s.packQueue = [queuedPack('royal'), queuedPack('royal')]));
     expect(a.store.actions.openPacks(2)).toEqual(b.store.actions.openPacks(2));
     expect(a.store.state.value.rng).toEqual(b.store.state.value.rng);
   });
@@ -271,7 +279,7 @@ describe('openPack', () => {
   it('nextPackTell predicts the best rarity of the real open', () => {
     for (let seed = 0; seed < 20; seed++) {
       const s = createInitialState({ now: T0, seed });
-      s.packQueue = ['brilliant'];
+      s.packQueue = [queuedPack('brilliant')];
       const store = createStore({ content, initial: s, now: () => T0 });
       const tell = store.derived.nextPackTell.value;
       const r = store.actions.openPack();
@@ -309,7 +317,7 @@ describe('openPack', () => {
   it('forces the pity rarity on the Nth dry pack and resets the counter', () => {
     const { store } = makeStore((s) => {
       s.pity.royal = 79;
-      s.packQueue = ['royal'];
+      s.packQueue = [queuedPack('royal')];
     });
     const r = store.actions.openPack();
     expect(
@@ -339,7 +347,7 @@ describe('openPack', () => {
         gemsOf((g) => g.family !== null),
       );
       s.pity.royal = 39;
-      s.packQueue = ['royal'];
+      s.packQueue = [queuedPack('royal')];
     });
     const r = store.actions.openPack();
     expect(r.cards.some((c) => c.gemId.includes('mythic'))).toBe(true);
@@ -417,7 +425,7 @@ describe('openPack', () => {
   it('Extra Slot adds a card to every pack', () => {
     const { store } = makeStore((s) => {
       s.run.upgrades['extra-slot'] = 2;
-      s.packQueue = ['rough'];
+      s.packQueue = [queuedPack('rough')];
     });
     expect(store.actions.openPack().cards).toHaveLength(5);
   });
@@ -428,7 +436,7 @@ describe('openPack', () => {
         s,
         gemsOf((g) => g.family === 'storm' && g.rarity === 'rare'),
       );
-      s.packQueue = ['rough', 'rough'];
+      s.packQueue = [queuedPack('rough'), queuedPack('rough')];
     });
     const [a, b] = store.actions.openPacks(2);
     expect(a!.cards).toHaveLength(4);
@@ -450,7 +458,7 @@ describe('openPack', () => {
     const { store } = makeStore((s) => {
       own(s, [relic(RELIC_EFFECTS.twinPack)]);
       s.stats.totalPacksOpened = 9;
-      s.packQueue = ['rough', 'rough'];
+      s.packQueue = [queuedPack('rough'), queuedPack('rough')];
     });
     const [tenth, eleventh] = store.actions.openPacks(2);
     expect(tenth!.cards).toHaveLength(6);
@@ -469,7 +477,7 @@ describe('openPack', () => {
   it('unlocks the next tier after enough opens and emits tier.unlocked', () => {
     const { store } = makeStore((s) => {
       s.run.packsOpened.rough = 24;
-      s.packQueue = ['rough'];
+      s.packQueue = [queuedPack('rough')];
     });
     const unlocked: string[] = [];
     store.events.on('tier.unlocked', (p) => unlocked.push(p.tier));
@@ -508,7 +516,7 @@ describe('openPack', () => {
   });
 
   it('debug.forceRarity forces the next pack once', () => {
-    const { store } = makeStore((s) => (s.packQueue = ['rough', 'rough']));
+    const { store } = makeStore((s) => (s.packQueue = [queuedPack('rough'), queuedPack('rough')]));
     store.actions.debug.forceRarity('mythic');
     expect(store.derived.nextPackTell.value).toBe('mythic');
     const r = store.actions.openPack();
@@ -575,7 +583,7 @@ describe('luck', () => {
 describe('rerollCard', () => {
   it('spends a Key and replaces the card, undoing the old one', () => {
     const { store } = makeStore((s) => {
-      s.packQueue = ['rough'];
+      s.packQueue = [queuedPack('rough')];
       s.currencies.keys = 1;
     });
     const r = store.actions.openPack();
@@ -591,7 +599,7 @@ describe('rerollCard', () => {
   });
 
   it('needs a Key and a prior open', () => {
-    const { store } = makeStore((s) => (s.packQueue = ['rough']));
+    const { store } = makeStore((s) => (s.packQueue = [queuedPack('rough')]));
     expectActionError(() => store.actions.rerollCard(0), 'not-available');
     store.actions.openPack();
     expectActionError(() => store.actions.rerollCard(0), 'insufficient-funds');
@@ -689,7 +697,7 @@ describe('refine', () => {
       s.currencies.keys = 2;
       s.run.mines = 9;
       s.run.upgrades['deeper-shafts'] = 4;
-      s.packQueue = ['royal', 'relic'];
+      s.packQueue = [queuedPack('royal'), queuedPack('relic')];
       s.pity.royal = 12;
     });
     expect(store.derived.collectionScore.value).toBeCloseTo(1416);
@@ -707,7 +715,7 @@ describe('refine', () => {
     expect(s.run.mines).toBe(1);
     expect(s.run.upgrades).toEqual({});
     expect(s.run.unlockedTiers.sort()).toEqual(['polished', 'relic', 'rough']);
-    expect(s.packQueue).toEqual(['relic']);
+    expect(s.packQueue).toEqual([queuedPack('relic')]);
     expect(s.pity.royal).toBe(12);
     expect(Object.keys(s.collection)).toHaveLength(80);
     expect(s.refines).toBe(1);
@@ -733,7 +741,10 @@ describe('refine', () => {
     expect(r.keys).toBe(2);
     const s = store.state.value;
     expect(s.currencies.dust).toBe(200);
-    expect(s.packQueue).toEqual(['rough', 'rough']);
+    expect(s.packQueue).toEqual([
+      queuedPack('rough', { source: 'headStart' }),
+      queuedPack('rough', { source: 'headStart' }),
+    ]);
     expect(s.run.unlockedTiers).toEqual(expect.arrayContaining(['polished', 'brilliant']));
   });
 });
@@ -742,7 +753,14 @@ describe('collectOffline', () => {
   it('credits elapsed * incomeAtSave * 50%, capped at 8 h', () => {
     const { store } = makeStore((s) => (s.incomeAtSave = 10));
     const r = store.actions.collectOffline(T0 + 3600_000);
-    expect(r).toEqual({ elapsedS: 3600, awayS: 3600, dust: 18_000, opened: [] });
+    expect(r).toEqual({
+      elapsedS: 3600,
+      awayS: 3600,
+      dust: 18_000,
+      opened: [],
+      haul: [],
+      lodesBroken: 0,
+    });
     expect(store.state.value.lastSeen).toBe(T0 + 3600_000);
     const b = makeStore((s) => (s.incomeAtSave = 1));
     const capped = b.store.actions.collectOffline(T0 + 24 * 3600_000);
@@ -797,7 +815,7 @@ describe('misc actions', () => {
   it('markSeen clears the NEW badge', () => {
     const g = content.gems[0]!;
     const { store } = makeStore((s) => {
-      s.collection[g.id] = { stars: 0, overflow: 0, firstFound: T0, seen: false };
+      s.collection[g.id] = { stars: 0, overflow: 0, firstFound: T0, seen: false, radiant: false };
     });
     store.actions.markSeen(g.id);
     expect(store.state.value.collection[g.id]!.seen).toBe(true);

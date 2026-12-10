@@ -8,7 +8,7 @@ import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
 import type { Rng } from './rng';
 import { RARITY_RANK, TWIN_PRISM_EVERY } from './tuning';
-import type { GameState } from './types';
+import type { GameState, QueuedPack } from './types';
 
 export interface RolledSlot {
   gem: GemDef;
@@ -29,6 +29,8 @@ export interface PackRoll {
 export interface RollOptions {
   /** Debug: force this rarity onto the first slot. */
   forceRarity?: Rarity | null;
+  /** The queued pack being opened (seal, family, source). Ignored until X4 applies seals. */
+  queued?: QueuedPack;
 }
 
 const best = (slots: readonly RolledSlot[]): Rarity | null =>

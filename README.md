@@ -65,6 +65,25 @@ Import packages by alias: `@facet/content`, `@facet/engine`, `@facet/persistence
 | [src/ui/store-context.tsx](src/ui/store-context.tsx) | `useStore()`                                                                                                                                             |
 | [src/ui/styles/tokens.css](src/ui/styles/tokens.css) | CSS custom properties for rarity, tier, layout                                                                                                           |
 
+### Phase 1 contract (schema 2, X0)
+
+| File                                                                       | Contains                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/content/types.ts](src/content/types.ts)                               | `LodeTraitDef`, `SealDef`, `CommissionDef`, `TROPHY_TRACKS`; `AchievementDef.track/tier/goal`; `UpgradeEffect` `sealChance`                                 |
+| [src/content/lodes.ts](src/content/lodes.ts), `seals.ts`, `commissions.ts` | Starting data (plan numbers). Owned by X1, X4, X7                                                                                                           |
+| [src/engine/types.ts](src/engine/types.ts)                                 | `QueuedPack`, `LodeState`, `BossFight`, `Records`, `GlintState`, `CommissionsState`, `ChoiceOffer`, `LodeView`, `Goal`, new `Stats` counters                |
+| [src/engine/actions.ts](src/engine/actions.ts)                             | `openPack(index?)`, `tap({ weak })`, `challengeBoss`, `catchGlint`, `claimTrophy`, `claimMilestone`, commissions, `chooseGem`, `setWishlist`, `makeRadiant` |
+| [src/engine/events.ts](src/engine/events.ts)                               | `lode.*`, `boss.*`, `pack.granted`, `glint.*`, `frenzy.*`, `seal.crack`, `choice.*`, `trophy.*`, `commission.done`, `crate.ready`, `gem.*`                  |
+| [src/engine/store.ts](src/engine/store.ts)                                 | `Derived.lode`, `Derived.nextGoals`, `Derived.renown`; hook calls (tick, pack opened, refine, action dispatch)                                              |
+| [src/engine/systems/types.ts](src/engine/systems/types.ts)                 | `EngineSystem` hooks, `SystemContext`, `ActionEvent`                                                                                                        |
+| [src/engine/systems/index.ts](src/engine/systems/index.ts)                 | `SYSTEMS` registry. One stub file per system: `lode`, `seals`, `choice`, `glint`, `trophies`, `radiant`, `commissions`, `goals`                             |
+| [src/engine/mods.ts](src/engine/mods.ts)                                   | `computeMods` = base modifiers + every system's `mods` hook (Renown, Frenzy)                                                                                |
+| [src/engine/phase1-fixtures.ts](src/engine/phase1-fixtures.ts)             | `phase1FixtureState`, `fixtureLode`, `fixtureGlint`, `fixtureSealedQueue`, `fixtureCommissions`, `fixtureChoice` for UI labs                                |
+| [src/persistence/migrations.ts](src/persistence/migrations.ts)             | Migration 1 to 2 (queue strings to `QueuedPack`, defaults). Real v1 save in `src/persistence/fixtures/save-v1.json`                                         |
+
+A system thread edits its own file under `src/engine/systems/` and never `store.ts`. Stub actions
+throw `NotImplementedError` naming the owning package.
+
 Stubs throw `NotImplementedError`. `createInitialState`, the RNG, the emitter and the formatter
 are real so UI threads can render and test against them now.
 

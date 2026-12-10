@@ -177,6 +177,9 @@ export const FIXTURE_CONTENT: Content = {
   sets: buildSets(),
   relicEffects,
   achievements: [],
+  lodeTraits: [],
+  seals: [],
+  commissions: [],
 };
 
 const DAY = 86_400_000;
@@ -188,6 +191,7 @@ function entry(i: number, seen: boolean, stars: number): CollectionEntry {
     overflow: stars > MAX_STARS ? stars - MAX_STARS : 0,
     firstFound: T0 + i * DAY,
     seen,
+    radiant: false,
   };
 }
 

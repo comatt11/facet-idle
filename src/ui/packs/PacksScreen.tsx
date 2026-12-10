@@ -51,7 +51,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const quickTear = state.run.upgrades['quick-tear'] ?? 0;
   const owned = Object.keys(state.collection).length;
   // Keep the last tier on screen after the queue empties so the summary stays put.
-  if (queue[0] && queue[0] !== lastTier.peek()) lastTier.value = queue[0];
+  if (queue[0] && queue[0].tier !== lastTier.peek()) lastTier.value = queue[0].tier;
 
   if (opening.value) {
     return (
@@ -78,7 +78,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           </button>
         </div>
         <PackOpening
-          tier={queue[0] ?? lastTier.value}
+          tier={queue[0]?.tier ?? lastTier.value}
           queued={queue.length}
           openOne={() =>
             store.state.value.packQueue.length > 0

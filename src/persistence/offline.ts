@@ -73,5 +73,12 @@ export function computeOfflineBudget(
 
 export function computeOffline(state: GameState, nowMs: number, content: Content): OfflineResult {
   const b = computeOfflineBudget(state, nowMs, content);
-  return { elapsedS: b.elapsedS, awayS: b.awayS, dust: b.dust, opened: [] };
+  return {
+    elapsedS: b.elapsedS,
+    awayS: b.awayS,
+    dust: b.dust,
+    opened: [],
+    haul: [],
+    lodesBroken: 0,
+  };
 }

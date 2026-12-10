@@ -160,7 +160,9 @@ export type UpgradeEffect =
   | { kind: 'shardMult'; perLevel: number }
   | { kind: 'unlockCrafting' }
   | { kind: 'craftDiscount'; perLevel: number }
-  | { kind: 'starPolish'; mult: number };
+  | { kind: 'starPolish'; mult: number }
+  /** Sealwright (Phase 1): added to the chance (0..1) that a bought pack is sealed, per level. */
+  | { kind: 'sealChance'; perLevel: number };
 
 export interface UpgradeNodeDef {
   id: UpgradeId;
@@ -215,11 +217,111 @@ export interface RelicEffectDef {
   description: string;
 }
 
+/**
+ * Trophy tracks (Phase 1). Each track has 5 tiers; a trophy unlocks when the
+ * track's lifetime counter reaches `goal`. Achievements without a track are
+ * one-off (the 16 launch achievements until X3 folds them into tracks).
+ */
+export const TROPHY_TRACKS = [
+  'packsOpened',
+  'uniqueGems',
+  'depthRecord',
+  'bossesBeaten',
+  'refines',
+  'taps',
+  'glintsCaught',
+  'fiveStarGems',
+  'sets',
+  'relics',
+  'sealedPacks',
+  'dustEarned',
+] as const;
+export type TrophyTrack = (typeof TROPHY_TRACKS)[number];
+
 export interface AchievementDef {
   id: AchievementId;
   name: string;
   description: string;
   reward?: { currency: Currency; amount: number };
+  /** Trophy track this belongs to. Absent on one-off achievements. */
+  track?: TrophyTrack;
+  /** 1..5 within the track. */
+  tier?: number;
+  /** Counter value that unlocks it. */
+  goal?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 1: Lodes, Seals, Commissions
+// ---------------------------------------------------------------------------
+
+/** Lode traits. Rolled per lode; the next three are previewed. */
+export const LODE_TRAITS = [
+  'plain',
+  'rich',
+  'shardbearing',
+  'brittle',
+  'armored',
+  'geode',
+] as const;
+export type LodeTraitId = (typeof LODE_TRAITS)[number];
+
+export interface LodeTraitDef {
+  id: LodeTraitId;
+  name: string;
+  description: string;
+  /** Relative roll weight among traits available at the depth. */
+  weight: number;
+  /** Rolled only at this depth or deeper (Armored: 20). 1 = from the start. */
+  minDepth: number;
+  /** Multiplier on the lode's HP (Brittle 0.5). */
+  hpMult: number;
+  /** Core Dust on break as a fraction of max HP (Plain 0.1, Rich 0.5). */
+  coreFraction: number;
+  /** Multiplier on break Shards (Shardbearing 5, Armored 3). */
+  shardMult: number;
+  /** Damage multiplier for non-crit bolts (Armored 0.5). */
+  nonCritDamageMult: number;
+  /** Drops a pack one tier under the best unlocked (Geode). */
+  dropsPack: boolean;
+}
+
+/** Pack Seals. A sealed pack shows its seal in the queue and changes what is inside. */
+export const SEALS = ['heavy', 'gilded', 'family', 'twin', 'prismatic'] as const;
+export type SealId = (typeof SEALS)[number];
+
+export interface SealDef {
+  id: SealId;
+  name: string;
+  description: string;
+  /** Share of sealed packs that get this seal; weights sum to 1. */
+  weight: number;
+}
+
+/** What a Commission counts. Every kind points at an existing system. */
+export const COMMISSION_KINDS = [
+  'openPacks',
+  'breakLodes',
+  'beatBosses',
+  'catchGlints',
+  'findRarity',
+  'buyTurrets',
+  'craftGems',
+  'openSealed',
+  'buyUpgrades',
+] as const;
+export type CommissionKind = (typeof COMMISSION_KINDS)[number];
+export type CommissionId = string;
+
+export interface CommissionDef {
+  id: CommissionId;
+  name: string;
+  description: string;
+  kind: CommissionKind;
+  /** Count needed. */
+  goal: number;
+  /** For findRarity: this rarity or better counts. */
+  rarity?: Rarity;
 }
 
 /** Everything the engine needs. One object, validated once at startup. */
@@ -231,4 +333,10 @@ export interface Content {
   sets: readonly SetBonusDef[];
   relicEffects: readonly RelicEffectDef[];
   achievements: readonly AchievementDef[];
+  /** Phase 1. Empty is valid (the engine then rolls every lode Plain). */
+  lodeTraits: readonly LodeTraitDef[];
+  /** Phase 1. Empty is valid (no pack is ever sealed). */
+  seals: readonly SealDef[];
+  /** Phase 1. Empty is valid (no Commissions are drawn). */
+  commissions: readonly CommissionDef[];
 }

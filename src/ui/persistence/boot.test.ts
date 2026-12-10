@@ -35,6 +35,8 @@ describe('bootPersistence', () => {
       awayS: 3600,
       dust: 3600 * 10 * 0.5,
       opened: [],
+      haul: [],
+      lodesBroken: 0,
     });
 
     p.collect(); // engine collectOffline is a WP2 stub; collect must still close and save

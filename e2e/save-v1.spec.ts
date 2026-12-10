@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+// A real schema 1 save (see src/persistence/migrations.test.ts) must load in the app.
+const v1 = readFileSync(
+  new URL('../src/persistence/fixtures/save-v1.json', import.meta.url),
+  'utf8',
+);
+
+test('a schema 1 save loads, migrates and plays', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.addInitScript((save) => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('facet.save', save);
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, v1);
+  await page.goto('/');
+  const s = await page.evaluate(() => {
+    const st = window.__facet!.state.value;
+    return {
+      v: st.schemaVersion,
+      queue: st.packQueue,
+      refines: st.refines,
+      depth: st.run.lode.depth,
+    };
+  });
+  const old = JSON.parse(v1) as { packQueue: string[]; refines: number };
+  expect(s.v).toBe(2);
+  expect(s.refines).toBe(old.refines);
+  expect(s.depth).toBe(1);
+  expect(s.queue.map((q) => q.tier)).toEqual(old.packQueue);
+  // Time away since the save: the welcome-back modal comes first.
+  await page.getByRole('button', { name: 'Collect', exact: true }).tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Packs', exact: true }).tap();
+  await expect(page.getByTestId('queue-count')).toHaveText(String(old.packQueue.length));
+  expect(errors).toEqual([]);
+});

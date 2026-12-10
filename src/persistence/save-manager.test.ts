@@ -121,7 +121,13 @@ describe('export / import', () => {
   it('export is base64 of the JSON and import returns the same state', () => {
     const { manager } = setup();
     const s = createInitialState({ now: 1 });
-    s.collection['ember-ruby'] = { stars: 1, overflow: 0, firstFound: 2, seen: true };
+    s.collection['ember-ruby'] = {
+      stars: 1,
+      overflow: 0,
+      firstFound: 2,
+      seen: true,
+      radiant: false,
+    };
     const encoded = manager.exportSave(s);
     expect(encoded).toMatch(/^[A-Za-z0-9+/]+=*$/);
     expect(JSON.parse(atob(encoded))).toMatchObject({ collection: s.collection });
@@ -161,7 +167,7 @@ describe('export / import', () => {
     s.stats.playTimeS = 120;
     s.stats.totalPacksOpened = 3;
     s.refines = 1;
-    s.collection.x = { stars: 0, overflow: 0, firstFound: 1, seen: true };
+    s.collection.x = { stars: 0, overflow: 0, firstFound: 1, seen: true, radiant: false };
     expect(summarizeSave(s)).toEqual({
       playTimeS: 120,
       uniqueGems: 1,
