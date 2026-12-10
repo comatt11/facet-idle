@@ -21,7 +21,7 @@ describe('synth', () => {
       expect(peak, id).toBeGreaterThan(0.1);
       expect(peak, id).toBeLessThanOrEqual(1);
     }
-  }, 20_000); // Renders every clip: the 5 s default times out on CI runners (main 1b1fcd4).
+  });
 
   it('is deterministic', () => {
     const a = renderClip(CLIPS.tear, SR);
