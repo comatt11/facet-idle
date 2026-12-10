@@ -85,4 +85,37 @@ describe('particles', () => {
     });
     expect(done).toBe(1);
   });
+  it('an aimed burst stays inside its cone (the tear fountain goes up)', () => {
+    const frames: ((t: number) => void)[] = [];
+    const ys: number[] = [];
+    const xs: number[] = [];
+    const noop = () => {};
+    const arc = (x: number, y: number) => {
+      xs.push(x);
+      ys.push(y);
+    };
+    const ctx = new Proxy({}, { get: (_t, k) => (k === 'arc' ? arc : noop), set: () => true });
+    const canvas = { getContext: () => ctx, clientWidth: 390, clientHeight: 700 };
+    const ps = createParticleSystem(
+      canvas as unknown as HTMLCanvasElement,
+      (cb) => frames.push(cb),
+      () => {},
+    );
+    ps.burst({
+      x: 100,
+      y: 400,
+      count: 40,
+      colors: ['#fff'],
+      speed: 500,
+      gravity: 0,
+      angle: -Math.PI / 2,
+      spread: 0.3,
+    });
+    let t = 0;
+    for (let i = 0; i < 6; i++) frames.shift()!((t += 17));
+    expect(ys.length).toBeGreaterThan(40);
+    expect(Math.max(...ys)).toBeLessThan(400);
+    // Half-width 0.3 rad: sideways drift is under a third of the climb.
+    xs.forEach((x, i) => expect(Math.abs(x - 100)).toBeLessThan((400 - ys[i]!) * 0.32 + 0.01));
+  });
 });

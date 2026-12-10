@@ -20,18 +20,19 @@ import {
   shake,
   type PendingBatch,
 } from '../fx';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setBannerHold } from '../components/Banners';
 import { familyColor } from '../packs/seals';
+import { haptic } from '../platform/haptics';
 import { useStore } from '../store-context';
 import { BulkGrid } from './BulkGrid';
 import { Card } from './Card';
-import { Pack } from './Pack';
+import { Pack, TEAR_LINE } from './Pack';
 import { SummaryBar } from './SummaryBar';
 import { attachGestures } from './gestures';
 import { makeGemResolver } from './mock';
 import { speedForLevel, useReducedMotion } from './motion';
-import { rarityIndex } from './rarity';
+import { bestRarity, rarityIndex } from './rarity';
 import {
   activeRarity,
   initialState,
@@ -64,6 +65,15 @@ export interface PackOpeningProps {
   /** Keys on hand, for the reroll button state. */
   keys?: number;
 }
+
+/** Taps while a Legendary or Mythic charges: fraction of the pause, strength. */
+const ANTICIPATE_TAPS = [
+  [0, 'light'],
+  [0.38, 'light'],
+  [0.62, 'light'],
+  [0.8, 'medium'],
+  [0.92, 'medium'],
+] as const;
 
 export function PackOpening({
   tier,
@@ -153,44 +163,86 @@ export function PackOpening({
     const rb = rootRef.current?.getBoundingClientRect();
     return {
       x: (rb?.left ?? 0) + (rb?.width ?? 0) / 2,
-      y: (rb?.top ?? 0) + (rb?.height ?? 0) * 0.28,
+      y: (rb?.top ?? 0) + (rb?.height ?? 0) * 0.4,
     };
   };
+
+  /** Viewport point of the middle of the pack's tear line (where the cards come out). */
+  const tearPoint = () => {
+    const b = packRef.current?.getBoundingClientRect();
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height * TEAR_LINE } : pointFor(null);
+  };
+
+  const hapticsOn = () => store.state.peek().settings.haptics;
 
   const burstAt = (preset: string, cardIndex: number | null, count: number) => {
     const ps = fxLayer();
     if (!ps) return;
-    const { x, y } = pointFor(cardIndex);
     const big = preset === 'legendary' || preset === 'mythic';
     const colors = colorsFor(preset);
     if (preset === 'tear') {
+      // The strip rips left to right, then the opening erupts: a fountain of foil
+      // dust and sparks straight up, scraps of the strip off to the side.
+      const { x, y } = tearPoint();
       const ringColor = tint.current ?? cssVar(`--tier-${tier}`);
       tint.current = null;
-      ps.ring({ x, y, radius: 120, color: ringColor, lifeMs: 420, width: 6 });
-      ps.burst({
-        x,
-        y: y - 30,
-        count,
-        colors,
-        speed: 300,
-        gravity: 520,
-        lifeMs: 900,
-        size: 2.6,
-        shape: 'dust',
+      const up = -Math.PI / 2;
+      after(Math.round(150 / speed), () => {
+        ps.ring({ x, y, radius: 130, color: ringColor, lifeMs: 420, width: 6 });
+        ps.burst({
+          x,
+          y,
+          count,
+          colors,
+          speed: 520,
+          gravity: 760,
+          lifeMs: 1000,
+          size: 2.8,
+          shape: 'dust',
+          angle: up,
+          spread: 0.6,
+        });
+        ps.burst({
+          x,
+          y,
+          count: 14,
+          colors: ['#ffffff', colors[0]!],
+          speed: 640,
+          gravity: 300,
+          lifeMs: 420,
+          size: 2.2,
+          shape: 'spark',
+          angle: up,
+          spread: 0.45,
+        });
+        ps.burst({
+          x,
+          y: y - 20,
+          count: 6,
+          colors: ['#ffffff', ringColor],
+          speed: 120,
+          gravity: -30,
+          lifeMs: 900,
+          size: 4,
+          shape: 'star',
+        });
       });
       ps.burst({
-        x,
-        y: y - 30,
-        count: 10,
-        colors: ['#ffffff'],
-        speed: 380,
-        gravity: 200,
-        lifeMs: 380,
-        size: 2,
-        shape: 'spark',
+        x: x + 40,
+        y,
+        count: 8,
+        colors: [ringColor, '#ffffff'],
+        speed: 260,
+        gravity: 700,
+        lifeMs: 800,
+        size: 4,
+        shape: 'shard',
+        angle: -Math.PI / 4,
+        spread: 0.5,
       });
       return;
     }
+    const { x, y } = pointFor(cardIndex);
     ps.burst({
       x,
       y,
@@ -375,6 +427,24 @@ export function PackOpening({
           case 'land':
             onLand(e.cardIndex);
             break;
+          case 'deal':
+            // One flick per card as it leaves the pack, pitch stepping up.
+            for (let k = 0; k < e.count; k++)
+              after(k * e.staggerMs, () => {
+                audio?.playClip('deal', { rate: 1 + k * 0.06, gain: 0.8 });
+                if (hapticsOn()) void haptic('light');
+              });
+            break;
+          case 'anticipate': {
+            // Legendary / Mythic: a riser that peaks on the flip and taps that quicken.
+            if (rarityIndex(e.rarity) >= 4 && e.ms > 0) {
+              audio?.playClip('charge', { rate: Math.min(2, 750 / e.ms), gain: 0.8 });
+              if (hapticsOn())
+                for (const [at, kind] of ANTICIPATE_TAPS)
+                  after(Math.round(e.ms * at), () => void haptic(kind));
+            } else if (hapticsOn()) void haptic('light');
+            break;
+          }
           case 'tint':
             tint.current = familyColor(store.content, e.family as Family);
             break;
@@ -423,6 +493,8 @@ export function PackOpening({
     } else if (rs.length > 1) {
       holdBack(rs);
       dispatch({ type: 'openMany', results: rs });
+      // The pack erupts as it is flung away.
+      if (!reducedMotion) burstAt('tear', null, 40);
       // Bulk: one flight per counter from the grid once it has slid in.
       const batch = inFlight.current;
       const shards = rs.reduce((t, r) => t + r.shards, 0);
@@ -445,7 +517,7 @@ export function PackOpening({
           });
       });
     }
-  }, [openMany, dispatch, speed, audio]);
+  }, [openMany, dispatch, speed, audio, reducedMotion]);
 
   const reroll = useCallback(
     (index: number) => {
@@ -551,23 +623,44 @@ export function PackOpening({
     if (state.phase.kind === 'fan' && !reducedMotion) audio?.playClip('whoosh', { gain: 0.7 });
   }, [state.phase.kind]);
 
-  // Fan origin: cards start at the pack and slide to their grid slot.
-  useEffect(() => {
-    if (state.phase.kind !== 'fan' && state.phase.kind !== 'tear') return;
+  // Deal geometry, once per open. Each card starts inside the pack (just under the
+  // tear line, sized to fit behind the pack's front) and knows the way to centre
+  // stage for a showcase flip. Slots come from layout offsets, so the transforms
+  // already on the cards do not skew them.
+  useLayoutEffect(() => {
     const pack = packRef.current;
     const grid = cardsRef.current;
-    if (!pack || !grid) return;
+    if (!pack || !grid || !state.result) return;
     const pb = pack.getBoundingClientRect();
-    grid.querySelectorAll<HTMLElement>('.card').forEach((el) => {
-      const b = el.getBoundingClientRect();
-      el.style.setProperty('--from-x', `${pb.left + pb.width / 2 - (b.left + b.width / 2)}px`);
-      el.style.setProperty('--from-y', `${pb.top + pb.height / 2 - (b.top + b.height / 2)}px`);
-      el.style.setProperty('--from-rot', `${(Math.random() * 2 - 1) * 28}deg`);
+    const gb = grid.getBoundingClientRect();
+    const px = pb.left + pb.width / 2 - gb.left;
+    const tearY = pb.top + pb.height * TEAR_LINE - gb.top;
+    const centreY = pb.top + pb.height / 2 - gb.top;
+    grid.querySelectorAll<HTMLElement>('.fan .card').forEach((el) => {
+      const w = el.offsetWidth || 1;
+      const h = el.offsetHeight;
+      const sx = el.offsetLeft + w / 2;
+      const sy = el.offsetTop + h / 2;
+      const s = Math.min(0.9, (pb.width * 0.6) / w);
+      el.style.setProperty('--from-s', s.toFixed(3));
+      el.style.setProperty('--from-x', `${(px - sx).toFixed(1)}px`);
+      el.style.setProperty('--from-y', `${(tearY + 8 + (h * s) / 2 - sy).toFixed(1)}px`);
+      el.style.setProperty('--from-rot', `${((Math.random() * 2 - 1) * 24).toFixed(1)}deg`);
+      el.style.setProperty('--cx', `${(px - sx).toFixed(1)}px`);
+      el.style.setProperty('--cy', `${(centreY - sy).toFixed(1)}px`);
+      el.style.setProperty('--cs', Math.min(1.7, 196 / w).toFixed(3));
     });
-  }, [state.phase.kind]);
+  }, [state.result]);
 
   const phase = state.phase;
   const active = activeRarity(state);
+  /** Best rarity inside: colours the charge, the seam and the light that spills out. */
+  const best = useMemo(
+    () => (state.cards.length ? bestRarity(state.cards.map((c) => c.gem.rarity)) : undefined),
+    [state.result],
+  );
+  const lit = phase.kind === 'tell' || phase.kind === 'tear' || phase.kind === 'fan';
+  const bulkView = phase.kind === 'bulk' || (phase.kind === 'summary' && !!state.bulk);
   const busy = phase.kind !== 'idle' && phase.kind !== 'summary';
   const fanned = phase.kind === 'fan' || phase.kind === 'reveal' || phase.kind === 'summary';
   const resultTier = state.result?.tier ?? state.bulk?.[0]?.tier ?? tier;
@@ -601,6 +694,8 @@ export function PackOpening({
       data-blackout={fx.blackout}
       style={{ '--speed': String(speed), '--tier-color': `var(--tier-${resultTier})` }}
     >
+      <div class="opening__backdrop" aria-hidden="true" />
+      <div class="opening__tint" aria-hidden="true" />
       <div ref={flashRef} class="opening__fx opening__flash" aria-hidden="true" />
       <div ref={blackoutRef} class="opening__fx opening__blackout" aria-hidden="true" />
 
@@ -613,13 +708,20 @@ export function PackOpening({
             family={packFamily}
             phase={phase}
             queued={queued}
-            charge={charge?.best}
+            charge={lit ? best : undefined}
             chargeMs={charge?.ms}
+            cards={state.cards.length}
+            away={state.rerolling !== null}
           />
         </div>
 
-        <div ref={cardsRef} class="opening__cards" data-testid="cards">
-          {phase.kind === 'bulk' || (phase.kind === 'summary' && state.bulk) ? (
+        <div
+          ref={cardsRef}
+          class="opening__cards"
+          data-testid="cards"
+          data-mode={bulkView ? 'bulk' : 'fan'}
+        >
+          {bulkView ? (
             <BulkGrid
               cards={state.bulkCards}
               tier={resultTier}
@@ -627,7 +729,11 @@ export function PackOpening({
               speed={speed}
             />
           ) : (
-            <div class="fan" data-count={state.cards.length}>
+            <div
+              class="fan"
+              data-count={state.cards.length}
+              data-cols={state.cards.length >= 5 ? 3 : 2}
+            >
               {state.cards.map((v, i) => (
                 <Card
                   key={`${state.result?.tier}-${i}-${v.card.gemId}`}
@@ -638,6 +744,7 @@ export function PackOpening({
                   index={v.order}
                   reducedMotion={reducedMotion}
                   speed={speed}
+                  showcase={rarityIndex(v.gem.rarity) >= 4}
                   selected={rerollPick === i}
                   {...(canReroll(i)
                     ? { onTap: () => setRerollPick((p) => (p === i ? null : i)) }

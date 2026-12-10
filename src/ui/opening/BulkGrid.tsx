@@ -357,6 +357,7 @@ export function BulkGrid({
                 index={s.gen > 0 ? 0 : Math.min(i, 12)}
                 reducedMotion={reducedMotion}
                 speed={speed}
+                lite
               />
             )}
           </div>

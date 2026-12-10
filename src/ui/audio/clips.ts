@@ -240,6 +240,15 @@ export const CLIPS = {
       note(3520, 0.02, 0.15, { decay: 26, gain: 0.15, wave: 'triangle' }),
     ],
   },
+  // A card flicks out of the pack: paper snap with a short pitched tick.
+  deal: {
+    level: 0.4,
+    voices: [
+      { wave: 'noise', dur: 0.05, attack: 0.001, release: 0.035, tone: 0.5, decay: 30 },
+      { wave: 'noise', dur: 0.02, attack: 0.001, release: 0.012, tone: 0.95, gain: 0.5 },
+      note(990, 0, 0.06, { decay: 55, gain: 0.35, wave: 'triangle' }),
+    ],
+  },
   whoosh: {
     level: 0.35,
     voices: [

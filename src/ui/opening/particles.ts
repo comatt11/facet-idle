@@ -38,6 +38,10 @@ export interface BurstOptions {
   lifeMs?: number;
   size?: number;
   shape?: Shape;
+  /** Aim the burst: direction in radians (0 = right, -PI/2 = up). Default: all round. */
+  angle?: number;
+  /** Half-width of the cone around `angle`, radians. Default PI/5. */
+  spread?: number;
 }
 
 export interface Point {
@@ -392,18 +396,22 @@ export function createParticleSystem(
       lifeMs = 900,
       size = 3,
       shape = 'dust',
+      angle,
+      spread = Math.PI / 5,
     }) {
       const want = Math.round(count * density);
       const sh = SHAPES[shape];
+      const aimed = angle !== undefined;
       for (let k = 0; k < want; k++) {
         const p = take();
         if (!p) break;
-        const a = Math.random() * Math.PI * 2;
+        const a = aimed ? angle + (Math.random() * 2 - 1) * spread : Math.random() * Math.PI * 2;
         const v = speed * (0.35 + Math.random() * 0.65);
         p.x = x;
         p.y = y;
         p.vx = Math.cos(a) * v;
-        p.vy = Math.sin(a) * v - speed * 0.3;
+        // An all-round burst gets a little lift; an aimed one goes where it is pointed.
+        p.vy = Math.sin(a) * v - (aimed ? 0 : speed * 0.3);
         p.life = 0;
         p.ttl = lifeMs * (0.6 + Math.random() * 0.4);
         p.size = size * (0.6 + Math.random() * 0.8);

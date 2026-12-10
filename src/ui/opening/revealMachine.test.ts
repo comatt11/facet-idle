@@ -140,10 +140,39 @@ describe('reveal machine', () => {
     expect(mythic.all.filter((e) => e.type === 'land')).toHaveLength(2);
   });
 
+  it('deals the cards one by one out of the pack, 60 ms apart (Quick Tear shortens it)', () => {
+    const deal = (fx: Effect[]) =>
+      fx.find((e): e is Extract<Effect, { type: 'deal' }> => e.type === 'deal')!;
+    const r = packOf('common', 'common', 'rare', 'rare');
+    expect(deal(runToEnd(r).all)).toEqual({ type: 'deal', count: 4, staggerMs: 60 });
+    expect(deal(runToEnd(r, opts({ speed: 2 })).all).staggerMs).toBe(30);
+    expect(runToEnd(r, opts({ reducedMotion: true })).all.some((e) => e.type === 'deal')).toBe(
+      false,
+    );
+  });
+
+  it('builds up before an Epic, Legendary or Mythic flip and nothing below', () => {
+    const { all } = runToEnd(packOf('common', 'rare', 'epic', 'legendary', 'mythic'));
+    const ant = all.filter(
+      (e): e is Extract<Effect, { type: 'anticipate' }> => e.type === 'anticipate',
+    );
+    expect(ant.map((e) => e.rarity)).toEqual(['epic', 'legendary', 'mythic']);
+    expect(ant.map((e) => e.cardIndex)).toEqual([2, 3, 4]);
+    // The pause grows with rarity and equals the wait that follows it.
+    expect(ant[0]!.ms).toBeLessThan(ant[1]!.ms);
+    expect(ant[1]!.ms).toBeLessThanOrEqual(ant[2]!.ms);
+    const i = all.indexOf(ant[1]!);
+    expect(all[i + 1]).toEqual({ type: 'wait', ms: ant[1]!.ms });
+  });
+
   it('reduced motion: no shake, slow-mo, particles, blackout; events still fire', () => {
     const { all } = runToEnd(packOf('epic', 'legendary', 'mythic'), opts({ reducedMotion: true }));
     expect(
-      all.some((e) => ['shake', 'particles', 'blackout', 'flash', 'charge'].includes(e.type)),
+      all.some((e) =>
+        ['shake', 'particles', 'blackout', 'flash', 'charge', 'deal', 'anticipate'].includes(
+          e.type,
+        ),
+      ),
     ).toBe(false);
     expect(emitted(all)).toContain('card.reveal.mythic');
     expect(waits(all)).toBeLessThan(4000);

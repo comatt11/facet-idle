@@ -79,7 +79,11 @@ export type Effect =
   /** Anticipation: glow and particles gather on the pack for `ms` (skipped under reduced motion). */
   | { type: 'charge'; best: Rarity; ms: number }
   /** A card finished flipping: rings, shatter, NEW celebration, collect flights. */
-  | { type: 'land'; cardIndex: number };
+  | { type: 'land'; cardIndex: number }
+  /** Cards leave the pack one by one, `staggerMs` apart (a tick and a tap each). */
+  | { type: 'deal'; count: number; staggerMs: number }
+  /** The pause before an Epic+ flip: riser and quickening taps for `ms`. */
+  | { type: 'anticipate'; cardIndex: number; rarity: Rarity; ms: number };
 
 export interface MachineOptions {
   resolveGem: (id: string) => GemDef;
@@ -138,6 +142,7 @@ function enterStage(
     const pre = o.reducedMotion ? 0 : t.preMs;
     if (pre === 0) return enterStage(state, i, 'flip', o);
     if (t.blackout) effects.push({ type: 'blackout', ms: scale(300, o) });
+    effects.push({ type: 'anticipate', cardIndex: i, rarity: view.gem.rarity, ms: scale(pre, o) });
     effects.push({ type: 'wait', ms: scale(pre, o) });
     return { state: { ...state, phase: { kind: 'reveal', index: i, stage } }, effects };
   }
@@ -311,19 +316,23 @@ export function step(
           fx.push({ type: 'wait', ms: scale(o.reducedMotion ? 120 : TEAR_MS, o) });
           return { state: { ...state, phase: { kind: 'tear' } }, effects: fx };
         }
-        case 'tear':
-          return {
-            state: { ...state, phase: { kind: 'fan' } },
-            effects: [
-              {
-                type: 'wait',
-                ms: scale(
-                  o.reducedMotion ? 120 : FAN_MS + FAN_STAGGER_MS * (state.cards.length - 1),
-                  o,
-                ),
-              },
-            ],
-          };
+        case 'tear': {
+          const fx: Effect[] = [];
+          if (!o.reducedMotion)
+            fx.push({
+              type: 'deal',
+              count: state.cards.length,
+              staggerMs: scale(FAN_STAGGER_MS, o),
+            });
+          fx.push({
+            type: 'wait',
+            ms: scale(
+              o.reducedMotion ? 120 : FAN_MS + FAN_STAGGER_MS * (state.cards.length - 1),
+              o,
+            ),
+          });
+          return { state: { ...state, phase: { kind: 'fan' } }, effects: fx };
+        }
         case 'fan':
           return startReveal(state, o);
         case 'reveal':

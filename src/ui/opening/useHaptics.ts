@@ -23,7 +23,12 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
     ['light', 140],
     ['medium', 280],
   ],
-  'pack.tear': 'medium',
+  // The strip rips for ~150 ms (two ticks), then the opening bursts.
+  'pack.tear': [
+    ['light', 0],
+    ['light', 70],
+    ['medium', 150],
+  ],
   'card.flip': 'light',
   'card.reveal.uncommon': 'light',
   'card.reveal.rare': [
