@@ -106,7 +106,7 @@ describe('nextGoals', () => {
       s.collection[g.id] = { count: 1, stars: 5, firstFound: T0 } as never;
     const r = goals(s).find((x) => x.kind === 'refine')!;
     expect(r.reachable).toBe(true);
-    expect(r.screen).toBe('refine');
+    expect(r.screen).toBe('prisms');
     expect(r.label).toMatch(/^Refine for \d+ Prisms$/);
     s.prismsEarnedFromScore = 1e9;
     expect(kinds(goals(s))).not.toContain('refine');

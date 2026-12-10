@@ -20,8 +20,8 @@ test('Workshop shows Radiant charge from a v1 save and opens the craft sheet', a
   }, v1);
   await page.goto('/');
   await page.getByRole('button', { name: 'Collect', exact: true }).tap();
-  await page.locator('nav').getByText('More').tap();
-  await page.getByTestId('more-workshop').tap();
+  await page.locator('nav').getByText('Collection').tap();
+  await page.getByTestId('collection-seg-workshop').tap();
   const radiant = page.getByTestId('workshop-radiant');
   await expect(radiant).toBeVisible();
   await expect(radiant.locator('.workshop__row').first()).toContainText('duplicates');

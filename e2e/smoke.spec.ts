@@ -20,12 +20,18 @@ test('every screen is reachable and the nav clears the viewport', async ({ page 
     await page.getByRole('navigation').getByRole('button', { name, exact: true }).tap();
     await expect(page.getByTestId(`screen-${name.toLowerCase()}`)).toBeVisible();
   }
-  await page.getByRole('navigation').getByRole('button', { name: 'More', exact: true }).tap();
-  await page.getByTestId('more-refine').tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Goals', exact: true }).tap();
+  await expect(page.getByTestId('screen-goals')).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Upgrades', exact: true }).tap();
+  await page.getByTestId('tree-prisms').tap();
   await expect(page.getByTestId('screen-refine')).toBeVisible();
-  await page.getByTestId('back').tap();
-  await page.getByTestId('more-settings').tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Collection', exact: true }).tap();
+  await page.getByTestId('collection-seg-workshop').tap();
+  await expect(page.getByTestId('screen-workshop')).toBeVisible();
+  await page.getByTestId('open-settings').tap();
   await expect(page.getByTestId('screen-settings')).toBeVisible();
+  const gear = await page.getByTestId('open-settings').boundingBox();
+  expect(gear!.height).toBeGreaterThanOrEqual(44);
   await expect(page.getByTestId('install-panel')).toBeVisible();
   const nav = await page.getByRole('navigation').boundingBox();
   expect(nav).not.toBeNull();

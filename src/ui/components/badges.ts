@@ -3,7 +3,7 @@
  * visible from any screen.
  */
 import type { GameStore } from '@facet/engine';
-import { claimableMilestones, claimableTrophies } from '@facet/engine';
+import { claimableMilestones, claimableTrophies, radiantReadyIds } from '@facet/engine';
 import { commissionsReady } from '../commissions/CommissionsCard';
 import type { TabBadges } from './TabBar';
 
@@ -12,7 +12,7 @@ export function tabBadges(store: GameStore): TabBadges {
   const { shards, dust } = state.currencies;
   const levels = state.run.upgrades;
 
-  // Upgrades: unlocked, not maxed, affordable now.
+  // Upgrades: Shard nodes unlocked, not maxed, affordable now.
   let upgrades = 0;
   for (const u of store.content.upgrades) {
     const level = levels[u.id] ?? 0;
@@ -29,15 +29,18 @@ export function tabBadges(store: GameStore): TabBadges {
     .at(-1);
   const packs = queued > 0 ? queued : top !== undefined && dust >= prices[top.id];
 
-  // Collection: gems not looked at yet, plus milestone steps to claim.
-  let unseen = claimableMilestones(state, store.content).length;
+  // Collection: gems not looked at yet, milestone steps to claim, gems ready to go Radiant.
+  let unseen =
+    claimableMilestones(state, store.content).length + radiantReadyIds(state, store.content).length;
   for (const id in state.collection) if (!state.collection[id]!.seen) unseen++;
 
-  // More: a Refine that pays at least one Prism, a trophy, or a Commission or crate to claim.
-  const more =
-    (store.derived.canRefine.value && store.derived.refinePreview.value >= 1) ||
-    claimableTrophies(state, store.content).length > 0 ||
-    commissionsReady(state, store.content);
+  // Upgrades: a dot for a Refine that pays at least one Prism when no Shard node is affordable.
+  const refine = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
 
-  return { packs, collection: unseen, upgrades, more };
+  // Goals: trophies to claim, plus one for a Commission or crate to claim.
+  const goals =
+    claimableTrophies(state, store.content).length +
+    (commissionsReady(state, store.content) ? 1 : 0);
+
+  return { packs, collection: unseen, upgrades: upgrades || refine, goals };
 }

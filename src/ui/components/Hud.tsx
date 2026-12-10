@@ -12,8 +12,9 @@ const ITEMS = [
 /**
  * Top bar: four currencies in one row, income per second under it. Values count
  * up and pop on jumps; each value is a collect-flight target (data-fx-target).
+ * The gear on the right opens Settings.
  */
-export function Hud() {
+export function Hud({ onSettings }: { onSettings?: () => void } = {}) {
   const store = useStore();
   const c = store.state.value.currencies;
   const income = store.derived.incomePerSecond.value;
@@ -30,6 +31,17 @@ export function Hud() {
       <div class="hud__income" data-testid="hud-income">
         {formatNumber(income)} Dust/s
       </div>
+      {onSettings && (
+        <button
+          type="button"
+          class="hud__gear"
+          onClick={onSettings}
+          aria-label="Settings"
+          data-testid="open-settings"
+        >
+          ⚙
+        </button>
+      )}
     </header>
   );
 }
