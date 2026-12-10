@@ -95,7 +95,8 @@ describe('socket elements (one common, 1 point)', () => {
     const s = socketed([gemOf('ember')], (x) => {
       x.sockets.open = [false, true, true];
     });
-    expect(dmg(s)).toEqual(base());
+    // Owning the gem still counts for its family's mastery; the socket adds nothing.
+    expect({ ...dmg(s), mastery: base().mastery }).toEqual(base());
     const t = socketed([gemOf('ember')], (x) => {
       delete x.collection[gemOf('ember').id];
     });

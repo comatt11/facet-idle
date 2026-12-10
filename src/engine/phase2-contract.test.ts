@@ -81,6 +81,7 @@ describe('Mods.damage (applied by the lode system)', () => {
       geodeBestTier: false,
       geodeSealed: false,
       colossusBossMult: false,
+      mastery: { ember: 0, tide: 0, verdant: 0, storm: 0, umbra: 0, lumen: 0 },
     });
     expect(m.fusion).toBeNull();
   });

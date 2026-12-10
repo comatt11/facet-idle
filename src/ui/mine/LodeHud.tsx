@@ -1,14 +1,20 @@
 /**
  * Lode HUD: depth badge, HP bar (with a trailing damage bar), the current
- * trait, the boss timer, the next-three preview and the boss panel.
+ * trait, the boss timer, the family layer with its mastery bonus, the
+ * next-three preview and the boss panel.
  */
 import { useEffect, useRef } from 'preact/hooks';
 import type { Content, LodeTraitId } from '@facet/content';
 import { LODE_TUNING } from '@facet/content';
 import { formatDuration, formatNumber, isBossDepth } from '@facet/engine';
 import { pop } from '../fx';
-import { TRAIT_STYLE } from './lode-look';
+import { TRAIT_STYLE, familyLook } from './lode-look';
 import type { LodeSource } from './lode-source';
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "+124%" for a x2.24 multiplier. */
+const bonusPct = (mult: number): string => `+${Math.round((mult - 1) * 100)}%`;
 
 const clock = (s: number): string => {
   const t = Math.max(0, Math.ceil(s));
@@ -80,6 +86,20 @@ export function LodeHud({ source, content }: { source: LodeSource; content: Cont
                 : ''}
           </span>
         </span>
+        <span
+          class="lode-hud__layer"
+          style={{ '--fam': familyLook(content, view.family)?.[0] ?? 'currentColor' }}
+          data-testid="lode-layer"
+          data-family={view.family}
+        >
+          <span class="lode-hud__layer-dot" aria-hidden="true" />
+          <b>{cap(view.family)} layer</b>
+          <span class="muted lode-hud__layer-text">
+            {view.mastery > 0
+              ? `mastery ${bonusPct(view.masteryMult)} damage`
+              : `collect ${cap(view.family)} gems to hit harder`}
+          </span>
+        </span>
       </span>
     </span>
   );
@@ -140,7 +160,7 @@ export function BossPanel({
       <div class="boss-panel__text">
         <b>Boss · depth {view.depth}</b>
         <span class="muted">
-          {hint} {LODE_TUNING.bossDurationS} s fight, drops a pack.
+          {hint} {LODE_TUNING.bossDurationS} s fight, drops a pack of {cap(view.family)} gems.
         </span>
       </div>
       <button

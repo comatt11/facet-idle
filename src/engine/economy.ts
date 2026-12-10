@@ -151,7 +151,16 @@ export interface DamageMods {
   geodeSealed: boolean;
   /** bossMult also applies to the Colossus (Lancer Mark V). */
   colossusBossMult: boolean;
+  /**
+   * Family mastery, 0..1, from the collection (familyMastery). Damage against a
+   * lode in that family's layer, and against that family's Colossus, is
+   * x(1 + LODE_TUNING.masteryDamage x mastery). Filled by computeBaseMods.
+   */
+  mastery: Record<Family, number>;
 }
+
+const noMastery = (): Record<Family, number> =>
+  Object.fromEntries(FAMILIES.map((f) => [f, 0])) as Record<Family, number>;
 
 export const neutralDamageMods = (): DamageMods => ({
   mult: 1,
@@ -171,7 +180,42 @@ export const neutralDamageMods = (): DamageMods => ({
   geodeBestTier: false,
   geodeSealed: false,
   colossusBossMult: false,
+  mastery: noMastery(),
 });
+
+/** Mastery points one gem can hold: owned, MAX_STARS stars, Radiant. */
+export const MASTERY_POINTS_PER_GEM = MAX_STARS + 2;
+
+const familySizes = new WeakMap<Content, Record<Family, number>>();
+
+/**
+ * Mastery of each family, 0..1: every owned gem of the family holds 1 point,
+ * plus 1 per star, plus 1 when Radiant, out of MASTERY_POINTS_PER_GEM per gem
+ * in the family. This is how the collection powers the Mine beyond Dust.
+ */
+export function familyMasteryOf(
+  collection: Readonly<Record<string, { stars: number; radiant?: boolean }>>,
+  content: Content,
+): Record<Family, number> {
+  let sizes = familySizes.get(content);
+  if (!sizes) {
+    sizes = noMastery();
+    for (const g of content.gems) if (g.family !== null) sizes[g.family] += 1;
+    familySizes.set(content, sizes);
+  }
+  const gems = gemById(content);
+  const points = noMastery();
+  for (const [id, entry] of Object.entries(collection)) {
+    const family = gems.get(id)?.family;
+    if (family) points[family] += 1 + entry.stars + (entry.radiant ? 1 : 0);
+  }
+  for (const f of FAMILIES)
+    points[f] = sizes[f] > 0 ? Math.min(1, points[f] / (sizes[f] * MASTERY_POINTS_PER_GEM)) : 0;
+  return points;
+}
+
+export const familyMastery = (state: GameState, content: Content): Record<Family, number> =>
+  familyMasteryOf(state.collection, content);
 
 export const upgradeLevel = (state: GameState, id: string): number => state.run.upgrades[id] ?? 0;
 export const perkLevel = (state: GameState, id: string): number => state.prismPerks[id] ?? 0;
@@ -294,7 +338,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     startTiers: [],
     headStart: { dust: 0, roughPacks: 0 },
     sealChance: 0,
-    damage: neutralDamageMods(),
+    damage: { ...neutralDamageMods(), mastery: familyMastery(state, content) },
     fusion: null,
   };
 
@@ -432,7 +476,9 @@ export function collectionScore(state: GameState, content: Content): number {
   for (const [id, entry] of Object.entries(state.collection)) {
     const g = gems.get(id);
     if (!g) continue;
-    score += SCORE_WEIGHT[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
+    // Radiant is the 6th star for score, so Radiant progress still feeds Prisms.
+    const stars = entry.stars + (entry.radiant ? 1 : 0);
+    score += SCORE_WEIGHT[g.rarity] * (1 + stars * STAR_BONUS_FRACTION);
   }
   return score;
 }
