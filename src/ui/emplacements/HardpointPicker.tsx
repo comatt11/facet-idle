@@ -1,13 +1,15 @@
 /**
  * Picker sheet for one hardpoint: every type, what it would do in this slot
  * (copy strength and Resonator boosts), locked types with their progress, and
- * the Prism unlock button for Prism Lance.
+ * the Prism unlock button for Prism Lance. Each row shows the type at its
+ * Armory Mark; the Armory button opens the Armory sheet.
  */
 import { useEffect } from 'preact/hooks';
 import type { EmplacementDef, EmplacementTypeId } from '@facet/content';
 import { formatNumber, neighbours, type HardpointView } from '@facet/engine';
 import { onBackButton } from '../platform/shell';
 import { prismCost, previewStrength, unlockText, type EmplacementSource } from './source';
+import { markNumeral } from './sprites';
 import { TypeIcon } from './TypeIcon';
 
 export const pct = (s: number): string => `${Math.round(s * 100)}%`;
@@ -37,10 +39,13 @@ export function HardpointPicker({
   source,
   slot,
   onClose,
+  onArmory,
 }: {
   source: EmplacementSource;
   slot: number;
   onClose: () => void;
+  /** Open the Armory sheet (closes this one). */
+  onArmory?: () => void;
 }) {
   useEffect(() => onBackButton(() => (onClose(), true)), [onClose]);
   const view = source.view.value;
@@ -94,6 +99,7 @@ export function HardpointPicker({
               <Row
                 key={def.id}
                 def={def}
+                mark={state.armory.marks[def.id] ?? 1}
                 unlocked={unlocked}
                 isHere={current === def.id && hp.open}
                 open={hp.open}
@@ -117,6 +123,11 @@ export function HardpointPicker({
           <button type="button" class="btn btn--ghost" onClick={onClose} data-testid="hp-close">
             Close
           </button>
+          {onArmory && (
+            <button type="button" class="btn btn--ghost" onClick={onArmory} data-testid="hp-armory">
+              Armory
+            </button>
+          )}
           <button
             type="button"
             class="btn btn--ghost"
@@ -134,6 +145,7 @@ export function HardpointPicker({
 
 function Row({
   def,
+  mark,
   unlocked,
   isHere,
   open,
@@ -145,6 +157,7 @@ function Row({
   onUnlock,
 }: {
   def: EmplacementDef;
+  mark: number;
   unlocked: boolean;
   isHere: boolean;
   open: boolean;
@@ -161,9 +174,17 @@ function Row({
       class={`hp-row${unlocked ? '' : ' hp-row--locked'}${isHere ? ' hp-row--here' : ''}`}
       data-testid={`hp-row-${def.id}`}
     >
-      <TypeIcon type={def.id} size={44} dim={!unlocked} />
+      <TypeIcon type={def.id} size={44} dim={!unlocked} mark={mark} />
       <div class="hp-row__text">
-        <strong>{def.name}</strong>
+        <strong>
+          {def.name}
+          {mark > 1 && (
+            <span class={`hp-row__mark${mark >= 5 ? ' hp-row__mark--v' : ''}`}>
+              {' '}
+              Mark {markNumeral(mark)}
+            </span>
+          )}
+        </strong>
         <span class="hp-row__desc">{def.description}</span>
         {unlocked ? (
           open && (

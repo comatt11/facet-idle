@@ -3,27 +3,33 @@
  * after the tap target: the ring itself is portalled into the Mine stage so it
  * shares the gem's coordinates, and a strip of six slot buttons sits below the
  * stage for touch and screen readers. Tapping a hardpoint (ring or strip)
- * opens the picker sheet.
+ * opens the picker sheet. The Armory button (panel header, or the picker)
+ * opens the Armory sheet; a Mark bought there plays on the ring when the sheet
+ * closes, so the bolt-down is seen rather than hidden behind the sheet.
  *
  * Lab: ?debug&lab=emplacements (ring=boss|rush|farm|mixed|empty|a,b,-,c
- * open=0..6 unlocked=all|start|a,b depth=N prisms=N), or add ring=... to
+ * open=0..6 unlocked=all|start|a,b depth=N prisms=N marks=1..5|lancer:3,..
+ * shards=N gallery=1), or add ring=... to
  * ?debug&lab=mine for a live lode underneath. The lab never touches the save.
  */
 import { createPortal } from 'preact/compat';
 import type { RefObject } from 'preact';
 import { useComputed } from '@preact/signals';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { EmplacementTypeId } from '@facet/content';
 import { formatNumber, type EmplacementView } from '@facet/engine';
 import { useFireSound } from '../audio';
 import { Panel } from '../components/Panel';
 import { shake } from '../fx';
 import { useStore } from '../store-context';
+import { ArmoryGallery, ArmorySheet } from './ArmorySheet';
 import { HardpointPicker, pct } from './HardpointPicker';
 import { PLATE, slotPlaces } from './ring-layout';
 import { createRingRenderer, type RingCallbacks, type RingRenderer } from './ring-render';
 import {
   createMockEmplacements,
   emplacementLabParams,
+  meterCaps,
   storeEmplacementSource,
   type EmplacementSource,
   type MockEmplacementSource,
@@ -69,6 +75,22 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
   useLayoutEffect(() => setHost(stage.current), [stage]);
   const [picking, setPicking] = useState<number | null>(null);
   const closePicker = useCallback(() => setPicking(null), []);
+  const [armoryOpen, setArmoryOpen] = useState(false);
+  const closeArmory = useCallback(() => setArmoryOpen(false), []);
+  const openArmory = useCallback(() => {
+    setPicking(null);
+    setArmoryOpen(true);
+  }, []);
+  // Marks as the ring shows them: frozen while the Armory sheet covers the stage.
+  const marksKey = useComputed(() => JSON.stringify(source.state.value.armory.marks)).value;
+  const [shownMarksKey, setShownMarksKey] = useState(marksKey);
+  useEffect(() => {
+    if (!armoryOpen) setShownMarksKey(marksKey);
+  }, [armoryOpen, marksKey]);
+  const marks = useMemo(
+    () => JSON.parse(shownMarksKey) as Partial<Record<EmplacementTypeId, number>>,
+    [shownMarksKey],
+  );
   // Re-render (and re-draw the static ring) only when the ring itself changes;
   // the Gatling ramp and Lance stacks are read per frame and by BatteryLine.
   const ringKey = useComputed(() => ringSignature(source.view.value)).value;
@@ -108,8 +130,8 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
     };
   }, [host, source]);
   useEffect(() => {
-    renderer.current?.update(view, still);
-  }, [view, still, host]);
+    renderer.current?.update({ ...view, marks, caps: meterCaps(source.content, marks) }, still);
+  }, [view, marks, still, host, source]);
 
   const defs = source.content.emplacements;
   const nameOf = (id: string) => defs.find((d) => d.id === id)?.name ?? id;
@@ -153,7 +175,19 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
       {host && createPortal(ring, host)}
       <Panel
         title="Hardpoints"
-        aside={<span class="muted">{view.openCount}/6 open</span>}
+        aside={
+          <span class="hp-aside">
+            <span class="muted">{view.openCount}/6 open</span>
+            <button
+              type="button"
+              class="btn btn--ghost btn--sm hp-armory-btn"
+              onClick={openArmory}
+              data-testid="armory-open"
+            >
+              Armory
+            </button>
+          </span>
+        }
         testId="hp-strip-panel"
       >
         <div class="hp-strip" role="group" aria-label="Hardpoints">
@@ -179,7 +213,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
                   </>
                 ) : h.type ? (
                   <>
-                    <TypeIcon type={h.type} size={30} />
+                    <TypeIcon type={h.type} size={30} mark={marks[h.type] ?? 1} />
                     <small>{pct(h.strength)}</small>
                   </>
                 ) : (
@@ -205,8 +239,17 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
             Lab: open next hardpoint
           </button>
         )}
+        {lab?.gallery && <ArmoryGallery />}
       </Panel>
-      {picking !== null && <HardpointPicker source={source} slot={picking} onClose={closePicker} />}
+      {picking !== null && (
+        <HardpointPicker
+          source={source}
+          slot={picking}
+          onClose={closePicker}
+          onArmory={openArmory}
+        />
+      )}
+      {armoryOpen && <ArmorySheet source={source} onClose={closeArmory} />}
     </>
   );
 }

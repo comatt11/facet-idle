@@ -1,11 +1,11 @@
 import type { EmplacementTypeId } from '@facet/content';
-import { LOOKS, paletteFor, spritePaths, spriteSize } from './sprites';
+import { markLook, paletteFor, spritePaths, spriteSize } from './sprites';
 
-/** A hardpoint turret as crisp SVG pixels: base plus its head pointing right. */
-const CACHE = new Map<EmplacementTypeId, ReturnType<typeof build>>();
+/** A hardpoint turret as crisp SVG pixels at its Armory Mark: base plus its head pointing right. */
+const CACHE = new Map<string, ReturnType<typeof build>>();
 
-function build(type: EmplacementTypeId) {
-  const look = LOOKS[type];
+function build(type: EmplacementTypeId, mark: number) {
+  const look = markLook(type, mark);
   const pal = paletteFor(look);
   return {
     base: spritePaths(look.base, pal),
@@ -17,14 +17,18 @@ export function TypeIcon({
   type,
   size = 40,
   dim = false,
+  mark = 1,
 }: {
   type: EmplacementTypeId;
   size?: number;
   dim?: boolean;
+  /** Armory Mark (1..5). */
+  mark?: number;
 }) {
-  const look = LOOKS[type];
-  let paths = CACHE.get(type);
-  if (!paths) CACHE.set(type, (paths = build(type)));
+  const look = markLook(type, mark);
+  const key = `${type}:${mark}`;
+  let paths = CACHE.get(key);
+  if (!paths) CACHE.set(key, (paths = build(type, mark)));
   const b = spriteSize(look.base);
   const head = look.head;
   // Head pivot sits on the base pivot.
@@ -49,6 +53,7 @@ export function TypeIcon({
       shape-rendering="crispEdges"
       aria-hidden="true"
       data-type={type}
+      data-mark={mark}
     >
       {paths.base.map((p) => (
         <path key={`b${p.fill}`} fill={p.fill} d={p.d} />
