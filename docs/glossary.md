@@ -14,25 +14,26 @@ fails the build when two content items share a name or when a system word is use
 
 ## Mine
 
-| Word       | Meaning                                                | In code                     |
-| ---------- | ------------------------------------------------------ | --------------------------- |
-| Mine       | The first tab.                                         | screen `mine`               |
-| turret     | Bought with Dust; fires at the lode.                   | `run.mines`, tree `mining`  |
-| Seam       | Every 5 turrets bought multiplies turret output.       | `seamStep`, `seamMult`      |
-| lode       | The breakable gem in the Mine. Never "the gem".        | `run.lode`                  |
-| depth      | Lodes broken in a row this run, plus one.              | `lode.depth`                |
-| trait      | Plain, Rich, Shardbearing, Brittle, Armored, Geode.    | `LodeTraitDef`              |
-| boss       | The lode at every 10th depth, on a 30 s timer.         | `lode.boss`                 |
-| weak point | The tap target during a boss fight. Never "glint".     | `weakPointLeftS`            |
-| hardpoint  | One of 6 ring slots that hold a special turret.        | `emplacements`              |
-| Overcharge | The 60 s fire-rate burst upgrade.                      | `rich-veins`, `Mods.volley` |
-| Glint      | The tap event with a prize: Frenzy, Strike or a pack.  | `glint`                     |
-| Colossus   | The multi-day boss. The word is used for nothing else. | `colossus`                  |
-| Volley     | Overcharge as a charge: fire by hand, bank 2, or auto. | `run.volley`, `volley.*`    |
-| socket     | One of 3 battery slots that hold an owned gem.         | `sockets`, `setSocket`      |
-| element    | What a socketed gem's family does (Scorch, Arc...).    | `focusElements`             |
-| Armory     | Permanent Marks I to V per hardpoint type.             | `armory`, `buyMark`         |
-| Mark       | One Armory level of a hardpoint type.                  | `armory.marks`              |
+| Word       | Meaning                                                                                                | In code                     |
+| ---------- | ------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Mine       | The first tab.                                                                                         | screen `mine`               |
+| turret     | Bought with Dust; fires at the lode.                                                                   | `run.mines`, tree `mining`  |
+| Seam       | Every 5 turrets bought multiplies turret output.                                                       | `seamStep`, `seamMult`      |
+| lode       | The breakable gem in the Mine. Never "the gem".                                                        | `run.lode`                  |
+| depth      | Lodes broken in a row this run, plus one.                                                              | `lode.depth`                |
+| trait      | Plain, Rich, Shardbearing, Brittle, Armored, Geode.                                                    | `LodeTraitDef`              |
+| boss       | The lode at every 10th depth, on a 30 s timer.                                                         | `lode.boss`                 |
+| layer      | 10 depths that belong to one family, in family order. The boss at its end drops a pack of that family. | `layerFamily(depth)`        |
+| weak point | The tap target during a boss fight. Never "glint".                                                     | `weakPointLeftS`            |
+| hardpoint  | One of 6 ring slots that hold a special turret.                                                        | `emplacements`              |
+| Overcharge | The 60 s fire-rate burst upgrade.                                                                      | `rich-veins`, `Mods.volley` |
+| Glint      | The tap event with a prize: Frenzy, Strike or a pack.                                                  | `glint`                     |
+| Colossus   | The multi-day boss. The word is used for nothing else.                                                 | `colossus`                  |
+| Volley     | Overcharge as a charge: fire by hand, bank 2, or auto.                                                 | `run.volley`, `volley.*`    |
+| socket     | One of 3 battery slots that hold an owned gem.                                                         | `sockets`, `setSocket`      |
+| element    | What a socketed gem's family does (Scorch, Arc...).                                                    | `focusElements`             |
+| Armory     | Permanent Marks I to V per hardpoint type.                                                             | `armory`, `buyMark`         |
+| Mark       | One Armory level of a hardpoint type.                                                                  | `armory.marks`              |
 
 ## Packs
 
@@ -45,16 +46,17 @@ fails the build when two content items share a name or when a system word is use
 
 ## Collection
 
-| Word            | Meaning                                                                        | In code             |
-| --------------- | ------------------------------------------------------------------------------ | ------------------- |
-| gem             | A collectible. 120 family gems and 13 relics.                                  | `GemDef`            |
-| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                     | `Family`            |
-| star            | A duplicate adds one, up to 5.                                                 | `stars`             |
-| spare duplicate | A duplicate past 5 stars. Never "polish".                                      | `overflow`          |
-| Radiant         | A 5-star gem pushed further with spare duplicates.                             | `radiant`           |
-| set             | A group of gems with a bonus.                                                  | `SetBonusDef`       |
-| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it. | tree `refinery`     |
-| Milestones      | The reward step every 10 unique gems.                                          | `milestonesClaimed` |
+| Word            | Meaning                                                                                                | In code             |
+| --------------- | ------------------------------------------------------------------------------------------------------ | ------------------- |
+| gem             | A collectible. 120 family gems and 13 relics.                                                          | `GemDef`            |
+| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                                             | `Family`            |
+| star            | A duplicate adds one, up to 5.                                                                         | `stars`             |
+| spare duplicate | A duplicate past 5 stars. Never "polish".                                                              | `overflow`          |
+| Radiant         | A 5-star gem pushed further with spare duplicates. Counts as a 6th star for score and mastery.         | `radiant`           |
+| mastery         | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers. | `familyMastery`     |
+| set             | A group of gems with a bonus.                                                                          | `SetBonusDef`       |
+| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                         | tree `refinery`     |
+| Milestones      | The reward step every 10 unique gems.                                                                  | `milestonesClaimed` |
 
 ## Progress
 

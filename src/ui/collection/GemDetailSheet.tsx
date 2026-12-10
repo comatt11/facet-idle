@@ -8,7 +8,7 @@ import { useState } from 'preact/hooks';
 import type { GemDef } from '@facet/content';
 import { CRAFT_COST_MULTIPLIER, MAX_STARS, SHATTER_SHARDS } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
-import { formatNumber, radiantBonus, radiantView } from '@facet/engine';
+import { MASTERY_POINTS_PER_GEM, formatNumber, radiantBonus, radiantView } from '@facet/engine';
 import type { GemEffect } from '../workshop/GemFx';
 import { GemFx } from '../workshop/GemFx';
 import type { GemActions } from '../workshop/useGemActions';
@@ -98,7 +98,15 @@ export function GemDetailSheet({
               )}
             </dd>
             <dt>Score</dt>
-            <dd>{formatNumber(gemScore(gem, entry.stars))}</dd>
+            <dd>{formatNumber(gemScore(gem, entry.stars, entry.radiant))}</dd>
+            {gem.family !== null && (
+              <>
+                <dt>{cap(gem.family)} mastery</dt>
+                <dd>
+                  {1 + entry.stars + (entry.radiant ? 1 : 0)}/{MASTERY_POINTS_PER_GEM} points
+                </dd>
+              </>
+            )}
             <dt>Duplicate shatters for</dt>
             <dd>{formatNumber(SHATTER_SHARDS[gem.rarity])} Shards</dd>
             <dt>First found</dt>
@@ -193,7 +201,8 @@ function RadiantBlock({
   if (status === 'radiant')
     return (
       <p class="sheet__hint radiant-note" data-testid="radiant-done">
-        Radiant: +{formatPercent(radiantBonus(gem))} income on top of its stars.
+        Radiant: +{formatPercent(radiantBonus(gem))} income on top of its stars. It counts as a 6th
+        star for score and mastery.
       </p>
     );
   if (status === 'locked')
@@ -222,7 +231,7 @@ function RadiantBlock({
         data-testid="radiant-btn"
       >
         {status === 'ready'
-          ? `Make Radiant · +${formatPercent(radiantBonus(gem))} income`
+          ? `Make Radiant · 6th star, +${formatPercent(radiantBonus(gem))} income`
           : `${cost - have} more duplicate${cost - have === 1 ? '' : 's'} to go`}
       </button>
     </div>

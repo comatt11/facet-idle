@@ -1,0 +1,178 @@
+/* T8: live battery preview (Upgrades > Turrets), Battery row and sheet, now/next values. */
+.bpreview {
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+  padding: 8px 10px 10px;
+  box-shadow: inset 0 0 0 1px #ffffff10;
+  transition: box-shadow 200ms ease-out;
+}
+.bpreview--hot {
+  box-shadow:
+    inset 0 0 0 1px #ffc83d88,
+    0 0 18px #ffc83d33;
+}
+.bpreview__stage {
+  position: relative;
+  height: 96px;
+}
+.bpreview__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.bpreview__gem {
+  position: absolute;
+  right: 14px;
+  top: 22px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bpreview__count {
+  position: absolute;
+  left: 58px;
+  bottom: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bpreview__stats {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.bpreview__stat {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.bpreview__stat b {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+/* Now and next on a Turrets row. */
+.row__vals {
+  margin-top: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.row__vals-next {
+  color: var(--accent);
+  font-weight: 700;
+}
+.row__vals-unit {
+  color: var(--fg-muted);
+}
+
+/* Battery row on the Mine. */
+.battery-entry {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  /* Long detail text must never widen the Mine column. */
+  contain: inline-size;
+}
+.battery-entry__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.battery-entry__label {
+  font-weight: 600;
+}
+.battery-entry__detail {
+  font-size: 12px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battery-entry__go {
+  font-size: 22px;
+  color: var(--fg-muted);
+}
+.battery-entry--upgraded {
+  animation: battery-upgraded 1100ms ease-out;
+}
+.battery-entry--upgraded .battery-entry__detail {
+  white-space: normal;
+  color: var(--accent);
+  font-weight: 600;
+}
+@keyframes battery-upgraded {
+  from {
+    background: #4a3f7a;
+  }
+}
+
+/* Battery sheet. */
+.battery-sheet__stats {
+  margin-bottom: 12px;
+}
+.battery-sheet__head {
+  font-size: 13px;
+  color: var(--fg-muted);
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.battery-sheet__chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.battery-sheet__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid #ffffff12;
+}
+.battery-sheet__link--total {
+  border-bottom: 0;
+  font-weight: 700;
+}
+.battery-sheet__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.battery-sheet__detail {
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+.battery-sheet__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .battery-entry--upgraded {
+    animation: none;
+  }
+}
