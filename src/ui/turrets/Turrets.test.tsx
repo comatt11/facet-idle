@@ -28,12 +28,20 @@ describe('Turrets', () => {
     expect(Number(getByTestId('turrets').dataset.period)).toBeCloseTo(shotPeriodS(3), 2);
   });
 
-  it('engine shots/s drives the shot period, clamped to the minimum', () => {
+  it('draws the engine rate unclamped: bursts above 3.3/s, thicker bolts past the cap', () => {
     const a = render(<Turrets count={2} fireRateLevel={0} shotsPerS={2} still />);
     expect(Number(a.getByTestId('turrets').dataset.period)).toBeCloseTo(0.5, 2);
     a.unmount();
-    const b = render(<Turrets count={2} fireRateLevel={0} shotsPerS={100} still />);
-    expect(Number(b.getByTestId('turrets').dataset.period)).toBeCloseTo(MIN_SHOT_S, 2);
+    const b = render(<Turrets count={2} fireRateLevel={0} shotsPerS={10} still />);
+    const d = b.getByTestId('turrets').dataset;
+    expect(d.burst).toBe('3');
+    expect(Number(d.drawnRate)).toBeCloseTo(10, 1);
+    b.unmount();
+    const c = render(<Turrets count={2} fireRateLevel={0} shotsPerS={100} still />);
+    const e = c.getByTestId('turrets').dataset;
+    expect(Number(e.period)).toBeCloseTo(MIN_SHOT_S, 2);
+    expect(e.burst).toBe('4');
+    expect(Number(e.thick)).toBeGreaterThan(2);
   });
 });
 
