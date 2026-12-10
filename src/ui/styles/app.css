@@ -881,3 +881,44 @@ button {
   font-weight: 500;
   color: var(--fg-muted);
 }
+
+/* Mine bar: idle and tap rates plus the turret buy buttons, right under the stage. */
+.mine-bar {
+  display: grid;
+  gap: 8px;
+}
+.mine-rates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.mine-rate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  font-variant-numeric: tabular-nums;
+}
+.mine-rate dt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mine-rate dd {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mine-rate__count {
+  display: inline-block;
+}

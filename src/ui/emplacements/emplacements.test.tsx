@@ -158,16 +158,14 @@ describe('<Emplacements>', () => {
     expect(getByTestId('hp-ring').dataset.loadout).toBe('lancer,gatling,mortar,-,-,-');
   });
 
-  it('ring tap spots stop the Mine tap and open the picker; reduced motion draws still', () => {
-    const { getByTestId } = mount(true);
-    expect(getByTestId('hp-ring').classList.contains('hp-ring--still')).toBe(true);
-    const spot = getByTestId('hp-ring-slot-0');
-    const down = new Event('pointerdown', { bubbles: true, cancelable: true });
-    let reached = false;
-    getByTestId('stage').addEventListener('pointerdown', () => (reached = true));
-    spot.dispatchEvent(down);
-    expect(reached).toBe(false);
-    fireEvent.click(spot);
+  it('the ring on the stage has no tap spots (taps there mine); reduced motion draws still', () => {
+    const { getByTestId, queryByTestId } = mount(true);
+    const ring = getByTestId('hp-ring');
+    expect(ring.classList.contains('hp-ring--still')).toBe(true);
+    for (let i = 0; i < 6; i++) expect(queryByTestId(`hp-ring-slot-${i}`)).toBeNull();
+    expect(ring.querySelectorAll('button, [role="button"], [onclick]').length).toBe(0);
+    // Placing still works from the strip below the stage.
+    fireEvent.click(getByTestId('hp-slot-0'));
     expect(getByTestId('hp-picker')).toBeTruthy();
     fireEvent.click(getByTestId('hp-clear'));
     expect(getByTestId('hp-ring').dataset.loadout).toBe('-,gatling,-,-,-,-');

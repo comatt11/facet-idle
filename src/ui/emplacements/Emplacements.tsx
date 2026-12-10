@@ -1,9 +1,9 @@
 /**
  * The hardpoint ring (Phase 2, Y2). Mounted once on the Mine screen, right
  * after the tap target: the ring itself is portalled into the Mine stage so it
- * shares the gem's coordinates, and a strip of six slot buttons sits below the
- * stage for touch and screen readers. Tapping a hardpoint (ring or strip)
- * opens the picker sheet. The Armory button (panel header, or the picker)
+ * shares the gem's coordinates and only draws (taps on it mine, like the rest of
+ * the stage). A strip of six slot buttons in the Hardpoints panel is where
+ * hardpoints are placed: tapping one opens the picker sheet. The Armory button (panel header, or the picker)
  * opens the Armory sheet; a Mark bought there plays on the ring when the sheet
  * closes, so the bolt-down is seen rather than hidden behind the sheet.
  *
@@ -24,7 +24,6 @@ import { shake } from '../fx';
 import { useStore } from '../store-context';
 import { ArmoryGallery, ArmorySheet } from './ArmorySheet';
 import { HardpointPicker, pct } from './HardpointPicker';
-import { PLATE, slotPlaces } from './ring-layout';
 import { createRingRenderer, type RingCallbacks, type RingRenderer } from './ring-render';
 import {
   createMockEmplacements,
@@ -34,11 +33,8 @@ import {
   type EmplacementSource,
   type MockEmplacementSource,
 } from './source';
-import { STAGE } from '../turrets/layout';
 import { TypeIcon } from './TypeIcon';
 import './emplacements.css';
-
-const PLACES = slotPlaces();
 
 export interface EmplacementsProps {
   /** The Mine stage (gem centre = its centre). The ring draws inside it. */
@@ -144,29 +140,9 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
       data-open={view.openCount}
       data-loadout={view.hardpoints.map((h) => h.type ?? '-').join(',')}
     >
+      {/* Draw only: no tap spots on the stage, so mining taps never open the picker.
+          Hardpoints are placed from the strip below. */}
       <canvas ref={canvasRef} class="hp-ring__canvas" aria-hidden="true" />
-      {view.hardpoints.map((h) => {
-        const p = PLACES[h.slot]!;
-        if (!h.open) return null;
-        return (
-          <span
-            key={h.slot}
-            class={`hp-ring__hit${h.type ? '' : ' hp-ring__hit--empty'}`}
-            aria-hidden="true"
-            data-testid={`hp-ring-slot-${h.slot}`}
-            style={{
-              left: `${STAGE.w / 2 + p.x - PLATE - 4}px`,
-              top: `${STAGE.h / 2 + p.y - PLATE * 1.6}px`,
-            }}
-            // The ring sits inside the Mine's tap target: keep this tap from mining.
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              open(h.slot);
-            }}
-          />
-        );
-      })}
     </div>
   );
 

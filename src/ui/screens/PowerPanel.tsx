@@ -147,15 +147,12 @@ export function powerRows(
 export function PowerPanel({
   breakdown,
   state,
-  tapRate,
   onNavigate,
   countRef,
   children,
 }: {
   breakdown: IncomeBreakdown;
   state: GameState;
-  /** Tap Dust / s, measured by the screen (not part of the idle product). */
-  tapRate: number;
   onNavigate?: ((to: NavTarget) => void) | undefined;
   /** The turret count (buy pops it). */
   countRef?: RefObject<HTMLSpanElement | null>;
@@ -167,7 +164,7 @@ export function PowerPanel({
     <Panel title="Power" testId="power">
       <div class="power__total">
         <span class="power__total-label">Dust / s</span>
-        <span class="power__total-value" data-testid="mine-income">
+        <span class="power__total-value" data-testid="power-total">
           {formatNumber(breakdown.total)}
         </span>
       </div>
@@ -214,10 +211,6 @@ export function PowerPanel({
       </ul>
       {children}
       <dl class="kv power__foot">
-        <div>
-          <dt>Tap Dust / s</dt>
-          <dd data-testid="mine-tap-income">{formatNumber(tapRate)}</dd>
-        </div>
         <div>
           <dt>Run time</dt>
           <dd>{formatDuration(state.run.elapsedS)}</dd>

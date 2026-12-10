@@ -28,7 +28,7 @@ describe('PowerPanel', () => {
     const b = breakdown(s);
     const go = vi.fn();
     const { getByTestId } = render(
-      <PowerPanel breakdown={b} state={s} tapRate={0} onNavigate={go} />,
+      <PowerPanel breakdown={b} state={s} onNavigate={go} />,
     );
     expect(getByTestId('mine-count').textContent).toBe(String(b.turrets));
     expect(getByTestId('power-prismLight').textContent).toContain('x2');
