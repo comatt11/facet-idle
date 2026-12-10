@@ -1,0 +1,163 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+/**
+ * Y7: every Phase 2 system in one real-app session. A short scripted player
+ * (warp, buy turrets and packs, fill hardpoints as they open) drives the engine
+ * while the real UI is mounted; the late-game steps (Refine into the Colossus,
+ * Prism perks, a kill) are reached by seeding state, then checked on screen.
+ */
+test('Phase 2 systems work together in one session', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('/?debug');
+  await expect(page.getByTestId('lode')).toBeVisible();
+
+  // ~15 minutes of play with the ring filled as slots open (Gatling, Lancer).
+  const run = await page.evaluate(() => {
+    const f = window.__facet!;
+    const a = f.actions;
+    const tryDo = (fn: () => void) => {
+      try {
+        fn();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const ring = ['gatling', 'lancer', 'gatling', 'lancer', 'lancer', 'gatling'] as const;
+    for (let minute = 0; minute < 15; minute++) {
+      for (let i = 0; i < 30; i++) a.tap();
+      a.debug.warp(60);
+      while (tryDo(() => a.buyMine())) {
+        /* buy all */
+      }
+      const open = f.derived.emplacements.value.openCount;
+      for (let slot = 0; slot < open; slot++) tryDo(() => a.setHardpoint(slot, ring[slot]!));
+      for (const tier of ['polished', 'rough'] as const) tryDo(() => a.buyPack(tier, 3));
+      const boss = f.derived.lode.value.boss;
+      if (boss && !boss.fighting && boss.projectedWin) tryDo(() => a.challengeBoss());
+      if (f.state.value.packQueue.length > 0) a.openPacks(f.state.value.packQueue.length);
+      if (f.state.value.choices.length > 0) tryDo(() => a.chooseGem(0, 0));
+    }
+    // Let the Gatling ramp on the current lode.
+    a.debug.warp(1);
+    const v = f.derived.emplacements.value;
+    return {
+      open: v.openCount,
+      placed: v.hardpoints.filter((h) => h.type !== null).length,
+      strengths: v.hardpoints.map((h) => h.strength),
+      loadout: f.state.value.emplacements.loadout,
+      depth: f.state.value.records.bestDepth,
+    };
+  });
+  expect(run.open).toBeGreaterThanOrEqual(2);
+  expect(run.placed).toBe(run.open);
+  // Second copies of a type are weaker (1 / 0.7 / 0.5).
+  expect(run.strengths[0]).toBe(1);
+  if (run.open >= 3) expect(run.strengths[2]).toBeCloseTo(0.7, 6);
+  expect(run.depth).toBeGreaterThan(10);
+
+  // Refine into the first Colossus: seed the state just before firstAtRefine.
+  const arrived = await page.evaluate(() => {
+    const f = window.__facet!;
+    const s = structuredClone(f.state.value);
+    for (const g of f.content.gems)
+      s.collection[g.id] = { stars: 5, overflow: 4, firstFound: 1, seen: true, radiant: false };
+    s.refines = 4;
+    // Test-only: the store exposes state read-only; the signal underneath is writable.
+    (f.state as unknown as { value: typeof s }).value = s;
+    f.actions.refine();
+    return { colossus: f.state.value.colossus, loadout: f.state.value.emplacements.loadout };
+  });
+  expect(arrived.colossus.count).toBe(1);
+  expect(arrived.colossus.hp).toBe(arrived.colossus.maxHp);
+  // The ring survives Refine.
+  expect(arrived.loadout).toEqual(run.loadout);
+  await expect(page.getByTestId('colossus')).toBeVisible();
+  await expect(page.getByTestId('colossus-hp')).toBeVisible();
+
+  // Automation perks with Prisms: Foreman buys turrets, Auto-Challenge is owned.
+  const auto = await page.evaluate(() => {
+    const f = window.__facet!;
+    const a = f.actions;
+    a.debug.grant('prisms', 20);
+    a.buyPrismPerk('auto-challenge');
+    a.buyPrismPerk('foreman');
+    a.debug.grant('dust', 1e9);
+    a.debug.warp(2);
+    return f.state.value.stats.autoTurrets;
+  });
+  expect(auto).toBeGreaterThan(0);
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('button', { name: 'More', exact: true }).tap();
+  await page.getByTestId('more-settings').tap();
+  await expect(page.getByTestId('setting-auto-foreman')).toBeChecked();
+  await expect(page.getByTestId('setting-auto-auto-challenge')).toBeChecked();
+  // Switching Foreman off stops it.
+  await page.getByTestId('setting-auto-foreman').tap();
+  const off = await page.evaluate(() => {
+    const f = window.__facet!;
+    const before = f.state.value.stats.autoTurrets;
+    f.actions.debug.grant('dust', 1e12);
+    f.actions.debug.warp(2);
+    return {
+      foreman: f.state.value.settings.automation.foreman,
+      more: f.state.value.stats.autoTurrets - before,
+    };
+  });
+  expect(off).toEqual({ foreman: false, more: 0 });
+
+  // Fusion Press: an Open 10 of shattered duplicates fuses.
+  const fusions = await page.evaluate(() => {
+    const f = window.__facet!;
+    const s = structuredClone(f.state.value);
+    s.run.upgrades['fusion-press'] = 1;
+    s.packQueue = Array.from({ length: 10 }, () => ({
+      tier: 'brilliant' as const,
+      seal: null,
+      family: null,
+      source: 'bought' as const,
+    }));
+    (f.state as unknown as { value: typeof s }).value = s;
+    f.actions.openPacks(10);
+    return f.state.value.stats.fusions;
+  });
+  expect(fusions).toBeGreaterThan(0);
+
+  // The Colossus takes Mine damage; bring it near 0 and let turrets finish it.
+  await nav.getByRole('button', { name: 'Mine', exact: true }).tap();
+  // The kill moment listens from an effect on mount: wait for the bar and two frames.
+  await expect(page.getByTestId('colossus')).toBeVisible();
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  const kill = await page.evaluate(() => {
+    const f = window.__facet!;
+    const hp0 = f.state.value.colossus.hp;
+    f.actions.debug.warp(1);
+    const hit = hp0 - f.state.value.colossus.hp;
+    const s = structuredClone(f.state.value);
+    s.colossus = { ...s.colossus, hp: Math.max(1, hit / 4) };
+    (f.state as unknown as { value: typeof s }).value = s;
+    f.actions.debug.warp(1);
+    return {
+      hit,
+      defeated: f.state.value.stats.colossiDefeated,
+      relics: f.state.value.packQueue.filter((p) => p.source === 'colossus').length,
+    };
+  });
+  expect(kill.hit).toBeGreaterThan(0);
+  expect(kill.defeated).toBe(1);
+  expect(kill.relics).toBe(1);
+  await expect(page.getByTestId('colossus-kill')).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId('colossus-kill-close').tap();
+  await expect(page.getByTestId('colossus-next')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
