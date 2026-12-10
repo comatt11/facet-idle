@@ -29,7 +29,7 @@ const ROUTE_TITLES: Record<Route, string> = {
   upgrades: 'Upgrades',
   refine: 'Refine',
   settings: 'Settings',
-  stats: 'Achievements',
+  stats: 'Trophies',
   more: 'More',
 };
 

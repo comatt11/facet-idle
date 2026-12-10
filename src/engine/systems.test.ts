@@ -143,8 +143,6 @@ describe('Phase 1 actions (X0)', () => {
     const before = store.state.value;
     for (const call of [
       () => store.actions.challengeBoss(),
-      () => store.actions.claimTrophy('first-pack'),
-      () => store.actions.claimMilestone(1),
       () => store.actions.chooseGem(0, 0),
       () => store.actions.makeRadiant(content.gems[0]!.id),
     ])
@@ -168,7 +166,7 @@ describe('Phase 1 actions (X0)', () => {
     expect(store.state.value.packQueue[0]).toMatchObject({ tier: 'royal', seal: 'twin' });
   });
 
-  it('records auto-paid achievements and milestones as claimed', () => {
+  it('earned trophies and milestones wait for a claim', () => {
     const store = createStore({
       content: CONTENT,
       initial: createInitialState({ now: T0 }),
@@ -179,12 +177,13 @@ describe('Phase 1 actions (X0)', () => {
     store.actions.openPacks(5);
     const s = store.state.value;
     expect(s.achievements).toContain('first-pack');
-    expect(s.trophiesClaimed).toEqual(s.achievements);
+    expect(s.trophiesClaimed).toEqual([]);
+    expect(s.milestonesClaimed).toEqual([]);
   });
 });
 
 describe('Derived Phase 1 fields', () => {
-  it('lode view reads the lode, renown is an empty stub', () => {
+  it('lode view reads the lode, renown starts at 0', () => {
     const store = makeStore();
     const v = store.derived.lode.value;
     expect(v).toMatchObject({

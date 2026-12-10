@@ -1,125 +1,151 @@
-import type { AchievementDef } from './types';
+import type { AchievementDef, Currency, TrophyTrack } from './types';
 
 /**
- * Achievements persist through Refine. Key rewards are the only Key source
- * outside family completion, Royal drops and Refine itself.
+ * Trophies: 12 tracks x 5 tiers. A trophy unlocks when its track's lifetime
+ * counter reaches `goal` (rules in src/engine/achievements.ts) and pays its
+ * reward when claimed by hand. Every claimed trophy adds 1% Renown (Dust).
+ * Trophies persist through Refine.
+ *
+ * Ids kept from the launch achievements where the goal is unchanged, so saves
+ * that were already paid for them (trophiesClaimed) are never paid twice.
  */
-export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  {
-    id: 'first-pack',
-    name: 'First Tear',
-    description: 'Open your first pack.',
-    reward: { currency: 'shards', amount: 5 },
-  },
-  {
-    id: 'taps-50',
-    name: 'Warm Up',
-    description: 'Tap the gem 50 times.',
-    reward: { currency: 'shards', amount: 3 },
-  },
-  {
-    id: 'first-upgrade',
-    name: 'Tinkerer',
-    description: 'Buy a Shard upgrade.',
-    reward: { currency: 'dust', amount: 50 },
-  },
-  {
-    id: 'turrets-5',
-    name: 'First Seam',
-    description: 'Buy turrets up to 5 in one run.',
-    reward: { currency: 'shards', amount: 10 },
-  },
-  {
-    id: 'turrets-10',
-    name: 'Battery',
-    description: 'Buy turrets up to 10 in one run.',
-    reward: { currency: 'shards', amount: 25 },
-  },
-  {
-    id: 'turrets-20',
-    name: 'Firing Line',
-    description: 'Buy turrets up to 20 in one run.',
-    reward: { currency: 'shards', amount: 100 },
-  },
-  {
-    id: 'packs-10',
-    name: 'Regular',
-    description: 'Open 10 packs.',
-    reward: { currency: 'shards', amount: 10 },
-  },
-  {
-    id: 'packs-100',
-    name: 'Habit',
-    description: 'Open 100 packs.',
-    reward: { currency: 'shards', amount: 50 },
-  },
-  {
-    id: 'packs-1000',
-    name: 'Compulsion',
-    description: 'Open 1,000 packs.',
-    reward: { currency: 'keys', amount: 1 },
-  },
-  {
-    id: 'gems-10',
-    name: 'Starter Tray',
-    description: 'Own 10 unique gems.',
-    reward: { currency: 'shards', amount: 10 },
-  },
-  {
-    id: 'gems-50',
-    name: 'Display Case',
-    description: 'Own 50 unique gems.',
-    reward: { currency: 'shards', amount: 100 },
-  },
-  {
-    id: 'gems-100',
-    name: 'Vault',
-    description: 'Own 100 unique gems.',
-    reward: { currency: 'keys', amount: 1 },
-  },
-  {
-    id: 'first-rare',
-    name: 'Something Blue',
-    description: 'Find your first Rare.',
-    reward: { currency: 'shards', amount: 10 },
-  },
-  {
-    id: 'first-epic',
-    name: 'Hard Shake',
-    description: 'Find your first Epic.',
-    reward: { currency: 'shards', amount: 25 },
-  },
-  {
-    id: 'first-legendary',
-    name: 'Slow Flip',
-    description: 'Find your first Legendary.',
-    reward: { currency: 'shards', amount: 200 },
-  },
-  {
-    id: 'first-mythic',
-    name: 'Lights Out',
-    description: 'Find your first Mythic.',
-    reward: { currency: 'keys', amount: 1 },
-  },
-  { id: 'first-relic', name: 'Rule Breaker', description: 'Find your first relic.' },
-  {
-    id: 'five-star',
-    name: 'Polished',
-    description: 'Raise any gem to 5 stars.',
-    reward: { currency: 'shards', amount: 100 },
-  },
-  { id: 'first-refine', name: 'Refined', description: 'Refine for the first time.' },
-  {
-    id: 'refine-5',
-    name: 'Fifth Pass',
-    description: 'Refine 5 times.',
-    reward: { currency: 'keys', amount: 2 },
-  },
-  { id: 'first-family', name: 'Matched Set', description: 'Complete a family.' },
-  {
-    id: 'all-relics',
-    name: 'Reliquary',
-    description: 'Own all 12 relics.',
-    reward: { currency: 'keys', amount: 5 },
-  },
-];
+
+/** Shards paid on claim by tier (index 0 = tier 1). */
+export const TROPHY_TIER_SHARDS = [25, 100, 400, 1_500, 5_000] as const;
+
+/** Tracks whose tier-5 trophy pays a Key instead of Shards (8 Keys in total). */
+const KEY_TOP_TIER: ReadonlySet<TrophyTrack> = new Set<TrophyTrack>([
+  'packsOpened',
+  'uniqueGems',
+  'depthRecord',
+  'bossesBeaten',
+  'refines',
+  'fiveStarGems',
+  'sets',
+  'relics',
+]);
+
+type Tier = readonly [id: string, name: string, goal: number, description: string];
+
+const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
+  packsOpened: [
+    ['first-pack', 'First Tear', 1, 'Open your first pack.'],
+    ['packs-10', 'Regular', 10, 'Open 10 packs.'],
+    ['packs-100', 'Habit', 100, 'Open 100 packs.'],
+    ['packs-1000', 'Compulsion', 1_000, 'Open 1,000 packs.'],
+    ['packs-10000', 'Ten Thousand Tears', 10_000, 'Open 10,000 packs.'],
+  ],
+  uniqueGems: [
+    ['gems-10', 'Starter Tray', 10, 'Own 10 unique gems.'],
+    ['gems-25', 'Shelf', 25, 'Own 25 unique gems.'],
+    ['gems-50', 'Display Case', 50, 'Own 50 unique gems.'],
+    ['gems-100', 'Vault', 100, 'Own 100 unique gems.'],
+    ['gems-132', 'Full Catalog', 132, 'Own all 132 gems and relics.'],
+  ],
+  depthRecord: [
+    ['depth-10', 'Topsoil', 10, 'Reach depth 10.'],
+    ['depth-25', 'Bedrock', 25, 'Reach depth 25.'],
+    ['depth-50', 'Deep Seam', 50, 'Reach depth 50.'],
+    ['depth-100', 'Mantle', 100, 'Reach depth 100.'],
+    ['depth-200', 'Core Sample', 200, 'Reach depth 200.'],
+  ],
+  bossesBeaten: [
+    ['bosses-1', 'Giant Killer', 1, 'Beat a boss gem.'],
+    ['bosses-5', 'Hunter', 5, 'Beat 5 boss gems.'],
+    ['bosses-15', 'Breaker', 15, 'Beat 15 boss gems.'],
+    ['bosses-40', 'Crusher', 40, 'Beat 40 boss gems.'],
+    ['bosses-100', 'Colossus Bane', 100, 'Beat 100 boss gems.'],
+  ],
+  refines: [
+    ['first-refine', 'Refined', 1, 'Refine for the first time.'],
+    ['refine-3', 'Second Wind', 3, 'Refine 3 times.'],
+    ['refine-5', 'Fifth Pass', 5, 'Refine 5 times.'],
+    ['refine-10', 'Tenth Pass', 10, 'Refine 10 times.'],
+    ['refine-25', 'Perfect Cut', 25, 'Refine 25 times.'],
+  ],
+  taps: [
+    ['taps-50', 'Warm Up', 50, 'Tap the gem 50 times.'],
+    ['taps-500', 'Knuckles', 500, 'Tap the gem 500 times.'],
+    ['taps-2500', 'Drummer', 2_500, 'Tap the gem 2,500 times.'],
+    ['taps-10000', 'Jackhammer', 10_000, 'Tap the gem 10,000 times.'],
+    ['taps-50000', 'Unstoppable', 50_000, 'Tap the gem 50,000 times.'],
+  ],
+  glintsCaught: [
+    ['glints-1', 'Quick Eye', 1, 'Catch a Glint.'],
+    ['glints-10', 'Sharp Eye', 10, 'Catch 10 Glints.'],
+    ['glints-50', 'Hawk Eye', 50, 'Catch 50 Glints.'],
+    ['glints-150', 'Glint Hunter', 150, 'Catch 150 Glints.'],
+    ['glints-500', 'Nothing Escapes', 500, 'Catch 500 Glints.'],
+  ],
+  fiveStarGems: [
+    ['five-star', 'Polished', 1, 'Raise a gem to 5 stars.'],
+    ['five-star-10', 'Buffed', 10, 'Raise 10 gems to 5 stars.'],
+    ['five-star-30', 'Gleaming', 30, 'Raise 30 gems to 5 stars.'],
+    ['five-star-60', 'Radiant Shelf', 60, 'Raise 60 gems to 5 stars.'],
+    ['five-star-120', 'Flawless', 120, 'Raise all 120 family gems to 5 stars.'],
+  ],
+  sets: [
+    ['sets-1', 'Matched', 1, 'Complete a set.'],
+    ['sets-3', 'Matched Trio', 3, 'Complete 3 sets.'],
+    ['sets-6', 'Curator', 6, 'Complete 6 sets.'],
+    ['sets-12', 'Archivist', 12, 'Complete 12 sets.'],
+    ['sets-20', 'Museum Piece', 20, 'Complete all 20 sets.'],
+  ],
+  relics: [
+    ['first-relic', 'Rule Breaker', 1, 'Find a relic.'],
+    ['relics-3', 'Oddities', 3, 'Own 3 relics.'],
+    ['relics-6', 'Cabinet', 6, 'Own 6 relics.'],
+    ['relics-9', 'Hoard', 9, 'Own 9 relics.'],
+    ['all-relics', 'Reliquary', 12, 'Own all 12 relics.'],
+  ],
+  sealedPacks: [
+    ['sealed-1', 'Break the Seal', 1, 'Open a sealed pack.'],
+    ['sealed-10', 'Wax Collector', 10, 'Open 10 sealed packs.'],
+    ['sealed-50', 'Seal Breaker', 50, 'Open 50 sealed packs.'],
+    ['sealed-200', 'Notary', 200, 'Open 200 sealed packs.'],
+    ['sealed-1000', 'Keeper of Seals', 1_000, 'Open 1,000 sealed packs.'],
+  ],
+  dustEarned: [
+    ['dust-1e5', 'Dusty', 1e5, 'Earn 100K Dust in total.'],
+    ['dust-1e7', 'Dust Storm', 1e7, 'Earn 10M Dust in total.'],
+    ['dust-1e9', 'Dune', 1e9, 'Earn 1B Dust in total.'],
+    ['dust-1e12', 'Desert', 1e12, 'Earn 1T Dust in total.'],
+    ['dust-1e15', 'Cosmic Dust', 1e15, 'Earn 1Qa Dust in total.'],
+  ],
+};
+
+const reward = (track: TrophyTrack, tier: number): { currency: Currency; amount: number } =>
+  tier === 5 && KEY_TOP_TIER.has(track)
+    ? { currency: 'keys', amount: 1 }
+    : { currency: 'shards', amount: TROPHY_TIER_SHARDS[tier - 1]! };
+
+/** All trophies, grouped by track, tier 1..5 within each. */
+export const ACHIEVEMENTS: readonly AchievementDef[] = (
+  Object.entries(TRACKS) as [TrophyTrack, readonly Tier[]][]
+).flatMap(([track, tiers]) =>
+  tiers.map(([id, name, goal, description], i) => ({
+    id,
+    name,
+    description,
+    track,
+    tier: i + 1,
+    goal,
+    reward: reward(track, i + 1),
+  })),
+);
+
+/** Player-facing track names (Trophies screen headers). */
+export const TROPHY_TRACK_NAMES: Readonly<Record<TrophyTrack, string>> = {
+  packsOpened: 'Packs opened',
+  uniqueGems: 'Unique gems',
+  depthRecord: 'Depth record',
+  bossesBeaten: 'Bosses beaten',
+  refines: 'Refines',
+  taps: 'Taps',
+  glintsCaught: 'Glints caught',
+  fiveStarGems: '5-star gems',
+  sets: 'Sets complete',
+  relics: 'Relics owned',
+  sealedPacks: 'Sealed packs',
+  dustEarned: 'Dust earned',
+};
