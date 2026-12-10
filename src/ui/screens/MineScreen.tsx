@@ -347,6 +347,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         tapRate={tapRate.rate.value}
         onNavigate={onNavigate}
         countRef={countRef}
+        mastery={live && !lab ? store.derived.lode.value : null}
       >
         {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
         <BatteryEntry />

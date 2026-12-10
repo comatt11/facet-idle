@@ -45,4 +45,25 @@ describe('PowerPanel', () => {
     // Turrets and Seam are raised right here: not links.
     expect(getByTestId('power-turrets').tagName).toBe('DIV');
   });
+
+  it('mastery row is lode damage, outside the Dust rows', () => {
+    const s = createInitialState({ now: 0, seed: 1 });
+    s.run.mines = 1;
+    const go = vi.fn();
+    const { getByTestId, container } = render(
+      <PowerPanel
+        breakdown={breakdown(s)}
+        state={s}
+        tapRate={0}
+        onNavigate={go}
+        mastery={{ family: 'tide', mastery: 0.5, masteryMult: 2 }}
+      />,
+    );
+    const row = getByTestId('power-mastery');
+    expect(row.textContent).toContain('Tide mastery');
+    expect(row.textContent).toContain('x2');
+    expect(container.querySelector('.power__rows [data-factor="mastery"]')).toBeNull();
+    fireEvent.click(row);
+    expect(go).toHaveBeenCalledWith({ screen: 'collection', segment: 'gems' });
+  });
 });

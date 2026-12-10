@@ -150,6 +150,7 @@ export function PowerPanel({
   tapRate,
   onNavigate,
   countRef,
+  mastery,
   children,
 }: {
   breakdown: IncomeBreakdown;
@@ -159,6 +160,8 @@ export function PowerPanel({
   onNavigate?: ((to: NavTarget) => void) | undefined;
   /** The turret count (buy pops it). */
   countRef?: RefObject<HTMLSpanElement | null>;
+  /** Lode mastery in the current layer: lode damage, shown apart from the Dust product. */
+  mastery?: { family: string; mastery: number; masteryMult: number } | null | undefined;
   /** Slot under the rows: entry points such as the planned Battery sheet (turret plan T8). */
   children?: ComponentChildren;
 }) {
@@ -212,6 +215,29 @@ export function PowerPanel({
           );
         })}
       </ul>
+      {mastery && (
+        <div class="power__row power__damage" data-factor="mastery">
+          <button
+            type="button"
+            class="power__line power__line--link"
+            onClick={() => onNavigate?.({ screen: 'collection', segment: 'gems' })}
+            data-testid="power-mastery"
+          >
+            <span class="power__text">
+              <span class="power__label">
+                {mastery.family.charAt(0).toUpperCase() + mastery.family.slice(1)} mastery
+              </span>
+              <span class="power__detail">
+                Lode damage here, not Dust · {Math.round(mastery.mastery * 100)}%
+              </span>
+            </span>
+            <span class="power__value">x{formatFactor(mastery.masteryMult)}</span>
+            <span class="power__go" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        </div>
+      )}
       {children}
       <dl class="kv power__foot">
         <div>
