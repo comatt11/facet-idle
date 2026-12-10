@@ -92,7 +92,11 @@ export function previewHaul(s: Readonly<GameState>, awayS: number, content: Cont
 }
 
 /** Roll a drop seal (Haul, 25%) against content.seals weights. */
-function rollDropSeal(rng: Rng, content: Content, chance: number): Pick<QueuedPack, 'seal' | 'family'> {
+function rollDropSeal(
+  rng: Rng,
+  content: Content,
+  chance: number,
+): Pick<QueuedPack, 'seal' | 'family'> {
   if (content.seals.length === 0 || rng.next() >= chance) return { seal: null, family: null };
   const total = content.seals.reduce((a, d) => a + d.weight, 0);
   let r = rng.next() * total;

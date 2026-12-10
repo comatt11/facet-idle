@@ -62,7 +62,14 @@ describe('rollCommissions', () => {
 
   it('counts days played, not streaks: every 7th distinct day pays a Key, gaps cost nothing', () => {
     const store = makeStore();
-    const days = ['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-09', '2026-12-20', '2027-01-03'];
+    const days = [
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-05',
+      '2026-12-09',
+      '2026-12-20',
+      '2027-01-03',
+    ];
     for (const d of days) store.actions.rollCommissions(d);
     expect(store.state.value.commissions.daysPlayed).toBe(6);
     expect(store.state.value.currencies.keys).toBe(0);
