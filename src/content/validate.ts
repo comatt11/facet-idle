@@ -1,5 +1,5 @@
 import type { Content, Family, Rarity } from './types';
-import { FAMILIES, GEMS_PER_FAMILY_BY_RARITY, RARITIES } from './types';
+import { EMPLACEMENT_TYPES, FAMILIES, GEMS_PER_FAMILY_BY_RARITY, RARITIES } from './types';
 
 export interface ValidationIssue {
   path: string;
@@ -119,6 +119,15 @@ export function validateContent(content: Content): ValidationIssue[] {
     if (!(c.goal >= 1)) issues.push({ path: `commissions.${c.id}`, message: 'goal must be >= 1' });
     if (c.kind === 'findRarity' && !c.rarity)
       issues.push({ path: `commissions.${c.id}`, message: 'findRarity needs a rarity' });
+  }
+  // Phase 2: emplacement ids are unique and from EMPLACEMENT_TYPES.
+  dup(
+    'emplacements',
+    content.emplacements.map((e) => e.id),
+  );
+  for (const e of content.emplacements) {
+    if (!(EMPLACEMENT_TYPES as readonly string[]).includes(e.id))
+      issues.push({ path: `emplacements.${e.id}`, message: 'unknown emplacement type' });
   }
   for (const a of content.achievements) {
     if (a.track !== undefined && (a.tier === undefined || a.goal === undefined))

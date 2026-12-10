@@ -78,8 +78,55 @@ export const migrateV1toV2 = (raw: Raw): Raw => {
   return out;
 };
 
+/**
+ * 2 -> 3 (Phase 2). Every new field gets its default: an empty hardpoint ring
+ * with the start types (Lancer, Gatling) unlocked, a fresh battery, no
+ * Colossus, automation switches on, zeroed Phase 2 counters. The best run is
+ * unknown for an old save: bestRunDust starts at 0 and the run in progress
+ * counts from the lifetime total only on a save that has never refined (for
+ * one that has, the run starts counting now, so the first Colossus is never
+ * sized from several runs' Dust). Malformed input passes through for
+ * validateState to report.
+ */
+export const migrateV2toV3 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  const stats = isObj(raw.stats) ? raw.stats : null;
+  const lifetimeDust =
+    stats && typeof stats.totalDustEarned === 'number' ? stats.totalDustEarned : 0;
+  const refined = typeof raw.refines === 'number' && raw.refines > 0;
+
+  if (isObj(raw.records)) out.records = { bestRunDust: 0, ...raw.records };
+  out.emplacements ??= {
+    loadout: [null, null, null, null, null, null],
+    unlocked: ['lancer', 'gatling'],
+  };
+  out.colossus ??= {
+    count: 0,
+    family: null,
+    hp: 0,
+    maxHp: 0,
+    nextAt: null,
+    runDustStart: refined ? lifetimeDust : 0,
+  };
+  if (isObj(raw.run) && !('battery' in raw.run))
+    out.run = {
+      ...raw.run,
+      battery: { gatlingRampS: 0, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0 },
+    };
+  if (isObj(raw.settings) && !('automation' in raw.settings))
+    out.settings = {
+      ...raw.settings,
+      automation: { foreman: true, quartermaster: true, autoChallenge: true },
+    };
+  if (stats) out.stats = { fusions: 0, colossiDefeated: 0, autoTurrets: 0, autoPacks: 0, ...stats };
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
-export const MIGRATIONS: readonly Migration[] = [{ from: 1, to: 2, migrate: migrateV1toV2 }];
+export const MIGRATIONS: readonly Migration[] = [
+  { from: 1, to: 2, migrate: migrateV1toV2 },
+  { from: 2, to: 3, migrate: migrateV2toV3 },
+];
 
 export type MigrateResult =
   | { ok: true; raw: Record<string, unknown>; migratedFrom: number | null }

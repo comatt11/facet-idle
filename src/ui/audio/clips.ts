@@ -315,6 +315,16 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'crate.ready': 'crateReady',
   'gem.crafted': 'gemCraft',
   'gem.radiant': 'gemRadiant',
+  // Phase 2 placeholders (Y0). The Phase 2 audio package (Y6) replaces them.
+  'hardpoint.open': 'tierUnlocked',
+  'emplacement.placed': 'upgradeBuy',
+  'emplacement.unlocked': 'trophyUnlock',
+  'fusion.slam': 'revealRare',
+  'auto.turret': 'coin',
+  'auto.pack': 'coin',
+  'colossus.arrive': 'bossArrive',
+  'colossus.crack': 'crack3',
+  'colossus.defeat': 'bossDefeat',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
@@ -329,6 +339,8 @@ export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'lode.break': 160,
   'pack.granted': 120,
   'trophy.claimed': 80,
+  'auto.turret': 400,
+  'auto.pack': 400,
 };
 
 export const SOUND_EVENTS: readonly GameEventName[] = EVENT_NAMES;

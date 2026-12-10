@@ -180,6 +180,7 @@ export const FIXTURE_CONTENT: Content = {
   lodeTraits: [],
   seals: [],
   commissions: [],
+  emplacements: [],
 };
 
 const DAY = 86_400_000;

@@ -73,6 +73,7 @@ const content: Content = {
   lodeTraits: [],
   seals: [],
   commissions: [],
+  emplacements: [],
 };
 
 const T0 = 1_700_000_000_000;
@@ -184,7 +185,15 @@ describe('computeOffline', () => {
 
   it('never goes negative when the clock moved backwards', () => {
     const r = computeOffline(away(), T0 - 5000, content);
-    expect(r).toEqual({ elapsedS: 0, awayS: 0, dust: 0, opened: [], haul: [], lodesBroken: 0 });
+    expect(r).toEqual({
+      elapsedS: 0,
+      awayS: 0,
+      dust: 0,
+      opened: [],
+      haul: [],
+      lodesBroken: 0,
+      colossusDamage: 0,
+    });
   });
 
   it('zero income yields zero dust', () => {

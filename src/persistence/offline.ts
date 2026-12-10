@@ -84,5 +84,6 @@ export function computeOffline(state: GameState, nowMs: number, content: Content
     opened: [],
     haul: previewHaul(state, b.awayS, content),
     lodesBroken: 0,
+    colossusDamage: 0,
   };
 }

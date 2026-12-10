@@ -1,8 +1,12 @@
 import type { Currency, PackTier } from '@facet/content';
-import { CURRENCIES, LODE_TUNING, PACK_TIERS } from '@facet/content';
+import { CURRENCIES, HARDPOINT_COUNT, LODE_TUNING, PACK_TIERS } from '@facet/content';
 import { seedState } from './rng';
 import type {
+  AutomationSettings,
+  BatteryState,
+  ColossusState,
   CommissionsState,
+  EmplacementsState,
   GameState,
   GlintState,
   LodeState,
@@ -36,7 +40,38 @@ export const freshGlint = (): GlintState => ({
   frenzyLeftS: 0,
 });
 
-export const freshRecords = (): Records => ({ bestDepth: 0, bossDepths: [] });
+export const freshRecords = (): Records => ({ bestDepth: 0, bossDepths: [], bestRunDust: 0 });
+
+/** Phase 2: an empty ring with the start types unlocked. */
+export const freshEmplacements = (): EmplacementsState => ({
+  loadout: Array.from({ length: HARDPOINT_COUNT }, () => null),
+  unlocked: ['lancer', 'gatling'],
+});
+
+/** Phase 2: per-run battery state. Every run starts with this. */
+export const freshBattery = (): BatteryState => ({
+  gatlingRampS: 0,
+  gatlingLode: 0,
+  lanceStacks: 0,
+  lanceLeftS: 0,
+});
+
+/** Phase 2: no Colossus yet. */
+export const freshColossus = (): ColossusState => ({
+  count: 0,
+  family: null,
+  hp: 0,
+  maxHp: 0,
+  nextAt: null,
+  runDustStart: 0,
+});
+
+/** Phase 2: automation perks run when owned unless switched off. */
+export const defaultAutomation = (): AutomationSettings => ({
+  foreman: true,
+  quartermaster: true,
+  autoChallenge: true,
+});
 
 export const freshCommissions = (): CommissionsState => ({
   dayKey: null,
@@ -72,6 +107,8 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
     commissions: freshCommissions(),
     choices: [],
     wishlist: null,
+    emplacements: freshEmplacements(),
+    colossus: freshColossus(),
     run: {
       elapsedS: 0,
       mines: 1,
@@ -81,11 +118,13 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       bonusSlotUsed: {},
       vein: { nextInS: 60, activeForS: 0 },
       lode: freshLode(),
+      battery: freshBattery(),
     },
     settings: {
       audio: { muted: false, music: 0.6, effects: 0.8 },
       reducedMotion: null,
       haptics: true,
+      automation: defaultAutomation(),
     },
     stats: {
       totalDustEarned: 0,
@@ -98,6 +137,10 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       bossesBeaten: 0,
       glintsCaught: 0,
       sealedPacksOpened: 0,
+      fusions: 0,
+      colossiDefeated: 0,
+      autoTurrets: 0,
+      autoPacks: 0,
     },
   };
 }

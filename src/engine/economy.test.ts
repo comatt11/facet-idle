@@ -773,6 +773,7 @@ describe('collectOffline', () => {
       opened: [],
       haul: [],
       lodesBroken: 0,
+      colossusDamage: 0,
     });
     expect(store.state.value.lastSeen).toBe(T0 + 3600_000);
     const b = makeStore((s) => (s.incomeAtSave = 1));

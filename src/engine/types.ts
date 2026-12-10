@@ -8,17 +8,23 @@ import type {
   AchievementId,
   CommissionId,
   Currency,
+  EmplacementTypeId,
   Family,
   GemId,
   LodeTraitId,
   PackTier,
   PrismPerkId,
+  Rarity,
   SealId,
   UpgradeId,
 } from '@facet/content';
 
-/** 2: Phase 1 (lodes, seals, glints, trophies, commissions, Radiant). Migration in persistence. */
-export const SCHEMA_VERSION = 2;
+/**
+ * 2: Phase 1 (lodes, seals, glints, trophies, commissions, Radiant).
+ * 3: Phase 2 (emplacements, battery, Colossus, automation settings, bestRunDust).
+ * Migrations in persistence.
+ */
+export const SCHEMA_VERSION = 3;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -45,6 +51,14 @@ export interface Settings {
   reducedMotion: boolean | null;
   /** Haptic feedback on reveals (mobile). */
   haptics: boolean;
+  /** Phase 2 automation perks: each runs only when owned and switched on here. */
+  automation: AutomationSettings;
+}
+
+export interface AutomationSettings {
+  foreman: boolean;
+  quartermaster: boolean;
+  autoChallenge: boolean;
 }
 
 export interface Stats {
@@ -62,6 +76,14 @@ export interface Stats {
   glintsCaught: number;
   /** Lifetime sealed packs opened. */
   sealedPacksOpened: number;
+  // Phase 2
+  /** Lifetime Fusion Press fusions (each chain link counts). */
+  fusions: number;
+  colossiDefeated: number;
+  /** Turrets bought by Foreman. */
+  autoTurrets: number;
+  /** Packs bought by Quartermaster. */
+  autoPacks: number;
 }
 
 /** Where a queued pack came from. Everything except 'bought' is a free pack. */
@@ -74,6 +96,8 @@ export const PACK_SOURCES = [
   'haul',
   'commission',
   'crate',
+  'colossus',
+  'deepStart',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
@@ -126,6 +150,46 @@ export interface Records {
   bestDepth: number;
   /** Boss depths ever beaten (first-clear rewards are paid once per depth). Ascending. */
   bossDepths: number[];
+  /** Most Dust earned in one finished run (set on Refine). Sizes the Colossus. */
+  bestRunDust: number;
+}
+
+/**
+ * Hardpoint ring (Phase 2). The loadout is the player's pick per slot and is
+ * kept across Refines; a slot only fires once it is open this run
+ * (HARDPOINT_OPEN_AT). Persists through Refine.
+ */
+export interface EmplacementsState {
+  /** HARDPOINT_COUNT entries. null = empty slot. */
+  loadout: (EmplacementTypeId | null)[];
+  /** Types unlocked for placement (permanent). */
+  unlocked: EmplacementTypeId[];
+}
+
+/** Per-run emplacement state that changes while turrets fire. Resets on Refine. */
+export interface BatteryState {
+  /** Seconds the Gatling has been ramping on the current lode. */
+  gatlingRampS: number;
+  /** stats.lodesBroken when the ramp started; a different value means the lode broke. */
+  gatlingLode: number;
+  /** Prism Lance crit stacks (0..maxStacks). */
+  lanceStacks: number;
+  /** Seconds until the stacks expire. */
+  lanceLeftS: number;
+}
+
+/** The Colossus (Phase 2): one huge gem that takes days. Survives Refine. */
+export interface ColossusState {
+  /** Colossi spawned so far; the current one is number `count`. 0 = none yet. */
+  count: number;
+  /** Family of the Colossus on screen; null when none is up. */
+  family: Family | null;
+  hp: number;
+  maxHp: number;
+  /** Unix ms when the next Colossus arrives; null while one is up or before the first. */
+  nextAt: number | null;
+  /** stats.totalDustEarned when this run started (best-run tracking). */
+  runDustStart: number;
 }
 
 export const GLINT_PRIZES = ['frenzy', 'strike', 'pack'] as const;
@@ -188,6 +252,8 @@ export interface RunState {
   vein: { nextInS: number; activeForS: number };
   /** The breakable Mine gem (Phase 1). */
   lode: LodeState;
+  /** Gatling ramp and Prism Lance stacks (Phase 2). */
+  battery: BatteryState;
 }
 
 export interface GameState {
@@ -223,6 +289,9 @@ export interface GameState {
   choices: ChoiceOffer[];
   /** Gem pinned for crafting, tracked by the Next-up strip. */
   wishlist: GemId | null;
+  // Phase 2
+  emplacements: EmplacementsState;
+  colossus: ColossusState;
   run: RunState;
   settings: Settings;
   stats: Stats;
@@ -269,6 +338,8 @@ export interface OfflineResult {
   haul: QueuedPack[];
   /** Lodes broken offline (depth advances, stops at the next boss). */
   lodesBroken: number;
+  /** Damage dealt to the Colossus while away (Phase 2). */
+  colossusDamage: number;
 }
 
 export interface RefineResult {
@@ -314,6 +385,9 @@ export const GOAL_KINDS = [
   'choicePending',
   'commission',
   'refine',
+  // Phase 2
+  'hardpoint',
+  'colossus',
 ] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 
@@ -327,4 +401,72 @@ export interface Goal {
   /** Actionable right now (strip pulses once when this turns true). */
   reachable: boolean;
   screen: GoalScreen;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 views and results
+// ---------------------------------------------------------------------------
+
+/** One consumed input of a fusion: a card of an opened pack, or an earlier fusion's output (chain). */
+export type FusionInput = { pack: number; card: number } | { fusion: number };
+
+/** Three shattered duplicates of one rarity fused into one gem of the next rarity. */
+export interface FusionLink {
+  /** Rarity of the three inputs; the output is the next rarity. */
+  from: Rarity;
+  /** The three consumed inputs. Their Shards are taken back (fused cards pay none). */
+  inputs: FusionInput[];
+  /** The fused gem, already applied to the collection. */
+  output: RevealedCard;
+  /** 1 for a fusion of pack cards; n + 1 when an input is a chain-n output. */
+  chain: number;
+}
+
+/** What a bulk open returns: every pack in order, then the fusions the Press made from them. */
+export interface BulkOpen {
+  results: OpenResult[];
+  /** Empty without the Fusion Press or below its batch size. In the order they happened. */
+  fusions: FusionLink[];
+}
+
+/** Derived.emplacements: one ring slot. */
+export interface HardpointView {
+  slot: number;
+  /** Open this run (turrets owned >= opensAt). */
+  open: boolean;
+  /** Turrets owned at which this slot opens. */
+  opensAt: number;
+  type: EmplacementTypeId | null;
+  /** Effective strength: copy strength x Resonator boosts. 0 when closed or empty. */
+  strength: number;
+  /** Slots whose Resonator boosts this one. */
+  boostedBy: number[];
+}
+
+/** Derived.emplacements: the hardpoint ring for the Mine screen and the picker. */
+export interface EmplacementView {
+  hardpoints: HardpointView[];
+  openCount: number;
+  unlocked: EmplacementTypeId[];
+  /** Types not yet unlocked: progress 0..1 toward the unlock; buyable = a Prism unlock can be bought now. */
+  locked: { id: EmplacementTypeId; progress: number; buyable: boolean }[];
+  /** Live Gatling bonus (0..rampCap x strength) and Prism Lance stacks, for the HUD. */
+  gatlingBonus: number;
+  lanceStacks: number;
+}
+
+/** Derived.colossus: the second HP bar on the Mine screen. */
+export interface ColossusView {
+  /** A Colossus is up. */
+  active: boolean;
+  family: Family | null;
+  /** 1-based ordinal of the current or last Colossus; 0 before the first. */
+  number: number;
+  hpFraction: number;
+  /** 0..9: a crack at every 10% of HP lost. */
+  crackStage: number;
+  /** Damage per second landing on it now. */
+  damagePerSecond: number;
+  /** Unix ms of the next arrival (none up), else null. */
+  nextAt: number | null;
 }

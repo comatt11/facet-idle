@@ -84,6 +84,24 @@ Import packages by alias: `@facet/content`, `@facet/engine`, `@facet/persistence
 A system thread edits its own file under `src/engine/systems/` and never `store.ts`. Stub actions
 throw `NotImplementedError` naming the owning package.
 
+### Phase 2 contract (schema 3, Y0)
+
+| File                                                                      | Contains                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/content/types.ts](src/content/types.ts)                              | `EMPLACEMENT_TYPES`, `HARDPOINT_COUNT`, `HARDPOINT_OPEN_AT`, `EMPLACEMENT_COPY_STRENGTH`, `EmplacementDef`; perk effects `foreman`, `quartermaster`, `autoChallenge`, `deepStart`; upgrade effect `fusion`; `Content.emplacements`  |
+| [src/content/emplacements.ts](src/content/emplacements.ts), `colossus.ts` | Starting data at plan numbers. Owned by Y1, Y5                                                                                                                                                                                      |
+| [src/engine/types.ts](src/engine/types.ts)                                | `EmplacementsState`, `BatteryState` (`run.battery`), `ColossusState`, `Records.bestRunDust`, `Settings.automation`, 4 `Stats` counters, `OfflineResult.colossusDamage`, `FusionLink`, `BulkOpen`, `EmplacementView`, `ColossusView` |
+| [src/engine/actions.ts](src/engine/actions.ts)                            | `openBulk(count)`, `setHardpoint(slot, type)`, `unlockEmplacement(id)`. Automation switches go through `updateSettings`                                                                                                             |
+| [src/engine/events.ts](src/engine/events.ts)                              | `hardpoint.open`, `emplacement.placed`, `emplacement.unlocked`, `fusion.slam` (UI-emitted), `auto.turret`, `auto.pack`, `colossus.arrive`, `colossus.crack`, `colossus.defeat`                                                      |
+| [src/engine/economy.ts](src/engine/economy.ts)                            | `Mods.damage` (`DamageMods`: lode damage only, never Dust) and `Mods.fusion`. The lode system already applies every `DamageMods` field                                                                                              |
+| [src/engine/systems/types.ts](src/engine/systems/types.ts)                | `bulkOpened` hook; `ctx.buyMine`, `ctx.buyPacks`, `ctx.applyGem`; `auto` flag on `buyMine` / `buyPack` action events                                                                                                                |
+| [src/engine/systems/](src/engine/systems/index.ts)                        | Stubs `emplacements` (Y1), `fusion` (Y3), `automation` (Y4), `colossus` (Y5). `emplacementView` and `colossusView` are real so UI can render fixtures                                                                               |
+| [src/engine/store.ts](src/engine/store.ts)                                | `Derived.emplacements`, `Derived.colossus`; Refine records `bestRunDust`                                                                                                                                                            |
+| [src/engine/phase2-fixtures.ts](src/engine/phase2-fixtures.ts)            | `phase2FixtureState`, `FIXTURE_LOADOUTS`, `fixtureColossus`, `fixtureBulkWithFusion` for UI labs                                                                                                                                    |
+| [src/persistence/migrations.ts](src/persistence/migrations.ts)            | Migration 2 to 3 (defaults only). Real v2 save in `src/persistence/fixtures/save-v2.json`                                                                                                                                           |
+
+With an empty ring and no Phase 2 perks or upgrades, the simulator output is identical to schema 2.
+
 Stubs throw `NotImplementedError`. `createInitialState`, the RNG, the emitter and the formatter
 are real so UI threads can render and test against them now.
 
@@ -106,6 +124,21 @@ Changing a contract file is a contract change: say so in the PR title and tell t
 
 WP1–WP8 run in parallel on their own branches and PRs against `main`. Each PR must keep
 `npm run check` green.
+
+### Phase 2 work packages (expansion plan features 11–14)
+
+Y0 (this contract) merges first. Y1–Y6 run in parallel and touch only the files listed. Y7 starts
+when Y1, Y3, Y4 and Y5 have merged.
+
+| WP  | Deliverable                                                                                                         | Owns                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Y1  | Emplacements engine: damage mods per type, Gatling / Prism Lance state, unlocks, hardpoint opens, two actions, view | `systems/emplacements.ts`, `content/emplacements.ts`, `systems/goals.ts` (hardpoint goal)                                    |
+| Y2  | Emplacements UI: hardpoint ring, 3x pixel turrets, beams / tracers / arcs, Resonator links, picker sheet            | new `src/ui/emplacements/`, one mount in `MineScreen.tsx`                                                                    |
+| Y3  | Fusion Press: Refinery node, Crucible relic, fusion engine, bulk grid fusion animation                              | `systems/fusion.ts`, `content/upgrades.ts`, `content/relics.ts`, `src/ui/opening/BulkGrid.tsx`, `PacksScreen.tsx`            |
+| Y4  | Automation perks: Foreman, Quartermaster, Auto-Challenge, Deep Start; switches in Settings                          | `systems/automation.ts`, `content/perks.ts`, `systems/lode.ts` (Deep Start helper), `RefineScreen.tsx`, `SettingsScreen.tsx` |
+| Y5  | Colossus: arrival, damage (live, taps, offline), cracks, kill, second HP bar and kill moment                        | `systems/colossus.ts`, `content/colossus.ts`, new `src/ui/colossus/`, one mount in `MineScreen.tsx`, `WelcomeBack.tsx` line  |
+| Y6  | Audio and haptics for the 9 Phase 2 events plus per-type fire sounds                                                | `src/ui/audio/` (new `clips-phase2.ts`), `src/ui/opening/useHaptics.ts`                                                      |
+| Y7  | Integration and balance: simulator / balance player use all four features, guardrails on 3 seeds, phase2 e2e        | `src/engine/balance.ts`, `simulator.ts`, tuning, cross-package cleanup                                                       |
 
 ## Mobile rules
 

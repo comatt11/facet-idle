@@ -10,6 +10,7 @@ import {
 import type { Migration } from './index';
 import { deserialize, MIGRATIONS, runMigrations, validateState } from './index';
 import saveV1 from './fixtures/save-v1.json';
+import saveV2 from './fixtures/save-v2.json';
 
 /** A fake three-step chain used to exercise the runner independently of the real list. */
 const chain: Migration[] = [
@@ -116,7 +117,7 @@ describe('migration 1 -> 2 (Phase 1)', () => {
     if (!r.ok) return;
     expect(r.migratedFrom).toBe(1);
     const s = r.state;
-    expect(s.schemaVersion).toBe(2);
+    expect(s.schemaVersion).toBe(SCHEMA_VERSION);
     expect(validateState(s)).toEqual([]);
     expect(s.packQueue).toEqual(
       (v1.packQueue as string[]).map((tier) => ({
@@ -195,5 +196,129 @@ describe('migration 1 -> 2 (Phase 1)', () => {
       'wishlist',
     ])
       expect(errors, path).toEqual(expect.arrayContaining([expect.stringContaining(path)]));
+  });
+});
+
+describe('migration 2 -> 3 (Phase 2)', () => {
+  // A real schema 2 save: main@8322a9a, balance player model, seed 7, 80 minutes,
+  // one Refine, depth 60; queue edited to hold a sealed boss pack and a Key pack.
+  const v2 = saveV2 as unknown as Record<string, unknown>;
+
+  it('loads a real v2 save: migrates, validates and keeps every v2 value', () => {
+    const r = deserialize(JSON.stringify(v2));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.migratedFrom).toBe(2);
+    const s = r.state;
+    expect(s.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(validateState(s)).toEqual([]);
+    for (const k of [
+      'packQueue',
+      'collection',
+      'currencies',
+      'rng',
+      'refines',
+      'prismPerks',
+      'achievements',
+      'trophiesClaimed',
+      'milestonesClaimed',
+      'glint',
+      'commissions',
+      'choices',
+      'wishlist',
+    ] as const)
+      expect(s[k], k).toEqual(v2[k]);
+    const run2 = v2.run as Record<string, unknown>;
+    expect(s.run).toEqual({
+      ...run2,
+      battery: { gatlingRampS: 0, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0 },
+    });
+    expect(s.records).toEqual({ ...(v2.records as object), bestRunDust: 0 });
+    expect(s.settings).toEqual({
+      ...(v2.settings as object),
+      automation: { foreman: true, quartermaster: true, autoChallenge: true },
+    });
+    expect(s.stats).toEqual({
+      ...(v2.stats as object),
+      fusions: 0,
+      colossiDefeated: 0,
+      autoTurrets: 0,
+      autoPacks: 0,
+    });
+  });
+
+  it('fills the ring, battery and automation with the initial-state defaults', () => {
+    const r = runMigrations(v2);
+    if (!r.ok) throw new Error(r.error);
+    const fresh = createInitialState({ now: 1 });
+    expect(r.raw.emplacements).toEqual(fresh.emplacements);
+    expect((r.raw.run as Record<string, unknown>).battery).toEqual(fresh.run.battery);
+    expect((r.raw.settings as Record<string, unknown>).automation).toEqual(
+      fresh.settings.automation,
+    );
+  });
+
+  it('starts best-run tracking now on a save that has refined, from 0 on one that has not', () => {
+    const lifetime = (v2.stats as { totalDustEarned: number }).totalDustEarned;
+    const r = runMigrations(v2);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.raw.colossus).toEqual({
+      ...createInitialState({ now: 1 }).colossus,
+      runDustStart: lifetime,
+    });
+    const fresh = runMigrations({ ...v2, refines: 0 });
+    if (!fresh.ok) throw new Error(fresh.error);
+    expect((fresh.raw.colossus as { runDustStart: number }).runDustStart).toBe(0);
+  });
+
+  it('a migrated v2 save plays: tick, bulk open, buy, refine records the best run', () => {
+    const r = deserialize(JSON.stringify(v2));
+    if (!r.ok) throw new Error('load failed');
+    const store = createStore({ content: CONTENT, initial: r.state, now: () => 1_700_005_000_000 });
+    const before = store.state.value.currencies.dust;
+    store.actions.tick(1);
+    expect(store.state.value.currencies.dust).toBeGreaterThan(before);
+    const bulk = store.actions.openBulk(store.state.value.packQueue.length);
+    expect(bulk.results).toHaveLength(3);
+    expect(bulk.fusions).toEqual([]);
+    store.actions.buyPack('rough');
+    const dustBefore = store.state.value.stats.totalDustEarned;
+    store.actions.tick(10);
+    const runDust =
+      store.state.value.stats.totalDustEarned - store.state.value.colossus.runDustStart;
+    expect(runDust).toBeGreaterThan(store.state.value.stats.totalDustEarned - dustBefore - 1);
+    store.actions.refine();
+    const s = store.state.value;
+    expect(s.records.bestRunDust).toBeCloseTo(runDust, 6);
+    expect(s.colossus.runDustStart).toBe(s.stats.totalDustEarned - (s.currencies.dust ?? 0));
+    expect(validateState(s)).toEqual([]);
+  });
+
+  it('rejects broken Phase 2 fields', () => {
+    const r = runMigrations(v2);
+    if (!r.ok) throw new Error(r.error);
+    const bad = structuredClone(r.raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    bad.emplacements.loadout[2] = 'cannon';
+    bad.emplacements.unlocked = ['lancer', 'railgun'];
+    bad.colossus.family = 'iron';
+    bad.colossus.nextAt = 'soon';
+    bad.run.battery.lanceStacks = -1;
+    bad.settings.automation.foreman = 'yes';
+    bad.records.bestRunDust = null;
+    const errors = validateState(bad);
+    for (const path of [
+      'emplacements.loadout[2]',
+      'emplacements.unlocked[1]',
+      'colossus.family',
+      'colossus.nextAt',
+      'run.battery.lanceStacks',
+      'settings.automation.foreman',
+      'records.bestRunDust',
+    ])
+      expect(errors, path).toEqual(expect.arrayContaining([expect.stringContaining(path)]));
+    bad.emplacements.loadout = [null];
+    expect(validateState(bad)).toEqual(
+      expect.arrayContaining([expect.stringContaining('emplacements.loadout')]),
+    );
   });
 });

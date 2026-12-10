@@ -3,7 +3,15 @@
  * Content-independent: unknown gem or upgrade ids are tolerated here so that a
  * save made against a newer catalog still loads; the engine ignores unknown ids.
  */
-import { CURRENCIES, FAMILIES, LODE_TRAITS, PACK_TIERS, SEALS } from '@facet/content';
+import {
+  CURRENCIES,
+  EMPLACEMENT_TYPES,
+  FAMILIES,
+  HARDPOINT_COUNT,
+  LODE_TRAITS,
+  PACK_TIERS,
+  SEALS,
+} from '@facet/content';
 import { CHOICE_SOURCES, GLINT_PRIZES, PACK_SOURCES, SCHEMA_VERSION } from '@facet/engine';
 
 type Raw = Record<string, unknown>;
@@ -117,6 +125,30 @@ export function validateState(raw: unknown): string[] {
   else {
     num(records, 'records', 'bestDepth', { min: 0 });
     numArray(records.bossDepths, 'records.bossDepths');
+    num(records, 'records', 'bestRunDust', { min: 0 });
+  }
+
+  const emp = raw.emplacements;
+  if (!isObj(emp)) err('emplacements', 'expected object');
+  else {
+    const lo = emp.loadout;
+    if (!Array.isArray(lo) || lo.length !== HARDPOINT_COUNT)
+      err('emplacements.loadout', `expected ${HARDPOINT_COUNT} entries`);
+    else
+      lo.forEach((x: unknown, i) => {
+        if (x !== null && (!isStr(x) || !(EMPLACEMENT_TYPES as readonly string[]).includes(x)))
+          err(`emplacements.loadout[${i}]`, 'expected an emplacement type or null');
+      });
+    strArray(emp.unlocked, 'emplacements.unlocked', EMPLACEMENT_TYPES);
+  }
+
+  const col = raw.colossus;
+  if (!isObj(col)) err('colossus', 'expected object');
+  else {
+    for (const k of ['count', 'hp', 'maxHp', 'runDustStart']) num(col, 'colossus', k, { min: 0 });
+    oneOf(col, 'colossus', 'family', FAMILIES, true);
+    if (col.nextAt !== null && !(isNum(col.nextAt) && col.nextAt >= 0))
+      err('colossus.nextAt', 'expected number >= 0 or null');
   }
 
   const glint = raw.glint;
@@ -202,6 +234,11 @@ export function validateState(raw: unknown): string[] {
             num(boss, 'run.lode.boss', k, { min: 0 });
       }
     }
+    const bat = run.battery;
+    if (!isObj(bat)) err('run.battery', 'expected object');
+    else
+      for (const k of ['gatlingRampS', 'gatlingLode', 'lanceStacks', 'lanceLeftS'])
+        num(bat, 'run.battery', k, { min: 0 });
   }
 
   const settings = raw.settings;
@@ -217,6 +254,11 @@ export function validateState(raw: unknown): string[] {
     if (settings.reducedMotion !== null && !isBool(settings.reducedMotion))
       err('settings.reducedMotion', 'expected boolean or null');
     bool(settings, 'settings', 'haptics');
+    const auto = settings.automation;
+    if (!isObj(auto)) err('settings.automation', 'expected object');
+    else
+      for (const k of ['foreman', 'quartermaster', 'autoChallenge'])
+        bool(auto, 'settings.automation', k);
   }
 
   const stats = raw.stats;
@@ -233,6 +275,10 @@ export function validateState(raw: unknown): string[] {
       'bossesBeaten',
       'glintsCaught',
       'sealedPacksOpened',
+      'fusions',
+      'colossiDefeated',
+      'autoTurrets',
+      'autoPacks',
     ])
       num(stats, 'stats', k, { min: 0 });
   }

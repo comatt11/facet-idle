@@ -437,7 +437,7 @@ describe('lode system: offline and Refine', () => {
   it('Refine resets depth to 1 with fresh previews; records persist', () => {
     const { store } = makeStore((s) => {
       placeLode(s, 47);
-      s.records = { bestDepth: 47, bossDepths: [10, 20, 30, 40] };
+      s.records = { bestDepth: 47, bossDepths: [10, 20, 30, 40], bestRunDust: 0 };
       // Enough collection score to refine.
       for (const g of CONTENT.gems)
         s.collection[g.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
@@ -447,6 +447,6 @@ describe('lode system: offline and Refine', () => {
     expect(s.run.lode).toMatchObject({ depth: 1, boss: null, farming: false, bossesCleared: 0 });
     expect(s.run.lode.upcoming).toHaveLength(LODE_TUNING.previewCount);
     expect(s.run.lode.skin).not.toBeNull();
-    expect(s.records).toEqual({ bestDepth: 47, bossDepths: [10, 20, 30, 40] });
+    expect(s.records).toMatchObject({ bestDepth: 47, bossDepths: [10, 20, 30, 40] });
   });
 });

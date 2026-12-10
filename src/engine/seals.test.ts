@@ -46,6 +46,11 @@ function ctxFor(s: GameState): SystemContext & { emitted: string[] } {
       return out;
     },
     income: () => 0,
+    buyMine: () => false,
+    buyPacks: () => false,
+    applyGem: () => {
+      throw new Error('applyGem not used in this test');
+    },
   };
 }
 
