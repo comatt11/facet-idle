@@ -29,7 +29,7 @@ import { useLodeSource } from '../mine/useLodeSource';
 import '../mine/mine.css';
 import { Emplacements } from '../emplacements/Emplacements';
 import { Colossus } from '../colossus';
-import type { Route } from '../components/TabBar';
+import type { NavTarget } from '../screens';
 import { formatMult, PowerPanel } from './PowerPanel';
 
 interface Burst {
@@ -63,7 +63,7 @@ export function timeToAfford(dust: number, cost: number, income: number): string
  * Mine screen. The whole upper panel is the tap target (the design wants the
  * primary action in the thumb zone, so the mine fills the lower half too).
  */
-export function MineScreen({ onNavigate }: { onNavigate?: (r: Route) => void } = {}) {
+export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => void } = {}) {
   const store = useStore();
   const state = store.state.value;
   const bursts = useSignal<Burst[]>([]);

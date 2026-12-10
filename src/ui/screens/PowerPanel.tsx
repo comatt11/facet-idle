@@ -8,7 +8,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import type { GameState, IncomeBreakdown, IncomeFactorId } from '@facet/engine';
 import { ECONOMY, formatDuration, formatNumber, nextSeamAt, seamMultiplier } from '@facet/engine';
 import { Panel } from '../components/Panel';
-import type { Route } from '../components/TabBar';
+import type { NavTarget } from '../screens';
 
 /** Multipliers keep one decimal while small: x2.1, x4.4, x19.4, then x86, x1.2K. */
 export const formatMult = (m: number): string =>
@@ -26,7 +26,7 @@ export interface PowerRow {
   /** Right column: "39 / s" for the base row, "x4.4" for multipliers. */
   value: string;
   /** Where the factor is raised. No route: it is raised on this screen. */
-  route?: Route;
+  route?: NavTarget;
   /** Extra line under the row (Seam pips). */
   below?: ComponentChildren;
   /** Burst rows glow while active. */
@@ -82,21 +82,21 @@ export function powerRows(
       label: 'Turret upgrades',
       detail: 'Fire rate, bolts, crits',
       value: mult('turretUpgrades'),
-      route: 'upgrades',
+      route: { screen: 'upgrades', segment: 'mining' },
     },
     {
       id: 'collection',
       label: 'Collection',
       detail: `${Object.keys(s.collection).length} gems, stars add more`,
       value: mult('collection'),
-      route: 'collection',
+      route: { screen: 'collection', segment: 'gems' },
     },
     {
       id: 'renown',
       label: 'Renown',
       detail: `${new Set(s.trophiesClaimed).size} trophies claimed`,
       value: mult('renown'),
-      route: 'stats',
+      route: { screen: 'goals' },
     },
   ];
   if (at('radiant') > 1) {
@@ -106,7 +106,7 @@ export function powerRows(
       label: 'Radiant',
       detail: `${n} Radiant ${n === 1 ? 'gem' : 'gems'}`,
       value: mult('radiant'),
-      route: 'workshop',
+      route: { screen: 'collection', segment: 'workshop' },
     });
   }
   if (at('prismLight') > 1 || s.refines > 0) {
@@ -115,7 +115,7 @@ export function powerRows(
       label: 'Prism Light',
       detail: `Level ${s.prismPerks[PRISM_LIGHT] ?? 0}`,
       value: mult('prismLight'),
-      route: 'refine',
+      route: { screen: 'upgrades', segment: 'prisms' },
     });
   }
   const overcharge = (s.run.upgrades[OVERCHARGE_UPGRADE] ?? 0) > 0;
@@ -154,7 +154,7 @@ export function PowerPanel({
   state: GameState;
   /** Tap Dust / s, measured by the screen (not part of the idle product). */
   tapRate: number;
-  onNavigate?: ((r: Route) => void) | undefined;
+  onNavigate?: ((to: NavTarget) => void) | undefined;
   /** The turret count (buy pops it). */
   countRef?: RefObject<HTMLSpanElement | null>;
   /** Slot under the rows: entry points such as the planned Battery sheet (turret plan T8). */
