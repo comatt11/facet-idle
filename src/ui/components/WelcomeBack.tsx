@@ -5,14 +5,17 @@
 import type { OfflineResult, RevealedCard } from '@facet/engine';
 import { RARITIES } from '@facet/content';
 import { formatDuration, formatNumber } from '@facet/engine';
+import { HaulCart } from '../commissions/HaulCart';
 import { useStore } from '../store-context';
 
 export interface WelcomeBackProps {
   result: OfflineResult;
   onCollect: () => void;
+  /** Collect, then go straight into the reveal (shown when the Return Haul has packs). */
+  onOpenNow?: () => void;
 }
 
-export function WelcomeBack({ result, onCollect }: WelcomeBackProps) {
+export function WelcomeBack({ result, onCollect, onOpenNow }: WelcomeBackProps) {
   const content = useStore().content;
   const rarityOf = new Map(content.gems.map((g) => [g.id, g.rarity]));
   const nameOf = new Map(content.gems.map((g) => [g.id, g.name]));
@@ -47,6 +50,7 @@ export function WelcomeBack({ result, onCollect }: WelcomeBackProps) {
           </span>
           <span class="welcome-back__label">Dust</span>
         </p>
+        <HaulCart packs={result.haul} />
         {cards.length > 0 && (
           <>
             <p class="welcome-back__packs">
@@ -67,9 +71,24 @@ export function WelcomeBack({ result, onCollect }: WelcomeBackProps) {
             </ul>
           </>
         )}
-        <button class="btn btn--primary welcome-back__collect" onClick={onCollect} autofocus>
-          Collect
-        </button>
+        <div class="welcome-back__actions">
+          <button
+            class={`btn ${onOpenNow && result.haul.length > 0 ? 'btn--ghost' : 'btn--primary'} welcome-back__collect`}
+            onClick={onCollect}
+            autofocus
+          >
+            Collect
+          </button>
+          {onOpenNow && result.haul.length > 0 && (
+            <button
+              class="btn btn--primary welcome-back__open"
+              onClick={onOpenNow}
+              data-testid="welcome-back-open"
+            >
+              Open now
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

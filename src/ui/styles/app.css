@@ -690,40 +690,6 @@ button {
   }
 }
 
-/* ---------- Achievements list ---------- */
-.ach {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 10px;
-  padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-.ach:first-of-type {
-  border-top: 0;
-}
-.ach__name {
-  font-weight: 600;
-}
-.ach__desc {
-  grid-column: 1;
-  font-size: 12px;
-  color: var(--fg-muted);
-}
-.ach__state {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: center;
-  font-size: 12px;
-  color: var(--fg-muted);
-  text-align: right;
-}
-.ach--done .ach__state {
-  color: #5ad37a;
-}
-.ach .meter {
-  grid-column: 1 / -1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .banner {
     animation: none;

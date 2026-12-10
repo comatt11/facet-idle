@@ -7,10 +7,11 @@ import type { Content, PackTier } from '@facet/content';
 import { PACK_TIERS } from '@facet/content';
 import { computeMods } from './mods';
 import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
-import { ActionError } from './errors';
+import { ActionError, NotImplementedError } from './errors';
 import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
 import type { GameStore } from './store';
+import { claimableMilestones, claimableTrophies } from './systems/trophies';
 
 /** First-run targets (design doc "Progression pacing"). */
 export const RUN_TARGETS = [
@@ -70,6 +71,17 @@ const attempt = (fn: () => void): boolean => {
   }
 };
 
+/** Like attempt, but a Phase 1 stub (NotImplementedError) also counts as "not now". */
+const attemptAny = (fn: () => void): boolean => {
+  try {
+    fn();
+    return true;
+  } catch (e) {
+    if (e instanceof ActionError || e instanceof NotImplementedError) return false;
+    throw e;
+  }
+};
+
 /**
  * A human-paced player: taps early, buys mines while they pay back in two
  * minutes, buys Shard upgrades cheapest-first, saves for the best tier it can
@@ -100,6 +112,11 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       // Bosses: retry a missed boss once idle damage would win it.
       const boss = derived.lode.value.boss;
       if (boss && !boss.fighting && boss.projectedWin) attempt(() => actions.challengeBoss());
+
+      // Claim trophies and milestone steps as soon as they are ready (X3).
+      for (const id of claimableTrophies(s(), content)) attempt(() => actions.claimTrophy(id));
+      for (const step of claimableMilestones(s(), content))
+        attemptAny(() => actions.claimMilestone(step));
 
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has

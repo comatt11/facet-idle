@@ -38,10 +38,15 @@ test('a schema 1 save loads, migrates and plays', async ({ page }) => {
   expect(s.queue.map((q) => q.tier)).toEqual(old.packQueue);
   // Time away since the save: the welcome-back modal comes first.
   await page.getByRole('button', { name: 'Collect', exact: true }).tap();
+  // Years away: the Return Haul adds a full cart (4 packs without Long Shift).
+  const hauled = await page.evaluate(
+    () => window.__facet!.state.value.packQueue.filter((q) => q.source === 'haul').length,
+  );
+  expect(hauled).toBe(4);
   await page.getByRole('navigation').getByRole('button', { name: 'Packs', exact: true }).tap();
-  // Offline damage breaks lodes (Geodes drop packs), so the queue can only grow.
+  // Offline damage also breaks lodes (Geodes drop packs), so the queue can grow past the haul.
   const after = await page.evaluate(() => window.__facet!.state.value.packQueue.length);
-  expect(after).toBeGreaterThanOrEqual(old.packQueue.length);
+  expect(after).toBeGreaterThanOrEqual(old.packQueue.length + hauled);
   await expect(page.getByTestId('queue-count')).toHaveText(String(after));
   expect(errors).toEqual([]);
 });

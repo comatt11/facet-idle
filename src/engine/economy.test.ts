@@ -512,7 +512,7 @@ describe('openPack', () => {
     expect(store.state.value.currencies.keys).toBe(1);
   });
 
-  it('grants milestone Shards every 10 unique gems', () => {
+  it('milestone Shards wait for a claim at every 10 unique gems', () => {
     const { store } = makeStore((s) => {
       own(s, gemsOf((g) => g.family === 'ember').slice(0, 9));
       s.run.upgrades['crafting-bench'] = 1;
@@ -520,6 +520,8 @@ describe('openPack', () => {
     });
     const target = gemsOf((g) => g.family === 'tide' && g.rarity === 'common')[0]!;
     store.actions.craftGem(target.id);
+    expect(store.state.value.currencies.shards).toBe(100 - 20);
+    store.actions.claimMilestone(1);
     expect(store.state.value.currencies.shards).toBe(100 - 20 + 10);
   });
 

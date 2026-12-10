@@ -27,9 +27,21 @@ export type { Mods, TurretFire } from './economy';
 export { turretFire, turretMult } from './economy';
 export { achievementProgress } from './achievements';
 export type { AchievementProgress } from './achievements';
+/** X3: trophies, Renown and the milestone track. */
+export {
+  claimableMilestones,
+  claimableTrophies,
+  milestoneReward,
+  milestoneSteps,
+  MILESTONE_GEMS_PER_STEP,
+  RENOWN_CAP,
+  RENOWN_PER_TROPHY,
+} from './systems/trophies';
+export type { MilestoneReward } from './systems/trophies';
 
 /** Phase 1 (X0): lode maths for the Mine screen, systems contract, fixtures for UI labs. */
 export { bossHp, isBossDepth, lodeBaseHp } from './systems/lode';
+export { commissionTier, haulCap, haulSize, haulTier, previewHaul } from './systems/commissions';
 export type { ActionEvent, EngineSystem, SystemContext } from './systems';
 export {
   FIXTURE_COMMISSIONS,

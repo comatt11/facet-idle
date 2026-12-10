@@ -1,12 +1,15 @@
-import { useSignal } from '@preact/signals';
+import { useSignal, useSignalEffect } from '@preact/signals';
+import { openPacksRequest, useCommissionDay } from './commissions';
 import { Banners, useRewardBanners } from './components/Banners';
 import { tabBadges } from './components/badges';
 import { Hud } from './components/Hud';
+import { NextUp } from './components/NextUp';
 import type { Route, TabId } from './components/TabBar';
 import { TabBar } from './components/TabBar';
 import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
 import { useGameLoop } from './game-loop';
+import { GlintLayer } from './glint';
 import { setFxReducedMotion } from './fx';
 import { useReducedMotion } from './opening/motion';
 import { useHaptics } from './opening/useHaptics';
@@ -26,7 +29,7 @@ const ROUTE_TITLES: Record<Route, string> = {
   upgrades: 'Upgrades',
   refine: 'Refine',
   settings: 'Settings',
-  stats: 'Achievements',
+  stats: 'Trophies',
   more: 'More',
 };
 
@@ -38,6 +41,7 @@ export function App() {
   useGameLoop(store);
   useHaptics(store);
   useRewardBanners(store);
+  useCommissionDay(store);
   // One switch for every juice effect (settings override, else the OS query).
   setFxReducedMotion(useReducedMotion(store.state.value.settings.reducedMotion));
   const route = useSignal<Route>(initialRoute(store.state.peek().run.elapsedS));
@@ -46,6 +50,10 @@ export function App() {
     document.querySelector('.screen')?.scrollTo?.({ top: 0 });
   };
   const onTab = (tab: TabId) => go(tab);
+  // Welcome-back "Open now": jump to Packs; PacksScreen starts the reveal.
+  useSignalEffect(() => {
+    if (openPacksRequest.value && route.peek() !== 'packs') route.value = 'packs';
+  });
   const r = route.value;
   const isSub = r === 'refine' || r === 'settings' || r === 'stats';
 
@@ -54,6 +62,7 @@ export function App() {
       <div class="rotate-hint">Rotate to portrait</div>
       <div class="shell" data-testid="shell">
         <Hud />
+        <NextUp onNavigate={go} />
         <main class="screen" data-testid="screen">
           <div class="screen__head">
             {isSub && (
@@ -82,6 +91,7 @@ export function App() {
       </div>
       <Toasts />
       <Banners />
+      <GlintLayer />
       <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>

@@ -11,10 +11,14 @@
  * Offline packs: Auto-Opener Mk II opens min(queue, floor(elapsedS / intervalS)) queued packs.
  * Rolling pack contents is the engine's job (collectOffline); this module only
  * reports how many packs the engine should open, so `opened` here is always [].
+ *
+ * Return Haul (X7): one pack per 2 h away (cap 4 + 1 per Long Shift level), one
+ * tier under the best unlocked. The preview lists them unsealed; collectOffline
+ * rolls their seals.
  */
 import type { Content } from '@facet/content';
 import type { GameState, OfflineResult } from '@facet/engine';
-import { computeMods } from '@facet/engine';
+import { computeMods, previewHaul } from '@facet/engine';
 
 export const OFFLINE_BASE_CAP_S = 8 * 3600;
 export const OFFLINE_BASE_RATE = 0.5;
@@ -78,7 +82,7 @@ export function computeOffline(state: GameState, nowMs: number, content: Content
     awayS: b.awayS,
     dust: b.dust,
     opened: [],
-    haul: [],
+    haul: previewHaul(state, b.awayS, content),
     lodesBroken: 0,
   };
 }
