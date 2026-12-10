@@ -15,6 +15,8 @@ export interface GemProps {
   size?: number | undefined;
   /** Unowned look: dark flat shape, no facets. */
   silhouette?: boolean | undefined;
+  /** Radiant (Workshop): facets cycle through an iridescent palette, white rim. */
+  radiant?: boolean | undefined;
   class?: string | undefined;
 }
 
@@ -35,13 +37,13 @@ function sparkleCount(rarity: Rarity | undefined): number {
   }
 }
 
-export function Gem({ cut, colors, rarity, size, silhouette, class: cls }: GemProps) {
+export function Gem({ cut, colors, rarity, size, silhouette, radiant, class: cls }: GemProps) {
   const g = cutGeometry(cut);
   const [primary, secondary] = colors;
   const outline = toPoints(g.outline);
   const common = {
     viewBox: '0 0 100 100',
-    class: `gem gem--${cut}${cls ? ` ${cls}` : ''}`,
+    class: `gem gem--${cut}${radiant && !silhouette ? ' gem--radiant' : ''}${cls ? ` ${cls}` : ''}`,
     'data-cut': cut,
     'data-rarity': rarity,
     width: size,
@@ -103,12 +105,25 @@ export function Gem({ cut, colors, rarity, size, silhouette, class: cls }: GemPr
         fill="#fff"
         fill-opacity="0.85"
       />
+      {radiant && (
+        // Iridescent overlay: each facet steps through the Radiant palette on its
+        // own phase (CSS), so the gem shimmers without filters or per-frame repaints.
+        <g class="gem__radiant">
+          {g.facets.map((f, i) => (
+            <polygon
+              key={i}
+              points={toPoints(f.points)}
+              style={{ animationDelay: `${-((i * 7) % 12) * 0.5}s` }}
+            />
+          ))}
+        </g>
+      )}
       {/* Chunky dark rim. */}
       <polygon
         points={outline}
         fill="none"
-        stroke="#000"
-        stroke-opacity="0.55"
+        stroke={radiant ? '#fff' : '#000'}
+        stroke-opacity={radiant ? '0.85' : '0.55'}
         stroke-width="2.5"
         stroke-linejoin="round"
       />

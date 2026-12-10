@@ -377,3 +377,58 @@
   color: var(--fg-muted);
   font-size: 13px;
 }
+.gem-card__ready {
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 4px #6be4ff,
+    0 0 8px #ff7ad9;
+}
+.gem-card[data-radiant='radiant'] {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 1px #ff7ad966,
+    0 0 10px #6be4ff55;
+}
+
+/* Workshop bench in the sheet (X5) */
+.sheet__actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.sheet__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.radiant-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: middle;
+  color: #120a24;
+  background: linear-gradient(90deg, #ff7ad9, #ffd56b, #8dff9e, #6be4ff, #8f8bff);
+}
+.radiant-note {
+  color: var(--fg);
+}
+.radiant-charge {
+  display: grid;
+  gap: 6px;
+}
+.radiant-charge__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}

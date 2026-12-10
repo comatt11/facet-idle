@@ -9,6 +9,8 @@ import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
 import { FAMILIES, RARITIES } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
+import type { GemActions } from '../workshop/useGemActions';
+import { useGemActions } from '../workshop/useGemActions';
 import { MilestoneTrack } from '../trophies';
 import { GemCard } from './GemCard';
 import { GemDetailSheet } from './GemDetailSheet';
@@ -41,6 +43,7 @@ function fixtureFromUrl(): { content: Content; collection: Collection } | null {
 
 export function CollectionScreen() {
   const store = useStore();
+  const actions = useGemActions();
   const fixture = fixtureFromUrl();
   if (fixture) return <CollectionView content={fixture.content} collection={fixture.collection} />;
   const collection = store.state.value.collection;
@@ -54,7 +57,12 @@ export function CollectionScreen() {
   return (
     <>
       <MilestoneTrack />
-      <CollectionView content={store.content} collection={collection} onSeen={markSeen} />
+      <CollectionView
+        content={store.content}
+        collection={collection}
+        onSeen={markSeen}
+        actions={actions}
+      />
     </>
   );
 }
@@ -63,10 +71,13 @@ export function CollectionView({
   content,
   collection,
   onSeen,
+  actions,
 }: {
   content: Content;
   collection: Collection;
   onSeen?: (id: GemId) => void;
+  /** Workshop actions in the gem sheet (craft, pin, Radiant). Omitted for fixtures. */
+  actions?: GemActions;
 }) {
   const selected = useSignal<GemDef | null>(null);
   /** Badges cleared this session, so the UI updates even if the action is a stub. */
@@ -149,6 +160,7 @@ export function CollectionView({
           gem={selected.value}
           entry={view[selected.value.id]}
           onClose={() => (selected.value = null)}
+          actions={actions}
         />
       )}
     </div>

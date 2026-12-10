@@ -2,7 +2,7 @@ import type { ScreenId } from '../screens';
 import { SCREEN_LABELS } from '../screens';
 
 /** The route the shell is showing. 'more' is a UI-only menu over refine/settings/stats. */
-export type Route = ScreenId | 'more' | 'stats';
+export type Route = ScreenId | 'more' | 'stats' | 'workshop';
 
 export const TABS = ['mine', 'packs', 'collection', 'upgrades', 'more'] as const;
 export type TabId = (typeof TABS)[number];
@@ -24,7 +24,11 @@ const TAB_ICONS: Record<TabId, string> = {
 };
 
 export const tabForRoute = (route: Route): TabId =>
-  route === 'refine' || route === 'settings' || route === 'stats' || route === 'more'
+  route === 'refine' ||
+  route === 'settings' ||
+  route === 'stats' ||
+  route === 'workshop' ||
+  route === 'more'
     ? 'more'
     : route;
 
@@ -54,7 +58,7 @@ export function TabBar({
           <span
             class="nav__icon"
             aria-hidden="true"
-            data-fx-target={id === 'collection' ? 'collection' : undefined}
+            data-fx-target={id === 'collection' || id === 'packs' ? id : undefined}
           >
             {TAB_ICONS[id]}
             {badges[id] ? (

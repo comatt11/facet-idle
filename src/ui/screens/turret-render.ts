@@ -7,6 +7,7 @@
  * Hits are computed from time, so hundreds of turrets cost O(n) arithmetic per
  * frame and no DOM work.
  */
+import { stageOverlay } from '../mine/shatter';
 import { BARREL, BARREL_PIVOT, BASE, spriteCanvas } from './turret-sprite';
 import {
   BARREL_SIZE,
@@ -177,6 +178,8 @@ export function createTurretRenderer(
         return true;
       });
     }
+    // Lode shatter pieces (src/ui/mine/shatter.ts) share this canvas.
+    stageOverlay.draw?.(fx, dt);
   };
 
   const stop = () => {
