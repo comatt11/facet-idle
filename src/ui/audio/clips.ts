@@ -7,6 +7,7 @@ import { EVENT_NAMES } from '@facet/engine';
 import type { ClipSpec, Voice } from './synth';
 import { echo, impact, note, twinkle } from './voices';
 import { PHASE1_CLIPS } from './clips-phase1';
+import { PHASE2_CLIPS } from './clips-phase2';
 
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
@@ -264,6 +265,7 @@ export const CLIPS = {
     ],
   },
   ...PHASE1_CLIPS,
+  ...PHASE2_CLIPS,
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -315,16 +317,16 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'crate.ready': 'crateReady',
   'gem.crafted': 'gemCraft',
   'gem.radiant': 'gemRadiant',
-  // Phase 2 placeholders (Y0). The Phase 2 audio package (Y6) replaces them.
-  'hardpoint.open': 'tierUnlocked',
-  'emplacement.placed': 'upgradeBuy',
-  'emplacement.unlocked': 'trophyUnlock',
-  'fusion.slam': 'revealRare',
-  'auto.turret': 'coin',
-  'auto.pack': 'coin',
-  'colossus.arrive': 'bossArrive',
-  'colossus.crack': 'crack3',
-  'colossus.defeat': 'bossDefeat',
+  // Phase 2 (Y6). Variants in EVENT_CLIP_VARIANTS; fire sounds in fire.ts.
+  'hardpoint.open': 'hardpointOpen',
+  'emplacement.placed': 'emplacementPlaced',
+  'emplacement.unlocked': 'emplacementUnlocked',
+  'fusion.slam': 'fusionSlam',
+  'auto.turret': 'autoTurret',
+  'auto.pack': 'autoPack',
+  'colossus.arrive': 'colossusArrive',
+  'colossus.crack': 'colossusCrack',
+  'colossus.defeat': 'colossusFall',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
@@ -339,8 +341,11 @@ export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'lode.break': 160,
   'pack.granted': 120,
   'trophy.claimed': 80,
-  'auto.turret': 400,
-  'auto.pack': 400,
+  // Automation is background: at most one soft tick per second each.
+  'auto.turret': 1000,
+  'auto.pack': 1000,
+  // A bulk open can chain several fusions; the grid spaces them, this is a floor.
+  'fusion.slam': 60,
 };
 
 export const SOUND_EVENTS: readonly GameEventName[] = EVENT_NAMES;

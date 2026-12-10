@@ -1,10 +1,12 @@
 /** Debug panel section: one button per engine event, plus play-all. */
 import { useSignal } from '@preact/signals';
 import { EVENT_NAMES } from '@facet/engine';
+import { EMPLACEMENT_TYPES } from '@facet/content';
 import { CLIPS, EVENT_CLIPS } from './clips';
 import { clipDuration } from './synth';
 import { useAudio } from './audio-context';
 import { AudioControls } from './AudioControls';
+import { IMPACT_CLIPS, firePlay } from './fire';
 
 export function AudioDebug() {
   const audio = useAudio();
@@ -25,6 +27,15 @@ export function AudioDebug() {
       }
     });
   };
+  const fire = (t: (typeof EMPLACEMENT_TYPES)[number]) => {
+    void audio.unlock().then(() => {
+      const p = firePlay(t);
+      const ok = audio.playClip(p.clip, p);
+      const land = IMPACT_CLIPS[t];
+      if (land) audio.playClip(land, { delay: 0.45 });
+      last.value = `fire ${t}: ${ok ? 'played' : audio.status()}`;
+    });
+  };
   return (
     <details data-testid="audio-debug">
       <summary>Audio ({audio.status()})</summary>
@@ -34,6 +45,13 @@ export function AudioDebug() {
         {EVENT_NAMES.map((e) => (
           <button key={e} data-event={e} onClick={() => play(e)}>
             {e}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+        {EMPLACEMENT_TYPES.map((t) => (
+          <button key={t} data-fire={t} onClick={() => fire(t)}>
+            fire {t}
           </button>
         ))}
       </div>
