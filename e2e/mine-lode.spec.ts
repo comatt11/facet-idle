@@ -10,6 +10,8 @@ test('a lode cracks, breaks and the next depth drops in', async ({ page }) => {
   const lode = page.getByTestId('lode');
   await expect(page.getByTestId('lode-hp')).toBeVisible();
   await expect(page.getByTestId('lode-preview')).toContainText('Boss');
+  // Depths 1 to 10 are the Ember layer.
+  await expect(page.getByTestId('lode-layer')).toContainText('Ember layer');
   await expect(lode).toHaveAttribute('data-crack', /[1-3]/, { timeout: 3000 });
   await expect(page.getByTestId('lode-depth')).toContainText('8', { timeout: 4000 });
   await expect(lode).toHaveAttribute('data-depth', '8');
@@ -34,6 +36,9 @@ test('boss: timer ring, weak point tap hits hard', async ({ page }) => {
 test('boss waiting: Challenge starts the fight', async ({ page }) => {
   await page.goto('/?debug&lab=mine&depth=30&boss=wait&break=60');
   await expect(page.getByTestId('boss-panel')).toBeVisible();
+  // Depth 30 closes the Verdant layer: its boss drops Verdant gems.
+  await expect(page.getByTestId('boss-panel')).toContainText('pack of Verdant gems');
+  await expect(page.getByTestId('lode-layer')).toHaveAttribute('data-family', 'verdant');
   await page.getByTestId('boss-challenge').tap();
   await expect(page.getByTestId('boss-timer')).toBeVisible();
   await expect(page.getByTestId('boss-panel')).toBeHidden();

@@ -23,7 +23,7 @@ import { COLOSSUS_TUNING, LODE_TUNING } from '@facet/content';
 import type { Mods } from '../economy';
 import { incomePerSecond, volleyActive } from '../economy';
 import type { ColossusView, GameState, QueuedPack } from '../types';
-import { critBonusFactor } from './lode';
+import { critBonusFactor, masteryMult } from './lode';
 import type { EngineSystem, SystemContext } from './types';
 
 /** 0..9: a crack at every 10% of HP lost. */
@@ -48,10 +48,14 @@ export function colossusDps(s: Readonly<GameState>, content: Content, m: Mods): 
   return isUp(s) ? incomePerSecond(s, content, m) * colossusDamageMult(s, m) : 0;
 }
 
-/** Mods.damage multiplier on turret damage against the Colossus (no volley outside a Volley). */
+/**
+ * Mods.damage multiplier on turret damage against the Colossus (no volley
+ * outside a Volley), times the mastery of the Colossus's family.
+ */
 export function colossusDamageMult(s: Readonly<GameState>, m: Mods): number {
   const d = m.damage;
   let f = d.mult * critBonusFactor(m);
+  if (s.colossus.family) f *= masteryMult(m, s.colossus.family);
   if (d.colossusBossMult) f *= d.bossMult;
   if (volleyActive(s, m)) f *= d.volleyMult;
   return f;
@@ -77,14 +81,20 @@ export function colossusArrive(s: GameState, ctx: SystemContext): boolean {
   return true;
 }
 
-/** The packs a kill pays. */
-export const colossusReward = (): QueuedPack[] =>
-  Array.from({ length: COLOSSUS_TUNING.reward.count }, () => ({
+/**
+ * The packs a kill pays, sealed to the Colossus's family (its gem slots come
+ * from that family; the relic slot is unaffected). Unsealed when content has no
+ * Family seal or no family is given.
+ */
+export const colossusReward = (content?: Content, family: Family | null = null): QueuedPack[] => {
+  const sealed = family !== null && (content?.seals.some((x) => x.id === 'family') ?? false);
+  return Array.from({ length: COLOSSUS_TUNING.reward.count }, () => ({
     tier: COLOSSUS_TUNING.reward.tier,
-    seal: null,
-    family: null,
+    seal: sealed ? ('family' as const) : null,
+    family: sealed ? family : null,
     source: 'colossus' as const,
   }));
+};
 
 /**
  * Deal damage to the Colossus: crack events at each 10% crossed, the kill on
@@ -104,7 +114,7 @@ export function colossusDamage(s: GameState, amount: number, ctx: SystemContext)
     return dealt;
   }
   const family = c.family!;
-  const packs = colossusReward();
+  const packs = colossusReward(ctx.content, family);
   s.colossus = {
     ...c,
     family: null,
@@ -171,7 +181,11 @@ export const colossusSystem: EngineSystem = {
       }
       const d = ctx.mods.damage;
       const mult =
-        d.mult * critBonusFactor(ctx.mods) * (d.colossusBossMult ? d.bossMult : 1) * d.offlineMult;
+        d.mult *
+        critBonusFactor(ctx.mods) *
+        (d.colossusBossMult ? d.bossMult : 1) *
+        d.offlineMult *
+        (s.colossus.family ? masteryMult(ctx.mods, s.colossus.family) : 1);
       result.colossusDamage += colossusDamage(s, result.dust * share * mult, ctx);
     }
   },

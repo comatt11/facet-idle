@@ -6,8 +6,8 @@
  */
 import { useSignal } from '@preact/signals';
 import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
-import { FAMILIES, RARITIES } from '@facet/content';
-import { formatNumber } from '@facet/engine';
+import { FAMILIES, LODE_TUNING, RARITIES } from '@facet/content';
+import { familyMasteryOf, formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
 import type { GemActions } from '../workshop/useGemActions';
 import { useGemActions } from '../workshop/useGemActions';
@@ -105,6 +105,7 @@ export function CollectionView({
   const score = collectionScore(content, view);
   const fresh = newCount(view);
   const relics = content.gems.filter((g) => g.family === null);
+  const mastery = familyMasteryOf(view, content);
 
   return (
     <div class="collection" data-testid="collection">
@@ -134,6 +135,7 @@ export function CollectionView({
           family={family}
           gems={content.gems.filter((g) => g.family === family)}
           collection={view}
+          mastery={mastery[family]}
           onSelect={select}
         />
       ))}
@@ -172,11 +174,14 @@ function FamilySection({
   family,
   gems,
   collection,
+  mastery,
   onSelect,
 }: {
   family: Family;
   gems: GemDef[];
   collection: Collection;
+  /** Family mastery, 0..1: owned gems, stars and Radiant, as lode damage in this family's layers. */
+  mastery: number;
   onSelect: (gem: GemDef) => void;
 }) {
   if (gems.length === 0) return null;
@@ -196,6 +201,15 @@ function FamilySection({
         </span>
         {complete && <span class="family__complete">Complete</span>}
       </h2>
+      <p class="family__mastery" data-testid={`mastery-${family}`}>
+        <span class="family__mastery-bar" aria-hidden="true">
+          <span style={{ transform: `scaleX(${mastery})` }} />
+        </span>
+        <span>
+          Mastery {Math.round(mastery * 100)}% · +
+          {Math.round(mastery * LODE_TUNING.masteryDamage * 100)}% damage in {cap(family)} layers
+        </span>
+      </p>
       {RARITIES.map((rarity) => (
         <RarityRow
           key={rarity}

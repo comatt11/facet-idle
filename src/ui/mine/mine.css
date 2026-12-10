@@ -330,6 +330,29 @@
   font-size: 12px;
   min-height: 20px;
 }
+.lode-hud__layer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  min-height: 14px;
+  white-space: nowrap;
+}
+.lode-hud__layer b {
+  color: var(--fam, var(--fg));
+}
+.lode-hud__layer-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fam, var(--fg-muted));
+  box-shadow: 0 0 6px var(--fam, transparent);
+}
+.lode-hud__layer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .lode-hud__eta {
   white-space: nowrap;
   overflow: hidden;

@@ -11,6 +11,9 @@
  * when stats.lodesBroken moves off battery.gatlingLode; Prism Lance stacks),
  * unlock checks (emit emplacement.unlocked), hardpoint.open on buyMine, and the
  * two actions.
+ *
+ * Armory (T2): every effect is read at its type's Mark (armory.ts
+ * markedEffect, markBehaviours). At Mark I the numbers are the content's.
  */
 import type {
   Content,
@@ -24,6 +27,7 @@ import type { Mods } from '../economy';
 import { turretFire } from '../economy';
 import { ActionError } from '../errors';
 import type { EmplacementView, GameState, HardpointView } from '../types';
+import { markBehaviours, markedEffect, markOf } from './armory';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Hardpoints open this run. */
@@ -40,6 +44,9 @@ export const neighbours = (slot: number): [number, number] => [
  * Effective strength per slot: 1st / 2nd / 3rd+ copy of a type (slot order)
  * at EMPLACEMENT_COPY_STRENGTH, times (1 + bonus) for each open Resonator
  * neighbour. Closed and empty slots are 0. Resonators boost but deal nothing.
+ * Armory: the bonus is the Resonator's Mark-scaled one; Mark III also boosts
+ * slots two away at half strength; Mark V lifts a boosted turret's copy
+ * strength to 1.
  */
 export function hardpointStrengths(
   s: Readonly<GameState>,
@@ -48,28 +55,41 @@ export function hardpointStrengths(
   const open = openHardpoints(s);
   const loadout = s.emplacements.loadout;
   const seen = new Map<EmplacementTypeId, number>();
-  const strength: number[] = [];
+  const base: number[] = [];
   for (let i = 0; i < HARDPOINT_COUNT; i++) {
     const type = i < open ? (loadout[i] ?? null) : null;
     if (type === null) {
-      strength.push(0);
+      base.push(0);
       continue;
     }
     const n = seen.get(type) ?? 0;
     seen.set(type, n + 1);
-    strength.push(EMPLACEMENT_COPY_STRENGTH[Math.min(n, EMPLACEMENT_COPY_STRENGTH.length - 1)]!);
+    base.push(EMPLACEMENT_COPY_STRENGTH[Math.min(n, EMPLACEMENT_COPY_STRENGTH.length - 1)]!);
   }
-  const boostedBy: number[][] = strength.map(() => []);
-  for (let i = 0; i < HARDPOINT_COUNT; i++) {
-    if (strength[i] === 0 || loadout[i] !== 'resonator') continue;
-    const def = content.emplacements.find((e) => e.id === 'resonator');
-    const bonus = def?.effect.kind === 'resonator' ? def.effect.neighbourBonus : 0;
-    for (const j of neighbours(i)) {
-      if (strength[j] === 0 || loadout[j] === 'resonator') continue;
-      strength[j] = strength[j]! * (1 + bonus * strength[i]!);
-      boostedBy[j]!.push(i);
+  const mult: number[] = base.map(() => 1);
+  const boostedBy: number[][] = base.map(() => []);
+  const resDef = defOf(content, 'resonator');
+  if (resDef && loadout.includes('resonator')) {
+    const mark = markOf(s, 'resonator');
+    const e = markedEffect(resDef, mark);
+    const bonus = e.kind === 'resonator' ? e.neighbourBonus : 0;
+    const beh = markBehaviours('resonator', mark);
+    for (let i = 0; i < HARDPOINT_COUNT; i++) {
+      if (base[i] === 0 || loadout[i] !== 'resonator') continue;
+      const targets: [number, number][] = neighbours(i).map((j) => [j, 1]);
+      if (beh.resonatorFar > 0)
+        for (const j of [(i + HARDPOINT_COUNT - 2) % HARDPOINT_COUNT, (i + 2) % HARDPOINT_COUNT])
+          targets.push([j, beh.resonatorFar]);
+      for (const [j, share] of targets) {
+        if (base[j] === 0 || loadout[j] === 'resonator') continue;
+        mult[j] = mult[j]! * (1 + bonus * share * base[i]!);
+        boostedBy[j]!.push(i);
+      }
     }
+    if (beh.resonatorNoCopyPenalty)
+      for (let j = 0; j < HARDPOINT_COUNT; j++) if (boostedBy[j]!.length > 0) base[j] = 1;
   }
+  const strength = base.map((b, i) => b * mult[i]!);
   return { strength, boostedBy };
 }
 
@@ -79,14 +99,17 @@ type EffectOf<K extends EmplacementEffect['kind']> = Extract<EmplacementEffect, 
 const defOf = (content: Content, id: EmplacementTypeId): EmplacementDef | undefined =>
   content.emplacements.find((e) => e.id === id);
 
-/** The effect of a type when its kind matches, else undefined. */
+/** The effect of a type at its Mark when its kind matches, else undefined. */
 function effectOf<K extends EmplacementEffect['kind']>(
+  s: Readonly<GameState>,
   content: Content,
   id: EmplacementTypeId,
   kind: K,
 ): EffectOf<K> | undefined {
-  const e = defOf(content, id)?.effect;
-  return e?.kind === kind ? (e as EffectOf<K>) : undefined;
+  const def = defOf(content, id);
+  if (!def) return undefined;
+  const e = markedEffect(def, markOf(s, id));
+  return e.kind === kind ? (e as EffectOf<K>) : undefined;
 }
 
 /**
@@ -110,14 +133,14 @@ export function typeStrengths(
 
 /** Live Gatling damage bonus (0 = none): ramp fraction x summed strength. */
 function gatlingBonus(s: Readonly<GameState>, content: Content, st: number): number {
-  const g = effectOf(content, 'gatling', 'gatling');
+  const g = effectOf(s, content, 'gatling', 'gatling');
   if (!g || !(st > 0)) return 0;
   return Math.min(g.rampCap, s.run.battery.gatlingRampS * g.rampPerS) * st;
 }
 
 /** Prism Lance crit damage bonus (added to the crit multiplier) from live stacks. */
 function lanceCritBonus(s: Readonly<GameState>, content: Content, st: number): number {
-  const l = effectOf(content, 'prism-lance', 'prismLance');
+  const l = effectOf(s, content, 'prism-lance', 'prismLance');
   if (!l || !(st > 0)) return 0;
   return Math.min(l.maxStacks, s.run.battery.lanceStacks) * l.critDamagePerStack * st;
 }
@@ -127,19 +150,34 @@ function lanceCritBonus(s: Readonly<GameState>, content: Content, st: number): n
  * Lancer +20% damage and x3 against bosses; Gatling ramp; Mortar overkill carry
  * and +50% under 25% HP; Prospector lode Shards x2 and trait weight; Prism Lance
  * crit damage as the expected-damage ratio at the current crit chance.
+ * Armory: numbers at each type's Mark; Lancer III pierces Armored with its
+ * damage share, Lancer V lets bossMult reach the Colossus, Mortar V chips the
+ * next lode, Prospector III / V make Geode packs best-tier / sealed.
  */
 export function applyEmplacementMods(s: Readonly<GameState>, content: Content, m: Mods): void {
   const st = typeStrengths(s, content);
   const d = m.damage;
   for (const id of Object.keys(st) as EmplacementTypeId[]) {
     const k = st[id]!;
-    const e = defOf(content, id)?.effect;
-    if (!e) continue;
+    const def = defOf(content, id);
+    if (!def) continue;
+    const mark = markOf(s, id);
+    const e = markedEffect(def, mark);
+    const beh = markBehaviours(id, mark);
     switch (e.kind) {
-      case 'lancer':
-        d.mult *= 1 + e.damage * k;
-        d.bossMult *= 1 + (e.bossMult - 1) * k;
+      case 'lancer': {
+        const dm = 1 + e.damage * k;
+        const bm = 1 + (e.bossMult - 1) * k;
+        d.mult *= dm;
+        d.bossMult *= bm;
+        if (beh.lancerPierce) {
+          // The Lancer's share of the damage it multiplies: 1 - 1 / its factor.
+          const share = 1 - 1 / (dm * (s.run.lode.boss ? bm : 1));
+          d.armorPierce = 1 - (1 - d.armorPierce) * (1 - share);
+        }
+        if (beh.lancerColossus) d.colossusBossMult = true;
         break;
+      }
       case 'gatling':
         d.mult *= 1 + gatlingBonus(s, content, k);
         break;
@@ -147,6 +185,7 @@ export function applyEmplacementMods(s: Readonly<GameState>, content: Content, m
         d.overkillCarry = true;
         d.lowHpBelow = Math.max(d.lowHpBelow, e.lowHpBelow);
         d.lowHpMult *= 1 + e.lowHpBonus * k;
+        d.nextLodeChip = Math.max(d.nextLodeChip, beh.mortarChip);
         break;
       case 'prospector': {
         d.shardMult *= 1 + (e.shardMult - 1) * k;
@@ -154,6 +193,8 @@ export function applyEmplacementMods(s: Readonly<GameState>, content: Content, m
         for (const [trait, w] of Object.entries(e.traitWeightBonus) as [LodeTraitId, number][])
           bonus[trait] = (bonus[trait] ?? 0) + w * k;
         d.traitWeightBonus = bonus;
+        if (beh.geodeBestTier) d.geodeBestTier = true;
+        if (beh.geodeSealed) d.geodeSealed = true;
         break;
       }
       case 'prismLance': {
@@ -319,11 +360,12 @@ export function tickBattery(s: GameState, dtS: number, ctx: SystemContext): void
   const st = typeStrengths(s, ctx.content);
   const b = s.run.battery;
   // Gatling: ramp on one lode; a break (stats.lodesBroken moved) restarts it.
-  const g = effectOf(ctx.content, 'gatling', 'gatling');
+  const g = effectOf(s, ctx.content, 'gatling', 'gatling');
   if (g && (st.gatling ?? 0) > 0 && g.rampPerS > 0) {
     if (b.gatlingLode !== s.stats.lodesBroken) {
+      // A break: Mark III keeps part of the ramp, else it restarts.
       b.gatlingLode = s.stats.lodesBroken;
-      b.gatlingRampS = 0;
+      b.gatlingRampS *= markBehaviours('gatling', markOf(s, 'gatling')).gatlingKeep;
     }
     b.gatlingRampS = Math.min(g.rampCap / g.rampPerS, b.gatlingRampS + dtS);
   } else if (b.gatlingRampS !== 0 || b.gatlingLode !== s.stats.lodesBroken) {
@@ -333,7 +375,7 @@ export function tickBattery(s: GameState, dtS: number, ctx: SystemContext): void
   // Prism Lance: each crit adds a stack lasting stackS. With crits arriving at
   // rate r the stacks settle at min(maxStacks, r x stackS); move toward that
   // exactly over dtS. When crits stop, the last stacks expire stackS later.
-  const l = effectOf(ctx.content, 'prism-lance', 'prismLance');
+  const l = effectOf(s, ctx.content, 'prism-lance', 'prismLance');
   if (l && (st['prism-lance'] ?? 0) > 0 && l.stackS > 0) {
     const f = turretFire(s, ctx.mods);
     const rate = s.run.mines > 0 ? f.shotsPerS * f.boltsPerShot * Math.max(0, f.critChance) : 0;

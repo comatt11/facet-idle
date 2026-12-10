@@ -122,6 +122,22 @@ describe('Colossus damage', () => {
       s.colossus = { count: 1, family: 'ember', hp, maxHp, nextAt: null, runDustStart: 0 };
     };
 
+  it('takes more damage with mastery of its own family, none from another family', () => {
+    const owned = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: true };
+    const hit = (family: string) => {
+      const { store } = makeStore((s) => {
+        up(1e15)(s);
+        for (const g of CONTENT.gems) if (g.family === family) s.collection[g.id] = { ...owned };
+      });
+      const dps = income(store.state.value);
+      store.actions.tick(1);
+      return (1e15 - store.state.value.colossus.hp) / dps;
+    };
+    // The Colossus is Ember: full Ember mastery is x(1 + masteryDamage).
+    expect(hit('ember')).toBeCloseTo(1 + LODE_TUNING.masteryDamage, 3);
+    expect(hit('tide')).toBeCloseTo(1, 3);
+  });
+
   it('takes turret damage = income x damage mult each tick, in parallel with the lode', () => {
     const { store } = makeStore(up(1e9));
     const dps = income(store.state.value);
@@ -162,7 +178,10 @@ describe('Colossus damage', () => {
     expect(s.colossus).toMatchObject({ family: null, hp: 0, maxHp: 0, nextAt: T0 + 7 * DAY });
     expect(s.stats.colossiDefeated).toBe(1);
     const reward = s.packQueue.filter((p) => p.source === 'colossus');
-    expect(reward).toEqual([{ tier: 'relic', seal: null, family: null, source: 'colossus' }]);
+    // Sealed to the Colossus's family: its gem slots are Ember.
+    expect(reward).toEqual([
+      { tier: 'relic', seal: 'family', family: 'ember', source: 'colossus' },
+    ]);
     expect(log.find((e) => e.name === 'colossus.defeat')?.payload).toMatchObject({
       family: 'ember',
       number: 1,

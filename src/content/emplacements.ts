@@ -46,12 +46,13 @@ export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
   {
     id: 'prospector',
     name: 'Prospector',
-    description: 'No damage. Lode Shards x2. Rich and Shardbearing lodes +5 points each.',
+    description:
+      'No damage. Lode Shards x2. Rich and Shardbearing lodes +5 points, Geode lodes +2.',
     unlock: { kind: 'trophies', count: 15 },
     effect: {
       kind: 'prospector',
       shardMult: 2,
-      traitWeightBonus: { rich: 0.05, shardbearing: 0.05 },
+      traitWeightBonus: { rich: 0.05, shardbearing: 0.05, geode: 0.02 },
     },
     marks: {
       perMark: 0.25,

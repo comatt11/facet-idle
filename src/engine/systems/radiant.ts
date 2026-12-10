@@ -1,9 +1,10 @@
 /**
  * Radiant gems (X5). A 5-star family gem can be pushed to Radiant by spending
  * duplicates found past 5 stars (CollectionEntry.overflow). Radiant adds +50%
- * of the gem's base income bonus to the collection sum and no collection score,
- * so Prism pacing is untouched. Radiant persists through Refine (the collection
- * does). The craftGem action emits gem.crafted from this system's action hook.
+ * of the gem's base income bonus to the collection sum and counts as a 6th star
+ * for collection score (economy.collectionScore, so it feeds Prisms) and for
+ * family mastery (economy.familyMastery). Radiant persists through Refine (the
+ * collection does). The craftGem action emits gem.crafted from this system's action hook.
  */
 import type { Content, GemDef, GemId, Rarity } from '@facet/content';
 import { GEM_INCOME_BONUS, MAX_STARS, STAR_BONUS_FRACTION } from '@facet/content';

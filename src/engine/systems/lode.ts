@@ -8,13 +8,34 @@
  * miss loses nothing and the Mine farms lodes of the previous depth until
  * challengeBoss(). Offline damage breaks lodes too and stops at the next boss.
  *
+ * Family layers tie the Mine to the collection: every LODE_TUNING.bossEvery
+ * depths is one family's layer (layerFamily), the lode is drawn as a gem of that
+ * family, damage in the layer scales with that family's mastery (masteryMult,
+ * from the collection), and the boss that closes the layer drops a pack sealed
+ * to the family.
+ *
  * Trait and skin rolls use a stateless hash of the save's RNG words and the
  * lifetime break count, so lodes never shift pack rolls.
  */
-import type { Content, LodeTraitDef, LodeTraitId, PackTier, SealId } from '@facet/content';
-import { BOSS_DROPS, BOSS_FIRST_CLEAR, FAMILIES, LODE_TUNING, PACK_TIERS } from '@facet/content';
+import type {
+  Content,
+  Family,
+  GemDef,
+  LodeTraitDef,
+  LodeTraitId,
+  PackTier,
+  SealId,
+} from '@facet/content';
+import {
+  BOSS_DROPS,
+  BOSS_FIRST_CLEAR,
+  FAMILIES,
+  LODE_TUNING,
+  PACK_TIERS,
+  RARITIES,
+} from '@facet/content';
 import type { Mods } from '../economy';
-import { incomePerSecond, volleyActive } from '../economy';
+import { gemById, incomePerSecond, volleyActive } from '../economy';
 import { ActionError, NotImplementedError } from '../errors';
 import type { BossFight, GameState, LodeState, LodeView, QueuedPack } from '../types';
 import { offerChoice } from './choice';
@@ -26,6 +47,20 @@ import type { EngineSystem, SystemContext } from './types';
 
 export const isBossDepth = (depth: number): boolean =>
   depth > 0 && depth % LODE_TUNING.bossEvery === 0;
+
+/**
+ * Family whose layer a depth belongs to: depths 1-10 are the first family,
+ * 11-20 the second, and so on through FAMILIES, then around again. A boss
+ * depth is the last depth of its layer.
+ */
+export const layerFamily = (depth: number): Family =>
+  FAMILIES[
+    Math.floor((Math.max(1, Math.floor(depth)) - 1) / LODE_TUNING.bossEvery) % FAMILIES.length
+  ]!;
+
+/** Damage multiplier from the collection against a family's lodes: 1 + masteryDamage x mastery. */
+export const masteryMult = (m: Mods, family: Family): number =>
+  1 + LODE_TUNING.masteryDamage * (m.damage.mastery[family] ?? 0);
 
 /** HP of a normal lode at a depth, before trait multipliers. */
 export const lodeBaseHp = (depth: number): number =>
@@ -203,7 +238,7 @@ export function bossPacks(s: Readonly<GameState>, content: Content, depth: numbe
   if (!row) return [];
   const tiers = dustTiers(content);
   const cap = bestUnlockedIndex(s, content) + 1;
-  return row.packs.map((p, i) => {
+  const packs: QueuedPack[] = row.packs.map((p, i) => {
     let tier = p.tier;
     if (PACK_TIERS.indexOf(tier) > cap)
       tier = tiers.filter((t) => PACK_TIERS.indexOf(t) <= cap).pop() ?? 'rough';
@@ -222,12 +257,19 @@ export function bossPacks(s: Readonly<GameState>, content: Content, depth: numbe
       }
       if (seal === null && seals.length > 0) seal = seals[seals.length - 1]!.id;
     } else seal = p.seal;
-    const family =
-      seal === 'family'
-        ? FAMILIES[Math.floor(roll(s, SALT_SEAL, depth * 8 + i + 4) * FAMILIES.length)]!
-        : null;
+    // A Family seal on a boss pack is always the layer's family.
+    const family = seal === 'family' ? layerFamily(depth) : null;
     return { tier, seal, family, source: 'boss' as const };
   });
+  // The boss pays in its layer's family: the first unsealed pack takes a Family seal.
+  if (content.seals.some((x) => x.id === 'family')) {
+    const plain = packs.find((p) => p.seal === null);
+    if (plain) {
+      plain.seal = 'family';
+      plain.family = layerFamily(depth);
+    }
+  }
+  return packs;
 }
 
 // ---------------------------------------------------------------------------
@@ -245,14 +287,33 @@ const rollUpcoming = (
 ): LodeTraitId =>
   pickTrait(content, depth, roll(s, SALT_TRAIT, s.stats.lodesBroken * 4 + depth), bonus);
 
-function rollSkin(s: GameState): LodeState['skin'] {
-  const owned = Object.keys(s.collection);
-  if (owned.length === 0) return null;
-  return owned[Math.floor(roll(s, SALT_SKIN, s.stats.lodesBroken) * owned.length)]!;
-}
-
 /** Depth a lode is drawn at (farm lodes are the previous depth). */
-const lodeDepth = (lode: LodeState): number => (lode.farming ? lode.depth - 1 : lode.depth);
+const lodeDepth = (lode: Readonly<LodeState>): number =>
+  lode.farming ? lode.depth - 1 : lode.depth;
+
+/** Family of the layer the current lode sits in. */
+export const lodeFamily = (lode: Readonly<LodeState>): Family => layerFamily(lodeDepth(lode));
+
+/**
+ * The gem a lode is drawn as: an owned gem of its layer's family, or null (the
+ * family's default look) when none is owned. A boss is the best one owned:
+ * highest rarity, then most stars.
+ */
+function rollSkin(s: GameState, content: Content, boss = false): LodeState['skin'] {
+  const family = lodeFamily(s.run.lode);
+  const gems = gemById(content);
+  const owned: GemDef[] = [];
+  for (const id of Object.keys(s.collection)) {
+    const g = gems.get(id);
+    if (g && g.family === family) owned.push(g);
+  }
+  if (owned.length === 0) return null;
+  if (boss) {
+    const rank = (g: GemDef) => RARITIES.indexOf(g.rarity) * 10 + (s.collection[g.id]?.stars ?? 0);
+    return owned.reduce((best, g) => (rank(g) > rank(best) ? g : best)).id;
+  }
+  return owned[Math.floor(roll(s, SALT_SKIN, s.stats.lodesBroken) * owned.length)]!.id;
+}
 
 /**
  * Put a fresh lode in place: next trait from the preview, HP from its depth.
@@ -264,7 +325,7 @@ function spawnLode(
   opts: { boss: boolean; traitBonus?: TraitBonus },
 ): void {
   const lode = s.run.lode;
-  lode.skin = rollSkin(s);
+  lode.skin = rollSkin(s, content, opts.boss);
   if (lode.farming) {
     lode.trait = 'plain';
     lode.maxHp = lodeBaseHp(lode.depth - 1);
@@ -290,6 +351,7 @@ function startFight(s: GameState, ctx: SystemContext): void {
   lode.trait = bossTrait(ctx.content, lode.depth);
   lode.maxHp = bossHp(lode.depth) * traitDef(ctx.content, lode.trait).hpMult;
   lode.hp = lode.maxHp;
+  lode.skin = rollSkin(s, ctx.content, true);
   // Turret expansion: Mods.damage.bossTimeS (Umbra socket) lengthens every fight.
   const durationS = LODE_TUNING.bossDurationS + Math.max(0, ctx.mods.damage.bossTimeS);
   const fight: BossFight = {
@@ -472,14 +534,15 @@ function damage(s: GameState, amount: number, ctx: SystemContext): void {
 }
 
 /**
- * Phase 2 damage multiplier on the current lode (Mods.damage): all lodes, the
- * boss bonus during a fight, the low-HP bonus at or under lowHpBelow; turret
- * expansion: the crit bonus and, while a Volley fires (`volley`), volleyMult.
- * Core Dust divides by this, so none of it turns into Dust income.
+ * Damage multiplier on the current lode (Mods.damage): all lodes, the mastery
+ * of the layer's family, the boss bonus during a fight, the low-HP bonus at or
+ * under lowHpBelow; turret expansion: the crit bonus and, while a Volley fires
+ * (`volley`), volleyMult. Core Dust divides by this (coreDust), so none of it
+ * turns into Dust income.
  */
 export function damageModsFactor(lode: Readonly<LodeState>, m: Mods, volley = false): number {
   const d = m.damage;
-  let f = d.mult;
+  let f = d.mult * masteryMult(m, lodeFamily(lode));
   if (lode.boss) f *= d.bossMult;
   if (d.lowHpBelow > 0 && lode.maxHp > 0 && lode.hp / lode.maxHp <= d.lowHpBelow) f *= d.lowHpMult;
   f *= critBonusFactor(m);
@@ -515,7 +578,8 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
     traitDamageMult(traitDef(content, trait), m) *
     m.damage.mult *
     m.damage.bossMult *
-    critBonusFactor(m);
+    critBonusFactor(m) *
+    masteryMult(m, layerFamily(lode.depth));
   if (!(dps > 0)) return Infinity;
   const need = bossHp(lode.depth) * traitDef(content, trait).hpMult;
   const deal = dps * (LODE_TUNING.bossDurationS + Math.max(0, m.damage.bossTimeS));
@@ -555,7 +619,7 @@ export const lodeSystem: EngineSystem = {
     lode.upcoming = lode.upcoming.map((_, i) =>
       rollUpcoming(s, ctx.content, 2 + i, ctx.mods.damage.traitWeightBonus),
     );
-    lode.skin = rollSkin(s);
+    lode.skin = rollSkin(s, ctx.content);
   },
 
   action(s, a, ctx) {
@@ -595,7 +659,10 @@ function offlineBreaks(s: GameState, pool: number, ctx: SystemContext): number {
   const offline = Math.max(1, ctx.mods.damage.offlineMult);
   pool *= offline;
   while (pool > 0 && broken < LODE_TUNING.offlineMaxBreaks) {
-    const eff = mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods) * ctx.mods.damage.mult;
+    const eff =
+      mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods) *
+      ctx.mods.damage.mult *
+      masteryMult(ctx.mods, lodeFamily(s.run.lode));
     const need = s.run.lode.hp / eff;
     if (pool < need) {
       s.run.lode.hp -= pool * eff;
@@ -627,8 +694,12 @@ export function lodeView(s: GameState, content: Content, m: Mods): LodeView {
   const hpFraction = lode.maxHp > 0 ? Math.min(1, Math.max(0, lode.hp / lode.maxHp)) : 0;
   const boss = isBossDepth(lode.depth);
   const readyInS = boss ? bossReadyInS(s, content, m) : 0;
+  const family = lodeFamily(lode);
   return {
     depth: lode.depth,
+    family,
+    mastery: m.damage.mastery[family] ?? 0,
+    masteryMult: masteryMult(m, family),
     hpFraction,
     crackStage: crackStageOf(lode.hp, lode.maxHp),
     damagePerSecond: dps,
