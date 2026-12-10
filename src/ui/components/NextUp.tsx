@@ -21,8 +21,9 @@ const ICONS: Record<GoalKind, string> = {
   refine: '✦',
 };
 
-/** Where a goal's tap lands. Trophies live on the Achievements route under More. */
-export const goalRoute = (g: Goal): Route => (g.kind === 'trophyClaim' ? 'stats' : g.screen);
+/** Where a goal's tap lands. Trophies live on Achievements, Commissions on the More screen. */
+export const goalRoute = (g: Goal): Route =>
+  g.kind === 'trophyClaim' ? 'stats' : g.kind === 'commission' ? 'more' : g.screen;
 
 const goalKey = (g: Goal | undefined): string => (g ? `${g.kind}|${g.reachable}` : '');
 
