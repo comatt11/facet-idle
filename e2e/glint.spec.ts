@@ -52,6 +52,19 @@ test('Frenzy shows its timer and turns the Dust counter gold', async ({ page }) 
 
 test('Next-up strip names a goal and jumps to its screen', async ({ page }) => {
   await page.goto('/');
+  // Commissions (X7) outrank tier and Seam goals; mark today's as claimed so this
+  // test exercises the tier -> Seam handoff. Ranking itself is covered in goals tests.
+  await page.evaluate(() => {
+    const s = window.__facet!;
+    const st = s.state.value;
+    s.actions.replaceState({
+      ...st,
+      commissions: {
+        ...st.commissions,
+        slots: st.commissions.slots.map((slot) => ({ ...slot, claimed: true })),
+      },
+    });
+  });
   const goal = page.getByTestId('nextup-goal');
   await expect(goal).toHaveAttribute('data-kind', 'tierUnlock');
   await expect(goal).toContainText('unlock Polished');
