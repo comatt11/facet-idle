@@ -64,10 +64,11 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
           skin: lode.skin,
           boss: fighting,
           farming: lode.farming,
+          family: view.family,
         },
         content,
       ),
-    [lode.depth, lode.trait, lode.skin, fighting, lode.farming, content],
+    [lode.depth, lode.trait, lode.skin, fighting, lode.farming, view.family, content],
   );
   const [shown, setShown] = useState<LodeLook>(current);
   const [gone, setGone] = useState(false);

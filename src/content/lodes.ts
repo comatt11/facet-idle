@@ -30,6 +30,12 @@ export const LODE_TUNING = {
   previewCount: 3,
   /** Offline: most lodes broken in one collect (bounds the loop when farming). */
   offlineMaxBreaks: 2000,
+  /**
+   * Family layers: every `bossEvery` depths is one family's layer, in FAMILIES
+   * order (the boss closes it). Damage in a layer is x(1 + masteryDamage x that
+   * family's mastery, 0..1), so full mastery is x3.
+   */
+  masteryDamage: 2,
 } as const;
 
 /** A boss pack before the cap. `seal: 'random'` rolls one by seal weight. */

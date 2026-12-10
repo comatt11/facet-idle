@@ -2,7 +2,7 @@
  * How a lode is drawn: cut, colours, crack paths. Pure, no DOM, deterministic
  * per depth so a reload shows the same gem and the same cracks.
  */
-import type { Content, Cut, LodeTraitId } from '@facet/content';
+import type { Content, Cut, Family, LodeTraitId } from '@facet/content';
 import { cutGeometry, type Point } from '../art/cuts';
 
 export interface LodeLook {
@@ -37,28 +37,55 @@ const LODE_CUTS: readonly Cut[] = [
   'heart',
   'marquise',
 ];
-/** Bosses: dark core, hot rim. */
+/** Bosses: dark core, hot rim. Used when no gem of the layer's family is owned yet. */
 export const BOSS_COLORS: readonly [string, string] = ['#d0103a', '#ffd166'];
 
+const familyLooks = new WeakMap<Content, Map<Family, readonly [string, string]>>();
+
+/** A family's body / highlight pair: its first gem's colours (the Collection dot uses the same). */
+export function familyLook(
+  content: Content,
+  family: Family,
+): readonly [string, string] | undefined {
+  let map = familyLooks.get(content);
+  if (!map) {
+    map = new Map();
+    for (const g of content.gems)
+      if (g.family !== null && !map.has(g.family)) map.set(g.family, g.colors);
+    familyLooks.set(content, map);
+  }
+  return map.get(family);
+}
+
 export function lodeLook(
-  o: { depth: number; trait: LodeTraitId; skin: string | null; boss: boolean; farming?: boolean },
+  o: {
+    depth: number;
+    trait: LodeTraitId;
+    skin: string | null;
+    boss: boolean;
+    farming?: boolean;
+    /** The layer's family: a lode with no skin still wears its colours. */
+    family?: Family;
+  },
   content?: Content,
 ): LodeLook {
   const depth = Math.max(1, o.depth);
   const seed = depth * 7919 + (o.farming ? 13 : 0);
+  const skin = o.skin && content ? content.gems.find((g) => g.id === o.skin) : undefined;
   if (o.boss) {
+    // A boss is the best owned gem of its layer's family, grown huge.
     return {
-      cut: 'trillion',
-      colors: BOSS_COLORS,
+      cut: skin?.cut ?? 'trillion',
+      colors: skin?.colors ?? BOSS_COLORS,
       boss: true,
       trait: o.trait,
       seed,
       key: `boss-${depth}`,
     };
   }
-  const skin = o.skin && content ? content.gems.find((g) => g.id === o.skin) : undefined;
+  const layer = o.family && content ? familyLook(content, o.family) : undefined;
   const cut = skin?.cut ?? LODE_CUTS[(depth - 1) % LODE_CUTS.length]!;
-  let colors = skin?.colors ?? LODE_PALETTE[(depth - 1) % LODE_PALETTE.length]!;
+  let colors = skin?.colors ?? layer ?? LODE_PALETTE[(depth - 1) % LODE_PALETTE.length]!;
   if (o.trait === 'rich') colors = ['#ffb400', '#fff3c4'];
   return {
     cut,

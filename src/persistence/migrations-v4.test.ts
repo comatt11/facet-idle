@@ -87,6 +87,22 @@ describe('migration 3 -> 4 (turret expansion)', () => {
     expect(fresh.raw.sockets).toEqual(createInitialState({ now: 1 }).sockets);
   });
 
+  it('a migrated v3 save: the sockets system agrees with the migration and accepts a gem', () => {
+    const r = deserialize(JSON.stringify(v3));
+    if (!r.ok) throw new Error('load failed');
+    const store = createStore({ content: CONTENT, initial: r.state, now: () => r.state.lastSeen });
+    const opened: unknown[] = [];
+    store.events.on('socket.open', (p) => opened.push(p));
+    store.actions.tick(1);
+    expect(opened).toEqual([]);
+    expect(store.state.value.sockets.open).toEqual([true, true, false]);
+    const owned = CONTENT.gems.find((g) => g.family !== null && g.id in r.state.collection)!;
+    store.actions.setSocket(1, owned.id);
+    expect(store.state.value.sockets.gems).toEqual([null, owned.id, null]);
+    expect(store.state.value.sockets.rewarded).toEqual([owned.family]);
+    expect(() => store.actions.setSocket(2, owned.id)).toThrow(/closed/);
+  });
+
   it('a migrated v3 save plays: the Volley burst runs out, the meter refills', () => {
     const r = deserialize(JSON.stringify(v3));
     if (!r.ok) throw new Error('load failed');

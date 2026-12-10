@@ -74,6 +74,9 @@ export type { RadiantStatus, RadiantView } from './systems/radiant';
 export type { DamageMods } from './economy';
 export { neutralDamageMods } from './economy';
 export { damageModsFactor, lodeDps } from './systems/lode';
+/** Family layers and mastery: the collection as the Mine's power. */
+export { layerFamily, lodeFamily, masteryMult } from './systems/lode';
+export { familyMastery, familyMasteryOf, MASTERY_POINTS_PER_GEM } from './economy';
 export {
   emplacementView,
   hardpointStrengths,
@@ -93,6 +96,10 @@ export {
   phase2FixtureState,
 } from './phase2-fixtures';
 export type { ColossusFixtureOptions, Phase2FixtureOptions } from './phase2-fixtures';
+
+/** Coherence pass: where Dust comes from (Mine Power panel, NEW card payoff). */
+export { gemPayoff, incomeBreakdown } from './income';
+export type { GemPayoff, IncomeBreakdown, IncomeFactor, IncomeFactorId } from './income';
 
 /** Turret expansion (T0): battery view, sockets, Armory, Volley, fixtures for UI labs. */
 export { batteryHeat, batteryView } from './battery';

@@ -107,6 +107,10 @@ export const PACK_SOURCES = [
   'crate',
   'colossus',
   'deepStart',
+  /** First-socket reward of a family (turret expansion, T1). */
+  'socket',
+  /** Turret expansion (T2): Armory Mark III reward. */
+  'armory',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
@@ -395,6 +399,12 @@ export interface RefineResult {
 /** Derived.lode: what the Mine screen draws. */
 export interface LodeView {
   depth: number;
+  /** Family of the layer the lode sits in (10 depths per family, in FAMILIES order). */
+  family: Family;
+  /** That family's mastery from the collection, 0..1. */
+  mastery: number;
+  /** Damage multiplier the mastery gives in this layer (1 + masteryDamage x mastery). */
+  masteryMult: number;
   /** Current HP / max HP, 0..1. */
   hpFraction: number;
   /** 0..3: cracks at 75, 50 and 25% HP. */

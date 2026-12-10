@@ -17,15 +17,16 @@ export function gemIncomeBonus(gem: GemDef, stars: number): number {
   return GEM_INCOME_BONUS[gem.rarity] * starMultiplier(stars);
 }
 
-export function gemScore(gem: GemDef, stars: number): number {
-  return SCORE_WEIGHT[gem.rarity] * starMultiplier(stars);
+/** Radiant counts as a 6th star for score (and for family mastery). */
+export function gemScore(gem: GemDef, stars: number, radiant = false): number {
+  return SCORE_WEIGHT[gem.rarity] * starMultiplier(stars + (radiant ? 1 : 0));
 }
 
 export function collectionScore(content: Content, collection: Collection): number {
   let total = 0;
   for (const gem of content.gems) {
     const e = collection[gem.id];
-    if (e) total += gemScore(gem, e.stars);
+    if (e) total += gemScore(gem, e.stars, e.radiant);
   }
   return total;
 }

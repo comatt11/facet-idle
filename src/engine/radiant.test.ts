@@ -81,7 +81,7 @@ describe('Radiant rule', () => {
     expect(() => done.actions.makeRadiant(mythic.id)).toThrow(ActionError);
   });
 
-  it('adds +50% of the base gem bonus to the collection sum (income), no score', () => {
+  it('adds +50% of the base gem bonus to the collection sum (income) and scores as a 6th star', () => {
     const plain = makeStore((s) => (s.collection[mythic.id] = entry(5, 1)));
     const income0 = plain.derived.incomePerSecond.value;
     const score0 = plain.derived.collectionScore.value;
@@ -90,7 +90,8 @@ describe('Radiant rule', () => {
     const base = collectionMultiplier(s, content); // 1 + 0.75 * 2
     const withRadiant = base + GEM_INCOME_BONUS.mythic * 0.5;
     expect(plain.derived.incomePerSecond.value / income0).toBeCloseTo(withRadiant / base, 9);
-    expect(plain.derived.collectionScore.value).toBe(score0);
+    // 5 stars score weight x2; Radiant is the 6th star: x2.2.
+    expect(plain.derived.collectionScore.value).toBeCloseTo((score0 * 2.2) / 2, 9);
     expect(computeMods(s, content).incomeMult).toBeCloseTo(withRadiant / base, 9);
   });
 

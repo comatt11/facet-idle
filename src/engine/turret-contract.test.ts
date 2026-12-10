@@ -14,7 +14,6 @@ import {
   EVENT_NAMES,
   fixtureLode,
   geodePack,
-  NotImplementedError,
   socketPoints,
   turretFixtureState,
   TURRET_FIXTURE_PRESETS,
@@ -297,9 +296,6 @@ describe('events, actions and stubs', () => {
 
   it('stub actions throw NotImplementedError naming the owner', () => {
     const store = makeStore((s) => (s.currencies.shards = 1e6));
-    expect(() => store.actions.setSocket(0, null)).toThrow(NotImplementedError);
-    expect(() => store.actions.setSocket(0, null)).toThrow(/T1/);
-    expect(() => store.actions.buyMark('lancer')).toThrow(/T2/);
     expect(() => store.actions.fireVolley()).toThrow(/T3/);
   });
 });

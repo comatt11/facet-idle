@@ -153,6 +153,37 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
     ['heavy', 600],
     ['success', 1000],
   ],
+  // Turret expansion (T9). Timed to the clip hits in audio/clips-turrets.ts.
+  // Shutter click at 0, the ring at 320 ms.
+  'socket.open': [
+    ['medium', 0],
+    ['success', 320],
+  ],
+  // Latch, then the element tail.
+  'socket.set': [
+    ['medium', 0],
+    ['light', 60],
+  ],
+  // Three bolts at 70, 210 and 350 ms, the stamp at 420.
+  'mark.bought': [
+    ['medium', 70],
+    ['medium', 210],
+    ['medium', 350],
+    ['heavy', 420],
+  ],
+  'volley.ready': [
+    ['light', 0],
+    ['light', 100],
+  ],
+  // One heavy hit as the salvo leaves (plan: "one heavy haptic").
+  'volley.fire': 'heavy',
+  // Bolt seats at 70 ms, the crystal chord at 460.
+  'seam.struck': [
+    ['medium', 70],
+    ['light', 190],
+    ['light', 280],
+    ['success', 460],
+  ],
 };
 
 const REVEAL_BY_RARITY: Record<Rarity, GameEventName> = {
@@ -279,6 +310,23 @@ export const EVENT_HAPTIC_VARIANTS: { [E in GameEventName]?: HapticResolver<E> }
         ]
       : 'medium';
   },
+  // Lifting a gem out is a soft tap; a first-socket reward adds the pack drop.
+  'socket.set': ({ gemId, reward }) =>
+    gemId === null
+      ? 'light'
+      : [['medium', 0], ['light', 60], ...(reward?.length ? [['light', 500] as const] : [])],
+  // Mark III and V end in a success pulse with the brass call.
+  'mark.bought': ({ mark }) => {
+    const base: HapticStep[] = [
+      ['medium', 70],
+      ['medium', 210],
+      ['medium', 350],
+      ['heavy', 420],
+    ];
+    return mark === 3 || mark === 5 ? [...base, ['success', 700]] : base;
+  },
+  // Auto-Volley fires once a minute on any screen: a knock, not a hit. A tap on the button gets the heavy.
+  'volley.fire': ({ auto }) => (auto ? 'medium' : 'heavy'),
 };
 
 /**
@@ -308,6 +356,10 @@ export const HAPTIC_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'trophy.claimed': 120,
   'fusion.slam': 90,
   'colossus.crack': 150,
+  // A bulk buy or the Foreman can strike several Seams at once: one pattern.
+  'seam.struck': 600,
+  'mark.bought': 200,
+  'socket.set': 100,
 };
 
 /** Resolve the pattern for an event and payload; null = none. */
