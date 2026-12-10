@@ -109,6 +109,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       if (derived.incomePerSecond.value < tapUntil)
         for (let i = 0; i < tapsPerS; i++) actions.tap();
 
+      // Bosses: retry a missed boss once idle damage would win it.
+      const boss = derived.lode.value.boss;
+      if (boss && !boss.fighting && boss.projectedWin) attempt(() => actions.challengeBoss());
+
       // Claim trophies and milestone steps as soon as they are ready (X3).
       for (const id of claimableTrophies(s(), content)) attempt(() => actions.claimTrophy(id));
       for (const step of claimableMilestones(s(), content))

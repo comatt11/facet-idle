@@ -44,6 +44,9 @@ test('a schema 1 save loads, migrates and plays', async ({ page }) => {
   );
   expect(hauled).toBe(4);
   await page.getByRole('navigation').getByRole('button', { name: 'Packs', exact: true }).tap();
-  await expect(page.getByTestId('queue-count')).toHaveText(String(old.packQueue.length + hauled));
+  // Offline damage also breaks lodes (Geodes drop packs), so the queue can grow past the haul.
+  const after = await page.evaluate(() => window.__facet!.state.value.packQueue.length);
+  expect(after).toBeGreaterThanOrEqual(old.packQueue.length + hauled);
+  await expect(page.getByTestId('queue-count')).toHaveText(String(after));
   expect(errors).toEqual([]);
 });

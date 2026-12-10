@@ -1,4 +1,4 @@
-import type { LodeTraitDef } from './types';
+import type { LodeTraitDef, PackTier, SealId } from './types';
 
 /**
  * Lodes and bosses (Phase 1, expansion plan feature 1 and 2). Starting values
@@ -13,15 +13,58 @@ export const LODE_TUNING = {
   /** Boss HP = bossHpMult x the normal lode at that depth. */
   bossHpMult: 2,
   bossDurationS: 30,
+  /** Bosses are Armored from this depth, every armoredBossEvery depths (60, 80, ...). */
+  armoredBossFrom: 60,
+  armoredBossEvery: 20,
   /** A tap deals this many seconds of turret damage. */
   tapDamageS: 0.2,
   weakPointEveryS: 4,
+  /** Seconds a weak point stays tappable. */
+  weakPointWindowS: 1.5,
   /** A tap on the weak point deals this many seconds of turret damage. */
   weakPointDamageS: 3,
-  /** Break Shards = 1 + floor(depth / shardsDepthStep). */
+  /** Break Shards = (shardsBase + floor(depth / shardsDepthStep)) x trait shardMult. */
+  shardsBase: 1,
   shardsDepthStep: 10,
   /** Traits previewed ahead of the current lode. */
   previewCount: 3,
+  /** Offline: most lodes broken in one collect (bounds the loop when farming). */
+  offlineMaxBreaks: 2000,
+} as const;
+
+/** A boss pack before the cap. `seal: 'random'` rolls one by seal weight. */
+export interface BossPackDef {
+  tier: PackTier;
+  seal: SealId | 'random' | null;
+}
+
+/**
+ * Per-run boss drops by depth (plan feature 2). The deepest row at or above
+ * `fromDepth` applies. The engine caps every tier at one above the best
+ * unlocked Dust tier.
+ */
+export const BOSS_DROPS: readonly { fromDepth: number; packs: readonly BossPackDef[] }[] = [
+  {
+    fromDepth: 10,
+    packs: [
+      { tier: 'rough', seal: null },
+      { tier: 'rough', seal: null },
+    ],
+  },
+  { fromDepth: 20, packs: [{ tier: 'polished', seal: null }] },
+  { fromDepth: 30, packs: [{ tier: 'polished', seal: 'gilded' }] },
+  { fromDepth: 40, packs: [{ tier: 'brilliant', seal: null }] },
+  { fromDepth: 50, packs: [{ tier: 'brilliant', seal: 'random' }] },
+  { fromDepth: 60, packs: [{ tier: 'royal', seal: null }] },
+  { fromDepth: 80, packs: [{ tier: 'royal', seal: 'random' }] },
+];
+
+/** Lifetime first-clear rewards, paid once per boss depth. */
+export const BOSS_FIRST_CLEAR = {
+  /** Jeweler's Choice offers. */
+  choiceDepths: [30, 70],
+  /** One Key each. */
+  keyDepths: [50, 100, 150, 200],
 } as const;
 
 export const LODE_TRAITS_DEF: readonly LodeTraitDef[] = [
