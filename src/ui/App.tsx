@@ -2,11 +2,13 @@ import { useSignal } from '@preact/signals';
 import { Banners, useRewardBanners } from './components/Banners';
 import { tabBadges } from './components/badges';
 import { Hud } from './components/Hud';
+import { NextUp } from './components/NextUp';
 import type { Route, TabId } from './components/TabBar';
 import { TabBar } from './components/TabBar';
 import { Toasts } from './components/Toasts';
 import { DebugPanel, isDebug } from './debug/DebugPanel';
 import { useGameLoop } from './game-loop';
+import { GlintLayer } from './glint';
 import { setFxReducedMotion } from './fx';
 import { useReducedMotion } from './opening/motion';
 import { useHaptics } from './opening/useHaptics';
@@ -56,6 +58,7 @@ export function App() {
       <div class="rotate-hint">Rotate to portrait</div>
       <div class="shell" data-testid="shell">
         <Hud />
+        <NextUp onNavigate={go} />
         <main class="screen" data-testid="screen">
           <div class="screen__head">
             {isSub && (
@@ -85,6 +88,7 @@ export function App() {
       </div>
       <Toasts />
       <Banners />
+      <GlintLayer />
       <WelcomeBackGate />
       {isDebug() && <DebugPanel />}
     </>

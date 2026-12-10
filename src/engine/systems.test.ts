@@ -27,19 +27,14 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
 /** Attach hooks to a registered system for one test. */
 const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
-const HOOKS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
-/** Real hooks as registered, so a test's stand-in hooks are undone without losing them. */
-const original = SYSTEMS.map((sys) => {
-  const copy: Partial<EngineSystem> = { ...sys };
-  return copy;
-});
+// Real hooks, restored after each test so a test's stand-in hooks never leak.
+const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
+const REAL_SYSTEMS: Partial<EngineSystem>[] = SYSTEMS.map((sys) => ({ ...sys }));
 
 afterEach(() => {
   SYSTEMS.forEach((sys, i) => {
-    for (const k of HOOKS) {
-      if (original[i]![k]) Object.assign(sys, { [k]: original[i]![k] });
-      else delete sys[k];
-    }
+    for (const k of HOOK_KEYS) delete sys[k];
+    Object.assign(sys, REAL_SYSTEMS[i]);
   });
 });
 
@@ -148,7 +143,6 @@ describe('Phase 1 actions (X0)', () => {
     const before = store.state.value;
     for (const call of [
       () => store.actions.challengeBoss(),
-      () => store.actions.catchGlint(),
       () => store.actions.claimTrophy('first-pack'),
       () => store.actions.claimMilestone(1),
       () => store.actions.rollCommissions('2026-12-10'),
@@ -192,7 +186,7 @@ describe('Phase 1 actions (X0)', () => {
 });
 
 describe('Derived Phase 1 fields', () => {
-  it('lode view reads the lode, nextGoals and renown are empty stubs', () => {
+  it('lode view reads the lode, renown is an empty stub', () => {
     const store = makeStore();
     const v = store.derived.lode.value;
     expect(v).toMatchObject({
@@ -202,7 +196,6 @@ describe('Derived Phase 1 fields', () => {
       isBossDepth: false,
       boss: null,
     });
-    expect(store.derived.nextGoals.value).toEqual([]);
     expect(store.derived.renown.value).toBe(0);
   });
 
