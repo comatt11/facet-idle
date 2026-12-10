@@ -34,6 +34,19 @@ export const BASE = [
 export const BASE_PIVOT = { x: 7, y: 3 };
 
 export const BARREL = ['..KKKKKKKK.', '.KgGGGGGGPK', 'KgGgggggGPK', '.KgggggggKK', '..KKKKKKKK.'];
+/**
+ * Twin Barrels: two bores in the same 11x5 box, at sprite rows 1 and 3, so
+ * each bore sits TWIN_BORE_OFFSET sprite pixels either side of the aim line.
+ */
+export const BARREL_TWIN = [
+  '..KKKKKKKKK',
+  '.KgGGGGGGPK',
+  'KgGgKKKKKKK',
+  '.KgggggggPK',
+  '..KKKKKKKKK',
+];
+/** Bores of the twin barrel sit this many sprite pixels either side of the aim line (x layout.pixel). */
+export const TWIN_BORE_OFFSET = 1;
 /** Pivot inside the barrel sprite, and the muzzle x, in barrel pixels. */
 export const BARREL_PIVOT = { x: 2, y: 2 };
 export const BARREL_MUZZLE_X = 11;
@@ -44,7 +57,10 @@ export const spriteSize = (rows: readonly string[]) => ({
 });
 
 /** One path per colour: each pixel run on a row becomes `M x y h n v1 h-n z`. */
-export function toPaths(rows: readonly string[]): { fill: string; d: string }[] {
+export function toPaths(
+  rows: readonly string[],
+  palette: Readonly<Record<string, string>> = PALETTE,
+): { fill: string; d: string }[] {
   const byColor = new Map<string, string>();
   rows.forEach((row, y) => {
     let x = 0;
@@ -52,17 +68,20 @@ export function toPaths(rows: readonly string[]): { fill: string; d: string }[] 
       const c = row[x] ?? '.';
       let n = 1;
       while (row[x + n] === c) n++;
-      if (c !== '.' && PALETTE[c]) {
+      if (c !== '.' && palette[c]) {
         byColor.set(c, `${byColor.get(c) ?? ''}M${x} ${y}h${n}v1h-${n}z`);
       }
       x += n;
     }
   });
-  return [...byColor].map(([c, d]) => ({ fill: PALETTE[c] ?? '#000', d }));
+  return [...byColor].map(([c, d]) => ({ fill: palette[c] ?? '#000', d }));
 }
 
 /** Rasterise a sprite at 1 canvas px per sprite pixel (scale up with smoothing off). */
-export function spriteCanvas(rows: readonly string[]): HTMLCanvasElement | null {
+export function spriteCanvas(
+  rows: readonly string[],
+  palette: Readonly<Record<string, string>> = PALETTE,
+): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const { w, h } = spriteSize(rows);
   const c = document.createElement('canvas');
@@ -72,7 +91,7 @@ export function spriteCanvas(rows: readonly string[]): HTMLCanvasElement | null 
   if (!ctx) return null;
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const col = PALETTE[row[x] ?? '.'];
+      const col = palette[row[x] ?? '.'];
       if (!col) continue;
       ctx.fillStyle = col;
       ctx.fillRect(x, y, 1, 1);
