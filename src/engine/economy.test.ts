@@ -387,7 +387,7 @@ describe('openPack', () => {
     }
   });
 
-  it('shatter yield: Fine Grinder, family Commons x2, Star Polish, Echo Crystal', () => {
+  it('shatter yield: Fine Grinder, family Commons x2, Master Grinder, Echo Crystal', () => {
     const gem = gemsOf((g) => g.family === 'ember' && g.rarity === 'common')[0]!;
     const { store } = makeStore((s) => {
       own(
@@ -414,7 +414,7 @@ describe('openPack', () => {
     expect(card?.shards).toBe(24);
   });
 
-  it("Philosopher's Geode turns Common duplicates into Dust", () => {
+  it("Philosopher's Stone turns Common duplicates into Dust", () => {
     const commons = gemsOf((g) => g.family !== null && g.rarity === 'common');
     const { store } = makeStore((s) => {
       own(s, commons);
@@ -455,14 +455,14 @@ describe('openPack', () => {
   it('Relic packs always hold exactly one relic', () => {
     const { store } = makeStore((s) => (s.packQueue = queue('relic', 20)));
     for (const r of store.actions.openPacks(20)) {
-      // A Twin Prism pulled earlier can double a later pack: 4 cards per copy, 1 relic each.
+      // A Twin Stone pulled earlier can double a later pack: 4 cards per copy, 1 relic each.
       const copies = r.cards.length / 4;
       expect([1, 2]).toContain(copies);
       expect(r.cards.filter((c) => c.gemId.startsWith('relic-'))).toHaveLength(copies);
     }
   });
 
-  it('Twin Prism rolls every 10th pack twice', () => {
+  it('Twin Stone rolls every 10th pack twice', () => {
     const { store } = makeStore((s) => {
       own(s, [relic(RELIC_EFFECTS.twinPack)]);
       s.stats.totalPacksOpened = 9;

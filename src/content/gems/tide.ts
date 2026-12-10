@@ -115,7 +115,7 @@ export const TIDE_GEMS: readonly GemDef[] = [
   },
   {
     id: 'tide-royal-lapis',
-    name: 'Royal Lapis',
+    name: 'Regal Lapis',
     family: 'tide',
     rarity: 'rare',
     cut: 'cushion',

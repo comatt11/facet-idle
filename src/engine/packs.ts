@@ -58,7 +58,7 @@ function pickGem(content: Content, rarity: Rarity, rng: Rng, family: Family | nu
 export const SEAL_EFFECTS = {
   /** Heavy: extra gems. */
   heavyExtraGems: 2,
-  /** Prismatic: tiers whose best slot becomes Legendary; every other tier gets Epic. */
+  /** Pristine: tiers whose best slot becomes Legendary; every other tier gets Epic. */
   prismaticLegendaryTiers: ['brilliant', 'royal'] as readonly string[],
 } as const;
 
@@ -131,7 +131,7 @@ export function rollPack(
     }
   }
 
-  // Gilded: one random slot is one rarity better. Prismatic: the best slot becomes
+  // Gilded: one random slot is one rarity better. Pristine: the best slot becomes
   // Legendary (Brilliant, Royal) or Epic (lower tiers) unless it is already that good.
   if (seal === 'gilded' && slots.length > 0) {
     const i = rng.int(slots.length);
@@ -170,7 +170,7 @@ export function rollPack(
     if (relic) slots.push({ gem: relic, forced: false });
   }
 
-  // Twin Prism: every Nth pack is duplicated.
+  // Twin Stone: every Nth pack is duplicated.
   let duplicated = false;
   if (mods.twinPack && (state.stats.totalPacksOpened + 1) % TWIN_PRISM_EVERY === 0) {
     duplicated = true;

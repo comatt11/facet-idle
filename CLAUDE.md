@@ -13,3 +13,4 @@ Rules:
 - Plain CSS with custom properties. No Tailwind, no CSS-in-JS.
 - Numbers are plain doubles. Use formatNumber from @facet/engine for display.
 - Native: Capacitor wraps dist/. Import @capacitor/* only inside src/ui/platform/. Web fallback required.
+- Player-facing names follow docs/glossary.md: one name per thing. src/content/names.test.ts enforces it.

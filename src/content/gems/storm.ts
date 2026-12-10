@@ -124,7 +124,7 @@ export const STORM_GEMS: readonly GemDef[] = [
   },
   {
     id: 'storm-prism-fluorite',
-    name: 'Prism Fluorite',
+    name: 'Banded Fluorite',
     family: 'storm',
     rarity: 'rare',
     cut: 'emerald',

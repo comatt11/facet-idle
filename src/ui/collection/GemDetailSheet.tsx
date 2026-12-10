@@ -88,7 +88,7 @@ export function GemDetailSheet({
             <dt>Stars</dt>
             <dd>
               <Stars stars={entry.stars} />
-              {entry.overflow > 0 && <span class="muted"> +{entry.overflow} polish</span>}
+              {entry.overflow > 0 && <span class="muted"> +{entry.overflow} spare</span>}
             </dd>
             <dt>Income bonus</dt>
             <dd>
@@ -137,7 +137,7 @@ export function GemDetailSheet({
               </button>
             ) : (
               <p class="sheet__hint" data-testid="craft-locked">
-                Buy Crafting Bench (Upgrades › Refinery) to craft.
+                Buy Crafting Bench (Upgrades › Workshop) to craft.
               </p>
             )}
             <button
