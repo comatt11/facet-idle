@@ -1,8 +1,10 @@
 /**
- * Packs tab: the shop (buy 1 / buy 10 per tier, unlock progress) and the queue.
+ * Packs tab: the shop (buy 1 / buy 10 per tier, unlock progress), the queue
+ * conveyor (tap any pack to open it next) and pending Jeweler's Choice offers.
  * "Open" mounts the WP3 reveal full screen against the real engine.
  */
 import { useSignal, useSignalEffect } from '@preact/signals';
+import { useCallback } from 'preact/hooks';
 import type { PackTier, PackTierDef } from '@facet/content';
 import {
   computeMods,
@@ -18,7 +20,11 @@ import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { TweenNumber } from '../fx';
 import { PackOpening } from '../opening';
+import type { RevealState } from '../opening/revealMachine';
 import { useStore } from '../store-context';
+import { JewelersChoice } from './JewelersChoice';
+import { QueueConveyor } from './QueueConveyor';
+import { sealText } from './seals';
 
 const BULK = 10;
 
@@ -42,7 +48,16 @@ export function unlockText(def: PackTierDef, state: GameState, tierName: (t: str
 export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const store = useStore();
   const opening = useSignal(false);
+  const choosing = useSignal(false);
+  /** A single reveal or bulk grid is running (the compact conveyor hides). */
+  const revealing = useSignal(false);
+  /** Queue index the next open takes (tap a pack on the conveyor). Resets to the head after each open. */
+  const nextIndex = useSignal(0);
   const lastTier = useSignal<PackTier>('rough');
+  const onRevealState = useCallback((r: RevealState) => {
+    const busy = r.phase.kind !== 'idle' && r.phase.kind !== 'summary';
+    if (busy !== revealing.peek()) revealing.value = busy;
+  }, []);
   // Welcome-back "Open now" (Return Haul) lands here.
   useSignalEffect(() => {
     if (!openPacksRequest.value) return;
@@ -57,8 +72,21 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const tierName = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const quickTear = state.run.upgrades['quick-tear'] ?? 0;
   const owned = Object.keys(state.collection).length;
+  const pickIndex = nextIndex.value < queue.length ? nextIndex.value : 0;
+  const next = queue[pickIndex];
   // Keep the last tier on screen after the queue empties so the summary stays put.
-  if (queue[0] && queue[0].tier !== lastTier.peek()) lastTier.value = queue[0].tier;
+  if (next && next.tier !== lastTier.peek()) lastTier.value = next.tier;
+  const openAt = () => {
+    const live = store.state.value.packQueue;
+    if (live.length === 0) return null;
+    const i = nextIndex.peek() < live.length ? nextIndex.peek() : 0;
+    nextIndex.value = 0;
+    return dispatch(() => store.actions.openPack(i)) ?? null;
+  };
+
+  if (choosing.value) {
+    return <JewelersChoice onClose={() => (choosing.value = false)} />;
+  }
 
   if (opening.value) {
     return (
@@ -84,20 +112,34 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
             Done
           </button>
         </div>
+        {/* Hidden while a pack reveals: keeps the reveal's frame budget as it was. */}
+        <div class="opening-overlay__queue" data-hidden={revealing.value ? '' : undefined}>
+          {!revealing.value && (
+            <QueueConveyor
+              queue={queue}
+              content={store.content}
+              selected={pickIndex}
+              onPick={(i) => (nextIndex.value = i)}
+              compact
+            />
+          )}
+        </div>
         <PackOpening
-          tier={queue[0]?.tier ?? lastTier.value}
+          tier={next?.tier ?? lastTier.value}
+          seal={next?.seal ?? null}
+          family={next?.family ?? null}
           queued={queue.length}
-          openOne={() =>
-            store.state.value.packQueue.length > 0
-              ? (dispatch(() => store.actions.openPack()) ?? null)
-              : null
-          }
-          openMany={(n) =>
-            store.state.value.packQueue.length > 0
+          openOne={openAt}
+          openMany={(n) => {
+            nextIndex.value = 0;
+            return store.state.value.packQueue.length > 0
               ? (dispatch(() => store.actions.openPacks(n)) ?? [])
-              : []
-          }
+              : [];
+          }}
+          onReroll={(i) => dispatch(() => store.actions.rerollCard(i)) ?? null}
+          keys={state.currencies.keys}
           quickTearLevel={quickTear}
+          onState={onRevealState}
           onCollection={() => {
             opening.value = false;
             onCollection?.();
@@ -109,16 +151,52 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
 
   return (
     <div class="stack" data-testid="screen-packs">
+      {state.choices.length > 0 && (
+        <button
+          type="button"
+          class="choice-ready"
+          data-testid="choice-ready"
+          onClick={() => (choosing.value = true)}
+        >
+          <span class="choice-ready__icon" aria-hidden="true">
+            ◆◆◆
+          </span>
+          <span class="choice-ready__text">
+            <b>Jeweler's Choice</b>
+            <small>
+              {state.choices.length === 1
+                ? 'Pick 1 of 3 gems'
+                : `${state.choices.length} offers: pick 1 of 3 each`}
+            </small>
+          </span>
+        </button>
+      )}
       <Panel title="Queue" aside={<span data-testid="queue-count">{queue.length}</span>}>
         {queue.length > 0 ? (
-          <button
-            type="button"
-            class="btn btn--block btn--pulse"
-            onClick={() => (opening.value = true)}
-            data-testid="open-packs"
-          >
-            Open {queue.length === 1 ? 'pack' : `${queue.length} packs`}
-          </button>
+          <>
+            <QueueConveyor
+              queue={queue}
+              content={store.content}
+              selected={pickIndex}
+              onPick={(i) => {
+                nextIndex.value = i;
+                opening.value = true;
+              }}
+            />
+            {next?.seal && (
+              <p class="queue-next muted" data-testid="queue-next-seal">
+                Next: {sealText(next.seal, next.family, next.tier)}
+              </p>
+            )}
+            <button
+              type="button"
+              class="btn btn--block btn--pulse"
+              onClick={() => (opening.value = true)}
+              data-testid="open-packs"
+            >
+              Open {queue.length === 1 ? 'pack' : `${queue.length} packs`}
+            </button>
+          </>
         ) : (
           <p class="muted">Buy a pack below, then open it here.</p>
         )}

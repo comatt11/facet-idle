@@ -1,6 +1,8 @@
 /**
- * The 7-step reveal state machine: idle → tell → tear → fan → reveal (per card:
- * pre → flip → land) → summary. Bulk opens go idle → bulk → summary.
+ * The 7-step reveal state machine: idle → (seal) → tell → tear → fan → reveal (per card:
+ * pre → flip → land) → summary. Bulk opens go idle → bulk → summary. A sealed pack
+ * cracks its seal first (SEAL_MS beat, emits seal.crack). From the summary a card can
+ * be rerolled: it flips face down and re-runs pre → flip → land, then back to summary.
  *
  * Pure: no DOM, no timers. `step(state, event)` returns the next state plus a
  * list of effects (wait, emit, particles, shake...) that the component
@@ -26,6 +28,7 @@ export type Stage = 'pre' | 'flip' | 'land';
 
 export type Phase =
   | { kind: 'idle' }
+  | { kind: 'seal'; hold: boolean }
   | { kind: 'tell'; tell: Tell; hold: boolean }
   | { kind: 'tear' }
   | { kind: 'fan' }
@@ -50,11 +53,15 @@ export interface RevealState {
   /** Bulk results, sorted highest rarity first, when phase is bulk/summary-after-bulk. */
   bulk: OpenResult[] | null;
   bulkCards: CardView[];
+  /** Card index being re-revealed after a reroll; the reveal returns to the summary. */
+  rerolling: number | null;
 }
 
 export type RevealEvent =
   | { type: 'open'; result: OpenResult; mode: 'tap' | 'hold' }
   | { type: 'openMany'; results: OpenResult[] }
+  /** A card of the single open on the summary was rerolled: `result` is the updated open. */
+  | { type: 'reroll'; index: number; result: OpenResult }
   | { type: 'timer' }
   | { type: 'tap' }
   | { type: 'skip' }
@@ -65,6 +72,8 @@ export type Effect =
   | { type: 'emit'; event: GameEventName; payload: GameEvents[GameEventName] }
   | { type: 'particles'; preset: 'tear' | Rarity; cardIndex: number | null; count: number }
   | { type: 'shake'; px: number; ms: number }
+  /** Tear burst tinted by a Family seal (family id) instead of the tier colour. */
+  | { type: 'tint'; family: string }
   | { type: 'flash'; rarity: Rarity }
   | { type: 'blackout'; ms: number }
   /** Anticipation: glow and particles gather on the pack for `ms` (skipped under reduced motion). */
@@ -87,7 +96,13 @@ export const initialState = (): RevealState => ({
   order: [],
   bulk: null,
   bulkCards: [],
+  rerolling: null,
 });
+
+/** The seal-crack beat before the tell (design: 300 ms, its own sound). */
+export const SEAL_MS = 300;
+/** Heavy seal: the pack lands with a thud when it tears. */
+export const HEAVY_THUD = { px: 4, ms: 180 } as const;
 
 const toViews = (result: OpenResult, resolveGem: MachineOptions['resolveGem']): CardView[] =>
   result.cards.map((card) => ({ card, gem: resolveGem(card.gemId), order: 0, revealed: false }));
@@ -160,9 +175,36 @@ const toSummary = (state: RevealState): { state: RevealState; effects: Effect[] 
     ...state,
     cards: state.cards.map((c) => ({ ...c, revealed: true })),
     phase: { kind: 'summary' },
+    rerolling: null,
   },
   effects: [],
 });
+
+/** Timer or tap during a card reveal: next stage, next card, or the summary. */
+function advanceReveal(state: RevealState, i: number, stage: Stage, o: MachineOptions) {
+  if (stage === 'pre') return enterStage(state, i, 'flip', o);
+  if (stage === 'flip') return enterStage(state, i, 'land', o);
+  if (state.rerolling !== null) return toSummary(state);
+  const next = nextIndex(state, i);
+  return next === null ? toSummary(state) : enterStage(state, next, 'pre', o);
+}
+
+/** The tell: anticipation shake and charge sized by the best rarity inside. */
+function enterTell(state: RevealState, hold: boolean, o: MachineOptions) {
+  const best = bestRarity(state.cards.map((c) => c.gem.rarity));
+  const tell = tellFor(best);
+  const effects: Effect[] = [];
+  if (tell !== 'none')
+    effects.push({
+      type: 'emit',
+      event: `pack.tell.${tell}`,
+      payload: { tier: state.result!.tier },
+    });
+  const ms = o.reducedMotion ? 0 : hold ? HOLD_TELL_MS : TELL_MS_BY_BEST[best];
+  if (!o.reducedMotion) effects.push({ type: 'charge', best, ms: scale(ms, o) });
+  effects.push({ type: 'wait', ms: scale(ms, o) });
+  return { state: { ...state, phase: { kind: 'tell', tell, hold } } as RevealState, effects };
+}
 
 const startReveal = (state: RevealState, o: MachineOptions) => {
   const first = state.order[0];
@@ -184,29 +226,36 @@ export function step(
       const views = toViews(event.result, o.resolveGem);
       const order = revealOrder(views);
       const cards = views.map((v, i) => ({ ...v, order: order.indexOf(i) }));
-      const best = bestRarity(cards.map((c) => c.gem.rarity));
-      const tell = tellFor(best);
       const hold = event.mode === 'hold';
-      const effects: Effect[] = [];
-      if (tell !== 'none')
-        effects.push({
-          type: 'emit',
-          event: `pack.tell.${tell}`,
-          payload: { tier: event.result.tier },
-        });
-      const ms = o.reducedMotion ? 0 : hold ? HOLD_TELL_MS : TELL_MS_BY_BEST[best];
-      if (!o.reducedMotion) effects.push({ type: 'charge', best, ms: scale(ms, o) });
-      effects.push({ type: 'wait', ms: scale(ms, o) });
-      return {
-        state: {
-          ...initialState(),
-          result: event.result,
-          cards,
-          order,
-          phase: { kind: 'tell', tell, hold },
-        },
-        effects,
-      };
+      const base: RevealState = { ...initialState(), result: event.result, cards, order };
+      const seal = event.result.seal;
+      if (seal) {
+        return {
+          state: { ...base, phase: { kind: 'seal', hold } },
+          effects: [
+            {
+              type: 'emit',
+              event: 'seal.crack',
+              payload: { seal, tier: event.result.tier },
+            },
+            { type: 'wait', ms: scale(o.reducedMotion ? 120 : SEAL_MS, o) },
+          ],
+        };
+      }
+      return enterTell(base, hold, o);
+    }
+
+    case 'reroll': {
+      if (p.kind !== 'summary' || state.bulk || !state.result) return { state, effects: [] };
+      const fresh = event.result.cards[event.index];
+      if (!fresh) return { state, effects: [] };
+      const cards = state.cards.map((c, j) =>
+        j === event.index
+          ? { ...c, card: fresh, gem: o.resolveGem(fresh.gemId), revealed: false }
+          : c,
+      );
+      const next: RevealState = { ...state, result: event.result, cards, rerolling: event.index };
+      return enterStage(next, event.index, 'pre', o);
     }
 
     case 'openMany': {
@@ -246,17 +295,22 @@ export function step(
 
     case 'timer':
       switch (p.kind) {
-        case 'tell':
-          return {
-            state: { ...state, phase: { kind: 'tear' } },
-            effects: [
-              { type: 'emit', event: 'pack.tear', payload: { tier: state.result!.tier } },
-              ...(o.reducedMotion
-                ? []
-                : [{ type: 'particles', preset: 'tear', cardIndex: null, count: 32 } as Effect]),
-              { type: 'wait', ms: scale(o.reducedMotion ? 120 : TEAR_MS, o) },
-            ],
-          };
+        case 'seal':
+          return enterTell(state, p.hold, o);
+        case 'tell': {
+          const r = state.result!;
+          const fx: Effect[] = [{ type: 'emit', event: 'pack.tear', payload: { tier: r.tier } }];
+          if (!o.reducedMotion) {
+            if (r.seal === 'family') {
+              const fam = state.cards.find((c) => c.gem.family !== null)?.gem.family;
+              if (fam) fx.push({ type: 'tint', family: fam });
+            }
+            fx.push({ type: 'particles', preset: 'tear', cardIndex: null, count: 32 });
+            if (r.seal === 'heavy') fx.push({ type: 'shake', ...HEAVY_THUD });
+          }
+          fx.push({ type: 'wait', ms: scale(o.reducedMotion ? 120 : TEAR_MS, o) });
+          return { state: { ...state, phase: { kind: 'tear' } }, effects: fx };
+        }
         case 'tear':
           return {
             state: { ...state, phase: { kind: 'fan' } },
@@ -272,12 +326,8 @@ export function step(
           };
         case 'fan':
           return startReveal(state, o);
-        case 'reveal': {
-          if (p.stage === 'pre') return enterStage(state, p.index, 'flip', o);
-          if (p.stage === 'flip') return enterStage(state, p.index, 'land', o);
-          const next = nextIndex(state, p.index);
-          return next === null ? toSummary(state) : enterStage(state, next, 'pre', o);
-        }
+        case 'reveal':
+          return advanceReveal(state, p.index, p.stage, o);
         case 'bulk':
           return { state: { ...state, phase: { kind: 'summary' } }, effects: [] };
         default:
@@ -286,17 +336,14 @@ export function step(
 
     case 'tap':
       switch (p.kind) {
+        case 'seal':
         case 'tell':
         case 'tear':
         case 'fan':
           // Tap during the intro: jump straight to the first flip.
           return startReveal({ ...state, phase: { kind: 'fan' } }, o);
-        case 'reveal': {
-          if (p.stage === 'pre') return enterStage(state, p.index, 'flip', o);
-          if (p.stage === 'flip') return enterStage(state, p.index, 'land', o);
-          const next = nextIndex(state, p.index);
-          return next === null ? toSummary(state) : enterStage(state, next, 'pre', o);
-        }
+        case 'reveal':
+          return advanceReveal(state, p.index, p.stage, o);
         case 'bulk':
           return { state: { ...state, phase: { kind: 'summary' } }, effects: [] };
         default:

@@ -78,7 +78,9 @@ describe('trophies', () => {
 
   it('the first pack unlocks First Tear once; Shards and Renown wait for the claim', () => {
     const { store, unlocked, claimed } = make((s) => (s.currencies.dust = 1e6));
-    store.actions.buyPack('rough', 2);
+    // Unsealed packs: a seal can lift a card into a rarity with its own trophy.
+    const plain = { tier: 'rough', seal: null, family: null, source: 'bought' } as const;
+    store.actions.debug.grantPacks([{ ...plain }, { ...plain }]);
     const result = store.actions.openPack();
     expect(unlocked).toEqual(['first-pack']);
     expect(store.state.value.currencies.shards).toBe(result.shards);

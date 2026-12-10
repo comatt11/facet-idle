@@ -5,7 +5,6 @@ import {
   createFixtureContent,
   createInitialState,
   createStore,
-  NotImplementedError,
   phase1FixtureState,
   queuedPack,
 } from './index';
@@ -136,14 +135,6 @@ describe('Phase 1 actions (X0)', () => {
     expect(store.actions.openPack(1).tier).toBe('polished');
     expect(store.state.value.packQueue.map((q) => q.tier)).toEqual(['rough', 'rough']);
     expect(() => store.actions.openPack(5)).toThrow(ActionError);
-  });
-
-  it('stubs throw NotImplementedError and leave state untouched', () => {
-    const store = makeStore();
-    const before = store.state.value;
-    for (const call of [() => store.actions.chooseGem(0, 0)])
-      expect(call).toThrow(NotImplementedError);
-    expect(store.state.value).toBe(before);
   });
 
   it('setWishlist pins a family gem and clears', () => {

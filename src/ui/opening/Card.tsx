@@ -16,9 +16,21 @@ export interface CardProps {
   reducedMotion: boolean;
   speed: number;
   onTap?: () => void;
+  /** Picked on the summary (reroll target). */
+  selected?: boolean;
 }
 
-export function Card({ view, tier, stage, fanned, index, reducedMotion, speed, onTap }: CardProps) {
+export function Card({
+  view,
+  tier,
+  stage,
+  fanned,
+  index,
+  reducedMotion,
+  speed,
+  onTap,
+  selected,
+}: CardProps) {
   const { gem, card, revealed } = view;
   const t = TREATMENT[gem.rarity];
   const flipMs = Math.round((reducedMotion ? 250 : t.flipMs) / speed);
@@ -37,6 +49,7 @@ export function Card({ view, tier, stage, fanned, index, reducedMotion, speed, o
       data-fanned={fanned ? '' : undefined}
       data-new={card.isNew ? '' : undefined}
       data-shatter={shattered ? '' : undefined}
+      data-selected={selected ? '' : undefined}
       aria-label={flipped ? `${gem.name}, ${gem.rarity}` : 'Face-down card'}
       style={{
         '--flip-dur': `${flipMs}ms`,

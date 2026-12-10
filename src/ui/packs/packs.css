@@ -13,7 +13,7 @@
   inset: 0;
   z-index: 900;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   max-width: 480px;
   margin: 0 auto;
   padding-top: var(--safe-top);
@@ -44,4 +44,428 @@
 }
 .opening-overlay__stat > span {
   display: inline-block;
+}
+
+/* ---------- Pack Seals: wax with a foil shimmer (X4). ---------- */
+.seal {
+  --seal-size: 22px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--seal-size);
+  height: var(--seal-size);
+  flex: none;
+  pointer-events: none;
+}
+.seal__wax {
+  position: absolute;
+  inset: 0;
+  /* Slightly irregular blob, like poured wax. */
+  border-radius: 47% 53% 50% 48% / 52% 46% 54% 48%;
+  background: var(--seal-wax);
+  box-shadow:
+    inset 0 -2px 3px #0007,
+    inset 0 2px 2px #fff5,
+    0 1px 3px #000a;
+}
+.seal__wax::after {
+  /* Pressed inner ring. */
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 1px solid #0004;
+  box-shadow: inset 0 1px 0 #fff3;
+}
+.seal__glyph {
+  position: relative;
+  font-size: calc(var(--seal-size) * 0.42);
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 1px #0009;
+  letter-spacing: -0.02em;
+}
+.seal__foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border-radius: 50%;
+  background: linear-gradient(115deg, #fff0 35%, #fff9 48%, #fff0 60%) no-repeat;
+  background-size: 250% 100%;
+  mix-blend-mode: overlay;
+  animation: seal-foil 2.6s ease-in-out infinite;
+}
+.seal--prismatic .seal__wax {
+  animation: seal-hue 3s linear infinite;
+}
+@keyframes seal-foil {
+  0% {
+    background-position: 120% 0;
+  }
+  60%,
+  100% {
+    background-position: -120% 0;
+  }
+}
+@keyframes seal-hue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+/* ---------- Queue conveyor ---------- */
+.conveyor {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 4px 2px 6px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.conveyor::-webkit-scrollbar {
+  display: none;
+}
+.conveyor__slot {
+  flex: none;
+}
+.conveyor__pack {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 64px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 1px solid #2b2838;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 120ms;
+}
+.conveyor__pack[data-selected] {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.conveyor__seal {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+.conveyor__tag {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #0009;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.conveyor__more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  color: var(--fg-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.conveyor--compact {
+  margin: 0;
+  padding: 2px 12px 4px;
+  gap: 4px;
+}
+.conveyor--compact .conveyor__pack {
+  width: 44px;
+  height: 44px;
+}
+.conveyor--compact .conveyor__seal {
+  right: 0;
+  bottom: 0;
+}
+.queue-next {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+/* ---------- Jeweler's Choice ---------- */
+.choice-ready {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--rarity-legendary) 60%, transparent);
+  border-radius: var(--radius);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--rarity-legendary) 22%, var(--bg-raised)),
+    var(--bg-raised) 70%
+  );
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.choice-ready__icon {
+  color: var(--rarity-legendary);
+  letter-spacing: -0.15em;
+  font-size: 18px;
+}
+.choice-ready__text {
+  display: grid;
+}
+.choice-ready__text small {
+  color: var(--fg-muted);
+}
+.choice {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  max-width: 480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: calc(var(--safe-top) + 16px) 14px calc(var(--safe-bottom) + 14px);
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      color-mix(in srgb, var(--rarity-legendary) 16%, transparent),
+      transparent 65%
+    ),
+    var(--bg);
+}
+.choice__title {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+}
+.choice__sub {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13px;
+}
+.choice__cards {
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  perspective: 800px;
+}
+.choice-card {
+  --glow: var(--rarity-rare);
+  appearance: none;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-height: 180px;
+  padding: 14px 6px 12px;
+  border: 2px solid color-mix(in srgb, var(--glow) 70%, #fff2);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      circle at 50% 32%,
+      color-mix(in srgb, var(--glow) 30%, transparent),
+      transparent 62%
+    ),
+    var(--bg-raised);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--glow) 30%, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  /* Fan in; the gem inside bobs (the button itself stays still so taps land). */
+  animation: choice-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 90ms) both;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.choice-card[data-rarity='epic'] {
+  --glow: var(--rarity-epic);
+}
+.choice-card[data-rarity='legendary'] {
+  --glow: var(--rarity-legendary);
+}
+.choice-card[data-rarity='mythic'] {
+  --glow: var(--rarity-mythic);
+}
+.choice-card[data-selected] {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px var(--glow),
+    0 0 28px color-mix(in srgb, var(--glow) 70%, transparent);
+}
+.choice-card__gem {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  animation: choice-bob 2.4s ease-in-out calc(420ms + var(--i) * 300ms) infinite;
+}
+.choice-card__name {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+}
+.choice-card__rarity {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--glow);
+}
+.choice-card__tag {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #0006;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.choice-card__tag--new {
+  background: var(--accent);
+  color: #120d1f;
+  font-weight: 800;
+}
+.choice-card__ribbon {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #120d1f;
+  font-weight: 800;
+  font-size: 12px;
+}
+.choice-card__cracks {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(28deg, #0000 48%, #fffa 49%, #fffa 50%, #0000 51%),
+    linear-gradient(-55deg, #0000 38%, #fff8 39%, #fff8 40%, #0000 41%),
+    linear-gradient(80deg, #0000 62%, #fff7 63%, #fff7 64%, #0000 65%);
+  animation: choice-crack 200ms ease-out both;
+}
+/* Keep: the pick zooms in, the other two crack and fall away. */
+.choice-card[data-fate='kept'] {
+  z-index: 1;
+  animation: choice-keep 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+  opacity: 1;
+}
+.choice-card[data-fate='passed'] {
+  animation: choice-fall 700ms cubic-bezier(0.5, 0, 0.9, 0.4) 220ms forwards;
+}
+.choice-card:disabled {
+  cursor: default;
+}
+.choice__bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.choice__bar .btn {
+  min-height: 48px;
+}
+@keyframes choice-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px) rotate(calc((var(--i) - 1) * 12deg)) scale(0.7);
+  }
+}
+@keyframes choice-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes choice-keep {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1.15);
+  }
+}
+@keyframes choice-fall {
+  to {
+    opacity: 0;
+    transform: translateY(260px) rotate(calc((var(--i) - 1) * 24deg + 8deg));
+  }
+}
+@keyframes choice-crack {
+  from {
+    opacity: 0;
+  }
+}
+.choice[data-reduced-motion] .choice-card,
+.choice[data-reduced-motion] .choice-card__gem {
+  animation: none;
+}
+.choice[data-reduced-motion] .choice-card[data-fate='passed'] {
+  opacity: 0.25;
+}
+
+/* ---------- Reroll bar on the opening summary ---------- */
+.reroll-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.reroll-bar__text {
+  font-size: 13px;
+}
+.reroll-bar .btn {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal__foil,
+  .seal--prismatic .seal__wax,
+  .choice-card,
+  .choice-card__gem {
+    animation: none;
+  }
+}
+/* The art Pack svg shares the .pack class with the opening stage: size it here. */
+.conveyor__pack {
+  overflow: hidden;
+}
+.conveyor__pack > svg.pack {
+  width: 36px;
+  height: 48px;
+  min-width: 0;
+  min-height: 0;
+  perspective: none;
+}
+.conveyor--compact .conveyor__pack > svg.pack {
+  width: 26px;
+  height: 35px;
+}
+/* Keeps the overlay rows steady when the compact conveyor hides during a reveal. */
+.opening-overlay__queue {
+  min-height: 50px;
 }

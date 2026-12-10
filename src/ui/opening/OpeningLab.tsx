@@ -1,10 +1,12 @@
 /**
  * Debug-only pack opening lab: runs PackOpening against mocked openPack results
  * (WP3 "done when"). Opened from the debug panel, or directly with ?debug&lab=opening.
- * Pick tier, force the best rarity, toggle reduced motion and Quick Tear.
+ * Pick tier, force the best rarity, seal (?seal=twin), toggle reduced motion and Quick Tear.
+ * Single opens can be rerolled from the summary (mock, no Key cost).
  */
-import type { PackTier, Rarity } from '@facet/content';
-import { PACK_TIERS, RARITIES } from '@facet/content';
+import type { Family, PackTier, Rarity, SealId } from '@facet/content';
+import { PACK_TIERS, RARITIES, SEALS } from '@facet/content';
+import type { OpenResult } from '@facet/engine';
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { useStore } from '../store-context';
 import { PackOpening } from './PackOpening';
@@ -23,6 +25,13 @@ export function OpeningLab({ onClose }: { onClose: () => void }) {
     const f = new URLSearchParams(location.search).get('force');
     return (RARITIES as readonly string[]).includes(f ?? '') ? (f as Rarity) : null;
   });
+  const [seal, setSeal] = useState<SealId | null>(() => {
+    const v = new URLSearchParams(location.search).get('seal');
+    return (SEALS as readonly string[]).includes(v ?? '') ? (v as SealId) : null;
+  });
+  /** A Twin open leaves its unsealed second half for the next open. */
+  const twinHalf = useRef(false);
+  const last = useRef<OpenResult | null>(null);
   const [quick, setQuick] = useState(0);
   const [queued, setQueued] = useState(99);
   const owned = useRef<Record<string, number>>({});
@@ -31,9 +40,38 @@ export function OpeningLab({ onClose }: { onClose: () => void }) {
 
   const roll = useCallback(() => {
     const r = mockOpen(tier, { seed: seed.current++, forceBest: force, owned: owned.current });
+    const sealNow = twinHalf.current ? null : seal;
+    twinHalf.current = sealNow === 'twin';
+    if (sealNow) {
+      r.seal = sealNow;
+      if (sealNow === 'heavy') {
+        const extra = mockOpen(tier, { seed: seed.current++, owned: owned.current });
+        r.cards = [...r.cards, ...extra.cards.slice(0, 2)];
+      }
+      if (sealNow === 'family') {
+        // Mock: recolour every card into the first card's family.
+        const fam: Family = 'tide';
+        r.cards = r.cards.map((c) => ({
+          ...c,
+          gemId: c.gemId.replace(/^mock-[a-z]+-/, `mock-${fam}-`),
+        }));
+      }
+    }
     for (const c of r.cards) owned.current[c.gemId] = c.starsAfter;
+    last.current = r;
     return r;
-  }, [tier, force]);
+  }, [tier, force, seal]);
+  const reroll = useCallback(
+    (i: number) => {
+      const prev = last.current;
+      if (!prev) return null;
+      const fresh = mockOpen(tier, { seed: seed.current++, owned: owned.current }).cards[0]!;
+      const next = { ...prev, cards: prev.cards.map((c, j) => (j === i ? fresh : c)) };
+      last.current = next;
+      return next;
+    },
+    [tier],
+  );
 
   const openOne = useCallback(() => {
     if (queued <= 0) return null;
@@ -79,6 +117,23 @@ export function OpeningLab({ onClose }: { onClose: () => void }) {
             </option>
           ))}
         </select>
+        <select
+          aria-label="Seal"
+          data-testid="lab-seal"
+          value={seal ?? ''}
+          onChange={(e) => {
+            const v = (e.target as HTMLSelectElement).value;
+            twinHalf.current = false;
+            setSeal(v ? (v as SealId) : null);
+          }}
+        >
+          <option value="">no seal</option>
+          {SEALS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           aria-pressed={rm === true}
@@ -99,6 +154,10 @@ export function OpeningLab({ onClose }: { onClose: () => void }) {
         openOne={openOne}
         openMany={openMany}
         quickTearLevel={quick}
+        seal={twinHalf.current ? null : seal}
+        family={seal === 'family' ? 'tide' : null}
+        onReroll={reroll}
+        keys={99}
       />
     </div>
   );

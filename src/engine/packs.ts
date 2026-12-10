@@ -29,7 +29,7 @@ export interface PackRoll {
 export interface RollOptions {
   /** Debug: force this rarity onto the first slot. */
   forceRarity?: Rarity | null;
-  /** The queued pack being opened (seal, family, source). Ignored until X4 applies seals. */
+  /** The queued pack being opened. Its seal changes the contents (see SEAL_EFFECTS below). */
   queued?: QueuedPack;
 }
 
@@ -41,14 +41,29 @@ const best = (slots: readonly RolledSlot[]): Rarity | null =>
 
 export const bestRarity = (slots: readonly RolledSlot[]): Rarity | null => best(slots);
 
-function pickGem(content: Content, rarity: Rarity, rng: Rng): GemDef {
+function pickGem(content: Content, rarity: Rarity, rng: Rng, family: Family | null = null): GemDef {
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
-    const pool = content.gems.filter((g) => g.family !== null && g.rarity === RARITIES[i]);
+    const pool = content.gems.filter(
+      (g) =>
+        g.family !== null && g.rarity === RARITIES[i] && (family === null || g.family === family),
+    );
     if (pool.length > 0) return pool[rng.int(pool.length)]!;
   }
+  if (family !== null) return pickGem(content, rarity, rng, null);
   throw new Error('content has no family gems');
 }
+
+/** Seal tuning used by rollPack. Gem counts and rarity steps, not chances (those are in content). */
+export const SEAL_EFFECTS = {
+  /** Heavy: extra gems. */
+  heavyExtraGems: 2,
+  /** Prismatic: tiers whose best slot becomes Legendary; every other tier gets Epic. */
+  prismaticLegendaryTiers: ['brilliant', 'royal'] as readonly string[],
+} as const;
+
+const rarityUp = (r: Rarity): Rarity =>
+  RARITIES[Math.min(RARITIES.length - 1, RARITY_RANK[r] + 1)]!;
 
 function pickRelic(content: Content, rng: Rng): GemDef | null {
   const pool = content.gems.filter((g) => g.family === null && g.relicEffect);
@@ -79,15 +94,20 @@ export function rollPack(
   opts: RollOptions = {},
 ): PackRoll {
   const weights = effectiveWeights(pack, mods);
+  const seal = opts.queued?.seal ?? null;
+  // Family seal: every family slot (main, forced, pity, bonus) comes from one family.
+  const fam: Family | null = seal === 'family' ? (opts.queued?.family ?? null) : null;
+  const pick = (r: Rarity) => pickGem(content, r, rng, fam);
   const slots: RolledSlot[] = [];
-  const count = pack.gemsPerPack + mods.extraSlots;
+  const count =
+    pack.gemsPerPack + mods.extraSlots + (seal === 'heavy' ? SEAL_EFFECTS.heavyExtraGems : 0);
   for (let i = 0; i < count; i++) {
-    slots.push({ gem: pickGem(content, rollRarity(weights, rng), rng), forced: false });
+    slots.push({ gem: pick(rollRarity(weights, rng)), forced: false });
   }
 
   // Debug override: slot 0 takes the forced rarity.
   if (opts.forceRarity && slots[0]) {
-    slots[0] = { gem: pickGem(content, opts.forceRarity, rng), forced: true };
+    slots[0] = { gem: pick(opts.forceRarity), forced: true };
   }
 
   // Guaranteed minimum rarity.
@@ -95,7 +115,7 @@ export function rollPack(
   if (min && slots.length > 0) {
     const b = best(slots);
     if (!b || RARITY_RANK[b] < RARITY_RANK[min]) {
-      slots[0] = { gem: pickGem(content, min, rng), forced: true };
+      slots[0] = { gem: pick(min), forced: true };
     }
   }
 
@@ -106,9 +126,27 @@ export function rollPack(
     const have = slots.some((s) => RARITY_RANK[s.gem.rarity] >= RARITY_RANK[pity.rarity]);
     if (!have && state.pity[pack.id] + 1 >= pity.packs) {
       const idx = slots.length > 1 && slots[0]!.forced ? 1 : 0;
-      slots[idx] = { gem: pickGem(content, pity.rarity, rng), forced: true };
+      slots[idx] = { gem: pick(pity.rarity), forced: true };
       pityForced = true;
     }
+  }
+
+  // Gilded: one random slot is one rarity better. Prismatic: the best slot becomes
+  // Legendary (Brilliant, Royal) or Epic (lower tiers) unless it is already that good.
+  if (seal === 'gilded' && slots.length > 0) {
+    const i = rng.int(slots.length);
+    const r = slots[i]!.gem.rarity;
+    const up = rarityUp(r);
+    if (up !== r) slots[i] = { gem: pick(up), forced: false };
+  } else if (seal === 'prismatic' && slots.length > 0) {
+    const target: Rarity = SEAL_EFFECTS.prismaticLegendaryTiers.includes(pack.id)
+      ? 'legendary'
+      : 'epic';
+    let bi = 0;
+    for (let i = 1; i < slots.length; i++)
+      if (RARITY_RANK[slots[i]!.gem.rarity] > RARITY_RANK[slots[bi]!.gem.rarity]) bi = i;
+    if (RARITY_RANK[slots[bi]!.gem.rarity] < RARITY_RANK[target])
+      slots[bi] = { gem: pick(target), forced: false };
   }
   const pityHit = pity
     ? slots.some((s) => RARITY_RANK[s.gem.rarity] >= RARITY_RANK[pity.rarity])
@@ -122,7 +160,7 @@ export function rollPack(
     if (family) {
       bonusSlotFamily = family;
       const upWeights = effectiveWeights(up, mods);
-      slots.push({ gem: pickGem(content, rollRarity(upWeights, rng), rng), forced: false });
+      slots.push({ gem: pick(rollRarity(upWeights, rng)), forced: false });
     }
   }
 
@@ -142,7 +180,7 @@ export function rollPack(
       const gem =
         src.gem.family === null
           ? (pickRelic(content, rng) ?? src.gem)
-          : pickGem(content, rollRarity(weights, rng), rng);
+          : pick(rollRarity(weights, rng));
       slots.push({ gem, forced: false });
     }
   }
