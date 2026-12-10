@@ -49,7 +49,7 @@ import { createEmitter } from './events';
 import type { PackRoll } from './packs';
 import { bestRarity, rollPack } from './packs';
 import { createRng } from './rng';
-import { createInitialState, freshLode } from './state';
+import { createInitialState, freshBattery, freshLode } from './state';
 import { computeMods } from './mods';
 import {
   FAMILY_COMPLETE_KEYS,
@@ -59,6 +59,9 @@ import {
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
 } from './tuning';
 import type {
+  BulkOpen,
+  ColossusView,
+  EmplacementView,
   GameState,
   Goal,
   LodeView,
@@ -73,7 +76,9 @@ import { formatNumber } from './format';
 import type { ActionEvent, SystemContext } from './systems';
 import { SYSTEMS } from './systems';
 import { chooseGem } from './systems/choice';
+import { colossusView } from './systems/colossus';
 import { claimCommission, claimCommissionCrate, rollCommissions } from './systems/commissions';
+import { emplacementView, setHardpoint, unlockEmplacement } from './systems/emplacements';
 import { catchGlint } from './systems/glint';
 import { nextGoals } from './systems/goals';
 import { challengeBoss, lodeView } from './systems/lode';
@@ -102,6 +107,10 @@ export interface Derived {
   nextGoals: ReadonlySignal<Goal[]>;
   /** Renown from claimed trophies as a fraction (0.12 = +12% Dust). */
   renown: ReadonlySignal<number>;
+  /** Phase 2: the hardpoint ring (open slots, loadout strengths, unlocks). */
+  emplacements: ReadonlySignal<EmplacementView>;
+  /** Phase 2: the Colossus HP bar. */
+  colossus: ReadonlySignal<ColossusView>;
 }
 
 export interface GameStore {
@@ -136,6 +145,11 @@ function draft(s: GameState): GameState {
     glint: { ...s.glint, active: s.glint.active && { ...s.glint.active } },
     commissions: { ...s.commissions, slots: s.commissions.slots.map((x) => ({ ...x })) },
     choices: [...s.choices],
+    emplacements: {
+      loadout: [...s.emplacements.loadout],
+      unlocked: [...s.emplacements.unlocked],
+    },
+    colossus: { ...s.colossus },
     run: {
       ...s.run,
       packsOpened: { ...s.run.packsOpened },
@@ -148,8 +162,13 @@ function draft(s: GameState): GameState {
         upcoming: [...s.run.lode.upcoming],
         boss: s.run.lode.boss && { ...s.run.lode.boss },
       },
+      battery: { ...s.run.battery },
     },
-    settings: { ...s.settings, audio: { ...s.settings.audio } },
+    settings: {
+      ...s.settings,
+      audio: { ...s.settings.audio },
+      automation: { ...s.settings.automation },
+    },
     stats: { ...s.stats },
   };
 }
@@ -191,7 +210,29 @@ export function createStore(opts: StoreOptions): GameStore {
       return out;
     },
     income: (s) => incomePerSecond(s, content, computeMods(s, content)),
+    buyMine: (s) => tryBuy(() => buyMineOn(s, m, true)),
+    buyPacks: (s, tier, count) => tryBuy(() => buyPacksOn(s, m, tier, count, true)),
+    applyGem: (s, id) => {
+      const gem = gems.get(id);
+      if (!gem) throw new ActionError('invalid', `unknown gem ${id}`);
+      const setsBefore = completedSets(s, content);
+      const card = applyGem(s, m, gem, false, incomePerSecond(s, content, m));
+      settleSets(s, setsBefore);
+      unlockTiers(s, computeMods(s, content));
+      return card;
+    },
   });
+
+  /** Run a purchase for an automation perk: false instead of an ActionError. */
+  const tryBuy = (fn: () => void): boolean => {
+    try {
+      fn();
+      return true;
+    } catch (e) {
+      if (e instanceof ActionError) return false;
+      throw e;
+    }
+  };
 
   /** Action dispatch hook: every system sees every state-changing action. */
   const dispatchAction = (s: GameState, m: Mods, a: ActionEvent) => {
@@ -396,6 +437,62 @@ export function createStore(opts: StoreOptions): GameStore {
     }
   };
 
+  /** Buy one turret on a draft. Throws before changing anything when Dust is short. */
+  const buyMineOn = (s: GameState, m: Mods, auto: boolean) => {
+    requireFunds(s, 'dust', mineCost(s));
+    s.run.mines += 1;
+    dispatchAction(s, m, auto ? { type: 'buyMine', auto } : { type: 'buyMine' });
+  };
+
+  /**
+   * Buy packs on a draft. Throws before changing anything when locked or short.
+   * Automation buys (auto) skip pack.bought; the automation system emits auto.pack.
+   */
+  const buyPacksOn = (s: GameState, m: Mods, tier: PackTier, count: number, auto: boolean) => {
+    const pack = packById.get(tier);
+    if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
+    if (!isTierUnlocked(s, tier)) throw new ActionError('locked', `${tier} is locked`);
+    const bought = packsBoughtThisRun(s, tier);
+    const total = packCost(pack, m, bought, count);
+    requireFunds(s, pack.price.currency, total);
+    const packs: QueuedPack[] = [];
+    for (let i = 0; i < count; i++)
+      packs.push({ tier, seal: null, family: null, source: 'bought' });
+    s.packQueue.push(...packs);
+    // Fool's Coin: each Dust pack has a chance to be refunded.
+    if (m.freePackChance > 0 && pack.price.currency === 'dust') {
+      const rng = createRng(s.rng);
+      for (let i = 0; i < count; i++)
+        if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
+      s.rng = rng.state();
+    }
+    dispatchAction(
+      s,
+      m,
+      auto
+        ? { type: 'buyPack', tier, count, packs, auto }
+        : { type: 'buyPack', tier, count, packs },
+    );
+    if (!auto) events.emit('pack.bought', { tier, count });
+  };
+
+  /** Open up to `count` packs on a draft, then the bulkOpened hooks (Fusion Press). */
+  const openBulkOn = (s: GameState, m: Mods, count: number): BulkOpen => {
+    const results: OpenResult[] = [];
+    const n = Math.min(count, s.packQueue.length);
+    for (let i = 0; i < n; i++) {
+      results.push(openOne(s, m));
+      // Later packs in a bulk open see the mods the earlier ones produced.
+      m = computeMods(s, content);
+    }
+    const bulk: BulkOpen = { results, fusions: [] };
+    if (results.length > 0) {
+      const ctx = makeCtx(m);
+      for (const sys of SYSTEMS) sys.bulkOpened?.(s, bulk, ctx);
+    }
+    return bulk;
+  };
+
   const freshRun = (s: GameState, m: Mods): RunState => {
     const unlocked: PackTier[] = ['rough'];
     if (s.refines >= 1) unlocked.push(TIER_UNLOCKED_AFTER_FIRST_REFINE);
@@ -409,6 +506,7 @@ export function createStore(opts: StoreOptions): GameStore {
       bonusSlotUsed: {},
       vein: { nextInS: 60, activeForS: 0 },
       lode: freshLode(),
+      battery: freshBattery(),
     };
   };
 
@@ -446,6 +544,8 @@ export function createStore(opts: StoreOptions): GameStore {
     lode: computed(() => lodeView(state.value, content, mods.value)),
     nextGoals: computed(() => nextGoals(state.value, content, mods.value, derived.lode.value)),
     renown: computed(() => renown(state.value, content)),
+    emplacements: computed(() => emplacementView(state.value, content, mods.value)),
+    colossus: computed(() => colossusView(state.value, content, mods.value)),
   };
 
   const actions: GameActions = {
@@ -464,37 +564,13 @@ export function createStore(opts: StoreOptions): GameStore {
     },
 
     buyMine() {
-      edit((s, m) => {
-        requireFunds(s, 'dust', mineCost(s));
-        s.run.mines += 1;
-        dispatchAction(s, m, { type: 'buyMine' });
-      });
+      edit((s, m) => buyMineOn(s, m, false));
     },
 
     buyPack(tier, count = 1) {
       if (!Number.isInteger(count) || count < 1)
         throw new ActionError('invalid', 'count must be a positive integer');
-      edit((s, m) => {
-        const pack = packById.get(tier);
-        if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
-        if (!isTierUnlocked(s, tier)) throw new ActionError('locked', `${tier} is locked`);
-        const bought = packsBoughtThisRun(s, tier);
-        const total = packCost(pack, m, bought, count);
-        requireFunds(s, pack.price.currency, total);
-        const packs: QueuedPack[] = [];
-        for (let i = 0; i < count; i++)
-          packs.push({ tier, seal: null, family: null, source: 'bought' });
-        s.packQueue.push(...packs);
-        // Fool's Coin: each Dust pack has a chance to be refunded.
-        if (m.freePackChance > 0 && pack.price.currency === 'dust') {
-          const rng = createRng(s.rng);
-          for (let i = 0; i < count; i++)
-            if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
-          s.rng = rng.state();
-        }
-        dispatchAction(s, m, { type: 'buyPack', tier, count, packs });
-        events.emit('pack.bought', { tier, count });
-      });
+      edit((s, m) => buyPacksOn(s, m, tier, count, false));
     },
 
     openPack(index = 0) {
@@ -502,16 +578,11 @@ export function createStore(opts: StoreOptions): GameStore {
     },
 
     openPacks(count) {
-      const results: OpenResult[] = [];
-      edit((s, m) => {
-        const n = Math.min(count, s.packQueue.length);
-        for (let i = 0; i < n; i++) {
-          results.push(openOne(s, m));
-          // Later packs in a bulk open see the mods the earlier ones produced.
-          m = computeMods(s, content);
-        }
-      });
-      return results;
+      return edit((s, m) => openBulkOn(s, m, count)).results;
+    },
+
+    openBulk(count) {
+      return edit((s, m) => openBulkOn(s, m, count));
     },
 
     rerollCard(cardIndex) {
@@ -607,6 +678,10 @@ export function createStore(opts: StoreOptions): GameStore {
         if (!scoreAllowsRefine(score))
           throw new ActionError('not-available', 'collection score below threshold');
         events.emit('refine.start', {});
+        // Best run (sizes the Colossus): Dust earned since this run started.
+        const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
+        s.records.bestRunDust = Math.max(s.records.bestRunDust, runDust);
+        s.colossus.runDustStart = s.stats.totalDustEarned;
         const prisms = refinePrisms(s, score, m);
         s.prismsEarnedFromScore += prisms;
         s.currencies.prisms += prisms;
@@ -650,7 +725,15 @@ export function createStore(opts: StoreOptions): GameStore {
           }
         }
         s.lastSeen = nowMs;
-        const result: OfflineResult = { elapsedS, awayS, dust, opened, haul: [], lodesBroken: 0 };
+        const result: OfflineResult = {
+          elapsedS,
+          awayS,
+          dust,
+          opened,
+          haul: [],
+          lodesBroken: 0,
+          colossusDamage: 0,
+        };
         dispatchAction(s, m, { type: 'collectOffline', elapsedS, awayS, result });
         return result;
       });
@@ -702,6 +785,14 @@ export function createStore(opts: StoreOptions): GameStore {
 
     makeRadiant(id) {
       edit((s, m) => makeRadiant(s, id, makeCtx(m)));
+    },
+
+    setHardpoint(slot, type) {
+      edit((s, m) => setHardpoint(s, slot, type, makeCtx(m)));
+    },
+
+    unlockEmplacement(id) {
+      edit((s, m) => unlockEmplacement(s, id, makeCtx(m)));
     },
 
     markSeen(id) {

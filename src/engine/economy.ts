@@ -6,6 +6,7 @@
 import type {
   Content,
   Family,
+  LodeTraitId,
   GemDef,
   PackTier,
   PackTierDef,
@@ -98,7 +99,42 @@ export interface Mods {
   headStart: { dust: number; roughPacks: number };
   /** Chance (0..1) a bought pack is sealed: Sealwright levels plus what the seals system adds. */
   sealChance: number;
+  /** Phase 2: lode damage modifiers (Emplacements). Damage only; Dust income is unchanged. */
+  damage: DamageMods;
+  /** Phase 2: Fusion Press, null until owned. The Crucible relic raises topRarity. */
+  fusion: { minBatch: number; topRarity: Rarity } | null;
 }
+
+/**
+ * Lode damage modifiers (Phase 2). The emplacements system fills them in its
+ * mods hook; the lode system applies them. Neutral values change nothing.
+ */
+export interface DamageMods {
+  /** Every lode, boss and the Colossus. */
+  mult: number;
+  /** Extra multiplier during a boss fight. */
+  bossMult: number;
+  /** Extra multiplier while the lode is at or under lowHpBelow of its HP. */
+  lowHpMult: number;
+  /** 0..1; 0 = off. */
+  lowHpBelow: number;
+  /** Damage past a lode's HP carries into the next lode. */
+  overkillCarry: boolean;
+  /** Multiplier on lode break Shards. */
+  shardMult: number;
+  /** Added to trait roll weights (0.05 = 5 points). */
+  traitWeightBonus: Partial<Record<LodeTraitId, number>>;
+}
+
+export const neutralDamageMods = (): DamageMods => ({
+  mult: 1,
+  bossMult: 1,
+  lowHpMult: 1,
+  lowHpBelow: 0,
+  overkillCarry: false,
+  shardMult: 1,
+  traitWeightBonus: {},
+});
 
 export const upgradeLevel = (state: GameState, id: string): number => state.run.upgrades[id] ?? 0;
 export const perkLevel = (state: GameState, id: string): number => state.prismPerks[id] ?? 0;
@@ -221,6 +257,8 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     startTiers: [],
     headStart: { dust: 0, roughPacks: 0 },
     sealChance: 0,
+    damage: neutralDamageMods(),
+    fusion: null,
   };
 
   const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
@@ -293,6 +331,9 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
         break;
       case 'sealChance':
         m.sealChance += e.perLevel * level;
+        break;
+      case 'fusion':
+        m.fusion = { minBatch: e.minBatch, topRarity: e.topRarity };
         break;
     }
   }

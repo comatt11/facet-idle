@@ -162,7 +162,13 @@ export type UpgradeEffect =
   | { kind: 'craftDiscount'; perLevel: number }
   | { kind: 'starPolish'; mult: number }
   /** Sealwright (Phase 1): added to the chance (0..1) that a bought pack is sealed, per level. */
-  | { kind: 'sealChance'; perLevel: number };
+  | { kind: 'sealChance'; perLevel: number }
+  /**
+   * Fusion Press (Phase 2): in a bulk open of at least `minBatch` packs, three
+   * shattered duplicates of one rarity fuse into one gem of the next rarity, up
+   * to `topRarity` (the Crucible relic raises it to Mythic).
+   */
+  | { kind: 'fusion'; minBatch: number; topRarity: Rarity };
 
 export interface UpgradeNodeDef {
   id: UpgradeId;
@@ -185,7 +191,19 @@ export type PrismPerkEffect =
   | { kind: 'offlineRatePoints'; perLevel: number }
   | { kind: 'startTier'; tiersByLevel: readonly PackTier[] }
   | { kind: 'mythicPoints'; tier: PackTier; perLevel: number }
-  | { kind: 'offlineAutoOpener'; intervalS: number };
+  | { kind: 'offlineAutoOpener'; intervalS: number }
+  // Phase 2 automation perks. Each can be switched off in Settings.automation.
+  /** Foreman: buy a turret whenever it costs at most `maxDustShare` of held Dust. */
+  | { kind: 'foreman'; maxDustShare: number }
+  /** Quartermaster: buy the best unlocked Dust pack when it costs at most `maxDustShare` of held Dust. */
+  | { kind: 'quartermaster'; maxDustShare: number }
+  /** Auto-Challenge: retry a boss as soon as a win is projected. */
+  | { kind: 'autoChallenge' }
+  /**
+   * Deep Start: a run starts at `depthShareByLevel[level - 1]` of the depth record.
+   * Skipped lodes pay their Shards, skipped bosses pay their packs.
+   */
+  | { kind: 'deepStart'; depthShareByLevel: readonly number[] };
 
 export interface PrismPerkDef {
   id: PrismPerkId;
@@ -324,6 +342,70 @@ export interface CommissionDef {
   rarity?: Rarity;
 }
 
+// ---------------------------------------------------------------------------
+// Phase 2: Emplacements, Fusion Press, automation, Colossus
+// ---------------------------------------------------------------------------
+
+/** Special turret types for the hardpoint ring around the gem. */
+export const EMPLACEMENT_TYPES = [
+  'lancer',
+  'gatling',
+  'mortar',
+  'prospector',
+  'resonator',
+  'prism-lance',
+] as const;
+export type EmplacementTypeId = (typeof EMPLACEMENT_TYPES)[number];
+
+/** Hardpoints in the ring. Slot i neighbours slots i - 1 and i + 1 (mod 6). */
+export const HARDPOINT_COUNT = 6;
+/** Turrets owned this run at which hardpoint i opens: the first six Seams. */
+export const HARDPOINT_OPEN_AT: readonly number[] = [5, 10, 15, 20, 25, 30];
+/**
+ * Strength of the 1st, 2nd and 3rd-or-later copy of one type in the ring
+ * (copies are ranked by slot order). A Resonator boost multiplies this.
+ */
+export const EMPLACEMENT_COPY_STRENGTH: readonly number[] = [1, 0.7, 0.5];
+
+/** How a type becomes placeable. Unlocks are permanent (survive Refine). */
+export type EmplacementUnlock =
+  | { kind: 'start' }
+  | { kind: 'depthRecord'; depth: number }
+  | { kind: 'trophies'; count: number }
+  | { kind: 'refines'; count: number }
+  /** Depth record reached, then bought once with Prisms (unlockEmplacement). */
+  | { kind: 'depthAndPrisms'; depth: number; prisms: number };
+
+/**
+ * What one full-strength copy does to the whole battery. Damage effects move
+ * lode damage only (Mods.damage); Dust income is unchanged.
+ */
+export type EmplacementEffect =
+  /** +damage to every lode; x bossMult against bosses. */
+  | { kind: 'lancer'; damage: number; bossMult: number }
+  /** Damage ramps +rampPerS per second on one lode up to +rampCap; resets on break. */
+  | { kind: 'gatling'; rampPerS: number; rampCap: number }
+  /** Overkill carries into the next lode; +lowHpBonus damage at or under lowHpBelow HP. */
+  | { kind: 'mortar'; lowHpBelow: number; lowHpBonus: number }
+  /** No damage. Lode Shards x shardMult; trait roll weights + traitWeightBonus. */
+  | {
+      kind: 'prospector';
+      shardMult: number;
+      traitWeightBonus: Readonly<Partial<Record<LodeTraitId, number>>>;
+    }
+  /** No damage. Both neighbours' strength x (1 + neighbourBonus). */
+  | { kind: 'resonator'; neighbourBonus: number }
+  /** Each crit adds +critDamagePerStack crit damage for stackS seconds, up to maxStacks. */
+  | { kind: 'prismLance'; critDamagePerStack: number; stackS: number; maxStacks: number };
+
+export interface EmplacementDef {
+  id: EmplacementTypeId;
+  name: string;
+  description: string;
+  unlock: EmplacementUnlock;
+  effect: EmplacementEffect;
+}
+
 /** Everything the engine needs. One object, validated once at startup. */
 export interface Content {
   gems: readonly GemDef[];
@@ -339,4 +421,6 @@ export interface Content {
   seals: readonly SealDef[];
   /** Phase 1. Empty is valid (no Commissions are drawn). */
   commissions: readonly CommissionDef[];
+  /** Phase 2. Empty is valid (hardpoints open but nothing can be placed). */
+  emplacements: readonly EmplacementDef[];
 }

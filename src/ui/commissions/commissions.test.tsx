@@ -102,6 +102,7 @@ describe('WelcomeBack Return Haul', () => {
       { tier: 'polished', seal: 'heavy', family: null, source: 'haul' },
     ],
     lodesBroken: 0,
+    colossusDamage: 0,
   };
 
   it('shows the cart and an Open now button', () => {

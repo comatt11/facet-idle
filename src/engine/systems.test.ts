@@ -27,7 +27,7 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
 const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
 // Real hooks, restored after each test so a test's stand-in hooks never leak.
-const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
+const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action', 'bulkOpened'] as const;
 const REAL_SYSTEMS: Partial<EngineSystem>[] = SYSTEMS.map((sys) => ({ ...sys }));
 
 afterEach(() => {
@@ -38,9 +38,20 @@ afterEach(() => {
 });
 
 describe('systems registry', () => {
-  it('registers every Phase 1 system once, trophies last', () => {
+  it('registers every Phase 1 and Phase 2 system once, trophies last', () => {
     const ids = SYSTEMS.map((s) => s.id);
-    expect(ids).toEqual(['lode', 'seals', 'glint', 'radiant', 'commissions', 'trophies']);
+    expect(ids).toEqual([
+      'emplacements',
+      'lode',
+      'seals',
+      'glint',
+      'radiant',
+      'fusion',
+      'automation',
+      'colossus',
+      'commissions',
+      'trophies',
+    ]);
   });
 
   it('runs the tick hook after income, with the draft and dt', () => {

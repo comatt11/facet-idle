@@ -32,6 +32,9 @@ export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
   tierUnlock: 6,
   setNearlyDone: 7,
   seam: 8,
+  // Phase 2 kinds: no goal is produced for them until Y1 / Y5 add one.
+  hardpoint: 9,
+  colossus: 10,
 };
 
 /** Refine is suggested once it pays at least this many Prisms. */

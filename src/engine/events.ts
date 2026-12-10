@@ -2,7 +2,17 @@
  * Engine event names (WP0 contract). The audio module (WP8) maps every one of
  * these to a clip; the UI (WP3/WP5) listens for juice. Add names here, never ad hoc.
  */
-import type { AchievementId, Currency, GemId, LodeTraitId, Rarity, SealId } from '@facet/content';
+import type {
+  AchievementId,
+  Currency,
+  EmplacementTypeId,
+  Family,
+  GemId,
+  LodeTraitId,
+  PackTier,
+  Rarity,
+  SealId,
+} from '@facet/content';
 import type {
   ChoiceOffer,
   GlintPrize,
@@ -72,6 +82,25 @@ export interface GameEvents {
   'crate.ready': Record<string, never>;
   'gem.crafted': { gemId: GemId };
   'gem.radiant': { gemId: GemId };
+  // Phase 2 ---------------------------------------------------------------
+  /** A hardpoint opened this run (a Seam was reached). */
+  'hardpoint.open': { slot: number };
+  /** A type was placed in (or cleared from, type null) a slot. */
+  'emplacement.placed': { slot: number; type: EmplacementTypeId | null };
+  'emplacement.unlocked': { id: EmplacementTypeId };
+  /**
+   * Emitted by the bulk grid as a fusion slams together (it owns the timing,
+   * like seal.crack). Pitch climbs a semitone per chain link.
+   */
+  'fusion.slam': { from: Rarity; chain: number };
+  /** Foreman bought turrets this step. */
+  'auto.turret': { count: number };
+  /** Quartermaster bought packs this step. */
+  'auto.pack': { tier: PackTier; count: number };
+  'colossus.arrive': { family: Family; maxHp: number; number: number };
+  /** Every 10% of HP lost: stage 1..9. */
+  'colossus.crack': { stage: number };
+  'colossus.defeat': { family: Family; number: number; packs: QueuedPack[] };
 }
 
 export type GameEventName = keyof GameEvents;
@@ -121,6 +150,15 @@ export const EVENT_NAMES = [
   'crate.ready',
   'gem.crafted',
   'gem.radiant',
+  'hardpoint.open',
+  'emplacement.placed',
+  'emplacement.unlocked',
+  'fusion.slam',
+  'auto.turret',
+  'auto.pack',
+  'colossus.arrive',
+  'colossus.crack',
+  'colossus.defeat',
 ] as const satisfies readonly GameEventName[];
 
 export const revealEventFor = (rarity: Rarity): GameEventName => `card.reveal.${rarity}`;

@@ -99,14 +99,23 @@ const SALT_TRAIT = 1;
 const SALT_SKIN = 2;
 const SALT_SEAL = 3;
 
-/** Pick a trait for a lode at `depth` from a uniform draw u. */
-export function pickTrait(content: Content, depth: number, u: number): LodeTraitId {
-  const pool = content.lodeTraits.filter((t) => t.minDepth <= depth && t.weight > 0);
-  const total = pool.reduce((a, t) => a + t.weight, 0);
+/**
+ * Pick a trait for a lode at `depth` from a uniform draw u. `bonus` is added to
+ * trait weights (Prospector, Mods.damage.traitWeightBonus).
+ */
+export function pickTrait(
+  content: Content,
+  depth: number,
+  u: number,
+  bonus: Readonly<Partial<Record<LodeTraitId, number>>> = {},
+): LodeTraitId {
+  const weight = (t: LodeTraitDef) => t.weight + (bonus[t.id] ?? 0);
+  const pool = content.lodeTraits.filter((t) => t.minDepth <= depth && weight(t) > 0);
+  const total = pool.reduce((a, t) => a + weight(t), 0);
   if (pool.length === 0 || !(total > 0)) return 'plain';
   let x = u * total;
   for (const t of pool) {
-    x -= t.weight;
+    x -= weight(t);
     if (x < 0) return t.id;
   }
   return pool[pool.length - 1]!.id;
@@ -172,8 +181,15 @@ export function bossPacks(s: Readonly<GameState>, content: Content, depth: numbe
 // ---------------------------------------------------------------------------
 
 /** Roll the trait of a lode that enters the preview queue. */
-const rollUpcoming = (s: GameState, content: Content, depth: number): LodeTraitId =>
-  pickTrait(content, depth, roll(s, SALT_TRAIT, s.stats.lodesBroken * 4 + depth));
+type TraitBonus = Readonly<Partial<Record<LodeTraitId, number>>>;
+
+const rollUpcoming = (
+  s: GameState,
+  content: Content,
+  depth: number,
+  bonus: TraitBonus = {},
+): LodeTraitId =>
+  pickTrait(content, depth, roll(s, SALT_TRAIT, s.stats.lodesBroken * 4 + depth), bonus);
 
 function rollSkin(s: GameState): LodeState['skin'] {
   const owned = Object.keys(s.collection);
@@ -188,7 +204,11 @@ const lodeDepth = (lode: LodeState): number => (lode.farming ? lode.depth - 1 : 
  * Put a fresh lode in place: next trait from the preview, HP from its depth.
  * Farm lodes are Plain, leave the preview alone and pay only their core.
  */
-function spawnLode(s: GameState, content: Content, opts: { boss: boolean }): void {
+function spawnLode(
+  s: GameState,
+  content: Content,
+  opts: { boss: boolean; traitBonus?: TraitBonus },
+): void {
   const lode = s.run.lode;
   lode.skin = rollSkin(s);
   if (lode.farming) {
@@ -199,9 +219,10 @@ function spawnLode(s: GameState, content: Content, opts: { boss: boolean }): voi
   }
   const depthForPreview = lode.depth + lode.upcoming.length;
   const next = lode.upcoming.shift() ?? 'plain';
-  lode.upcoming.push(rollUpcoming(s, content, depthForPreview));
+  const bonus = opts.traitBonus ?? {};
+  lode.upcoming.push(rollUpcoming(s, content, depthForPreview, bonus));
   while (lode.upcoming.length < LODE_TUNING.previewCount)
-    lode.upcoming.push(rollUpcoming(s, content, depthForPreview + lode.upcoming.length));
+    lode.upcoming.push(rollUpcoming(s, content, depthForPreview + lode.upcoming.length, bonus));
   // A boss spends its preview slot but has a fixed trait.
   lode.trait = opts.boss ? bossTrait(content, lode.depth) : next;
   const base = opts.boss ? bossHp(lode.depth) : lodeBaseHp(lode.depth);
@@ -236,7 +257,7 @@ function arrive(s: GameState, ctx: SystemContext, depth: number, startFights: bo
   lode.boss = null;
   s.records.bestDepth = Math.max(s.records.bestDepth, depth);
   const boss = isBossDepth(depth);
-  spawnLode(s, ctx.content, { boss });
+  spawnLode(s, ctx.content, { boss, traitBonus: ctx.mods.damage.traitWeightBonus });
   if (boss) {
     if (startFights) startFight(s, ctx);
     else startFarming(s, ctx.content);
@@ -267,7 +288,7 @@ function payBreak(s: GameState, ctx: SystemContext, emit: boolean): BreakPayout 
   const trait = traitDef(ctx.content, lode.trait);
   const depth = lodeDepth(lode);
   const dust = lode.maxHp * trait.coreFraction;
-  const shards = lode.farming ? 0 : breakShards(depth, trait);
+  const shards = lode.farming ? 0 : breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs: QueuedPack[] =
     trait.dropsPack && !lode.farming
       ? [{ tier: geodeTier(s, ctx.content), seal: null, family: null, source: 'geode' }]
@@ -296,7 +317,7 @@ function winBoss(s: GameState, ctx: SystemContext): void {
   const depth = lode.depth;
   const trait = traitDef(ctx.content, lode.trait);
   const dust = lode.maxHp * trait.coreFraction;
-  const shards = breakShards(depth, trait);
+  const shards = breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs = bossPacks(s, ctx.content, depth);
   const firstClear = !s.records.bossDepths.includes(depth);
   ctx.addDust(s, dust);
@@ -340,26 +361,55 @@ const crackStageOf = (hp: number, maxHp: number): number => {
   return f <= 0.25 ? 3 : f <= 0.5 ? 2 : f <= 0.75 ? 1 : 0;
 };
 
-/** Deal damage to the current lode; break or win on 0 HP. No overkill carry. */
+/**
+ * Deal damage to the current lode; break or win on 0 HP. Damage past 0 HP is
+ * lost unless Mods.damage.overkillCarry (Mortar): then it carries into the
+ * next lodes, scaled by each lode's trait, up to LODE_TUNING.offlineMaxBreaks.
+ */
 function damage(s: GameState, amount: number, ctx: SystemContext): void {
-  const lode = s.run.lode;
   if (!(amount > 0)) return;
-  // A boss shown but not yet fought (older saves, fixtures): the fight starts now.
-  if (isBossDepth(lode.depth) && !lode.farming && lode.boss === null) startFight(s, ctx);
-  const before = crackStageOf(lode.hp, lode.maxHp);
-  lode.hp = Math.max(0, lode.hp - amount);
-  const after = crackStageOf(lode.hp, lode.maxHp);
-  if (lode.hp > 0) {
-    if (after > before) ctx.events.emit('lode.crack', { depth: lode.depth, stage: after });
-    return;
+  for (let breaks = 0; amount > 0 && breaks < LODE_TUNING.offlineMaxBreaks; breaks++) {
+    const lode = s.run.lode;
+    // A boss shown but not yet fought (older saves, fixtures): the fight starts now.
+    if (isBossDepth(lode.depth) && !lode.farming && lode.boss === null) startFight(s, ctx);
+    const before = crackStageOf(lode.hp, lode.maxHp);
+    const from = currentDamageFactor(s, ctx.content, ctx.mods);
+    const over = amount - lode.hp;
+    lode.hp = Math.max(0, lode.hp - amount);
+    const after = crackStageOf(lode.hp, lode.maxHp);
+    if (lode.hp > 0) {
+      if (after > before) ctx.events.emit('lode.crack', { depth: lode.depth, stage: after });
+      return;
+    }
+    if (lode.boss) winBoss(s, ctx);
+    else breakLode(s, ctx);
+    if (!ctx.mods.damage.overkillCarry || !(from > 0)) return;
+    // Carry the raw overkill: undo this lode's factor, apply the next one's.
+    amount = (over / from) * currentDamageFactor(s, ctx.content, ctx.mods);
   }
-  if (lode.boss) winBoss(s, ctx);
-  else breakLode(s, ctx);
 }
 
-/** Damage per second against the current lode (trait applied). */
+/**
+ * Phase 2 damage multiplier on the current lode (Mods.damage): all lodes, the
+ * boss bonus during a fight, the low-HP bonus at or under lowHpBelow.
+ */
+export function damageModsFactor(lode: Readonly<LodeState>, m: Mods): number {
+  const d = m.damage;
+  let f = d.mult;
+  if (lode.boss) f *= d.bossMult;
+  if (d.lowHpBelow > 0 && lode.maxHp > 0 && lode.hp / lode.maxHp <= d.lowHpBelow) f *= d.lowHpMult;
+  return f;
+}
+
+/** Trait and damage-mod multiplier on the current lode. */
+function currentDamageFactor(s: Readonly<GameState>, content: Content, m: Mods): number {
+  const lode = s.run.lode;
+  return traitDamageMult(traitDef(content, lode.trait), m) * damageModsFactor(lode, m);
+}
+
+/** Damage per second against the current lode (trait and Phase 2 damage mods applied). */
 export function lodeDps(s: Readonly<GameState>, content: Content, m: Mods): number {
-  return incomePerSecond(s, content, m) * traitDamageMult(traitDef(content, s.run.lode.trait), m);
+  return incomePerSecond(s, content, m) * currentDamageFactor(s, content, m);
 }
 
 /**
@@ -371,7 +421,8 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
   if (!isBossDepth(lode.depth)) return 0;
   const income = incomePerSecond(s, content, m);
   const trait = bossTrait(content, lode.depth);
-  const dps = income * traitDamageMult(traitDef(content, trait), m);
+  const dps =
+    income * traitDamageMult(traitDef(content, trait), m) * m.damage.mult * m.damage.bossMult;
   if (!(dps > 0)) return Infinity;
   const need = bossHp(lode.depth) * traitDef(content, trait).hpMult;
   const deal = dps * LODE_TUNING.bossDurationS;
@@ -408,7 +459,9 @@ export const lodeSystem: EngineSystem = {
   refine(s, ctx) {
     // s.run.lode is a fresh depth-1 lode with Plain previews: roll real ones.
     const lode = s.run.lode;
-    lode.upcoming = lode.upcoming.map((_, i) => rollUpcoming(s, ctx.content, 2 + i));
+    lode.upcoming = lode.upcoming.map((_, i) =>
+      rollUpcoming(s, ctx.content, 2 + i, ctx.mods.damage.traitWeightBonus),
+    );
     lode.skin = rollSkin(s);
   },
 
@@ -444,7 +497,7 @@ function offlineBreaks(s: GameState, pool: number, ctx: SystemContext): number {
   const packs: QueuedPack[] = [];
   const mult = traitDamageMult;
   while (pool > 0 && broken < LODE_TUNING.offlineMaxBreaks) {
-    const eff = mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods);
+    const eff = mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods) * ctx.mods.damage.mult;
     const need = s.run.lode.hp / eff;
     if (pool < need) {
       s.run.lode.hp -= pool * eff;

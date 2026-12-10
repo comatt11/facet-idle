@@ -5,6 +5,7 @@
  */
 import type {
   AchievementId,
+  EmplacementTypeId,
   GemId,
   PackTier,
   PrismPerkId,
@@ -12,6 +13,7 @@ import type {
   UpgradeId,
 } from '@facet/content';
 import type {
+  BulkOpen,
   GameState,
   OfflineResult,
   OpenResult,
@@ -37,8 +39,13 @@ export interface GameActions {
    * fully rolled and applied before returning.
    */
   openPack(index?: number): OpenResult;
-  /** Open up to `count` queued packs for the bulk grid. */
+  /** Open up to `count` queued packs for the bulk grid. Same as openBulk(count).results. */
   openPacks(count: number): OpenResult[];
+  /**
+   * Phase 2: open up to `count` queued packs and run the Fusion Press over the batch.
+   * The bulk grid uses this to animate fusions.
+   */
+  openBulk(count: number): BulkOpen;
   /** Spend 1 Key to reroll one card of the most recent open. */
   rerollCard(cardIndex: number): OpenResult;
   buyUpgrade(id: UpgradeId): void;
@@ -71,6 +78,14 @@ export interface GameActions {
   setWishlist(id: GemId | null): void;
   /** Spend overflow duplicates to make a 5-star gem Radiant. Throws if short. */
   makeRadiant(id: GemId): void;
+  // Phase 2 -----------------------------------------------------------------
+  /**
+   * Put an unlocked emplacement type in ring slot 0..5, or null to clear it. The
+   * slot may be closed this run (the pick is kept for when it opens).
+   */
+  setHardpoint(slot: number, type: EmplacementTypeId | null): void;
+  /** Buy a Prism-cost emplacement unlock once its depth record is met. */
+  unlockEmplacement(id: EmplacementTypeId): void;
   /** Compute and apply offline earnings for the gap up to `nowMs`. Returns what was granted. */
   collectOffline(nowMs: number): OfflineResult;
   /** Clear the NEW badge. */

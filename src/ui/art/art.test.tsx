@@ -65,6 +65,7 @@ describe('fixture catalog', () => {
         lodeTraits: [],
         seals: [],
         commissions: [],
+        emplacements: [],
       }),
     ).toEqual([]);
   });

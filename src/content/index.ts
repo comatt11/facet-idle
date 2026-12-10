@@ -16,6 +16,8 @@ export { BOSS_DROPS, BOSS_FIRST_CLEAR, LODE_TUNING, LODE_TRAITS_DEF } from './lo
 export type { BossPackDef } from './lodes';
 export { SEAL_TUNING, SEALS_DEF } from './seals';
 export { COMMISSIONS, COMMISSION_TUNING, HAUL_TUNING } from './commissions';
+export { EMPLACEMENTS_DEF } from './emplacements';
+export { COLOSSUS_TUNING } from './colossus';
 import type { Content } from './types';
 import { GEMS } from './gems/index';
 import { RELIC_EFFECTS } from './relics';
@@ -27,6 +29,7 @@ import { ACHIEVEMENTS } from './achievements';
 import { LODE_TRAITS_DEF } from './lodes';
 import { SEALS_DEF } from './seals';
 import { COMMISSIONS } from './commissions';
+import { EMPLACEMENTS_DEF } from './emplacements';
 
 /** The launch catalog. Validated once at startup with assertValidContent. */
 export const CONTENT: Content = {
@@ -40,4 +43,5 @@ export const CONTENT: Content = {
   lodeTraits: LODE_TRAITS_DEF,
   seals: SEALS_DEF,
   commissions: COMMISSIONS,
+  emplacements: EMPLACEMENTS_DEF,
 };

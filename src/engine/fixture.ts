@@ -274,5 +274,6 @@ export function createFixtureContent(): Content {
     lodeTraits: [],
     seals: [],
     commissions: [],
+    emplacements: [],
   };
 }

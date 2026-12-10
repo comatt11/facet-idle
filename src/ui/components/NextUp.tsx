@@ -19,6 +19,8 @@ const ICONS: Record<GoalKind, string> = {
   choicePending: '◆',
   commission: '✎',
   refine: '✦',
+  hardpoint: '⌖',
+  colossus: '⬢',
 };
 
 /** Where a goal's tap lands. Trophies live on Achievements, Commissions on the More screen. */

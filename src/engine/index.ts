@@ -69,3 +69,27 @@ export {
   radiantView,
 } from './systems/radiant';
 export type { RadiantStatus, RadiantView } from './systems/radiant';
+
+/** Phase 2 (Y0): damage mods, ring and Colossus maths, fixtures for UI labs. */
+export type { DamageMods } from './economy';
+export { neutralDamageMods } from './economy';
+export { damageModsFactor, lodeDps } from './systems/lode';
+export {
+  emplacementView,
+  hardpointStrengths,
+  neighbours,
+  openHardpoints,
+} from './systems/emplacements';
+export { colossusCrackStage, colossusView } from './systems/colossus';
+export {
+  FIXTURE_LOADOUTS,
+  FIXTURE_NOW,
+  fixtureBattery,
+  fixtureBulkWithFusion,
+  fixtureColossus,
+  fixtureEmplacements,
+  minesForOpenHardpoints,
+  nextRarity,
+  phase2FixtureState,
+} from './phase2-fixtures';
+export type { ColossusFixtureOptions, Phase2FixtureOptions } from './phase2-fixtures';
