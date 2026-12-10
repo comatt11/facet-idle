@@ -59,12 +59,12 @@ export function powerRows(
           {b.turrets === 1 ? 'turret' : 'turrets'} firing
         </>
       ),
-      value: `${formatNumber(at('turrets'))} / s`,
+      value: `${formatNumber(at('turrets'))} Dust/s`,
     },
     {
       id: 'seam',
       label: 'Seam',
-      detail: `x${formatMult(seamMultiplier(nextSeamAt(bought)))} at ${nextSeamAt(bought)} bought`,
+      detail: `Next x${formatMult(seamMultiplier(nextSeamAt(bought)))} at ${nextSeamAt(bought)} turrets bought`,
       value: mult('seam'),
       below: (
         <span class="seam__pips" data-testid="mine-seam" aria-hidden="true">

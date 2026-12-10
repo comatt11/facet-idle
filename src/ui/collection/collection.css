@@ -188,6 +188,14 @@
 .gem-row--relics {
   grid-template-columns: repeat(6, 1fr);
 }
+/* Under 394 px six 44 px cards and the 72 px label do not fit on one line:
+   the rarity label moves above its row so the cards keep their tap size. */
+@media (max-width: 393px) {
+  .rarity-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
 
 /* Cards */
 .gem-card {

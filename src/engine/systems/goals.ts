@@ -229,7 +229,7 @@ function refineGoal(s: GameState, content: Content, m: Mods): Goal[] {
   return [
     {
       kind: 'refine',
-      label: `Refine for ${prisms} Prisms`,
+      label: `Refine for ${prisms} ${prisms === 1 ? 'Prism' : 'Prisms'}`,
       progress: 1,
       reachable: true,
       screen: 'prisms',

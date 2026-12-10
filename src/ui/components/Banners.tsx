@@ -94,13 +94,13 @@ export function useRewardBanners(store: GameStore): void {
                   tone: 'achievement',
                   title: `Trophy: ${one.name}`,
                   text: one.reward
-                    ? `${one.description} Claim ${rewardText(one.reward)} in More › Trophies.`
+                    ? `${one.description} Claim ${rewardText(one.reward)} in Goals › Trophies.`
                     : one.description,
                 }
               : {
                   tone: 'achievement',
                   title: `${defs.length} trophies earned`,
-                  text: `${defs.map((d) => d.name).join(', ')}. Claim them in More › Trophies.`,
+                  text: `${defs.map((d) => d.name).join(', ')}. Claim them in Goals › Trophies.`,
                 },
           );
         });

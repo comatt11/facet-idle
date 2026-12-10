@@ -1,6 +1,6 @@
 /**
  * X3 Trophies: Renown header, claim-all, the three closest trophies pinned,
- * then one card per track with its five medals. Lives on the More > Trophies
+ * then one card per track with its five medals. Lives on the Goals > Trophies
  * route (replaces the old achievements list).
  */
 import type { AchievementDef, TrophyTrack } from '@facet/content';

@@ -107,7 +107,7 @@ describe('nextGoals', () => {
     const r = goals(s).find((x) => x.kind === 'refine')!;
     expect(r.reachable).toBe(true);
     expect(r.screen).toBe('prisms');
-    expect(r.label).toMatch(/^Refine for \d+ Prisms$/);
+    expect(r.label).toMatch(/^Refine for \d+ Prisms?$/);
     s.prismsEarnedFromScore = 1e9;
     expect(kinds(goals(s))).not.toContain('refine');
   });
