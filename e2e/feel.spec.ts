@@ -25,3 +25,15 @@ test('the first pack earns an achievement banner after the reveal, and it is lis
   await page.getByTestId('more-stats').tap();
   await expect(page.getByTestId('ach-first-pack')).toHaveAttribute('data-done', 'true');
 });
+
+test('Mine: buy buttons show affordability and a Seam push strikes the Seam', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('buy-mine')).toHaveAttribute('data-affordable', 'false');
+  await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 2000));
+  await expect(page.getByTestId('buy-seam')).toHaveAttribute('data-affordable', 'true');
+  await page.getByTestId('buy-seam').tap();
+  await expect(page.getByTestId('mine-count')).toHaveText('5');
+  await expect(page.getByTestId('banner').first()).toBeVisible();
+  // Shards from the First Seam achievement light up the Upgrades tab.
+  await expect(page.getByTestId('badge-upgrades')).toBeVisible();
+});

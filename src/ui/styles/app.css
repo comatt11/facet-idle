@@ -729,3 +729,155 @@ button {
     animation: none;
   }
 }
+
+/* ---------- Clarity: buy buttons, Seam pips, nav badges ---------- */
+.buy-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.buy {
+  position: relative;
+  overflow: hidden;
+  min-height: 56px;
+  padding: 6px 10px;
+}
+.buy__fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(179, 136, 255, 0.22);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+.buy--ready .buy__fill {
+  display: none;
+}
+.buy__text {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  font-size: 15px;
+}
+.buy__text small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.btn--narrow {
+  min-width: 60px;
+  display: grid;
+  align-content: center;
+  line-height: 1.15;
+}
+.btn--narrow small {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.btn--pulse {
+  position: relative;
+}
+/* Glow ring by opacity only: the button itself stays still under the thumb. */
+.btn--pulse::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--radius) + 3px);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 18px var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: btn-pulse 1.4s ease-in-out infinite;
+}
+@keyframes btn-pulse {
+  50% {
+    opacity: 0.7;
+  }
+}
+.seam {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.seam .muted {
+  font-weight: 400;
+}
+.seam__pips {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.seam__pip {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+  background: #2a2740;
+}
+.seam__pip--on {
+  background: var(--accent);
+}
+.nav__icon {
+  position: relative;
+}
+.nav__badge {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  margin-left: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #ff5a7a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav__badge--dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  top: -2px;
+}
+.segmented__count {
+  display: inline-block;
+  margin-left: 6px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #120a24;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.row--ready {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.row--bought {
+  animation: row-bought 420ms ease-out;
+}
+@keyframes row-bought {
+  from {
+    background: #4a3f7a;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn--pulse::after,
+  .row--bought {
+    animation: none;
+  }
+  .buy__fill {
+    transition: none;
+  }
+}

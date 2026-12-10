@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { PRISM_FIRST_SCORE, PRISM_SCORE_PER_E, REFINE_SCORE_THRESHOLD } from '@facet/content';
-import { formatNumber } from '@facet/engine';
+import { computeMods, formatNumber, prismsForScore } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
 import { dispatch, pushToast } from '../dispatch';
@@ -15,7 +15,14 @@ export function RefineScreen() {
   const score = store.derived.collectionScore.value;
   const can = store.derived.canRefine.value;
   const preview = store.derived.refinePreview.value;
-  const progress = Math.min(1, score / REFINE_SCORE_THRESHOLD);
+  // Score at which a Refine would pay one more Prism than it does now.
+  const gain = computeMods(state, store.content).prismGainMult;
+  const totalNow = Math.max(prismsForScore(score, gain), state.prismsEarnedFromScore);
+  const nextPrismScore = Math.ceil(
+    PRISM_FIRST_SCORE + PRISM_SCORE_PER_E * Math.log((totalNow + 1) / gain),
+  );
+  const target = Math.max(REFINE_SCORE_THRESHOLD, nextPrismScore);
+  const progress = Math.min(1, score / target);
   const prisms = state.currencies.prisms;
 
   const doRefine = () => {
@@ -43,6 +50,10 @@ export function RefineScreen() {
             <dt>Prisms on Refine</dt>
             <dd data-testid="refine-preview">{formatNumber(preview)}</dd>
           </div>
+          <div>
+            <dt>{preview > 0 ? 'Next Prism at score' : 'First payout at score'}</dt>
+            <dd data-testid="refine-next">{formatNumber(nextPrismScore)}</dd>
+          </div>
         </dl>
         <p class="muted">
           Resets Dust, Shards, turrets and the three Shard trees. Keeps the collection, stars, Keys,
@@ -56,7 +67,11 @@ export function RefineScreen() {
           onClick={() => (confirming.value = true)}
           data-testid="refine-open"
         >
-          {can ? 'Refine' : `Refine at ${formatNumber(REFINE_SCORE_THRESHOLD)} score`}
+          {can
+            ? preview > 0
+              ? `Refine for ${formatNumber(preview)} Prism${preview === 1 ? '' : 's'}`
+              : 'Refine (0 Prisms)'
+            : `Refine at ${formatNumber(REFINE_SCORE_THRESHOLD)} score`}
         </button>
       </Panel>
 

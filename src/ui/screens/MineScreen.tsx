@@ -2,17 +2,21 @@ import { useComputed, useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import {
   computeMods,
+  ECONOMY,
   formatDuration,
   formatNumber,
   mineCost,
+  mineCostFor,
   nextSeamAt,
   seamMultiplier,
+  seamsFor,
 } from '@facet/engine';
 import { Gem } from '../art';
 import { useAudio } from '../audio/audio-context';
+import { pushBanner } from '../components/Banners';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
-import { collectTo, cssVar, fx, fxReducedMotion, pendingBatch } from '../fx';
+import { centerOf, collectTo, cssVar, fx, fxReducedMotion, pendingBatch, pop, shake } from '../fx';
 import { haptic } from '../platform';
 import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
@@ -38,6 +42,19 @@ const COMBO_GAP_MS = 380;
 /** Rapid Fire (engine id 'deeper-shafts'): its level speeds up the turrets' shots. */
 const FIRE_RATE_UPGRADE = 'deeper-shafts';
 const MINE_COLORS: readonly [string, string] = ['#9b6bff', '#e6dbff'];
+/** Overcharge (engine id 'rich-veins'): its timer row only shows once it is owned. */
+const OVERCHARGE_UPGRADE = 'rich-veins';
+
+/** Multipliers keep one decimal while small: x2.1, x4.4, x19.4, then x86, x1.2K. */
+export const formatMult = (m: number): string =>
+  m < 100 ? String(Math.round(m * 10) / 10) : formatNumber(m);
+
+/** "12s" / "3m 20s" until `cost` is affordable at `income`, or '' when it already is. */
+export function timeToAfford(dust: number, cost: number, income: number): string {
+  if (dust >= cost) return '';
+  if (!(income > 0)) return '';
+  return formatDuration(Math.ceil((cost - dust) / income));
+}
 
 /**
  * Mine screen. The whole upper panel is the tap target (the design wants the
@@ -160,6 +177,70 @@ export function MineScreen() {
     }
   };
 
+  const dust = state.currencies.dust;
+  const bought = state.run.mines;
+  const cost = mineCost(state);
+  const canBuy = dust >= cost;
+  // Turrets still to buy before the next Seam, and what the whole push costs.
+  const toSeam = nextSeamAt(bought) - bought;
+  const seamCost = mineCostFor(bought, toSeam);
+  const canSeam = dust >= seamCost;
+  const stageRef = useRef<HTMLSpanElement>(null);
+  const countRef = useRef<HTMLElement>(null);
+
+  const buy = (n: number) => {
+    const seamsBefore = seamsFor(store.state.peek().run.mines);
+    let done = 0;
+    for (let i = 0; i < n; i++) {
+      // Only the first purchase may toast: a short push stops quietly.
+      if (i === 0) {
+        if (dispatch(() => (store.actions.buyMine(), true)) !== true) break;
+      } else {
+        if (store.state.peek().currencies.dust < mineCost(store.state.peek())) break;
+        store.actions.buyMine();
+      }
+      done++;
+    }
+    if (done === 0) return;
+    const s = store.state.peek();
+    const struck = seamsFor(s.run.mines) > seamsBefore;
+    if (s.settings.haptics) void haptic(struck ? 'success' : 'medium');
+    audio?.playClip(struck ? 'tierUnlocked' : 'coin', { rate: struck ? 1 : 1.15 });
+    pop(countRef.current, struck ? 1.6 : 1);
+    if (struck) {
+      pushBanner({
+        tone: 'seam',
+        title: `Seam ${seamsFor(s.run.mines)} struck`,
+        text: `All turret output x${formatMult(seamMultiplier(s.run.mines))}. Next Seam at ${nextSeamAt(s.run.mines)} turrets.`,
+      });
+    }
+    if (fxReducedMotion()) return;
+    const ps = fx();
+    const stage = stageRef.current;
+    if (!ps || !stage) return;
+    const at = centerOf(stage);
+    ps.ring({
+      ...at,
+      radius: struck ? 170 : 110,
+      color: cssVar('--accent', '#b388ff'),
+      lifeMs: struck ? 600 : 380,
+      width: struck ? 5 : 3,
+    });
+    if (struck) {
+      shake(stage, 6, 320);
+      ps.burst({
+        ...at,
+        count: 36,
+        colors: [...MINE_COLORS, '#ffffff', '#ffc145'],
+        speed: 380,
+        gravity: 420,
+        lifeMs: 900,
+        size: 4,
+        shape: 'shard',
+      });
+    }
+  };
+
   return (
     <div class="stack" data-testid="screen-mine">
       <button
@@ -169,7 +250,7 @@ export function MineScreen() {
         aria-label="Tap the gem for Dust"
         data-testid="mine-tap"
       >
-        <span class="mine__stage">
+        <span class="mine__stage" ref={stageRef}>
           <span ref={gemRef} class="mine__gem" aria-hidden="true">
             <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
           </span>
@@ -206,38 +287,89 @@ export function MineScreen() {
           </div>
           <div>
             <dt>Turrets</dt>
-            <dd data-testid="mine-count">{formatNumber(miners)}</dd>
-          </div>
-          <div>
-            <dt>Seam</dt>
-            <dd data-testid="mine-seam">
-              x{formatNumber(seamMultiplier(state.run.mines))}, next at{' '}
-              {nextSeamAt(state.run.mines)} turrets bought
-            </dd>
-          </div>
-          <div>
-            <dt>Rich vein</dt>
-            <dd>
-              {vein.activeForS > 0
-                ? `active ${formatDuration(vein.activeForS)}`
-                : `in ${formatDuration(vein.nextInS)}`}
+            <dd data-testid="mine-count" ref={countRef}>
+              {formatNumber(miners)}
             </dd>
           </div>
           <div>
             <dt>Run time</dt>
             <dd>{formatDuration(state.run.elapsedS)}</dd>
           </div>
+          {(state.run.upgrades[OVERCHARGE_UPGRADE] ?? 0) > 0 && (
+            <div>
+              <dt>Overcharge</dt>
+              <dd data-testid="mine-overcharge">
+                {vein.activeForS > 0
+                  ? `10x for ${formatDuration(vein.activeForS)}`
+                  : `in ${formatDuration(vein.nextInS)}`}
+              </dd>
+            </div>
+          )}
         </dl>
+        <div class="seam" data-testid="mine-seam">
+          <span class="seam__label">
+            Seam x{formatMult(seamMultiplier(bought))}
+            <span class="muted">
+              {' '}
+              → x{formatMult(seamMultiplier(nextSeamAt(bought)))} at {nextSeamAt(bought)} bought
+            </span>
+          </span>
+          <span class="seam__pips" aria-hidden="true">
+            {Array.from({ length: ECONOMY.seamStep }, (_, i) => (
+              <span
+                key={i}
+                class={`seam__pip ${i < ECONOMY.seamStep - toSeam ? 'seam__pip--on' : ''}`}
+              />
+            ))}
+          </span>
+        </div>
       </Panel>
 
-      <button
-        type="button"
-        class="btn btn--block"
-        onClick={() => dispatch(() => store.actions.buyMine())}
-        data-testid="buy-mine"
-      >
-        Buy turret ({formatNumber(mineCost(state))} Dust)
-      </button>
+      <div class="buy-row">
+        <button
+          type="button"
+          class={`btn buy ${canBuy ? 'buy--ready' : 'btn--dim'}`}
+          onClick={() => buy(1)}
+          data-testid="buy-mine"
+          data-affordable={canBuy ? 'true' : 'false'}
+        >
+          <span
+            class="buy__fill"
+            aria-hidden="true"
+            style={{ transform: `scaleX(${Math.min(1, dust / cost)})` }}
+          />
+          <span class="buy__text">
+            Buy turret
+            <small>
+              {formatNumber(cost)} Dust
+              {canBuy ? '' : ` · ${timeToAfford(dust, cost, income)}`}
+            </small>
+          </span>
+        </button>
+        {toSeam > 1 && (
+          <button
+            type="button"
+            class={`btn buy ${canSeam ? 'buy--ready' : 'btn--dim'}`}
+            onClick={() => buy(toSeam)}
+            data-testid="buy-seam"
+            data-affordable={canSeam ? 'true' : 'false'}
+            aria-label={`Buy ${toSeam} turrets to reach the next Seam for ${formatNumber(seamCost)} Dust`}
+          >
+            <span
+              class="buy__fill"
+              aria-hidden="true"
+              style={{ transform: `scaleX(${Math.min(1, dust / seamCost)})` }}
+            />
+            <span class="buy__text">
+              Buy {toSeam} to Seam
+              <small>
+                {formatNumber(seamCost)} Dust
+                {canSeam ? '' : ` · ${timeToAfford(dust, seamCost, income)}`}
+              </small>
+            </span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

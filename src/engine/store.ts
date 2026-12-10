@@ -62,6 +62,7 @@ import {
 } from './tuning';
 import type { GameState, OpenResult, RefineResult, RevealedCard, RunState } from './types';
 import { newlyEarned } from './achievements';
+import { formatNumber } from './format';
 
 /** Tap-count achievements stop at this many lifetime taps; later taps skip the check. */
 const TAP_ACHIEVEMENT_MAX = 50;
@@ -172,8 +173,11 @@ export function createStore(opts: StoreOptions): GameStore {
   };
 
   const requireFunds = (s: GameState, currency: keyof GameState['currencies'], amount: number) => {
-    if (s.currencies[currency] < amount)
-      throw new ActionError('insufficient-funds', `need ${amount} ${currency}`);
+    if (s.currencies[currency] < amount) {
+      const short = formatNumber(Math.max(1, Math.ceil(amount - s.currencies[currency])));
+      const name = currency.charAt(0).toUpperCase() + currency.slice(1);
+      throw new ActionError('insufficient-funds', `Need ${short} more ${name}`);
+    }
     s.currencies[currency] -= amount;
   };
 
