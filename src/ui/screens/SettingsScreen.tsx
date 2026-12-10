@@ -7,6 +7,7 @@ import { hapticsSupported, installState, promptInstall } from '../platform';
 import { persistence } from '../persistence';
 import { useStore } from '../store-context';
 import { SavePanelBody } from './SavePanel';
+import { DiagnosticsPanel } from './DiagnosticsPanel';
 
 /** Install section: prompt where the browser supports it, instructions on iOS, hidden on native. */
 export function InstallPanel() {
@@ -145,6 +146,8 @@ export function SettingsScreen() {
           Hard reset
         </button>
       </Panel>
+
+      <DiagnosticsPanel />
 
       <p class="muted center">Facet {import.meta.env.DEV ? 'dev' : ''}</p>
 

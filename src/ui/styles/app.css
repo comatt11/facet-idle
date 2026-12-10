@@ -922,3 +922,19 @@ button {
 .mine-rate__count {
   display: inline-block;
 }
+
+/* Settings > Diagnostics log. */
+.diag-log {
+  max-height: 180px;
+  overflow: auto;
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: #0b0a12;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}

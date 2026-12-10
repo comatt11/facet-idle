@@ -6,8 +6,12 @@ import { StoreProvider } from './store-context';
 import { installNativeShell, isNative, onAppPause } from './platform';
 import { AudioProvider, createAudio } from './audio';
 import { bootPersistence, persistence } from './persistence';
+import { installDiagnostics } from './diagnostics';
 import './styles/app.css';
 import './styles/welcome-back.css';
+
+// Errors land in Settings > Diagnostics (the APK has no visible console).
+installDiagnostics();
 
 const store = createStore({ content: CONTENT });
 // Audio: no AudioContext until the first gesture; see src/ui/audio/audio.ts.
