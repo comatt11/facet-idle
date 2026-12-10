@@ -39,7 +39,7 @@ export function checkCatalog(content: Content): ValidationIssue[] {
   }
 
   const relics = content.gems.filter((g) => g.family === null);
-  if (relics.length !== 12) push('gems', `expected 12 relics, got ${relics.length}`);
+  if (relics.length !== 13) push('gems', `expected 13 relics, got ${relics.length}`);
   const relicEffectsUsed = new Set(relics.map((r) => r.relicEffect));
   for (const e of content.relicEffects)
     if (!relicEffectsUsed.has(e.id)) push(`relicEffects.${e.id}`, 'effect not on any relic');

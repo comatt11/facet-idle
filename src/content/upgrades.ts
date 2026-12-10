@@ -167,7 +167,7 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
     requires: 'quick-tear',
     effect: { kind: 'autoOpener', intervalS: 10 },
   },
-  // Refinery: Fine Grinder -> Crafting Bench -> Cheaper Craft, branch Star Polish.
+  // Refinery: Fine Grinder -> Crafting Bench -> Cheaper Craft, branches Star Polish and Fusion Press.
   {
     id: 'fine-grinder',
     tree: 'refinery',
@@ -210,5 +210,17 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
     costGrowth: UPGRADE_COST_GROWTH,
     requires: 'fine-grinder',
     effect: { kind: 'starPolish', mult: 3 },
+  },
+  {
+    id: 'fusion-press',
+    tree: 'refinery',
+    name: 'Fusion Press',
+    description:
+      'In an Open 10, three shattered duplicates of one rarity fuse into one gem of the next rarity, up to Legendary.',
+    maxLevel: 1,
+    baseCost: 600,
+    costGrowth: UPGRADE_COST_GROWTH,
+    requires: 'fine-grinder',
+    effect: { kind: 'fusion', minBatch: 10, topRarity: 'legendary' },
   },
 ];
