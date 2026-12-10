@@ -143,9 +143,6 @@ describe('Phase 1 actions (X0)', () => {
     const before = store.state.value;
     for (const call of [
       () => store.actions.challengeBoss(),
-      () => store.actions.rollCommissions('2026-12-10'),
-      () => store.actions.claimCommission(0),
-      () => store.actions.claimCommissionCrate(),
       () => store.actions.chooseGem(0, 0),
       () => store.actions.makeRadiant(content.gems[0]!.id),
     ])

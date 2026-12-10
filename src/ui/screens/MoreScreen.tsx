@@ -1,4 +1,5 @@
 import { claimableTrophies, formatDuration, formatNumber } from '@facet/engine';
+import { CommissionsCard } from '../commissions';
 import type { Route } from '../components/TabBar';
 import { Panel } from '../components/Panel';
 import { useStore } from '../store-context';
@@ -20,6 +21,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const claimed = tracked.filter((a) => paid.has(a.id)).length;
   return (
     <div class="stack" data-testid="screen-more">
+      <CommissionsCard />
       {LINKS.map((l) => (
         <button
           key={l.route}

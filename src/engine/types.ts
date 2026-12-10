@@ -146,6 +146,12 @@ export interface CommissionSlot {
   id: CommissionId;
   progress: number;
   claimed: boolean;
+  /**
+   * Lifetime counter (stats) value the job counts from, for kinds that follow a
+   * counter other systems own (lodes, bosses, Glints, packs, sealed packs).
+   * Absent on older saves: rebuilt as counter - progress on the next hook.
+   */
+  base?: number;
 }
 
 export interface CommissionsState {
