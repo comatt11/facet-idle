@@ -1,5 +1,5 @@
 import { useComputed, useSignal } from '@preact/signals';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import {
   computeMods,
   formatDuration,
@@ -33,6 +33,8 @@ import { Emplacements } from '../emplacements/Emplacements';
 import { Colossus } from '../colossus';
 import type { NavTarget } from '../screens';
 import { formatMult, PowerPanel } from './PowerPanel';
+import { Guard } from '../components/Guard';
+import { describeElement, describeError, logDiag } from '../diagnostics';
 
 interface Burst {
   id: number;
@@ -53,6 +55,45 @@ const FIRE_RATE_UPGRADE = 'deeper-shafts';
 const MINE_COLORS: readonly [string, string] = ['#9b6bff', '#e6dbff'];
 
 export { formatMult };
+
+/**
+ * A pointerdown inside the Mine's rectangle whose target is one of these is a
+ * real control or a layer the player can see (sheet, HUD, nav, Glint): it is not
+ * a mining tap. Anything else there that is not the Mine itself is an invisible
+ * layer swallowing the tap, so the Mine takes it anyway and logs what it was.
+ */
+export const RESCUE_SKIP = [
+  'button',
+  'a',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  '[role="button"]',
+  '[role="dialog"]',
+  '.sheet-backdrop',
+  '.modal-backdrop',
+  '.opening-overlay',
+  '.choice',
+  '.colossus-kill',
+  '.lab',
+  '.hud',
+  '.nextup',
+  'nav',
+].join(', ');
+
+/** True when a pointerdown at (x, y) on `target` should mine though it missed the Mine. */
+export function shouldRescueTap(
+  mine: Element,
+  target: Element | null,
+  x: number,
+  y: number,
+): boolean {
+  if (!target || mine.contains(target)) return false;
+  const r = mine.getBoundingClientRect();
+  if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+  return target.closest(RESCUE_SKIP) === null;
+}
 
 /** "12s" / "3m 20s" until `cost` is affordable at `income`, or '' when it already is. */
 export function timeToAfford(dust: number, cost: number, income: number): string {
@@ -95,14 +136,51 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
   // Tap Dust/s, shown apart from the turrets' idle rate.
   const tapRate = useTapRate();
 
-  const onTap = (e: PointerEvent) => {
-    const weak = live && (lodeRef.current?.onWeakPoint(e.clientX, e.clientY) ?? false);
+  const mineRef = useRef<HTMLButtonElement>(null);
+
+  /**
+   * One mining tap at a screen point. The engine credit comes first and the
+   * feedback after it is guarded: a failing effect is logged, never a lost tap.
+   */
+  const tapAt = (clientX: number, clientY: number, target: HTMLElement) => {
+    const weak = live && (lodeRef.current?.onWeakPoint(clientX, clientY) ?? false);
     let gained = 0;
     const ok = dispatch(() => {
       gained = lodeSource.tap(weak);
       return true;
     });
     if (!ok) return;
+    try {
+      tapEffects(clientX, clientY, target, weak, gained);
+    } catch (err) {
+      logDiag('tap-effects', describeError(err));
+    }
+  };
+
+  const onTap = (e: PointerEvent) => tapAt(e.clientX, e.clientY, e.currentTarget as HTMLElement);
+
+  // Latest tapAt for the document listener below (it is bound once).
+  const tapRef = useRef(tapAt);
+  tapRef.current = tapAt;
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const mine = mineRef.current;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!mine || !shouldRescueTap(mine, target, e.clientX, e.clientY)) return;
+      logDiag('tap-rescued', describeElement(target));
+      tapRef.current(e.clientX, e.clientY, mine);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, []);
+
+  const tapEffects = (
+    clientX: number,
+    clientY: number,
+    target: HTMLElement,
+    weak: boolean,
+    gained: number,
+  ) => {
     const settings = store.state.peek().settings;
     if (settings.haptics) void haptic(weak ? 'heavy' : 'light');
     tapRate.add(gained);
@@ -113,11 +191,11 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
     c.last = now;
     audio?.playClip('mineTap', { rate: 1 + c.n * 0.025 + Math.random() * 0.04 });
 
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
     const b: Burst = {
       id: burstId++,
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
+      x: clientX - rect.left,
+      y: clientY - rect.top,
       text: gained > 0 ? `+${formatNumber(gained)}` : '+',
       dx: Math.round((Math.random() * 2 - 1) * 28),
       big: c.n >= 8,
@@ -130,7 +208,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
     const gem = (live ? lodeRef.current?.body() : null) ?? gemRef.current;
     if (gem && typeof gem.animate === 'function') {
       const g = gem.getBoundingClientRect();
-      const tilt = ((e.clientX - (g.left + g.width / 2)) / Math.max(1, g.width)) * 14;
+      const tilt = ((clientX - (g.left + g.width / 2)) / Math.max(1, g.width)) * 14;
       gem.animate(
         [
           { transform: 'none' },
@@ -144,7 +222,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
     }
     const ps = fx();
     if (ps) {
-      const at = { x: e.clientX, y: e.clientY };
+      const at = { x: clientX, y: clientY };
       ps.burst({
         ...at,
         count: 5 + Math.min(c.n, 10),
@@ -194,7 +272,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       const batch = pendingBatch({ dust: gained });
       collectTo(
         'dust',
-        { x: e.clientX, y: e.clientY },
+        { x: clientX, y: clientY },
         {
           count: 1 + Math.min(3, Math.floor(c.n / 4)),
           colors: [cssVar('--accent', '#b388ff'), '#ffffff'],
@@ -276,42 +354,57 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       <button
         type="button"
         class={`mine${fighting ? ' mine--boss' : ''}`}
+        ref={mineRef}
         onPointerDown={onTap}
         aria-label={
           fighting ? 'Tap the boss; tap the weak point for a big hit' : 'Tap the lode for Dust'
         }
         data-testid="mine-tap"
       >
-        {live && <LodeHud source={lodeSource} content={store.content} />}
+        {live && (
+          <Guard name="LodeHud">
+            <LodeHud source={lodeSource} content={store.content} />
+          </Guard>
+        )}
         <span class="mine__stage" ref={stageRef}>
           {live ? (
-            <Lode
-              source={lodeSource}
-              content={store.content}
-              still={still}
-              haptics={state.settings.haptics}
-              handle={lodeRef}
-            />
+            <Guard name="Lode">
+              <Lode
+                source={lodeSource}
+                content={store.content}
+                still={still}
+                haptics={state.settings.haptics}
+                handle={lodeRef}
+              />
+            </Guard>
           ) : (
             <span ref={gemRef} class="mine__gem" aria-hidden="true">
               <Gem cut="trillion" colors={MINE_COLORS} rarity="epic" size={136} />
             </span>
           )}
-          <Turrets
-            count={turretLab ? turretLab.params.turrets : miners}
-            fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
-            shotsPerS={
-              turretLab
-                ? turretLab.params.rate
-                : fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)
-            }
-            look={turretLab ? turretLab.look : lookFromBattery(battery)}
-            still={still}
-            onHit={held.take}
-            onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
-          />
+          <Guard name="Turrets">
+            <Turrets
+              count={turretLab ? turretLab.params.turrets : miners}
+              fireRateLevel={state.run.upgrades[FIRE_RATE_UPGRADE] ?? 0}
+              shotsPerS={
+                turretLab
+                  ? turretLab.params.rate
+                  : fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1)
+              }
+              look={turretLab ? turretLab.look : lookFromBattery(battery)}
+              still={still}
+              onHit={held.take}
+              onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
+            />
+          </Guard>
         </span>
-        {live ? <LodePreview source={lodeSource} /> : <span class="mine__label">Tap to mine</span>}
+        {live ? (
+          <Guard name="LodePreview">
+            <LodePreview source={lodeSource} />
+          </Guard>
+        ) : (
+          <span class="mine__label">Tap to mine</span>
+        )}
         {bursts.value.map((b) => (
           <span
             key={b.id}
@@ -324,7 +417,9 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         ))}
       </button>
       {/* Turret expansion mount slots (T3, T6): render nothing until their packages land. */}
-      <VolleyButton stage={stageRef} />
+      <Guard name="VolleyButton">
+        <VolleyButton stage={stageRef} />
+      </Guard>
       {/* Rates and turret buying sit right under the stage: visible while mining. */}
       <div class="mine-bar" data-testid="mine-bar">
         <dl class="mine-rates">
@@ -392,26 +487,36 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
           )}
         </div>
       </div>
-      <Emplacements
-        stage={stageRef}
-        still={still}
-        onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
-      />
-      <SocketStrip />
+      <Guard name="Emplacements">
+        <Emplacements
+          stage={stageRef}
+          still={still}
+          onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
+        />
+      </Guard>
+      <Guard name="SocketStrip">
+        <SocketStrip />
+      </Guard>
 
-      <Colossus />
+      <Guard name="Colossus">
+        <Colossus />
+      </Guard>
 
       {live && (
-        <BossPanel
-          source={lodeSource}
-          onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
-        />
+        <Guard name="BossPanel">
+          <BossPanel
+            source={lodeSource}
+            onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
+          />
+        </Guard>
       )}
 
-      <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
-        {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
-        <BatteryEntry />
-      </PowerPanel>
+      <Guard name="PowerPanel">
+        <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
+          {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
+          <BatteryEntry />
+        </PowerPanel>
+      </Guard>
     </div>
   );
 }
