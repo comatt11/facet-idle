@@ -74,6 +74,7 @@ const content: Content = {
   seals: [],
   commissions: [],
   emplacements: [],
+  focusElements: [],
 };
 
 const T0 = 1_700_000_000_000;

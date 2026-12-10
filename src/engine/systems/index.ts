@@ -3,6 +3,7 @@
  * this order; mods.ts runs their `mods` hooks after the base modifiers.
  * A new system is one file here plus one line in SYSTEMS.
  */
+import { armorySystem } from './armory';
 import { automationSystem } from './automation';
 import { colossusSystem } from './colossus';
 import { commissionsSystem } from './commissions';
@@ -12,8 +13,10 @@ import { glintSystem } from './glint';
 import { lodeSystem } from './lode';
 import { radiantSystem } from './radiant';
 import { sealsSystem } from './seals';
+import { socketsSystem } from './sockets';
 import { trophiesSystem } from './trophies';
 import type { EngineSystem } from './types';
+import { volleySystem } from './volley';
 
 export type { ActionEvent, EngineSystem, SystemContext } from './types';
 
@@ -21,9 +24,14 @@ export type { ActionEvent, EngineSystem, SystemContext } from './types';
  * Hook order. Emplacements before lode (its tick updates the battery the lode
  * damage reads next action); automation and Colossus after lode (they see this
  * tick's breaks); trophies last: it sees counters the other systems updated in
- * the same action.
+ * the same action. Turret expansion (T0): volley first (its preTick is the
+ * Overcharge timer, before income); sockets and armory before emplacements so
+ * their mods hooks run first and emplacements can read Marks.
  */
 export const SYSTEMS: readonly EngineSystem[] = [
+  volleySystem,
+  socketsSystem,
+  armorySystem,
   emplacementsSystem,
   lodeSystem,
   sealsSystem,

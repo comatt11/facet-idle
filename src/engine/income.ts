@@ -14,6 +14,7 @@ import {
   seamMultiplier,
   totalMines,
   turretMult,
+  volleyActive,
 } from './economy';
 import { GLINT_TUNING } from './systems/glint';
 import { radiantIncomeMult } from './systems/radiant';
@@ -45,7 +46,7 @@ export interface IncomeFactor {
 export interface IncomeBreakdown {
   /** In display order. Product of every value equals `total`. */
   factors: IncomeFactor[];
-  /** incomePerSecond right now (Overcharge and Frenzy included). */
+  /** incomePerSecond right now (Volley and Frenzy included). */
   total: number;
   /** Turrets producing (bought plus Extra Turret). */
   turrets: number;
@@ -68,7 +69,7 @@ function incomeMultOf(
 export function incomeBreakdown(state: GameState, content: Content, mods: Mods): IncomeBreakdown {
   const turrets = totalMines(state, mods);
   const frenzy = state.glint.frenzyLeftS > 0 ? GLINT_TUNING.frenzyMult : 1;
-  const overcharge = mods.vein !== null && state.run.vein.activeForS > 0 ? mods.vein.mult : 1;
+  const volley = volleyActive(state, mods) && mods.volley ? mods.volley.mult : 1;
 
   const upgradeIncome = incomeMultOf(content.upgrades, state.run.upgrades);
   const prismLight = incomeMultOf(content.prismPerks, state.prismPerks);
@@ -86,7 +87,7 @@ export function incomeBreakdown(state: GameState, content: Content, mods: Mods):
     { id: 'renown', kind: 'mult', value: renownMult },
     { id: 'radiant', kind: 'mult', value: radiant },
     { id: 'prismLight', kind: 'mult', value: prismLight },
-    { id: 'burst', kind: 'mult', value: overcharge * frenzy },
+    { id: 'burst', kind: 'mult', value: volley * frenzy },
   ];
   if (Math.abs(other - 1) > 1e-9) factors.push({ id: 'other', kind: 'mult', value: other });
   return { factors, total: incomePerSecond(state, content, mods), turrets };

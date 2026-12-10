@@ -181,6 +181,7 @@ export const FIXTURE_CONTENT: Content = {
   seals: [],
   commissions: [],
   emplacements: [],
+  focusElements: [],
 };
 
 const DAY = 86_400_000;

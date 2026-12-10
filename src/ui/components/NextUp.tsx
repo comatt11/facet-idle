@@ -22,6 +22,8 @@ const ICONS: Record<GoalKind, string> = {
   refine: '✦',
   hardpoint: '⌖',
   colossus: '⬢',
+  socket: '◎',
+  mark: '✚',
 };
 
 /** Where a goal's tap lands: its tab, and the segment for sets, workshop and prisms. */

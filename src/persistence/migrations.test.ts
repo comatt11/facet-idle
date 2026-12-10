@@ -228,15 +228,17 @@ describe('migration 2 -> 3 (Phase 2)', () => {
       'wishlist',
     ] as const)
       expect(s[k], k).toEqual(v2[k]);
-    const run2 = v2.run as Record<string, unknown>;
+    const { vein, ...run2 } = v2.run as Record<string, unknown>;
     expect(s.run).toEqual({
       ...run2,
       battery: { gatlingRampS: 0, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0 },
+      // Schema 4 renamed run.vein to run.volley (same timer, no charges).
+      volley: { ...(vein as object), charges: 0 },
     });
     expect(s.records).toEqual({ ...(v2.records as object), bestRunDust: 0 });
     expect(s.settings).toEqual({
       ...(v2.settings as object),
-      automation: { foreman: true, quartermaster: true, autoChallenge: true },
+      automation: { foreman: true, quartermaster: true, autoChallenge: true, volley: true },
     });
     expect(s.stats).toEqual({
       ...(v2.stats as object),
@@ -244,6 +246,8 @@ describe('migration 2 -> 3 (Phase 2)', () => {
       colossiDefeated: 0,
       autoTurrets: 0,
       autoPacks: 0,
+      volleysFired: 0,
+      marksBought: 0,
     });
   });
 

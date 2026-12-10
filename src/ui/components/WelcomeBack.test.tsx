@@ -26,6 +26,7 @@ const content: Content = {
   seals: [],
   commissions: [],
   emplacements: [],
+  focusElements: [],
 };
 const card = (gemId: string, isNew = false) => ({
   gemId,

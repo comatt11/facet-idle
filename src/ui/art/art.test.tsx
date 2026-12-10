@@ -66,6 +66,7 @@ describe('fixture catalog', () => {
         seals: [],
         commissions: [],
         emplacements: [],
+        focusElements: [],
       }),
     ).toEqual([]);
   });

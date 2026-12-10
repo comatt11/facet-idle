@@ -37,6 +37,7 @@ import {
   packsBoughtThisRun,
   perkLevel,
   refinePrisms,
+  seamsFor,
   shatterShards,
   tapDust,
   tiersMeetingUnlock,
@@ -49,7 +50,8 @@ import { createEmitter } from './events';
 import type { PackRoll } from './packs';
 import { bestRarity, rollPack } from './packs';
 import { createRng } from './rng';
-import { createInitialState, freshBattery, freshLode } from './state';
+import { createInitialState, freshBattery, freshLode, freshVolley } from './state';
+import { batteryView } from './battery';
 import { computeMods } from './mods';
 import {
   FAMILY_COMPLETE_KEYS,
@@ -59,6 +61,8 @@ import {
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
 } from './tuning';
 import type {
+  ArmoryView,
+  BatteryView,
   BulkOpen,
   ColossusView,
   EmplacementView,
@@ -84,6 +88,9 @@ import { nextGoals } from './systems/goals';
 import { challengeBoss, lodeView } from './systems/lode';
 import { makeRadiant } from './systems/radiant';
 import { claimMilestone, claimTrophy, renown } from './systems/trophies';
+import { armoryView, buyMark } from './systems/armory';
+import { setSocket } from './systems/sockets';
+import { fireVolley } from './systems/volley';
 
 export interface Derived {
   /** Dust per second after every multiplier. */
@@ -111,6 +118,13 @@ export interface Derived {
   emplacements: ReadonlySignal<EmplacementView>;
   /** Phase 2: the Colossus HP bar. */
   colossus: ReadonlySignal<ColossusView>;
+  /**
+   * Turret expansion: the basic battery (rank, true fire rate, bolts, crits,
+   * heat, Volley, sockets, lode-damage chain). The renderer's one input.
+   */
+  battery: ReadonlySignal<BatteryView>;
+  /** Turret expansion: Armory Marks per hardpoint type. */
+  armory: ReadonlySignal<ArmoryView>;
 }
 
 export interface GameStore {
@@ -150,13 +164,19 @@ function draft(s: GameState): GameState {
       unlocked: [...s.emplacements.unlocked],
     },
     colossus: { ...s.colossus },
+    sockets: {
+      gems: [...s.sockets.gems],
+      open: [...s.sockets.open],
+      rewarded: [...s.sockets.rewarded],
+    },
+    armory: { marks: { ...s.armory.marks } },
     run: {
       ...s.run,
       packsOpened: { ...s.run.packsOpened },
       unlockedTiers: [...s.run.unlockedTiers],
       upgrades: { ...s.run.upgrades },
       bonusSlotUsed: { ...s.run.bonusSlotUsed },
-      vein: { ...s.run.vein },
+      volley: { ...s.run.volley },
       lode: {
         ...s.run.lode,
         upcoming: [...s.run.lode.upcoming],
@@ -402,18 +422,9 @@ export function createStore(opts: StoreOptions): GameStore {
   /** Advance time by dt seconds on a draft. */
   const advance = (s: GameState, m: Mods, dtS: number) => {
     if (dtS <= 0) return;
-    // Rich Veins timer.
-    if (m.vein) {
-      if (s.run.vein.activeForS > 0) {
-        s.run.vein.activeForS = Math.max(0, s.run.vein.activeForS - dtS);
-      } else {
-        s.run.vein.nextInS -= dtS;
-        if (s.run.vein.nextInS <= 0) {
-          s.run.vein.activeForS = m.vein.durationS;
-          s.run.vein.nextInS = m.vein.intervalS;
-        }
-      }
-    }
+    // preTick hook: the Volley timer (systems/volley.ts), before income.
+    const pre = makeCtx(m);
+    for (const sys of SYSTEMS) sys.preTick?.(s, dtS, pre);
     const income = incomePerSecond(s, content, m);
     const gained = income * dtS;
     addDust(s, gained);
@@ -440,7 +451,13 @@ export function createStore(opts: StoreOptions): GameStore {
   /** Buy one turret on a draft. Throws before changing anything when Dust is short. */
   const buyMineOn = (s: GameState, m: Mods, auto: boolean) => {
     requireFunds(s, 'dust', mineCost(s));
+    const rank = seamsFor(s.run.mines);
     s.run.mines += 1;
+    if (seamsFor(s.run.mines) > rank)
+      events.emit('seam.struck', {
+        rank: seamsFor(s.run.mines),
+        turrets: s.run.mines + m.extraMines,
+      });
     dispatchAction(s, m, auto ? { type: 'buyMine', auto } : { type: 'buyMine' });
   };
 
@@ -504,7 +521,7 @@ export function createStore(opts: StoreOptions): GameStore {
       unlockedTiers: unlocked,
       upgrades: {},
       bonusSlotUsed: {},
-      vein: { nextInS: 60, activeForS: 0 },
+      volley: freshVolley(),
       lode: freshLode(),
       battery: freshBattery(),
     };
@@ -546,6 +563,8 @@ export function createStore(opts: StoreOptions): GameStore {
     renown: computed(() => renown(state.value, content)),
     emplacements: computed(() => emplacementView(state.value, content, mods.value)),
     colossus: computed(() => colossusView(state.value, content, mods.value)),
+    battery: computed(() => batteryView(state.value, content, mods.value)),
+    armory: computed(() => armoryView(state.value, content)),
   };
 
   const actions: GameActions = {
@@ -795,6 +814,18 @@ export function createStore(opts: StoreOptions): GameStore {
       edit((s, m) => unlockEmplacement(s, id, makeCtx(m)));
     },
 
+    setSocket(slot, gemId) {
+      edit((s, m) => setSocket(s, slot, gemId, makeCtx(m)));
+    },
+
+    buyMark(type) {
+      edit((s, m) => buyMark(s, type, makeCtx(m)));
+    },
+
+    fireVolley() {
+      edit((s, m) => fireVolley(s, makeCtx(m)));
+    },
+
     markSeen(id) {
       const entry = state.value.collection[id];
       if (!entry || entry.seen) return;
@@ -840,7 +871,7 @@ export function createStore(opts: StoreOptions): GameStore {
       warp(seconds) {
         if (!(seconds > 0)) return;
         edit((s, m) => {
-          // One-second steps so veins and the auto-opener behave as in real time.
+          // One-second steps so Volleys and the auto-opener behave as in real time.
           let left = seconds;
           while (left > 0) {
             const dt = Math.min(1, left);

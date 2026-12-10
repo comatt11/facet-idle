@@ -10,6 +10,7 @@ import type {
   Currency,
   EmplacementTypeId,
   Family,
+  FocusSocketUnlock,
   GemId,
   LodeTraitId,
   PackTier,
@@ -22,9 +23,10 @@ import type {
 /**
  * 2: Phase 1 (lodes, seals, glints, trophies, commissions, Radiant).
  * 3: Phase 2 (emplacements, battery, Colossus, automation settings, bestRunDust).
+ * 4: Turret expansion (sockets, armory, run.vein -> run.volley, Auto-Volley setting).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -59,6 +61,8 @@ export interface AutomationSettings {
   foreman: boolean;
   quartermaster: boolean;
   autoChallenge: boolean;
+  /** Auto-Volley: fire a Volley as soon as a charge is ready (today's Overcharge cycle). Default on. */
+  volley: boolean;
 }
 
 export interface Stats {
@@ -84,6 +88,11 @@ export interface Stats {
   autoTurrets: number;
   /** Packs bought by Quartermaster. */
   autoPacks: number;
+  // Turret expansion
+  /** Lifetime Volleys fired (automatic and manual). */
+  volleysFired: number;
+  /** Lifetime Armory Marks bought. */
+  marksBought: number;
 }
 
 /** Where a queued pack came from. Everything except 'bought' is a free pack. */
@@ -192,6 +201,38 @@ export interface ColossusState {
   runDustStart: number;
 }
 
+/**
+ * Gem Sockets (turret expansion): owned gems socketed into the basic battery.
+ * Socketing consumes nothing. Persists through Refine.
+ */
+export interface SocketsState {
+  /** FOCUS_SOCKET_COUNT entries: the socketed gem, or null. No two share a family. */
+  gems: (GemId | null)[];
+  /** FOCUS_SOCKET_COUNT flags: socket i has opened (FOCUS_SOCKET_UNLOCKS[i]). Permanent. */
+  open: boolean[];
+  /** Families whose first-socket reward pack has been paid, in pay order. */
+  rewarded: Family[];
+}
+
+/** Armory (turret expansion): permanent Marks per hardpoint type. Survives Refine. */
+export interface ArmoryState {
+  /** Mark per type, 1..MARK_MAX. Every type starts at Mark I. */
+  marks: Record<EmplacementTypeId, number>;
+}
+
+/**
+ * Volley (turret expansion): the Overcharge burst as a charge. Replaces the
+ * schema 3 run.vein timer and keeps its fields. Resets on Refine.
+ */
+export interface VolleyState {
+  /** Seconds until the meter fills the next charge. */
+  nextInS: number;
+  /** Seconds left of the Volley firing now; 0 = none. */
+  activeForS: number;
+  /** Charges banked, 0..Mods.volley.bank. Auto-Volley fires instead of banking. */
+  charges: number;
+}
+
 export const GLINT_PRIZES = ['frenzy', 'strike', 'pack'] as const;
 export type GlintPrize = (typeof GLINT_PRIZES)[number];
 
@@ -248,8 +289,8 @@ export interface RunState {
   upgrades: Record<UpgradeId, number>;
   /** Family Rares "+1 gem once per run" consumed flags. */
   bonusSlotUsed: Record<string, boolean>;
-  /** Rich Veins timer, seconds until next vein / remaining vein duration. */
-  vein: { nextInS: number; activeForS: number };
+  /** Volley meter, banked charges and the burst in progress (was run.vein). */
+  volley: VolleyState;
   /** The breakable Mine gem (Phase 1). */
   lode: LodeState;
   /** Gatling ramp and Prism Lance stacks (Phase 2). */
@@ -292,6 +333,9 @@ export interface GameState {
   // Phase 2
   emplacements: EmplacementsState;
   colossus: ColossusState;
+  // Turret expansion
+  sockets: SocketsState;
+  armory: ArmoryState;
   run: RunState;
   settings: Settings;
   stats: Stats;
@@ -392,6 +436,9 @@ export const GOAL_KINDS = [
   // Phase 2
   'hardpoint',
   'colossus',
+  // Turret expansion
+  'socket',
+  'mark',
 ] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 
@@ -473,4 +520,100 @@ export interface ColossusView {
   damagePerSecond: number;
   /** Unix ms of the next arrival (none up), else null. */
   nextAt: number | null;
+}
+
+// ---------------------------------------------------------------------------
+// Turret expansion views (T0)
+// ---------------------------------------------------------------------------
+
+/** One Gem Socket for the socket strip and picker. */
+export interface SocketView {
+  slot: number;
+  open: boolean;
+  unlock: FocusSocketUnlock;
+  /** 0..1 toward the unlock (1 when open). */
+  progress: number;
+  gemId: GemId | null;
+  family: Family | null;
+  /** Element name of the socketed gem's family, or null. */
+  element: string | null;
+  /** Socket points of the socketed gem (rarity x stars x Radiant), 0 when empty. */
+  points: number;
+  /** The socketed gem's two colours (bolt and core tint), or null. */
+  colors: readonly [string, string] | null;
+}
+
+/** Derived.battery.volley: the Volley button and charge glow. */
+export interface VolleyView {
+  /** The Overcharge node is owned this run. */
+  owned: boolean;
+  /** Auto-Volley switch (Settings.automation.volley). */
+  auto: boolean;
+  charges: number;
+  /** Most charges that can be banked. */
+  bank: number;
+  /** 0..1 of the meter toward the next charge. */
+  fill: number;
+  nextInS: number;
+  /** A Volley is firing. */
+  active: boolean;
+  activeForS: number;
+  durationS: number;
+  /** Fire-rate multiplier during a Volley. */
+  mult: number;
+}
+
+/** One factor of the lode-damage chain for the Battery sheet. */
+export interface DamageChainLink {
+  id: 'turrets' | 'seam' | 'fireRate' | 'bolts' | 'crits' | 'income' | 'volley' | 'ring';
+  /** Count for 'turrets', a multiplier for the rest. */
+  value: number;
+}
+
+/**
+ * Derived.battery: everything the Mine draws for the basic battery. One input
+ * for the renderer (BatteryLook in src/ui/turrets) and the Battery sheet.
+ */
+export interface BatteryView {
+  /** Turrets on screen (bought plus Extra Turret). */
+  turrets: number;
+  /** Seams struck this run: the battery's plating rank. */
+  rank: number;
+  /** Shots per second per turret right now, Volley included (no visual clamp). */
+  shotsPerS: number;
+  /** Shots per second without a Volley. */
+  baseShotsPerS: number;
+  boltsPerShot: number;
+  /** Twin Barrels owned (boltsPerShot >= 2). */
+  twin: boolean;
+  critChance: number;
+  critMult: number;
+  /** Hot Bolts levels (crit colour step: 0 gold, then orange, then white). */
+  critTier: number;
+  /** 0..1 barrel heat from shotsPerS (BATTERY_HEAT). */
+  heat: number;
+  volley: VolleyView;
+  sockets: SocketView[];
+  /** Bolt colours, one per filled socket in slot order; empty = the default violet. */
+  boltColors: string[];
+  /** Lode-damage factors; their product (turrets x the rest) is lode damage per second on a Plain lode. */
+  chain: DamageChainLink[];
+}
+
+/** One hardpoint type in the Armory sheet. */
+export interface ArmoryTypeView {
+  id: EmplacementTypeId;
+  mark: number;
+  /** Placeable (Derived.emplacements.unlocked). Marks can be bought either way. */
+  unlocked: boolean;
+  /** Shards for the next Mark, or null at MARK_MAX. */
+  nextCost: number | null;
+  affordable: boolean;
+}
+
+/** Derived.armory. */
+export interface ArmoryView {
+  types: ArmoryTypeView[];
+  /** Marks bought across all types (0 at all Mark I). */
+  totalMarks: number;
 }

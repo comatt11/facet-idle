@@ -57,7 +57,7 @@ describe('Turrets tree', () => {
 
   it('Overcharge shows on turretFire while active', () => {
     const st = storeWith({ 'rich-veins': 1 }, (s) => {
-      s.run.vein = { nextInS: 60, activeForS: 3 };
+      s.run.volley = { nextInS: 60, activeForS: 3, charges: 0 };
     });
     expect(st.derived.turretFire.value.overcharged).toBe(true);
     expect(st.derived.turretFire.value.overchargeMult).toBe(10);

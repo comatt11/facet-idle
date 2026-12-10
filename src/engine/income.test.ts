@@ -49,7 +49,7 @@ describe('incomeBreakdown', () => {
 
   it('factors multiply to incomePerSecond with every source active', () => {
     const s = loaded();
-    s.run.vein = { nextInS: 0, activeForS: 5 };
+    s.run.volley = { nextInS: 0, activeForS: 5, charges: 0 };
     s.glint.frenzyLeftS = 4;
     const mods = computeMods(s, CONTENT);
     const b = incomeBreakdown(s, CONTENT, mods);
@@ -60,7 +60,7 @@ describe('incomeBreakdown', () => {
     for (const id of ['seam', 'turretUpgrades', 'collection', 'renown', 'radiant', 'prismLight'])
       expect(by[id], id).toBeGreaterThan(1);
     expect(by.prismLight).toBeCloseTo(2.5);
-    expect(by.burst).toBeCloseTo(mods.vein!.mult * GLINT_TUNING.frenzyMult);
+    expect(by.burst).toBeCloseTo(mods.volley!.mult * GLINT_TUNING.frenzyMult);
     expect(b.turrets).toBe(39);
   });
 

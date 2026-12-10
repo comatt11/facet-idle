@@ -1,7 +1,15 @@
 import type { Currency, PackTier } from '@facet/content';
-import { CURRENCIES, HARDPOINT_COUNT, LODE_TUNING, PACK_TIERS } from '@facet/content';
+import {
+  CURRENCIES,
+  EMPLACEMENT_TYPES,
+  FOCUS_SOCKET_COUNT,
+  HARDPOINT_COUNT,
+  LODE_TUNING,
+  PACK_TIERS,
+} from '@facet/content';
 import { seedState } from './rng';
 import type {
+  ArmoryState,
   AutomationSettings,
   BatteryState,
   ColossusState,
@@ -12,6 +20,8 @@ import type {
   LodeState,
   QueuedPack,
   Records,
+  SocketsState,
+  VolleyState,
 } from './types';
 import { SCHEMA_VERSION } from './types';
 
@@ -71,7 +81,23 @@ export const defaultAutomation = (): AutomationSettings => ({
   foreman: true,
   quartermaster: true,
   autoChallenge: true,
+  volley: true,
 });
+
+/** Turret expansion: no sockets open, nothing socketed. */
+export const freshSockets = (): SocketsState => ({
+  gems: Array.from({ length: FOCUS_SOCKET_COUNT }, () => null),
+  open: Array.from({ length: FOCUS_SOCKET_COUNT }, () => false),
+  rewarded: [],
+});
+
+/** Turret expansion: every type at Mark I. */
+export const freshArmory = (): ArmoryState => ({
+  marks: Object.fromEntries(EMPLACEMENT_TYPES.map((t) => [t, 1])) as ArmoryState['marks'],
+});
+
+/** Turret expansion: the Overcharge timer of a fresh run (first charge in 60 s). */
+export const freshVolley = (): VolleyState => ({ nextInS: 60, activeForS: 0, charges: 0 });
 
 export const freshCommissions = (): CommissionsState => ({
   dayKey: null,
@@ -109,6 +135,8 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
     wishlist: null,
     emplacements: freshEmplacements(),
     colossus: freshColossus(),
+    sockets: freshSockets(),
+    armory: freshArmory(),
     run: {
       elapsedS: 0,
       mines: 1,
@@ -116,7 +144,7 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       unlockedTiers: ['rough'],
       upgrades: {},
       bonusSlotUsed: {},
-      vein: { nextInS: 60, activeForS: 0 },
+      volley: freshVolley(),
       lode: freshLode(),
       battery: freshBattery(),
     },
@@ -141,6 +169,8 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       colossiDefeated: 0,
       autoTurrets: 0,
       autoPacks: 0,
+      volleysFired: 0,
+      marksBought: 0,
     },
   };
 }

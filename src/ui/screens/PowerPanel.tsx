@@ -121,18 +121,20 @@ export function powerRows(
   const overcharge = (s.run.upgrades[OVERCHARGE_UPGRADE] ?? 0) > 0;
   const frenzy = s.glint.frenzyLeftS > 0;
   if (overcharge || frenzy) {
-    const vein = s.run.vein;
+    const v = s.run.volley;
     const parts: string[] = [];
     if (frenzy) parts.push(`Frenzy ${Math.ceil(s.glint.frenzyLeftS)}s left`);
     if (overcharge)
       parts.push(
-        vein.activeForS > 0
-          ? `Overcharge ${formatDuration(vein.activeForS)} left`
-          : `Overcharge in ${formatDuration(vein.nextInS)}`,
+        v.activeForS > 0
+          ? `Volley ${formatDuration(v.activeForS)} left`
+          : v.charges > 0
+            ? `${v.charges} Volley ${v.charges === 1 ? 'charge' : 'charges'} ready`
+            : `Volley in ${formatDuration(v.nextInS)}`,
       );
     rows.push({
       id: 'burst',
-      label: overcharge && frenzy ? 'Overcharge + Frenzy' : overcharge ? 'Overcharge' : 'Frenzy',
+      label: overcharge && frenzy ? 'Volley + Frenzy' : overcharge ? 'Volley' : 'Frenzy',
       detail: <span data-testid="mine-overcharge">{parts.join(' · ')}</span>,
       value: mult('burst'),
       hot: at('burst') > 1,
