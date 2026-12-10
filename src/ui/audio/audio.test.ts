@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT } from '@facet/content';
+import { signal } from '@preact/signals-core';
+import type { GameStore } from '@facet/engine';
 import { createStore, EVENT_NAMES } from '@facet/engine';
 import type { AudioContextLike } from './audio';
 import { createAudio } from './audio';
@@ -110,7 +112,90 @@ describe('createAudio', () => {
       t += 1000;
       store.events.emit(e, {} as never); // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion
     }
-    expect(ctx.started.filter((s) => s === 'clip')).toHaveLength(EVENT_NAMES.length);
+    // Some events layer several clips (break + depth advance); every event plays at least one.
+    expect(ctx.started.filter((s) => s === 'clip').length).toBeGreaterThanOrEqual(
+      EVENT_NAMES.length - 1, // lode.break with boss=true is voiced by boss.win; {} is not a boss
+    );
+    for (const e of EVENT_NAMES) {
+      const before = ctx.started.length;
+      t += 1000;
+      store.events.emit(e, {});
+      expect(ctx.started.length, e).toBeGreaterThan(before);
+    }
+  });
+
+  it('layers payload variants and schedules them on the audio clock', async () => {
+    const audio = make();
+    await audio.unlock();
+    const before = ctx.started.length;
+    expect(
+      audio.playEvent('lode.break', {
+        depth: 12,
+        trait: 'rich',
+        boss: false,
+        dust: 1,
+        shards: 0,
+        packs: [],
+      }),
+    ).toBe(true);
+    // body + depth advance + rich sparkle
+    expect(ctx.started.length - before).toBe(3);
+    t += 1000;
+    expect(
+      audio.playEvent('lode.break', {
+        depth: 20,
+        trait: 'plain',
+        boss: true,
+        dust: 1,
+        shards: 0,
+        packs: [],
+      }),
+    ).toBe(false);
+  });
+
+  it('beats the boss timer from state, faster near the end', async () => {
+    const state = signal(store.state.value);
+    const fake = { events: store.events, state } as unknown as GameStore;
+    const audio = createAudio(fake, {
+      createContext: () => ctx,
+      win,
+      doc,
+      now: () => t,
+      defer: (fn) => fn(),
+    });
+    await audio.unlock();
+    const setLeft = (timeLeftS: number | null) => {
+      const s = state.value;
+      state.value = {
+        ...s,
+        run: {
+          ...s.run,
+          lode: {
+            ...s.run.lode,
+            boss:
+              timeLeftS === null
+                ? null
+                : { timeLeftS, durationS: 30, weakPointInS: 5, weakPointLeftS: 0 },
+          },
+        },
+      };
+    };
+    const clips = () => ctx.started.filter((x) => x === 'clip').length;
+    const n0 = clips();
+    setLeft(30);
+    expect(clips()).toBe(n0); // arming does not beat
+    setLeft(29.5); // ceil 30: same second
+    expect(clips()).toBe(n0);
+    setLeft(28.9); // 29 left, odd: calm beats are every other second
+    setLeft(27.9); // 28
+    expect(clips()).toBe(n0 + 1);
+    setLeft(4.5); // 5: urgent
+    expect(clips()).toBe(n0 + 2);
+    setLeft(null);
+    setLeft(30);
+    setLeft(29);
+    expect(clips()).toBe(n0 + 2);
+    audio.dispose();
   });
 
   it('throttles spammy HUD events', async () => {
