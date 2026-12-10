@@ -391,6 +391,13 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
             </button>
           )}
         </div>
+        {/* Boss Challenge sits right below Buy turret: visible while mining, outside the tap area. */}
+        {live && (
+          <BossPanel
+            source={lodeSource}
+            onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
+          />
+        )}
       </div>
       <Emplacements
         stage={stageRef}
@@ -400,13 +407,6 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       <SocketStrip />
 
       <Colossus />
-
-      {live && (
-        <BossPanel
-          source={lodeSource}
-          onChallenge={() => dispatch(() => (lodeSource.challenge(), true))}
-        />
-      )}
 
       <PowerPanel breakdown={breakdown} state={state} onNavigate={onNavigate}>
         {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
