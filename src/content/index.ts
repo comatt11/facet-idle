@@ -14,7 +14,7 @@ export { SETS, SET_EFFECT_IDS, FAMILY_COMPLETE_KEYS } from './sets';
 export { ACHIEVEMENTS } from './achievements';
 export { LODE_TUNING, LODE_TRAITS_DEF } from './lodes';
 export { SEAL_TUNING, SEALS_DEF } from './seals';
-export { COMMISSIONS } from './commissions';
+export { COMMISSIONS, COMMISSION_TUNING, HAUL_TUNING } from './commissions';
 import type { Content } from './types';
 import { GEMS } from './gems/index';
 import { RELIC_EFFECTS } from './relics';
