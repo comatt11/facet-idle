@@ -1,6 +1,7 @@
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { formatNumber } from '@facet/engine';
+import { useFireBed } from '../audio';
 import { popTarget } from '../fx';
 import { STAGE, layoutTurrets } from './layout';
 import { createTurretRenderer, type TurretRenderer } from './render';
@@ -68,6 +69,17 @@ export function Turrets({
       ? Math.max(MIN_SHOT_S, 1 / shotsPerS)
       : shotPeriodS(fireRateLevel);
   const layout = useMemo(() => layoutTurrets(count), [count]);
+  // Battery sound (T9): density and pitch follow the true fire rate, not the visual clamp.
+  useFireBed({
+    turrets: count,
+    shotsPerS: shotsPerS !== undefined && shotsPerS > 0 ? shotsPerS : 1 / period,
+    twin: look.barrel === 'twin',
+    critChance: look.critChance,
+    critTier: look.critTier,
+    volley: look.volley,
+    volleyFill: look.volleyFill,
+    still,
+  });
 
   useEffect(() => {
     const b = baseRef.current;

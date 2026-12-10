@@ -9,6 +9,7 @@ import type { GemId, PackTier, Rarity } from '@facet/content';
 import { GEMS, PACK_TIERS, RARITIES, RELIC_GEMS } from '@facet/content';
 import type { ClipId } from './clips';
 import { EVENT_CLIPS } from './clips';
+import { SOCKET_CLIPS } from './clips-turrets';
 import { firePlay } from './fire';
 
 export interface ClipPlay {
@@ -211,7 +212,50 @@ export const EVENT_CLIP_VARIANTS: Variants = {
     }
     return plays;
   },
+  // Turret expansion (T9) ----------------------------------------------------
+  // Each Seam rank climbs a whole step, up to an octave; the fanfare stays bright late.
+  'seam.struck': ({ rank }) => [{ clip: 'seamRankUp', rate: seamRate(rank) }],
+  // Slots 0..2 open a minor third apart.
+  'socket.open': ({ slot }) => [
+    { clip: 'socketOpen', rate: semis(Math.min(2, Math.max(0, slot ?? 0)) * 3) },
+  ],
+  'socket.set': ({ gemId, family, reward }) => {
+    if (gemId === null) return [{ clip: 'socketClear' }];
+    const plays: ClipPlay[] = [{ clip: family ? SOCKET_CLIPS[family] : 'socketLumen' }];
+    plays.push(...rarityLayer(gemRarity(gemId), 0.22));
+    if (reward?.length)
+      plays.push({ clip: 'packDrop', delay: 0.5, rate: semis(bestTier(reward) * 2) });
+    return plays;
+  },
+  'mark.bought': ({ mark, reward }) => {
+    const m = Math.min(5, Math.max(2, mark ?? 2));
+    // Mark II..V: two semitones higher each, so a player hears the track climb.
+    const plays: ClipPlay[] = [{ clip: 'markBoltDown', rate: semis((m - 2) * 2) }];
+    if (m === 3 || m === 5)
+      plays.push({ clip: 'markMajor', delay: 0.45, rate: semis(m === 5 ? 5 : 0) });
+    if (reward?.packs?.length)
+      plays.push({ clip: 'packDrop', delay: 0.9, rate: semis(bestTier(reward.packs) * 2) });
+    if (reward?.keys) plays.push({ clip: 'key', delay: 1.0 });
+    return plays;
+  },
+  // A second banked charge chimes a major third higher.
+  'volley.ready': ({ charges }) => [
+    { clip: 'volleyReady', rate: semis((charges ?? 1) >= 2 ? 4 : 0) },
+  ],
+  // Auto-Volley fires once a minute on every screen: a touch quieter than a tap.
+  'volley.fire': ({ auto, mult }) => [
+    {
+      clip: 'volleySlam',
+      gain: auto ? 0.75 : 1,
+      rate: semis(Math.min(4, Math.max(0, (mult ?? 2) - 2))),
+    },
+  ],
+  'volley.end': () => [{ clip: 'volleyEnd', gain: 0.7 }],
 };
+
+/** Seam fanfare rate: rank 1 as rendered, a whole step per rank, capped at an octave. */
+export const seamRate = (rank: number | undefined): number =>
+  semis(Math.min(12, Math.max(0, Math.floor(rank ?? 1) - 1) * 2));
 
 /** The plays for an event with this payload. Falls back to the event's default clip. */
 export function clipsForEvent<E extends GameEventName>(

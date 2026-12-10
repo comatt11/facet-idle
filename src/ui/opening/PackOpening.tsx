@@ -8,7 +8,8 @@
  * in the UI; WP2 should emit pack.opened / pack.bought only.
  */
 import type { Family, PackTier, Rarity, SealId } from '@facet/content';
-import type { OpenResult } from '@facet/engine';
+import type { GemPayoff, OpenResult } from '@facet/engine';
+import { gemPayoff } from '@facet/engine';
 import { useAudio } from '../audio/audio-context';
 import {
   centerOf,
@@ -659,6 +660,15 @@ export function PackOpening({
     () => (state.cards.length ? bestRarity(state.cards.map((c) => c.gem.rarity)) : undefined),
     [state.result],
   );
+  /** What each NEW card adds (income, set progress), read once per open. */
+  const payoffs = useMemo<(GemPayoff | null)[]>(() => {
+    const s = store.state.peek();
+    return state.cards.map((v) =>
+      v.card.isNew && v.card.gemId in s.collection
+        ? gemPayoff(s, store.content, v.card.gemId)
+        : null,
+    );
+  }, [state.result]);
   const lit = phase.kind === 'tell' || phase.kind === 'tear' || phase.kind === 'fan';
   const bulkView = phase.kind === 'bulk' || (phase.kind === 'summary' && !!state.bulk);
   const busy = phase.kind !== 'idle' && phase.kind !== 'summary';
@@ -745,6 +755,7 @@ export function PackOpening({
                   reducedMotion={reducedMotion}
                   speed={speed}
                   showcase={rarityIndex(v.gem.rarity) >= 4}
+                  payoff={payoffs[i] ?? null}
                   selected={rerollPick === i}
                   {...(canReroll(i)
                     ? { onTap: () => setRerollPick((p) => (p === i ? null : i)) }

@@ -2,9 +2,9 @@ import { useComputed, useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import {
   computeMods,
-  ECONOMY,
   formatDuration,
   formatNumber,
+  incomeBreakdown,
   mineCost,
   mineCostFor,
   nextSeamAt,
@@ -14,7 +14,6 @@ import {
 import { Gem } from '../art';
 import { useAudio } from '../audio/audio-context';
 import { pushBanner } from '../components/Banners';
-import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { centerOf, collectTo, cssVar, fx, fxReducedMotion, pendingBatch, pop, shake } from '../fx';
 import { haptic } from '../platform';
@@ -22,7 +21,7 @@ import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
 import { useHeldIncome } from './held-income';
 import { useTapRate } from './tap-rate';
-import { lookFromBattery, Turrets, useTurretLab, VolleyButton, volleyStatus } from '../turrets';
+import { lookFromBattery, Turrets, useTurretLab, VolleyButton } from '../turrets';
 import '../turrets/turrets.css';
 import { SocketStrip } from '../sockets';
 import { BatteryEntry } from '../battery';
@@ -32,6 +31,8 @@ import { useLodeSource } from '../mine/useLodeSource';
 import '../mine/mine.css';
 import { Emplacements } from '../emplacements/Emplacements';
 import { Colossus } from '../colossus';
+import type { NavTarget } from '../screens';
+import { formatMult, PowerPanel } from './PowerPanel';
 
 interface Burst {
   id: number;
@@ -51,9 +52,7 @@ const COMBO_GAP_MS = 380;
 const FIRE_RATE_UPGRADE = 'deeper-shafts';
 const MINE_COLORS: readonly [string, string] = ['#9b6bff', '#e6dbff'];
 
-/** Multipliers keep one decimal while small: x2.1, x4.4, x19.4, then x86, x1.2K. */
-export const formatMult = (m: number): string =>
-  m < 100 ? String(Math.round(m * 10) / 10) : formatNumber(m);
+export { formatMult };
 
 /** "12s" / "3m 20s" until `cost` is affordable at `income`, or '' when it already is. */
 export function timeToAfford(dust: number, cost: number, income: number): string {
@@ -66,7 +65,7 @@ export function timeToAfford(dust: number, cost: number, income: number): string
  * Mine screen. The whole upper panel is the tap target (the design wants the
  * primary action in the thumb zone, so the mine fills the lower half too).
  */
-export function MineScreen() {
+export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => void } = {}) {
   const store = useStore();
   const state = store.state.value;
   const bursts = useSignal<Burst[]>([]);
@@ -84,10 +83,11 @@ export function MineScreen() {
   const fighting = live && lodeSource.lode.value.boss !== null;
   const combo = useRef({ n: 0, last: 0, lastFly: 0 });
   // Bought turrets plus upgrade turrets (Extra Turret): every one of them produces.
-  const owned = useComputed(() => {
+  const breakdown = useComputed(() => {
     const s = store.state.value;
-    return s.run.mines + computeMods(s, store.content).extraMines;
+    return incomeBreakdown(s, store.content, computeMods(s, store.content));
   }).value;
+  const owned = breakdown.turrets;
   const miners = lab?.turrets ?? owned;
   const still = useReducedMotion(state.settings.reducedMotion);
   // Idle Dust shows up on the HUD as turret bolts land (not under reduced motion).
@@ -215,7 +215,7 @@ export function MineScreen() {
   const seamCost = mineCostFor(bought, toSeam);
   const canSeam = dust >= seamCost;
   const stageRef = useRef<HTMLSpanElement>(null);
-  const countRef = useRef<HTMLElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
 
   const buy = (n: number) => {
     const seamsBefore = seamsFor(store.state.peek().run.mines);
@@ -341,54 +341,16 @@ export function MineScreen() {
         />
       )}
 
-      {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
-      <BatteryEntry />
-
-      <Panel title="Output">
-        <dl class="kv">
-          <div>
-            <dt>Turret Dust / s</dt>
-            <dd data-testid="mine-income">{formatNumber(income)}</dd>
-          </div>
-          <div>
-            <dt>Tap Dust / s</dt>
-            <dd data-testid="mine-tap-income">{formatNumber(tapRate.rate.value)}</dd>
-          </div>
-          <div>
-            <dt>Turrets</dt>
-            <dd data-testid="mine-count" ref={countRef}>
-              {formatNumber(miners)}
-            </dd>
-          </div>
-          <div>
-            <dt>Run time</dt>
-            <dd>{formatDuration(state.run.elapsedS)}</dd>
-          </div>
-          {battery.volley.owned && (
-            <div>
-              <dt>Volley</dt>
-              <dd data-testid="mine-volley">{volleyStatus(battery.volley)}</dd>
-            </div>
-          )}
-        </dl>
-        <div class="seam" data-testid="mine-seam">
-          <span class="seam__label">
-            Seam x{formatMult(seamMultiplier(bought))}
-            <span class="muted">
-              {' '}
-              → x{formatMult(seamMultiplier(nextSeamAt(bought)))} at {nextSeamAt(bought)} bought
-            </span>
-          </span>
-          <span class="seam__pips" aria-hidden="true">
-            {Array.from({ length: ECONOMY.seamStep }, (_, i) => (
-              <span
-                key={i}
-                class={`seam__pip ${i < ECONOMY.seamStep - toSeam ? 'seam__pip--on' : ''}`}
-              />
-            ))}
-          </span>
-        </div>
-      </Panel>
+      <PowerPanel
+        breakdown={breakdown}
+        state={state}
+        tapRate={tapRate.rate.value}
+        onNavigate={onNavigate}
+        countRef={countRef}
+      >
+        {/* Turret expansion mount slot (T8): the Battery entry and sheet. */}
+        <BatteryEntry />
+      </PowerPanel>
 
       <div class="buy-row">
         <button
