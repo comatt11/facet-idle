@@ -14,6 +14,7 @@ import type { RefObject } from 'preact';
 import { useComputed } from '@preact/signals';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatNumber, type EmplacementView } from '@facet/engine';
+import { useFireSound } from '../audio';
 import { Panel } from '../components/Panel';
 import { shake } from '../fx';
 import { useStore } from '../store-context';
@@ -40,12 +41,9 @@ export interface EmplacementsProps {
   still: boolean;
   /** Damaging shots land here (stage-centre coords), like turret bolts. */
   onBolt?: ((x: number, y: number) => void) | undefined;
-  /** Fire sounds and other per-shot hooks. */
-  onShot?: RingCallbacks['onShot'];
-  onShellLand?: RingCallbacks['onShellLand'];
 }
 
-export function Emplacements({ stage, still, onBolt, onShot, onShellLand }: EmplacementsProps) {
+export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
   const store = useStore();
   const lab = useMemo(
     () => (typeof location === 'undefined' ? null : emplacementLabParams(location.search)),
@@ -76,12 +74,20 @@ export function Emplacements({ stage, still, onBolt, onShot, onShellLand }: Empl
   const ringKey = useComputed(() => ringSignature(source.view.value)).value;
   const view = useMemo(() => source.view.peek(), [ringKey, source]);
 
+  const fireSound = useFireSound();
   const cbs = useRef<RingCallbacks>({});
   cbs.current = {
     onBolt: (x, y) => onBolt?.(x, y),
     onLand: () => shake(stage.current, 4, 220),
-    onShot: (t, i) => onShot?.(t, i),
-    onShellLand: () => onShellLand?.(),
+    // Fire sounds (they throttle themselves; silent without audio).
+    onShot: (t, i) =>
+      fireSound.shot(t, {
+        ramp: i.ramp,
+        stacks: i.stacks,
+        gain: i.gain,
+        boss: t === 'lancer' && store.state.peek().run.lode.boss !== null,
+      }),
+    onShellLand: () => fireSound.impact('mortar'),
   };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<RingRenderer | null>(null);

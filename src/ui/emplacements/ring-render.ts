@@ -184,6 +184,33 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const y = Math.round(p.y - s * 0.55);
     const w = s * 2;
     const hgt = Math.round(s * 1.1);
+    // Clear a pocket in the battery so the hardpoint reads apart from the turrets behind it.
+    const manned = h.open && h.type !== null;
+    const rx = manned ? 34 : 28;
+    const ry = manned ? 36 : 22;
+    // Kept inside the stage so the pocket never shows a cut edge at the top.
+    const cy = Math.max(p.y - (manned ? 12 : 0), -STAGE.h / 2 + ry);
+    ctx.save();
+    ctx.translate(p.x, cy);
+    ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, 'rgba(14, 11, 24, 0.9)');
+    g.addColorStop(0.75, 'rgba(14, 11, 24, 0.85)');
+    g.addColorStop(1, 'rgba(14, 11, 24, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (manned) {
+      // A ring in the type's colour on the ground.
+      ctx.strokeStyle = LOOKS[h.type!].accent;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 6, 30, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.globalAlpha = h.open ? 1 : 0.5;
     ctx.fillStyle = '#1a1428';
     ctx.fillRect(x + 3, y, w - 6, hgt);
@@ -784,6 +811,10 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   };
 
   const anyAnim = () => anims.some((a) => a !== null);
+  const needsFx = () =>
+    anyAnim() ||
+    shooters.length > 0 ||
+    (input?.hardpoints.some((h) => h.boostedBy.length > 0) ?? false);
   let dirty = true;
   const redrawStatic = () => {
     if (!own) return;
@@ -807,6 +838,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     drawFx(dt);
     fxCtx.restore();
     active = own;
+    // Nothing left to animate (no shooters, no particles): stop costing the turret frame.
+    if (!needsFx() && !chips.length && !rings.length && !tracers.length)
+      stageOverlay.layers.delete(paint);
   };
   // No turret frames (no battery drawn): finish any placement animation at once.
   const watchdog =

@@ -2,6 +2,8 @@
 .hp-ring {
   position: absolute;
   inset: 0;
+  /* Above the turret battery whatever order the stage's children mount in. */
+  z-index: 1;
   pointer-events: none;
 }
 .hp-ring__canvas {

@@ -153,29 +153,6 @@ export function createMockEmplacements(
   const state = signal<GameState>(s0);
   const t = signal(0);
 
-  const progressOf = (
-    def: EmplacementDef,
-    s: GameState,
-  ): { progress: number; buyable: boolean } => {
-    const u = def.unlock;
-    const frac = (a: number, b: number) => Math.max(0, Math.min(1, a / Math.max(1, b)));
-    switch (u.kind) {
-      case 'start':
-        return { progress: 1, buyable: false };
-      case 'depthRecord':
-        return { progress: frac(s.records.bestDepth, u.depth), buyable: false };
-      case 'trophies':
-        return { progress: frac(s.trophiesClaimed.length, u.count), buyable: false };
-      case 'refines':
-        return { progress: frac(s.refines, u.count), buyable: false };
-      case 'depthAndPrisms':
-        return {
-          progress: frac(s.records.bestDepth, u.depth),
-          buyable: s.records.bestDepth >= u.depth && s.currencies.prisms >= u.prisms,
-        };
-    }
-  };
-
   const view = computed<EmplacementView>(() => {
     const s = state.value;
     const v = emplacementView(s, content, computeMods(s, content));
@@ -186,10 +163,6 @@ export function createMockEmplacements(
     const lance = v.hardpoints.some((h) => h.type === 'prism-lance' && h.strength > 0);
     return {
       ...v,
-      locked: v.locked.map((l) => {
-        const def = content.emplacements.find((e) => e.id === l.id);
-        return def ? { id: l.id, ...progressOf(def, s) } : l;
-      }),
       gatlingBonus: Math.min(1, ramp) * gat,
       lanceStacks: lance ? Math.floor((t.value * 2) % 26) : 0,
     };
@@ -221,8 +194,7 @@ export function createMockEmplacements(
       const s = state.peek();
       const def = content.emplacements.find((e) => e.id === id);
       if (!def || s.emplacements.unlocked.includes(id)) return false;
-      const { buyable } = progressOf(def, s);
-      if (!buyable) return false;
+      if (!view.peek().locked.find((l) => l.id === id)?.buyable) return false;
       state.value = {
         ...s,
         currencies: { ...s.currencies, prisms: s.currencies.prisms - prismCost(def) },
