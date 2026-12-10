@@ -26,7 +26,10 @@ describe('collection maths', () => {
   it('scores a full 0-star collection with the design weights', () => {
     // 6 families x (6*1 + 5*2 + 4*5 + 3*12 + 30 + 75) + 12 relics x 75
     const zeroStars = Object.fromEntries(
-      FIXTURE_CONTENT.gems.map((g) => [g.id, { stars: 0, overflow: 0, firstFound: 0, seen: true }]),
+      FIXTURE_CONTENT.gems.map((g) => [
+        g.id,
+        { stars: 0, overflow: 0, firstFound: 0, seen: true, radiant: false },
+      ]),
     );
     expect(collectionScore(FIXTURE_CONTENT, zeroStars)).toBe(6 * 177 + 12 * 75);
     expect(collectionScore(FIXTURE_CONTENT, {})).toBe(0);

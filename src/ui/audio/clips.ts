@@ -330,6 +330,27 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'tier.unlocked': 'tierUnlocked',
   'key.dropped': 'key',
   'achievement.unlocked': 'achievement',
+  // Phase 1 placeholders from the existing set; X8 gives each its own clip.
+  'lode.crack': 'mineTap',
+  'lode.break': 'shatter',
+  'boss.start': 'charge',
+  'boss.win': 'revealLegendary',
+  'boss.fail': 'whoosh',
+  'pack.granted': 'collect',
+  'glint.spawn': 'tellRare',
+  'glint.catch': 'collect',
+  'frenzy.start': 'charge',
+  'frenzy.end': 'whoosh',
+  'seal.crack': 'tear',
+  'choice.offered': 'tellEpic',
+  'choice.picked': 'cardNew',
+  'trophy.unlocked': 'achievement',
+  'trophy.claimed': 'coin',
+  'milestone.claimed': 'setComplete',
+  'commission.done': 'upgradeBuy',
+  'crate.ready': 'tierUnlocked',
+  'gem.crafted': 'cardNew',
+  'gem.radiant': 'revealMythic',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */

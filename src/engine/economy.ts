@@ -96,6 +96,8 @@ export interface Mods {
   bonusSlotFamilies: readonly Family[];
   startTiers: readonly PackTier[];
   headStart: { dust: number; roughPacks: number };
+  /** Chance (0..1) a bought pack is sealed: Sealwright levels plus what the seals system adds. */
+  sealChance: number;
 }
 
 export const upgradeLevel = (state: GameState, id: string): number => state.run.upgrades[id] ?? 0;
@@ -152,7 +154,12 @@ export function completedSets(state: GameState, content: Content): Set<string> {
   return out;
 }
 
-export function computeMods(state: GameState, content: Content): Mods {
+/**
+ * Modifiers from upgrades, perks, relics and sets only. Use computeMods (mods.ts),
+ * which adds the Phase 1 systems' adjustments; this exists so economy.ts does not
+ * import the systems registry (systems import economy).
+ */
+export function computeBaseMods(state: GameState, content: Content): Mods {
   const gems = gemById(content);
   const relics = new Set<string>();
   for (const id of Object.keys(state.collection)) {
@@ -213,6 +220,7 @@ export function computeMods(state: GameState, content: Content): Mods {
     bonusSlotFamilies,
     startTiers: [],
     headStart: { dust: 0, roughPacks: 0 },
+    sealChance: 0,
   };
 
   const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
@@ -282,6 +290,9 @@ export function computeMods(state: GameState, content: Content): Mods {
         break;
       case 'starPolish':
         m.starPolishMult = e.mult;
+        break;
+      case 'sealChance':
+        m.sealChance += e.perLevel * level;
         break;
     }
   }
@@ -429,7 +440,9 @@ export function mineCostFor(mines: number, count: number): number {
 /** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
 export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
   let queued = 0;
-  for (const t of state.packQueue) if (t === tier) queued++;
+  // Every queued pack counts, free ones included, as in schema 1 (head-start packs did). X9 decides
+  // whether free drops should raise prices.
+  for (const q of state.packQueue) if (q.tier === tier) queued++;
   return (state.run.packsOpened[tier] ?? 0) + queued;
 }
 

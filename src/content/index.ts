@@ -12,6 +12,9 @@ export { UPGRADES, UPGRADE_COST_GROWTH } from './upgrades';
 export { PRISM_PERKS, OFFLINE_BASE_CAP_HOURS, OFFLINE_BASE_RATE } from './perks';
 export { SETS, SET_EFFECT_IDS, FAMILY_COMPLETE_KEYS } from './sets';
 export { ACHIEVEMENTS } from './achievements';
+export { LODE_TUNING, LODE_TRAITS_DEF } from './lodes';
+export { SEAL_TUNING, SEALS_DEF } from './seals';
+export { COMMISSIONS } from './commissions';
 import type { Content } from './types';
 import { GEMS } from './gems/index';
 import { RELIC_EFFECTS } from './relics';
@@ -20,6 +23,9 @@ import { UPGRADES } from './upgrades';
 import { PRISM_PERKS } from './perks';
 import { SETS } from './sets';
 import { ACHIEVEMENTS } from './achievements';
+import { LODE_TRAITS_DEF } from './lodes';
+import { SEALS_DEF } from './seals';
+import { COMMISSIONS } from './commissions';
 
 /** The launch catalog. Validated once at startup with assertValidContent. */
 export const CONTENT: Content = {
@@ -30,4 +36,7 @@ export const CONTENT: Content = {
   sets: SETS,
   relicEffects: RELIC_EFFECTS,
   achievements: ACHIEVEMENTS,
+  lodeTraits: LODE_TRAITS_DEF,
+  seals: SEALS_DEF,
+  commissions: COMMISSIONS,
 };

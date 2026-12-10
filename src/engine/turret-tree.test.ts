@@ -7,7 +7,8 @@ import {
   createInitialState,
   createStore,
 } from './index';
-import { computeMods, turretMult } from './economy';
+import { computeMods } from './mods';
+import { turretMult } from './economy';
 import type { GameState } from './types';
 
 const T0 = 1_700_000_000_000;

@@ -22,6 +22,9 @@ const content: Content = {
   sets: [],
   relicEffects: [],
   achievements: [],
+  lodeTraits: [],
+  seals: [],
+  commissions: [],
 };
 const card = (gemId: string, isNew = false) => ({
   gemId,
@@ -50,6 +53,8 @@ describe('WelcomeBack', () => {
       awayS: 7200,
       dust: 1234567,
       opened: [],
+      haul: [],
+      lodesBroken: 0,
     });
     expect(getByText('2h 0m')).toBeTruthy();
     expect(getByTestId('welcome-back-dust').textContent).toBe('1.23M');
@@ -58,7 +63,14 @@ describe('WelcomeBack', () => {
   });
 
   it('notes when the cap applied', () => {
-    const { container } = mount({ elapsedS: 28800, awayS: 100000, dust: 0, opened: [] });
+    const { container } = mount({
+      elapsedS: 28800,
+      awayS: 100000,
+      dust: 0,
+      opened: [],
+      haul: [],
+      lodesBroken: 0,
+    });
     expect(container.querySelector('.welcome-back__cap')?.textContent).toContain('8h 0m');
   });
 
@@ -87,6 +99,8 @@ describe('WelcomeBack', () => {
           setsCompleted: [],
         },
       ],
+      haul: [],
+      lodesBroken: 0,
     });
     const items = Array.from(getByTestId('welcome-back-grid').querySelectorAll('li'));
     expect(items.map((li) => li.querySelector('.welcome-back__gem')?.textContent)).toEqual([

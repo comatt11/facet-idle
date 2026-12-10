@@ -18,7 +18,8 @@ export type { GreedyPolicyOptions } from './simulator';
 export * from './tuning';
 export { createFixtureContent } from './fixture';
 /** Resolved modifiers (offline cap/rate, Mk II interval...). Persistence previews offline earnings with it. */
-export { computeMods, packCost, packsBoughtThisRun } from './economy';
+export { packCost, packsBoughtThisRun } from './economy';
+export { computeMods } from './mods';
 /** Mine and seam maths for the Mine screen. */
 export { mineCost, mineCostAt, mineCostFor, nextSeamAt, seamMultiplier, seamsFor } from './economy';
 export { prismsForScore } from './economy';
@@ -26,3 +27,17 @@ export type { Mods, TurretFire } from './economy';
 export { turretFire, turretMult } from './economy';
 export { achievementProgress } from './achievements';
 export type { AchievementProgress } from './achievements';
+
+/** Phase 1 (X0): lode maths for the Mine screen, systems contract, fixtures for UI labs. */
+export { isBossDepth, lodeBaseHp } from './systems/lode';
+export type { ActionEvent, EngineSystem, SystemContext } from './systems';
+export {
+  FIXTURE_COMMISSIONS,
+  fixtureChoice,
+  fixtureCommissions,
+  fixtureGlint,
+  fixtureLode,
+  fixtureSealedQueue,
+  phase1FixtureState,
+} from './phase1-fixtures';
+export type { LodeFixtureOptions, Phase1FixtureOptions } from './phase1-fixtures';

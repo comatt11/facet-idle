@@ -2,8 +2,15 @@
  * Engine event names (WP0 contract). The audio module (WP8) maps every one of
  * these to a clip; the UI (WP3/WP5) listens for juice. Add names here, never ad hoc.
  */
-import type { Rarity } from '@facet/content';
-import type { OpenResult, RefineResult, RevealedCard } from './types';
+import type { AchievementId, Currency, GemId, LodeTraitId, Rarity, SealId } from '@facet/content';
+import type {
+  ChoiceOffer,
+  GlintPrize,
+  OpenResult,
+  QueuedPack,
+  RefineResult,
+  RevealedCard,
+} from './types';
 
 export interface GameEvents {
   'pack.hover': { tier: string };
@@ -31,6 +38,40 @@ export interface GameEvents {
   'tier.unlocked': { tier: string };
   'key.dropped': { amount: number };
   'achievement.unlocked': { id: string };
+  // Phase 1 ---------------------------------------------------------------
+  /** HP crossed 75 / 50 / 25%: stage 1 / 2 / 3. */
+  'lode.crack': { depth: number; stage: number };
+  'lode.break': {
+    depth: number;
+    trait: LodeTraitId;
+    boss: boolean;
+    dust: number;
+    shards: number;
+    /** Packs dropped (Geode, boss); also emitted as pack.granted. */
+    packs: QueuedPack[];
+  };
+  'boss.start': { depth: number; durationS: number };
+  'boss.win': { depth: number; packs: QueuedPack[]; firstClear: boolean };
+  /** Nothing is lost. readyInS: estimate until idle damage wins. */
+  'boss.fail': { depth: number; readyInS: number };
+  /** Free packs added to the queue by any source. Drives drop flights to the Packs tab. */
+  'pack.granted': { packs: QueuedPack[] };
+  'glint.spawn': { prize: GlintPrize; leftS: number };
+  'glint.catch': { prize: GlintPrize; streak: number; dust: number; packs: QueuedPack[] };
+  'frenzy.start': { durationS: number; mult: number };
+  'frenzy.end': Record<string, never>;
+  /** Emitted by the opening UI when the seal cracks (it owns reveal timing). */
+  'seal.crack': { seal: SealId; tier: string };
+  'choice.offered': { index: number; offer: ChoiceOffer };
+  'choice.picked': { gemId: GemId; shards: number };
+  'trophy.unlocked': { id: AchievementId };
+  'trophy.claimed': { id: AchievementId; reward: { currency: Currency; amount: number } | null };
+  'milestone.claimed': { step: number };
+  'commission.done': { slot: number; id: string };
+  /** All three Commissions of the day are claimed; the crate can be opened. */
+  'crate.ready': Record<string, never>;
+  'gem.crafted': { gemId: GemId };
+  'gem.radiant': { gemId: GemId };
 }
 
 export type GameEventName = keyof GameEvents;
@@ -60,6 +101,26 @@ export const EVENT_NAMES = [
   'tier.unlocked',
   'key.dropped',
   'achievement.unlocked',
+  'lode.crack',
+  'lode.break',
+  'boss.start',
+  'boss.win',
+  'boss.fail',
+  'pack.granted',
+  'glint.spawn',
+  'glint.catch',
+  'frenzy.start',
+  'frenzy.end',
+  'seal.crack',
+  'choice.offered',
+  'choice.picked',
+  'trophy.unlocked',
+  'trophy.claimed',
+  'milestone.claimed',
+  'commission.done',
+  'crate.ready',
+  'gem.crafted',
+  'gem.radiant',
 ] as const satisfies readonly GameEventName[];
 
 export const revealEventFor = (rarity: Rarity): GameEventName => `card.reveal.${rarity}`;

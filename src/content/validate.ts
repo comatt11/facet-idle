@@ -81,6 +81,52 @@ export function validateContent(content: Content): ValidationIssue[] {
     if (up.requires && !upgradeIds.has(up.requires))
       issues.push({ path: `upgrades.${up.id}`, message: `unknown requires ${up.requires}` });
   }
+
+  // Phase 1 tables. Each may be empty; when present, ids are unique and weights sum to 1.
+  dup(
+    'lodeTraits',
+    content.lodeTraits.map((t) => t.id),
+  );
+  dup(
+    'seals',
+    content.seals.map((t) => t.id),
+  );
+  dup(
+    'commissions',
+    content.commissions.map((c) => c.id),
+  );
+  const weightSum = (path: string, ws: readonly number[]) => {
+    if (ws.length === 0) return;
+    if (ws.some((w) => !(w >= 0)))
+      issues.push({ path, message: 'weights must be non-negative numbers' });
+    const sum = ws.reduce((a, w) => a + w, 0);
+    if (Math.abs(sum - 1) > 1e-6) issues.push({ path, message: `weights sum to ${sum}, not 1` });
+  };
+  weightSum(
+    'lodeTraits',
+    content.lodeTraits.map((t) => t.weight),
+  );
+  weightSum(
+    'seals',
+    content.seals.map((t) => t.weight),
+  );
+  for (const t of content.lodeTraits) {
+    if (!(t.hpMult > 0)) issues.push({ path: `lodeTraits.${t.id}`, message: 'hpMult must be > 0' });
+    if (!(t.minDepth >= 1))
+      issues.push({ path: `lodeTraits.${t.id}`, message: 'minDepth must be >= 1' });
+  }
+  for (const c of content.commissions) {
+    if (!(c.goal >= 1)) issues.push({ path: `commissions.${c.id}`, message: 'goal must be >= 1' });
+    if (c.kind === 'findRarity' && !c.rarity)
+      issues.push({ path: `commissions.${c.id}`, message: 'findRarity needs a rarity' });
+  }
+  for (const a of content.achievements) {
+    if (a.track !== undefined && (a.tier === undefined || a.goal === undefined))
+      issues.push({
+        path: `achievements.${a.id}`,
+        message: 'a tracked trophy needs tier and goal',
+      });
+  }
   return issues;
 }
 

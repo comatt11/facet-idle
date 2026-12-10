@@ -62,6 +62,9 @@ describe('fixture catalog', () => {
         sets: [],
         relicEffects,
         achievements: [],
+        lodeTraits: [],
+        seals: [],
+        commissions: [],
       }),
     ).toEqual([]);
   });

@@ -3,8 +3,8 @@
  * Content-independent: unknown gem or upgrade ids are tolerated here so that a
  * save made against a newer catalog still loads; the engine ignores unknown ids.
  */
-import { CURRENCIES, PACK_TIERS } from '@facet/content';
-import { SCHEMA_VERSION } from '@facet/engine';
+import { CURRENCIES, FAMILIES, LODE_TRAITS, PACK_TIERS, SEALS } from '@facet/content';
+import { CHOICE_SOURCES, GLINT_PRIZES, PACK_SOURCES, SCHEMA_VERSION } from '@facet/engine';
 
 type Raw = Record<string, unknown>;
 
@@ -56,8 +56,36 @@ export function validateState(raw: unknown): string[] {
     num(rng, 'rng', 'counter', { min: 0 });
   }
 
+  const oneOf = (
+    o: Raw,
+    path: string,
+    key: string,
+    allowed: readonly string[],
+    nullable = false,
+  ) => {
+    const v = o[key];
+    if (nullable && v === null) return;
+    if (!isStr(v) || !allowed.includes(v))
+      err(`${path}.${key}`, `expected one of ${allowed.join('|')}${nullable ? '|null' : ''}`);
+  };
+  const numArray = (v: unknown, path: string) => {
+    if (!Array.isArray(v)) return err(path, 'expected array');
+    v.forEach((x, i) => {
+      if (!isNum(x)) err(`${path}[${i}]`, 'expected finite number');
+    });
+  };
+
   numMap(raw.currencies, 'currencies', CURRENCIES);
-  strArray(raw.packQueue, 'packQueue', PACK_TIERS);
+  if (!Array.isArray(raw.packQueue)) err('packQueue', 'expected array');
+  else
+    raw.packQueue.forEach((q: unknown, i) => {
+      const p = `packQueue[${i}]`;
+      if (!isObj(q)) return err(p, 'expected object');
+      oneOf(q, p, 'tier', PACK_TIERS);
+      oneOf(q, p, 'seal', SEALS, true);
+      oneOf(q, p, 'family', FAMILIES, true);
+      oneOf(q, p, 'source', PACK_SOURCES);
+    });
 
   const collection = raw.collection;
   if (!isObj(collection)) err('collection', 'expected object');
@@ -72,6 +100,7 @@ export function validateState(raw: unknown): string[] {
       num(entry, p, 'overflow', { min: 0 });
       num(entry, p, 'firstFound', { min: 0 });
       bool(entry, p, 'seen');
+      bool(entry, p, 'radiant');
     }
   }
 
@@ -80,6 +109,60 @@ export function validateState(raw: unknown): string[] {
   num(raw, '', 'prismsEarnedFromScore', { min: 0 });
   num(raw, '', 'refines', { min: 0 });
   strArray(raw.achievements, 'achievements');
+  strArray(raw.trophiesClaimed, 'trophiesClaimed');
+  numArray(raw.milestonesClaimed, 'milestonesClaimed');
+
+  const records = raw.records;
+  if (!isObj(records)) err('records', 'expected object');
+  else {
+    num(records, 'records', 'bestDepth', { min: 0 });
+    numArray(records.bossDepths, 'records.bossDepths');
+  }
+
+  const glint = raw.glint;
+  if (!isObj(glint)) err('glint', 'expected object');
+  else {
+    num(glint, 'glint', 'nextInS', { min: 0 });
+    num(glint, 'glint', 'streak', { min: 0 });
+    num(glint, 'glint', 'frenzyLeftS', { min: 0 });
+    const a = glint.active;
+    if (a !== null) {
+      if (!isObj(a)) err('glint.active', 'expected object or null');
+      else {
+        num(a, 'glint.active', 'leftS', { min: 0 });
+        oneOf(a, 'glint.active', 'prize', GLINT_PRIZES);
+      }
+    }
+  }
+
+  const com = raw.commissions;
+  if (!isObj(com)) err('commissions', 'expected object');
+  else {
+    if (com.dayKey !== null && !isStr(com.dayKey))
+      err('commissions.dayKey', 'expected string or null');
+    bool(com, 'commissions', 'crateClaimed');
+    num(com, 'commissions', 'daysPlayed', { min: 0 });
+    if (!Array.isArray(com.slots)) err('commissions.slots', 'expected array');
+    else
+      com.slots.forEach((x: unknown, i) => {
+        const p = `commissions.slots[${i}]`;
+        if (!isObj(x)) return err(p, 'expected object');
+        if (!isStr(x.id)) err(`${p}.id`, 'expected string');
+        num(x, p, 'progress', { min: 0 });
+        bool(x, p, 'claimed');
+      });
+  }
+
+  if (!Array.isArray(raw.choices)) err('choices', 'expected array');
+  else
+    raw.choices.forEach((c: unknown, i) => {
+      const p = `choices[${i}]`;
+      if (!isObj(c)) return err(p, 'expected object');
+      strArray(c.gems, `${p}.gems`);
+      oneOf(c, p, 'source', CHOICE_SOURCES);
+    });
+
+  if (raw.wishlist !== null && !isStr(raw.wishlist)) err('wishlist', 'expected string or null');
 
   const run = raw.run;
   if (!isObj(run)) err('run', 'expected object');
@@ -99,6 +182,25 @@ export function validateState(raw: unknown): string[] {
     else {
       num(vein, 'run.vein', 'nextInS', { min: 0 });
       num(vein, 'run.vein', 'activeForS', { min: 0 });
+    }
+    const lode = run.lode;
+    if (!isObj(lode)) err('run.lode', 'expected object');
+    else {
+      num(lode, 'run.lode', 'depth', { min: 1 });
+      num(lode, 'run.lode', 'hp', { min: 0 });
+      num(lode, 'run.lode', 'maxHp', { min: 0 });
+      num(lode, 'run.lode', 'bossesCleared', { min: 0 });
+      oneOf(lode, 'run.lode', 'trait', LODE_TRAITS);
+      strArray(lode.upcoming, 'run.lode.upcoming', LODE_TRAITS);
+      if (lode.skin !== null && !isStr(lode.skin)) err('run.lode.skin', 'expected string or null');
+      bool(lode, 'run.lode', 'farming');
+      const boss = lode.boss;
+      if (boss !== null) {
+        if (!isObj(boss)) err('run.lode.boss', 'expected object or null');
+        else
+          for (const k of ['timeLeftS', 'durationS', 'weakPointInS', 'weakPointLeftS'])
+            num(boss, 'run.lode.boss', k, { min: 0 });
+      }
     }
   }
 
@@ -127,6 +229,10 @@ export function validateState(raw: unknown): string[] {
       'totalShardsEarned',
       'playTimeS',
       'bestRarityFound',
+      'lodesBroken',
+      'bossesBeaten',
+      'glintsCaught',
+      'sealedPacksOpened',
     ])
       num(stats, 'stats', k, { min: 0 });
   }

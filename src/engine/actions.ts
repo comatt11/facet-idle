@@ -3,20 +3,40 @@
  * change state. Every action is synchronous and either returns a result or
  * throws ActionError. WP2 implements them.
  */
-import type { GemId, PackTier, PrismPerkId, Rarity, UpgradeId } from '@facet/content';
-import type { GameState, OfflineResult, OpenResult, RefineResult, Settings } from './types';
+import type {
+  AchievementId,
+  GemId,
+  PackTier,
+  PrismPerkId,
+  Rarity,
+  UpgradeId,
+} from '@facet/content';
+import type {
+  GameState,
+  OfflineResult,
+  OpenResult,
+  QueuedPack,
+  RefineResult,
+  Settings,
+} from './types';
 
 export interface GameActions {
   /** Advance the simulation by dt seconds. Call from the game loop; never from UI handlers. */
   tick(dtS: number): void;
-  /** Tap the active mine for a Dust burst. */
-  tap(): void;
+  /**
+   * Tap the active mine for a Dust burst. Also damages the lode; `weak: true`
+   * when the tap landed on a boss weak point (the engine checks one is showing).
+   */
+  tap(opts?: { weak?: boolean }): void;
   /** Buy an additional mine with Dust. */
   buyMine(): void;
   /** Buy `count` packs of a tier into the queue. Throws on locked tier or insufficient funds. */
   buyPack(tier: PackTier, count?: number): void;
-  /** Open the next queued pack. Contents are fully rolled and applied before returning. */
-  openPack(): OpenResult;
+  /**
+   * Open a queued pack: `index` into packQueue, default 0 (the head). Contents are
+   * fully rolled and applied before returning.
+   */
+  openPack(index?: number): OpenResult;
   /** Open up to `count` queued packs for the bulk grid. */
   openPacks(count: number): OpenResult[];
   /** Spend 1 Key to reroll one card of the most recent open. */
@@ -27,6 +47,30 @@ export interface GameActions {
   craftGem(id: GemId): void;
   /** Prestige. Throws 'not-available' below the score threshold. */
   refine(): RefineResult;
+  // Phase 1 -----------------------------------------------------------------
+  /** Start the boss fight at a boss depth. Throws 'not-available' away from one or mid-fight. */
+  challengeBoss(): void;
+  /** Catch the Glint on screen. Throws 'not-available' when none is showing. */
+  catchGlint(): void;
+  /** Claim an unlocked trophy's reward. Throws if locked or already claimed. */
+  claimTrophy(id: AchievementId): void;
+  /** Claim a collection milestone step (1 = 10 unique gems). Throws if not reached or claimed. */
+  claimMilestone(step: number): void;
+  /**
+   * Draw today's Commissions if `dayKey` (local day, "YYYY-MM-DD") differs from the
+   * stored one. Idempotent for the same day. The UI passes the clock's day; the engine has none.
+   */
+  rollCommissions(dayKey: string): void;
+  /** Claim a finished Commission slot (0..2). */
+  claimCommission(slot: number): void;
+  /** Open the daily crate once all three slots are claimed. */
+  claimCommissionCrate(): void;
+  /** Keep gem `pick` (0..2) of pending Jeweler's Choice `offer` (index into state.choices). */
+  chooseGem(offer: number, pick: number): void;
+  /** Pin a gem for crafting, or null to clear. */
+  setWishlist(id: GemId | null): void;
+  /** Spend overflow duplicates to make a 5-star gem Radiant. Throws if short. */
+  makeRadiant(id: GemId): void;
   /** Compute and apply offline earnings for the gap up to `nowMs`. Returns what was granted. */
   collectOffline(nowMs: number): OfflineResult;
   /** Clear the NEW badge. */
@@ -40,5 +84,7 @@ export interface GameActions {
     /** Force the next roll's best rarity. */
     forceRarity(rarity: Rarity | null): void;
     warp(seconds: number): void;
+    /** Add packs straight to the queue (any seal, source 'debug' by default). */
+    grantPacks(packs: QueuedPack[]): void;
   };
 }

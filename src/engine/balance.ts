@@ -5,14 +5,8 @@
  */
 import type { Content, PackTier } from '@facet/content';
 import { PACK_TIERS } from '@facet/content';
-import {
-  computeMods,
-  mineCostFor,
-  mineOutput,
-  nextSeamAt,
-  packCost,
-  packsBoughtThisRun,
-} from './economy';
+import { computeMods } from './mods';
+import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
 import { ActionError } from './errors';
 import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';

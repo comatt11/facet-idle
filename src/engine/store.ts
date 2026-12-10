@@ -27,7 +27,6 @@ import {
   collectionScore,
   completedSets,
   turretFire,
-  computeMods,
   craftCost,
   gemById,
   incomePerSecond,
@@ -50,7 +49,8 @@ import { createEmitter } from './events';
 import type { PackRoll } from './packs';
 import { bestRarity, rollPack } from './packs';
 import { createRng } from './rng';
-import { createInitialState } from './state';
+import { createInitialState, freshLode } from './state';
+import { computeMods } from './mods';
 import {
   FAMILY_COMPLETE_KEYS,
   GEODE_INCOME_SECONDS,
@@ -60,9 +60,28 @@ import {
   REROLL_KEY_COST,
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
 } from './tuning';
-import type { GameState, OpenResult, RefineResult, RevealedCard, RunState } from './types';
+import type {
+  GameState,
+  Goal,
+  LodeView,
+  OfflineResult,
+  OpenResult,
+  QueuedPack,
+  RefineResult,
+  RevealedCard,
+  RunState,
+} from './types';
 import { newlyEarned } from './achievements';
 import { formatNumber } from './format';
+import type { ActionEvent, SystemContext } from './systems';
+import { SYSTEMS } from './systems';
+import { chooseGem } from './systems/choice';
+import { claimCommission, claimCommissionCrate, rollCommissions } from './systems/commissions';
+import { catchGlint } from './systems/glint';
+import { nextGoals } from './systems/goals';
+import { challengeBoss, lodeView } from './systems/lode';
+import { makeRadiant } from './systems/radiant';
+import { claimMilestone, claimTrophy, renown } from './systems/trophies';
 
 /** Tap-count achievements stop at this many lifetime taps; later taps skip the check. */
 const TAP_ACHIEVEMENT_MAX = 50;
@@ -83,6 +102,12 @@ export interface Derived {
   nextPackTell: ReadonlySignal<Rarity | null>;
   /** Turret fire for the Mine screen: shots/s per turret, bolts, crits, Overcharge. Drives the on-screen fire rate. */
   turretFire: ReadonlySignal<TurretFire>;
+  /** The breakable Mine gem: HP fraction, damage per second, boss readiness. */
+  lode: ReadonlySignal<LodeView>;
+  /** Next-up strip goals, best first. */
+  nextGoals: ReadonlySignal<Goal[]>;
+  /** Renown from claimed trophies as a fraction (0.12 = +12% Dust). */
+  renown: ReadonlySignal<number>;
 }
 
 export interface GameStore {
@@ -111,6 +136,12 @@ function draft(s: GameState): GameState {
     pity: { ...s.pity },
     prismPerks: { ...s.prismPerks },
     achievements: [...s.achievements],
+    trophiesClaimed: [...s.trophiesClaimed],
+    milestonesClaimed: [...s.milestonesClaimed],
+    records: { ...s.records, bossDepths: [...s.records.bossDepths] },
+    glint: { ...s.glint, active: s.glint.active && { ...s.glint.active } },
+    commissions: { ...s.commissions, slots: s.commissions.slots.map((x) => ({ ...x })) },
+    choices: [...s.choices],
     run: {
       ...s.run,
       packsOpened: { ...s.run.packsOpened },
@@ -118,6 +149,11 @@ function draft(s: GameState): GameState {
       upgrades: { ...s.run.upgrades },
       bonusSlotUsed: { ...s.run.bonusSlotUsed },
       vein: { ...s.run.vein },
+      lode: {
+        ...s.run.lode,
+        upcoming: [...s.run.lode.upcoming],
+        boss: s.run.lode.boss && { ...s.run.lode.boss },
+      },
     },
     settings: { ...s.settings, audio: { ...s.settings.audio } },
     stats: { ...s.stats },
@@ -153,6 +189,8 @@ export function createStore(opts: StoreOptions): GameStore {
     achievementsDirty = false;
     for (const id of newlyEarned(s, content)) {
       s.achievements.push(id);
+      // Paid on unlock until X3 moves rewards to claimTrophy: record it as claimed.
+      s.trophiesClaimed.push(id);
       const reward = achievementById.get(id)?.reward;
       if (reward) {
         if (reward.currency === 'shards') addShards(s, reward.amount);
@@ -161,6 +199,34 @@ export function createStore(opts: StoreOptions): GameStore {
       }
       events.emit('achievement.unlocked', { id });
     }
+  };
+
+  /** Context handed to system hooks (src/engine/systems). */
+  const makeCtx = (m: Mods): SystemContext => ({
+    content,
+    events,
+    now,
+    mods: m,
+    addDust: (s, amount) => addDust(s, amount),
+    addShards: (s, amount) => addShards(s, amount),
+    grantPacks: (s, packs) => {
+      if (packs.length === 0) return;
+      s.packQueue.push(...packs);
+      events.emit('pack.granted', { packs });
+    },
+    withRng: (s, fn) => {
+      const rng = createRng(s.rng);
+      const out = fn(rng);
+      s.rng = rng.state();
+      return out;
+    },
+    income: (s) => incomePerSecond(s, content, computeMods(s, content)),
+  });
+
+  /** Action dispatch hook: every system sees every state-changing action. */
+  const dispatchAction = (s: GameState, m: Mods, a: ActionEvent) => {
+    const ctx = makeCtx(m);
+    for (const sys of SYSTEMS) sys.action?.(s, a, ctx);
   };
 
   /** Run `fn` on a draft and commit it. Throws from `fn` leave state untouched. */
@@ -218,7 +284,13 @@ export function createStore(opts: StoreOptions): GameStore {
     };
     const entry = s.collection[gem.id];
     if (!entry) {
-      s.collection[gem.id] = { stars: 0, overflow: 0, firstFound: now(), seen: false };
+      s.collection[gem.id] = {
+        stars: 0,
+        overflow: 0,
+        firstFound: now(),
+        seen: false,
+        radiant: false,
+      };
       card.isNew = true;
     } else if (gem.rarity === 'common' && gem.family !== null && m.commonDupesToDust) {
       card.dust = GEODE_INCOME_SECONDS * income;
@@ -267,17 +339,26 @@ export function createStore(opts: StoreOptions): GameStore {
     const stepBefore = Math.floor(uniqueBefore / MILESTONE_UNIQUE_STEP);
     const stepAfter = Math.floor(uniqueAfter / MILESTONE_UNIQUE_STEP);
     for (let step = stepBefore + 1; step <= stepAfter; step++) {
+      // Paid on reach until X3 moves milestones to claimMilestone: record it as claimed.
+      if (s.milestonesClaimed.includes(step)) continue;
       addShards(s, MILESTONE_SHARDS_PER_STEP * step);
+      s.milestonesClaimed.push(step);
     }
   };
 
-  const openOne = (s: GameState, m: Mods): OpenResult => {
-    const tier = s.packQueue.shift();
-    if (!tier) throw new ActionError('empty-queue', 'no packs queued');
+  const openOne = (s: GameState, m: Mods, index = 0): OpenResult => {
+    if (s.packQueue.length === 0) throw new ActionError('empty-queue', 'no packs queued');
+    if (!Number.isInteger(index) || index < 0 || index >= s.packQueue.length)
+      throw new ActionError('invalid', `no queued pack at ${index}`);
+    const queued = s.packQueue.splice(index, 1)[0]!;
+    const tier = queued.tier;
     const pack = packById.get(tier);
     if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
     const rng = createRng(s.rng);
-    const roll = rollPack(s, content, m, pack, rng, { forceRarity: forcedRarity.peek() });
+    const roll = rollPack(s, content, m, pack, rng, {
+      forceRarity: forcedRarity.peek(),
+      queued,
+    });
     forcedRarity.value = null;
     s.rng = rng.state();
 
@@ -293,6 +374,7 @@ export function createStore(opts: StoreOptions): GameStore {
     if (pack.pity) s.pity[tier] = roll.pityHit ? 0 : s.pity[tier] + 1;
     s.run.packsOpened[tier] += 1;
     s.stats.totalPacksOpened += 1;
+    if (queued.seal) s.stats.sealedPacksOpened += 1;
     if (roll.keysDropped > 0) {
       s.currencies.keys += roll.keysDropped;
       events.emit('key.dropped', { amount: roll.keysDropped });
@@ -305,6 +387,8 @@ export function createStore(opts: StoreOptions): GameStore {
 
     const result: OpenResult = {
       tier,
+      seal: queued.seal,
+      source: queued.source,
       cards,
       newGems: cards.filter((c) => c.isNew).length,
       starsGained: cards.filter((c) => starred.has(c)).length,
@@ -314,6 +398,8 @@ export function createStore(opts: StoreOptions): GameStore {
     };
     lastOpen = { result, roll };
     achievementsDirty = true;
+    const ctx = makeCtx(m);
+    for (const sys of SYSTEMS) sys.packOpened?.(s, result, ctx);
     events.emit('pack.opened', result);
     return result;
   };
@@ -340,6 +426,10 @@ export function createStore(opts: StoreOptions): GameStore {
     s.stats.playTimeS += dtS;
     events.emit('hud.dust.tick', { dust: gained });
 
+    // Tick hook: lodes, Glints, Frenzy.
+    const ctx = makeCtx(m);
+    for (const sys of SYSTEMS) sys.tick?.(s, dtS, ctx);
+
     // Auto-Opener.
     if (m.autoOpenerIntervalS !== null && s.packQueue.length > 0) {
       autoAcc += dtS;
@@ -364,6 +454,7 @@ export function createStore(opts: StoreOptions): GameStore {
       upgrades: {},
       bonusSlotUsed: {},
       vein: { nextInS: 60, activeForS: 0 },
+      lode: freshLode(),
     };
   };
 
@@ -387,16 +478,20 @@ export function createStore(opts: StoreOptions): GameStore {
     ),
     nextPackTell: computed(() => {
       const s = state.value;
-      const tier = s.packQueue[0];
-      const pack = tier ? packById.get(tier) : undefined;
-      if (!pack) return null;
+      const head = s.packQueue[0];
+      const pack = head ? packById.get(head.tier) : undefined;
+      if (!head || !pack) return null;
       // Preview with a copy of the RNG: the real open draws the same numbers.
       const roll = rollPack(s, content, mods.value, pack, createRng(s.rng), {
         forceRarity: forcedRarity.value,
+        queued: head,
       });
       return bestRarity(roll.slots);
     }),
     turretFire: computed(() => turretFire(state.value, mods.value)),
+    lode: computed(() => lodeView(state.value, content, mods.value)),
+    nextGoals: computed(() => nextGoals(state.value, content, mods.value, derived.lode.value)),
+    renown: computed(() => renown(state.value, content)),
   };
 
   const actions: GameActions = {
@@ -405,19 +500,22 @@ export function createStore(opts: StoreOptions): GameStore {
       edit((s, m) => advance(s, m, dtS));
     },
 
-    tap() {
+    tap(opts) {
       edit((s, m) => {
-        addDust(s, tapDust(s, content, m));
+        const dust = tapDust(s, content, m);
+        addDust(s, dust);
         s.stats.totalTaps += 1;
         if (s.stats.totalTaps <= TAP_ACHIEVEMENT_MAX) achievementsDirty = true;
+        dispatchAction(s, m, { type: 'tap', weak: opts?.weak === true, dust });
       });
     },
 
     buyMine() {
-      edit((s) => {
+      edit((s, m) => {
         requireFunds(s, 'dust', mineCost(s));
         s.run.mines += 1;
         achievementsDirty = true;
+        dispatchAction(s, m, { type: 'buyMine' });
       });
     },
 
@@ -431,7 +529,10 @@ export function createStore(opts: StoreOptions): GameStore {
         const bought = packsBoughtThisRun(s, tier);
         const total = packCost(pack, m, bought, count);
         requireFunds(s, pack.price.currency, total);
-        for (let i = 0; i < count; i++) s.packQueue.push(tier);
+        const packs: QueuedPack[] = [];
+        for (let i = 0; i < count; i++)
+          packs.push({ tier, seal: null, family: null, source: 'bought' });
+        s.packQueue.push(...packs);
         // Fool's Coin: each Dust pack has a chance to be refunded.
         if (m.freePackChance > 0 && pack.price.currency === 'dust') {
           const rng = createRng(s.rng);
@@ -439,12 +540,13 @@ export function createStore(opts: StoreOptions): GameStore {
             if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
           s.rng = rng.state();
         }
+        dispatchAction(s, m, { type: 'buyPack', tier, count, packs });
         events.emit('pack.bought', { tier, count });
       });
     },
 
-    openPack() {
-      return edit((s, m) => openOne(s, m));
+    openPack(index = 0) {
+      return edit((s, m) => openOne(s, m, index));
     },
 
     openPacks(count) {
@@ -499,12 +601,13 @@ export function createStore(opts: StoreOptions): GameStore {
         const slots = roll.slots.slice();
         slots[cardIndex] = { gem, forced: false };
         lastOpen = { result: next, roll: { ...roll, slots } };
+        dispatchAction(s, m, { type: 'rerollCard', index: cardIndex, result: next });
         return next;
       });
     },
 
     buyUpgrade(id) {
-      edit((s) => {
+      edit((s, m) => {
         const def = content.upgrades.find((u) => u.id === id);
         if (!def) throw new ActionError('invalid', `unknown upgrade ${id}`);
         const level = upgradeLevel(s, id);
@@ -514,18 +617,20 @@ export function createStore(opts: StoreOptions): GameStore {
         requireFunds(s, 'shards', upgradeCost(def.baseCost, def.costGrowth, level));
         s.run.upgrades[id] = level + 1;
         achievementsDirty = true;
+        dispatchAction(s, m, { type: 'buyUpgrade', id, level: level + 1 });
         events.emit('upgrade.buy', { id, level: level + 1 });
       });
     },
 
     buyPrismPerk(id) {
-      edit((s) => {
+      edit((s, m) => {
         const def = content.prismPerks.find((p) => p.id === id);
         if (!def) throw new ActionError('invalid', `unknown perk ${id}`);
         const level = perkLevel(s, id);
         if (level >= def.maxLevel) throw new ActionError('max-level', `${id} is maxed`);
         requireFunds(s, 'prisms', def.costPerLevel);
         s.prismPerks[id] = level + 1;
+        dispatchAction(s, m, { type: 'buyPrismPerk', id, level: level + 1 });
         events.emit('upgrade.buy', { id, level: level + 1 });
       });
     },
@@ -544,6 +649,7 @@ export function createStore(opts: StoreOptions): GameStore {
         settleSets(s, setsBefore);
         unlockTiers(s, computeMods(s, content));
         achievementsDirty = true;
+        dispatchAction(s, m, { type: 'craftGem', id });
       });
     },
 
@@ -562,13 +668,16 @@ export function createStore(opts: StoreOptions): GameStore {
         s.refines += 1;
         s.run = freshRun(s, m);
         // Packs bought with Dust are lost; Key-bought packs stay queued.
-        s.packQueue = s.packQueue.filter((t) => packById.get(t)?.price.currency === 'keys');
+        s.packQueue = s.packQueue.filter((q) => packById.get(q.tier)?.price.currency === 'keys');
         addDust(s, m.headStart.dust);
-        for (let i = 0; i < m.headStart.roughPacks; i++) s.packQueue.unshift('rough');
+        for (let i = 0; i < m.headStart.roughPacks; i++)
+          s.packQueue.unshift({ tier: 'rough', seal: null, family: null, source: 'headStart' });
         autoAcc = 0;
         lastOpen = null;
         unlockTiers(s, computeMods(s, content));
         achievementsDirty = true;
+        const ctx = makeCtx(m);
+        for (const sys of SYSTEMS) sys.refine?.(s, ctx);
         const result: RefineResult = { prisms, keys: m.refineKeys, scoreBefore: score };
         events.emit('refine.done', result);
         return result;
@@ -594,8 +703,58 @@ export function createStore(opts: StoreOptions): GameStore {
           }
         }
         s.lastSeen = nowMs;
-        return { elapsedS, awayS, dust, opened };
+        const result: OfflineResult = { elapsedS, awayS, dust, opened, haul: [], lodesBroken: 0 };
+        dispatchAction(s, m, { type: 'collectOffline', elapsedS, awayS, result });
+        return result;
       });
+    },
+
+    challengeBoss() {
+      edit((s, m) => challengeBoss(s, makeCtx(m)));
+    },
+
+    catchGlint() {
+      edit((s, m) => catchGlint(s, makeCtx(m)));
+    },
+
+    claimTrophy(id) {
+      edit((s, m) => claimTrophy(s, id, makeCtx(m)));
+    },
+
+    claimMilestone(step) {
+      edit((s, m) => claimMilestone(s, step, makeCtx(m)));
+    },
+
+    rollCommissions(dayKey) {
+      edit((s, m) => rollCommissions(s, dayKey, makeCtx(m)));
+    },
+
+    claimCommission(slot) {
+      edit((s, m) => claimCommission(s, slot, makeCtx(m)));
+    },
+
+    claimCommissionCrate() {
+      edit((s, m) => claimCommissionCrate(s, makeCtx(m)));
+    },
+
+    chooseGem(offer, pick) {
+      edit((s, m) => chooseGem(s, offer, pick, makeCtx(m)));
+    },
+
+    setWishlist(id) {
+      if (id !== null) {
+        const gem = gems.get(id);
+        if (!gem) throw new ActionError('invalid', `unknown gem ${id}`);
+        if (gem.family === null) throw new ActionError('invalid', 'relics cannot be crafted');
+      }
+      if (state.value.wishlist === id) return;
+      edit((s) => {
+        s.wishlist = id;
+      });
+    },
+
+    makeRadiant(id) {
+      edit((s, m) => makeRadiant(s, id, makeCtx(m)));
     },
 
     markSeen(id) {
@@ -630,6 +789,16 @@ export function createStore(opts: StoreOptions): GameStore {
         if (rarity !== null && !RARITIES.includes(rarity))
           throw new ActionError('invalid', `unknown rarity ${String(rarity)}`);
         forcedRarity.value = rarity;
+      },
+      grantPacks(packs) {
+        for (const p of packs)
+          if (!packById.has(p.tier)) throw new ActionError('invalid', `unknown pack ${p.tier}`);
+        edit((s, m) =>
+          makeCtx(m).grantPacks(
+            s,
+            packs.map((p) => ({ ...p })),
+          ),
+        );
       },
       warp(seconds) {
         if (!(seconds > 0)) return;
