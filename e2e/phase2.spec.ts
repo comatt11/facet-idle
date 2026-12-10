@@ -132,6 +132,11 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
 
   // The Colossus takes Mine damage; bring it near 0 and let turrets finish it.
   await nav.getByRole('button', { name: 'Mine', exact: true }).tap();
+  // The kill moment listens from an effect on mount: wait for the bar and two frames.
+  await expect(page.getByTestId('colossus')).toBeVisible();
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
   const kill = await page.evaluate(() => {
     const f = window.__facet!;
     const hp0 = f.state.value.colossus.hp;
