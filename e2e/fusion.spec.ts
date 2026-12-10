@@ -38,10 +38,15 @@ test('Open 10 with the Fusion Press slams triples and counts fusions', async ({ 
   // One single open to reach the summary bar, then Open 10.
   await page.getByTestId('pack').tap();
   const openTen = page.getByTestId('open-ten');
-  for (let i = 0; i < 20 && !(await openTen.isVisible()); i++) {
-    await page.getByTestId('opening').tap({ position: { x: 20, y: 300 } });
+  // Advance the reveal; stop on the summary (a tap there opens the next pack).
+  const opening = page.getByTestId('opening');
+  for (let i = 0; i < 20 && (await opening.getAttribute('data-phase')) !== 'summary'; i++) {
+    await opening.tap({ position: { x: 20, y: 300 } });
     await page.waitForTimeout(150);
   }
+  // The last advancing tap can land on a card as it becomes pickable for a reroll.
+  if (await page.getByTestId('reroll-bar').isVisible())
+    await page.getByTestId('reroll-bar').getByRole('button', { name: 'Cancel' }).tap();
   await openTen.tap();
   const counter = page.getByTestId('fusion-counter');
   await expect(counter.locator('.fusion-counter__pill')).toBeVisible();

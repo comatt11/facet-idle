@@ -73,6 +73,7 @@ export function Card({
       data-new={card.isNew ? '' : undefined}
       data-shatter={shattered ? '' : undefined}
       data-selected={selected ? '' : undefined}
+      data-pickable={onTap ? '' : undefined}
       data-showcase={showcase && !reducedMotion ? '' : undefined}
       aria-label={flipped ? `${gem.name}, ${gem.rarity}` : 'Face-down card'}
       style={{

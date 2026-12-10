@@ -13,7 +13,10 @@
   inset: 0;
   z-index: 900;
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  /* One column no wider than the overlay: an auto column grew to the queue strip's
+     full width and pushed the pack, the summary and Done off the right edge. */
+  grid-template-columns: minmax(0, 1fr);
   max-width: 480px;
   margin: 0 auto;
   padding-top: var(--safe-top);
@@ -468,4 +471,5 @@
 /* Keeps the overlay rows steady when the compact conveyor hides during a reveal. */
 .opening-overlay__queue {
   min-height: 50px;
+  min-width: 0;
 }
