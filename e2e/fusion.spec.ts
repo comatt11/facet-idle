@@ -18,7 +18,8 @@ export async function seedFusion(page: Page, packs = 11) {
       family: null,
       source: 'bought' as const,
     }));
-    store.state.value = s;
+    // Test-only: the store exposes state read-only; the signal underneath is writable.
+    (store.state as unknown as { value: typeof s }).value = s;
   }, packs);
 }
 
