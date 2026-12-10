@@ -1,0 +1,174 @@
+/* Fusion Press (Y3): bulk grid slots, husks, the slam punch and the counter. */
+
+.bulk-wrap {
+  position: relative;
+}
+
+.fuse-slot {
+  position: relative;
+  min-width: 0;
+  border-radius: 10px;
+  transform-origin: 50% 50%;
+}
+/* Fused cards pay no Shards: they never show the star badge they would otherwise get. */
+.fuse-slot[data-mode] .card__star {
+  display: none;
+}
+
+/* Mark: the three cards of a link light up in their rarity colour. */
+.fuse-slot[data-mode='mark'] .card__inner,
+.fuse-slot[data-mode='gather'] .card__inner {
+  box-shadow:
+    0 0 0 2px var(--glow, var(--rarity-common)),
+    0 0 18px 4px var(--glow, var(--rarity-common));
+}
+.fuse-slot[data-mode='mark'] {
+  animation: fuse-mark calc(260ms / var(--speed, 1)) ease-out both;
+}
+@keyframes fuse-mark {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+
+/* Husk: the slot a fused card left. */
+.fuse-slot[data-mode='husk'] {
+  aspect-ratio: 3 / 4;
+  border: 1.5px dashed color-mix(in srgb, var(--text, #fff) 22%, transparent);
+  background: color-mix(in srgb, var(--text, #fff) 4%, transparent);
+  animation: fuse-husk calc(300ms / var(--speed, 1)) ease-out both;
+}
+@keyframes fuse-husk {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+
+/* Slam: the fused gem punches in big, squashes, settles. A white flash on top. */
+.fuse-slot[data-mode='out'] {
+  z-index: 2;
+  animation: fuse-punch calc(420ms / var(--speed, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.fuse-slot[data-mode='out']::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 14px;
+  background: radial-gradient(circle, #fff 0%, #fff8 40%, transparent 72%);
+  pointer-events: none;
+  animation: fuse-flash calc(380ms / var(--speed, 1)) ease-out both;
+}
+.fuse-slot[data-mode='out'] .card__inner {
+  box-shadow:
+    0 0 0 2px var(--glow, var(--rarity-common)),
+    0 0 22px 6px var(--glow, var(--rarity-common));
+}
+.fuse-slot[data-chain='2'] {
+  --punch: 1.6;
+}
+.fuse-slot[data-chain='3'],
+.fuse-slot[data-chain='4'],
+.fuse-slot[data-chain='5'] {
+  --punch: 1.75;
+}
+@keyframes fuse-punch {
+  0% {
+    transform: scale(var(--punch, 1.45));
+    opacity: 0;
+  }
+  35% {
+    transform: scale(0.86, 1.1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.06, 0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fuse-flash {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/*
+ * "Fusion ×n": a zero-height sticky row at the top of the scrolling card area,
+ * so the pill stays in view while the grid scrolls and never shifts the grid.
+ */
+.fusion-counter {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 0;
+  pointer-events: none;
+}
+.fusion-counter__pill {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  translate: -50% 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rarity-legendary, #ffb300) 24%, #0d0b14f0);
+  border: 1px solid color-mix(in srgb, var(--rarity-legendary, #ffb300) 70%, transparent);
+  box-shadow: 0 4px 18px #000a;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.fusion-counter[data-live] .fusion-counter__pill {
+  opacity: 1;
+}
+.fusion-counter__label {
+  font-size: 12px;
+}
+.fusion-counter__n {
+  font-size: 20px;
+  color: var(--rarity-legendary, #ffd54f);
+  text-shadow: 0 0 10px var(--rarity-legendary, #ffb300);
+  font-variant-numeric: tabular-nums;
+}
+.fusion-counter__chain {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuse-slot[data-mode] {
+    animation: none !important;
+  }
+  .fuse-slot[data-mode='out']::after {
+    display: none;
+  }
+}
+.opening[data-reduced-motion] .fuse-slot[data-mode] {
+  animation: none;
+}
+.opening[data-reduced-motion] .fuse-slot[data-mode='out']::after {
+  display: none;
+}

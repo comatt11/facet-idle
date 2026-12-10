@@ -22,9 +22,9 @@ describe('content schema', () => {
     expect(checkCatalog(CONTENT)).toEqual([]);
   });
 
-  it('has 132 entries: 120 family gems and 12 relics', () => {
-    expect(CONTENT.gems).toHaveLength(132);
-    expect(CONTENT.gems.filter((g) => g.family === null)).toHaveLength(12);
+  it('has 133 entries: 120 family gems and 13 relics', () => {
+    expect(CONTENT.gems).toHaveLength(133);
+    expect(CONTENT.gems.filter((g) => g.family === null)).toHaveLength(13);
     expect(CONTENT.gems.filter((g) => g.family !== null)).toHaveLength(120);
   });
 
@@ -59,7 +59,7 @@ describe('content schema', () => {
       expect(seen.has(r.relicEffect!)).toBe(false);
       seen.add(r.relicEffect!);
     }
-    expect(CONTENT.relicEffects).toHaveLength(12);
+    expect(CONTENT.relicEffects).toHaveLength(13);
   });
 });
 

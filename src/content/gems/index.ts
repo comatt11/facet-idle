@@ -7,7 +7,7 @@ import { UMBRA_GEMS } from './umbra';
 import { LUMEN_GEMS } from './lumen';
 import { RELIC_GEMS } from '../relics';
 
-/** The 120 family gems, in family order, then the 12 relics. 132 entries. */
+/** The 120 family gems, in family order, then the 13 relics. 133 entries. */
 export const GEMS: readonly GemDef[] = [
   ...EMBER_GEMS,
   ...TIDE_GEMS,

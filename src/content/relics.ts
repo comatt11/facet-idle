@@ -62,9 +62,14 @@ export const RELIC_EFFECTS: readonly RelicEffectDef[] = [
     name: 'Double Tithe',
     description: 'Each Refine grants 2 Keys instead of 1.',
   },
+  {
+    id: 'fusion-to-mythic',
+    name: 'Crucible',
+    description: 'The Fusion Press can fuse three shattered Legendaries into a Mythic.',
+  },
 ];
 
-/** The 12 relics. All mythic, no family, one effect each. */
+/** The 13 relics. All mythic, no family, one effect each. The Crucible is the Phase 2 addition. */
 export const RELIC_GEMS: readonly GemDef[] = [
   {
     id: 'relic-hourglass-shard',
@@ -185,5 +190,15 @@ export const RELIC_GEMS: readonly GemDef[] = [
     colors: ['#c0ca33', '#263238'],
     flavor: 'It opens the refinery vault twice.',
     relicEffect: 'refine-extra-key',
+  },
+  {
+    id: 'relic-crucible',
+    name: 'Crucible',
+    family: null,
+    rarity: 'mythic',
+    cut: 'cushion',
+    colors: ['#ff7043', '#3e1d0f'],
+    flavor: 'Three go in. What comes out is worth more than all of them.',
+    relicEffect: 'fusion-to-mythic',
   },
 ];

@@ -5,7 +5,7 @@
  */
 import { useSignal, useSignalEffect } from '@preact/signals';
 import { useCallback } from 'preact/hooks';
-import type { PackTier, PackTierDef } from '@facet/content';
+import type { PackTier, PackTierDef, Rarity } from '@facet/content';
 import {
   computeMods,
   formatNumber,
@@ -20,6 +20,7 @@ import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { TweenNumber } from '../fx';
 import { PackOpening } from '../opening';
+import { bulkFusion } from '../opening/BulkGrid';
 import type { RevealState } from '../opening/revealMachine';
 import { useStore } from '../store-context';
 import { JewelersChoice } from './JewelersChoice';
@@ -76,6 +77,12 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const next = queue[pickIndex];
   // Keep the last tier on screen after the queue empties so the summary stays put.
   if (next && next.tier !== lastTier.peek()) lastTier.value = next.tier;
+  const resolveGem = (id: string) => {
+    const g = store.content.gems.find((x) => x.id === id);
+    if (!g) throw new Error(`unknown gem ${id}`);
+    return g;
+  };
+  const slam = (p: { from: Rarity; chain: number }) => store.events.emit('fusion.slam', p);
   const openAt = () => {
     const live = store.state.value.packQueue;
     if (live.length === 0) return null;
@@ -132,9 +139,12 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           openOne={openAt}
           openMany={(n) => {
             nextIndex.value = 0;
-            return store.state.value.packQueue.length > 0
-              ? (dispatch(() => store.actions.openPacks(n)) ?? [])
-              : [];
+            if (store.state.value.packQueue.length === 0) return [];
+            // openBulk runs the Fusion Press; the bulk grid animates its fusions.
+            const bulk = dispatch(() => store.actions.openBulk(n));
+            if (!bulk) return [];
+            bulkFusion.value = bulk.fusions.length > 0 ? { ...bulk, resolveGem, emit: slam } : null;
+            return bulk.results;
           }}
           onReroll={(i) => dispatch(() => store.actions.rerollCard(i)) ?? null}
           keys={state.currencies.keys}
