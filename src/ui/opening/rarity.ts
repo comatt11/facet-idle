@@ -7,9 +7,9 @@ import type { Rarity } from '@facet/content';
 import { RARITIES } from '@facet/content';
 
 export interface RarityTreatment {
-  /** Pause before the flip (Legendary slow-mo charge, Mythic blackout + beam). */
+  /** Pause before the flip (Epic shiver, Legendary slow-mo charge, Mythic blackout + beam). */
   preMs: number;
-  /** Flip duration. Base flip is 250 ms; Legendary 0.4x, Mythic 0.25x. */
+  /** Flip duration. Commons snap over, Legendary and Mythic turn in slow motion. */
   flipMs: number;
   /** Dwell after landing before the next card auto-reveals. */
   landMs: number;
@@ -19,6 +19,8 @@ export interface RarityTreatment {
   shakeMs: number;
   /** Scale the card pops to on landing before settling. */
   popScale: number;
+  /** Scale the card lifts to while it turns over, before it slams down. */
+  liftScale: number;
   flash: boolean;
   blackout: boolean;
   beam: boolean;
@@ -27,11 +29,12 @@ export interface RarityTreatment {
 export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
   common: {
     preMs: 0,
-    flipMs: 250,
-    landMs: 150,
+    flipMs: 220,
+    landMs: 130,
     particles: 6,
     shakePx: 0,
     shakeMs: 0,
+    liftScale: 1.04,
     popScale: 1,
     flash: false,
     blackout: false,
@@ -39,11 +42,12 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
   },
   uncommon: {
     preMs: 0,
-    flipMs: 250,
-    landMs: 200,
+    flipMs: 220,
+    landMs: 170,
     particles: 10,
     shakePx: 0,
     shakeMs: 0,
+    liftScale: 1.05,
     popScale: 1.03,
     flash: false,
     blackout: false,
@@ -56,30 +60,33 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
     particles: 16,
     shakePx: 2,
     shakeMs: 140,
+    liftScale: 1.07,
     popScale: 1.06,
     flash: false,
     blackout: false,
     beam: false,
   },
   epic: {
-    preMs: 0,
-    flipMs: 250,
-    landMs: 400,
+    preMs: 160,
+    flipMs: 280,
+    landMs: 420,
     particles: 40,
     shakePx: 6,
     shakeMs: 260,
+    liftScale: 1.1,
     popScale: 1.1,
     flash: true,
     blackout: false,
     beam: false,
   },
   legendary: {
-    preMs: 600,
-    flipMs: 625,
+    preMs: 560,
+    flipMs: 600,
     landMs: 650,
     particles: 90,
     shakePx: 9,
     shakeMs: 420,
+    liftScale: 1.12,
     popScale: 1.15,
     flash: true,
     blackout: false,
@@ -87,11 +94,12 @@ export const TREATMENT: Readonly<Record<Rarity, RarityTreatment>> = {
   },
   mythic: {
     preMs: 600,
-    flipMs: 1000,
+    flipMs: 950,
     landMs: 850,
     particles: 200,
     shakePx: 14,
     shakeMs: 800,
+    liftScale: 1.12,
     popScale: 1.12,
     flash: true,
     blackout: true,

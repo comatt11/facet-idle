@@ -1,4 +1,5 @@
-/* Pack opening (WP3). Transforms and opacity only; particles live on the canvas. */
+/* Pack opening (WP3, polish pass). Animations move transforms and opacity only;
+   glows are pre-rendered gradients that fade, particles live on the canvas. */
 
 .opening {
   --speed: 1;
@@ -14,9 +15,56 @@
   -webkit-user-select: none;
   isolation: isolate;
 }
+/* Stage light: a soft pool of the tier colour where the pack floats. Static. */
+.opening__backdrop,
+.opening__tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.opening__backdrop {
+  background:
+    radial-gradient(
+      ellipse 78% 40% at 50% 42%,
+      color-mix(in srgb, var(--tier-color) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(ellipse 130% 50% at 50% 112%, #000a, transparent 62%);
+}
+/* The room takes the colour of the card being revealed (Rare and up). */
+.opening__tint {
+  --tint: var(--rarity-rare);
+  background: radial-gradient(
+    ellipse 96% 62% at 50% 44%,
+    color-mix(in srgb, var(--tint) 34%, transparent),
+    transparent 74%
+  );
+  opacity: 0;
+  transition: opacity 360ms ease-out;
+}
+.opening[data-active-rarity='rare'] .opening__tint {
+  opacity: 0.5;
+}
+.opening[data-active-rarity='epic'] .opening__tint {
+  --tint: var(--rarity-epic);
+  opacity: 0.8;
+}
+.opening[data-active-rarity='legendary'] .opening__tint {
+  --tint: var(--rarity-legendary);
+  opacity: 1;
+}
+.opening[data-active-rarity='mythic'] .opening__tint {
+  --tint: var(--rarity-mythic);
+  opacity: 1;
+}
+/* Pack and cards share one cell: the pack floats centre stage, the cards land where
+   it was. No stacking context here or on the fan, so one z scale runs through the
+   screen: backdrop 0, cards in the pack 1, pack 2, dealt cards 3, active card 4,
+   blackout 5, flash 6, the Mythic being revealed 7. */
 .opening__shake {
   display: grid;
-  grid-template-rows: minmax(190px, 34%) minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
 }
 .opening__fx {
@@ -24,44 +72,50 @@
   inset: -20%;
   pointer-events: none;
   opacity: 0;
-  z-index: 4;
+  z-index: 6;
 }
 /* Flash and blackout are driven by the Web Animations API (opacity only). */
 .opening__flash {
   --flash-color: #fff6d6;
   background: radial-gradient(
-    circle at 50% 55%,
+    circle at 50% 46%,
     #fff 0%,
     color-mix(in srgb, var(--flash-color) 70%, transparent) 30%,
     transparent 72%
   );
 }
 .opening__blackout {
-  background: radial-gradient(circle at 50% 55%, transparent 10%, #000 70%);
-  z-index: 3;
+  background: radial-gradient(circle at 50% 46%, transparent 10%, #000 70%);
+  z-index: 5;
 }
 
 /* Screen shake (rarity-scaled, WAAPI) moves .opening__shake: pack and cards together. */
 .opening__stage {
+  grid-area: 1 / 1;
   display: grid;
   place-items: center;
+  padding-bottom: 6%;
   position: relative;
   z-index: 2;
+  pointer-events: none;
 }
 
 /* ---------- Pack ---------- */
 .pack {
   position: relative;
-  width: 128px;
-  height: 170px;
+  width: 192px;
+  height: 256px;
   --amp: 1.5px;
   --charge-ms: 300ms;
   --charge-color: var(--rim);
   --aura-max: 0.55;
+  --cards: 1;
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   cursor: pointer;
+  pointer-events: auto;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   perspective: 600px;
   outline: none;
   --rim: var(--tier-rough);
@@ -81,92 +135,240 @@
 .pack[data-tier='relic'] {
   --rim: var(--tier-relic);
 }
+.pack[data-hidden] {
+  visibility: hidden;
+}
+/* Open 10: the pack shoots up and away over the grid. */
+.pack[data-flung] {
+  pointer-events: none;
+  animation: pack-fling calc(320ms / var(--speed)) cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+}
+@keyframes pack-fling {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  20% {
+    transform: translateY(14px) scale(1.06, 0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-130%) scale(0.7) rotate(10deg);
+    opacity: 0;
+  }
+}
+.pack[data-flung] .pack__badge,
+.pack[data-flung] .pack__shadow,
+.pack[data-flung]::before,
+.pack[data-flung]::after {
+  opacity: 0;
+}
+/* More packs waiting: the edges of the stack show behind the one on stage. */
+.pack[data-stack]::before,
+.pack[data-stack]::after {
+  content: '';
+  position: absolute;
+  inset: 10% 9% 6.5% 9%;
+  z-index: -1;
+  border-radius: 3px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--rim) 62%, #000),
+    color-mix(in srgb, var(--rim) 30%, #0b0a12)
+  );
+  border: 1px solid color-mix(in srgb, var(--rim) 70%, #000);
+  transform: translate(8px, 5px) rotate(3.5deg);
+  transition: opacity 200ms ease-out;
+}
+.pack[data-stack]::after {
+  transform: translate(-7px, 8px) rotate(-3deg);
+}
+.pack[data-torn]::before,
+.pack[data-torn]::after {
+  opacity: 0;
+}
+.pack__shadow {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -9%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #000c, transparent);
+  animation: pack-shadow 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.pack[data-torn] .pack__shadow {
+  opacity: 0;
+  animation: none;
+  transition: opacity 300ms;
+}
 .pack__body {
   position: absolute;
   inset: 0;
   transform-origin: 50% 60%;
-  animation: pack-sway 3.2s ease-in-out infinite;
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rim) 55%, transparent));
+  animation: pack-float 3.4s ease-in-out infinite;
 }
+/* Press: the float holds still and the pack gives under the thumb. */
 .pack[data-pressed] .pack__body {
-  transform: scale(0.96);
   animation-play-state: paused;
 }
-.pack[data-hidden] {
-  visibility: hidden;
+.pack__half--bottom {
+  transition: transform 90ms ease-out;
+}
+.pack[data-pressed][data-phase='idle'] .pack__half--bottom {
+  transform: scale(0.94, 0.96);
 }
 .pack__half {
   position: absolute;
-  left: 0;
-  right: 0;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--rim) 70%, #fff) 0%,
-    var(--rim) 45%,
-    #1a1726 100%
-  );
-  border: 2px solid color-mix(in srgb, var(--rim) 80%, #fff);
-  box-shadow: inset 0 0 24px #0008;
+  inset: 0;
 }
+/* The art svg carries the .pack class too: size it to the stage pack. */
+.pack__half > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+/* The crimped top strip, torn along a jagged line 21% down (TEAR_LINE). */
 .pack__half--top {
-  top: 0;
-  height: 38%;
-  border-radius: 14px 14px 0 0;
   clip-path: polygon(
     0 0,
     100% 0,
-    100% 78%,
-    88% 100%,
-    76% 80%,
-    62% 100%,
-    50% 82%,
-    38% 100%,
-    24% 80%,
-    12% 100%,
-    0 78%
+    100% 20%,
+    93% 22.5%,
+    86% 19.5%,
+    78% 22.8%,
+    70% 20%,
+    61% 23%,
+    52% 19.8%,
+    44% 22.6%,
+    35% 20.2%,
+    27% 23%,
+    18% 19.6%,
+    9% 22.4%,
+    0 20.5%
   );
-  display: grid;
-  place-items: center;
+  transform-origin: 91% 21%;
+  animation: pack-rip calc(480ms / var(--speed)) forwards;
 }
-.pack__half--bottom {
-  top: 34%;
-  bottom: 0;
-  border-radius: 0 0 14px 14px;
+.pack[data-torn] .pack__half--bottom {
   clip-path: polygon(
-    0 10%,
-    12% 24%,
-    24% 4%,
-    38% 24%,
-    50% 6%,
-    62% 24%,
-    76% 4%,
-    88% 24%,
-    100% 10%,
+    0 20.5%,
+    9% 22.4%,
+    18% 19.6%,
+    27% 23%,
+    35% 20.2%,
+    44% 22.6%,
+    52% 19.8%,
+    61% 23%,
+    70% 20%,
+    78% 22.8%,
+    86% 19.5%,
+    93% 22.5%,
+    100% 20%,
     100% 100%,
     0 100%
   );
+  /* Holds until the last card has left, then drops away. */
+  animation: pack-drop calc(340ms / var(--speed)) ease-in
+    calc((500ms + 60ms * (var(--cards) - 1)) / var(--speed)) both;
 }
-.pack__label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #120a24;
-}
-.pack__facet {
+/* Glints wink around the waiting pack. */
+.pack__twinkles {
   position: absolute;
-  left: 50%;
-  top: 48%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%) rotate(45deg);
-  background: linear-gradient(135deg, #fff9, #fff2 50%, #0003);
-  border-radius: 6px;
+  inset: -14% -18%;
+  pointer-events: none;
+}
+.pack__twinkles > i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: pack-twinkle 2.6s ease-in-out infinite;
+}
+.pack__twinkles > i:nth-child(1) {
+  left: 4%;
+  top: 14%;
+}
+.pack__twinkles > i:nth-child(2) {
+  right: 2%;
+  top: 30%;
+  width: 10px;
+  height: 10px;
+  animation-delay: 0.7s;
+}
+.pack__twinkles > i:nth-child(3) {
+  left: 10%;
+  bottom: 18%;
+  width: 9px;
+  height: 9px;
+  animation-delay: 1.3s;
+}
+.pack__twinkles > i:nth-child(4) {
+  right: 8%;
+  bottom: 8%;
+  animation-delay: 1.9s;
+}
+.pack__twinkles > i:nth-child(5) {
+  right: 22%;
+  top: 2%;
+  width: 8px;
+  height: 8px;
+  animation-delay: 0.3s;
+}
+@keyframes pack-twinkle {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  72% {
+    opacity: 0.95;
+    transform: scale(1) rotate(45deg);
+  }
+}
+.pack:not([data-phase='idle']) .pack__twinkles {
+  display: none;
+}
+/* Foil sheen: a band of light crosses the pack every few seconds while it waits. */
+.pack__sheen {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(10% 8.4% 6.3% 8.4%);
+  pointer-events: none;
+}
+.pack__sheen::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    #ffffff55 42%,
+    #ffffffa0 50%,
+    #ffffff55 58%,
+    transparent 100%
+  );
+  transform: translateX(-170%) skewX(-14deg);
+  animation: pack-sheen 3.8s ease-in-out infinite;
+}
+.pack:not([data-phase='idle']) .pack__sheen {
+  display: none;
 }
 .pack__badge {
   position: absolute;
-  right: -10px;
-  top: -10px;
+  right: 0;
+  top: 2%;
   min-width: 28px;
   padding: 2px 6px;
   border-radius: 999px;
@@ -175,20 +377,46 @@
   color: var(--fg);
   font-size: 12px;
   text-align: center;
+  z-index: 4;
 }
-@keyframes pack-sway {
+.pack[data-torn] .pack__badge {
+  opacity: 0;
+  transition: opacity 160ms;
+}
+@keyframes pack-float {
   0%,
   100% {
-    transform: rotate(-3deg);
+    transform: translateY(0) rotate(-2.2deg);
   }
   50% {
-    transform: rotate(3deg);
+    transform: translateY(-9px) rotate(2.2deg);
+  }
+}
+@keyframes pack-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(0.84);
+    opacity: 0.55;
+  }
+}
+@keyframes pack-sheen {
+  0%,
+  52% {
+    transform: translateX(-170%) skewX(-14deg);
+  }
+  84%,
+  100% {
+    transform: translateX(340%) skewX(-14deg);
   }
 }
 
-/* Anticipation: the shake ramps up and the aura charges for the whole tell, then
-   the pack squashes down ready to burst. Amplitude and colour scale with the best
-   rarity inside. Transform and opacity only. */
+/* Anticipation: the shake ramps up and the aura charges for the whole tell, light
+   leaks through the seam, then the pack squashes down ready to burst. Amplitude and
+   colour scale with the best rarity inside. Transform and opacity only. */
 .pack[data-tell='rare'] {
   --amp: 3px;
   --aura-max: 0.8;
@@ -249,7 +477,7 @@
 }
 .pack__aura {
   position: absolute;
-  inset: -55%;
+  inset: -42%;
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -288,120 +516,182 @@
     transform: scale(2.2);
   }
 }
-/* Tear seam: a white-hot line flashes across the jagged edge as it rips. */
+/* The seam: light leaks along the tear line during the tell, then a white-hot
+   line runs left to right as the strip rips. */
 .pack__slit {
   position: absolute;
-  left: -12%;
-  right: -12%;
-  top: 34%;
+  left: 7%;
+  right: 7%;
+  top: 21%;
   height: 4px;
+  margin-top: -2px;
   border-radius: 2px;
   background: #fff;
   box-shadow:
-    0 0 12px 4px #fff,
-    0 0 28px 8px var(--rim);
+    0 0 10px 3px #fff,
+    0 0 26px 8px var(--charge-color);
   opacity: 0;
   transform: scaleX(0);
   z-index: 3;
   pointer-events: none;
 }
-.pack[data-torn] .pack__slit {
-  animation: slit calc(320ms / var(--speed)) ease-out forwards;
+.pack[data-phase='tell'] .pack__slit {
+  animation: slit-leak var(--charge-ms) ease-in forwards;
 }
-@keyframes slit {
+@keyframes slit-leak {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.04) scaleY(0.5);
+  }
+  100% {
+    opacity: var(--aura-max);
+    transform: scaleX(0.82) scaleY(1);
+  }
+}
+.pack[data-torn] .pack__slit {
+  transform-origin: 0 50%;
+  animation: slit-rip calc(380ms / var(--speed)) ease-out forwards;
+}
+@keyframes slit-rip {
   0% {
     opacity: 1;
-    transform: scaleX(0.1);
+    transform: scaleX(0.05);
   }
-  35% {
+  42% {
     opacity: 1;
     transform: scaleX(1);
   }
   100% {
     opacity: 0;
-    transform: scaleX(1.1) scaleY(3);
+    transform: scaleX(1.06) scaleY(4);
+  }
+}
+/* Light spills up out of the opening in the colour of the best gem inside. */
+.pack__spill {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: 79%;
+  height: 120%;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 100%,
+    #fff 0%,
+    color-mix(in srgb, var(--charge-color) 80%, #fff) 14%,
+    color-mix(in srgb, var(--charge-color) 42%, transparent) 40%,
+    transparent 70%
+  );
+  transform-origin: 50% 100%;
+  transform: scale(0.3, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+.pack[data-torn] .pack__spill {
+  animation: pack-spill calc(640ms / var(--speed)) ease-out forwards;
+}
+@keyframes pack-spill {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0.3, 0.02);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35, 1.25);
   }
 }
 
-/* Tear: the halves split along the jagged edge, fly apart and fade. */
+/* Tear: the pack recoils as the strip rips off and flies away. */
 .pack[data-torn] .pack__body {
-  animation: pack-burst calc(300ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1.2);
+  animation: pack-burst calc(320ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1.2);
 }
 @keyframes pack-burst {
   0% {
     transform: translateY(8px) scale(1.1, 0.84);
   }
   45% {
-    transform: translateY(-6px) scale(0.92, 1.14);
+    transform: translateY(-6px) scale(0.94, 1.1);
   }
   100% {
     transform: none;
   }
 }
-.pack[data-torn] .pack__half--top {
-  animation: pack-tear-top calc(400ms / var(--speed)) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-.pack[data-torn] .pack__half--bottom {
-  animation: pack-tear-bottom calc(500ms / var(--speed)) ease-in forwards;
-}
-@keyframes pack-tear-top {
+@keyframes pack-rip {
   0% {
-    transform: translateY(0) rotate(0);
+    transform: none;
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  36% {
+    transform: rotate(15deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
   }
   100% {
-    transform: translate(18px, -150px) rotate(-32deg) scale(1.1);
+    transform: translate(52px, -128px) rotate(84deg) scale(0.9);
     opacity: 0;
   }
 }
-@keyframes pack-tear-bottom {
+@keyframes pack-drop {
   0% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  40% {
-    transform: translateY(6px);
+    transform: none;
     opacity: 1;
   }
   100% {
-    transform: translateY(40px) scale(0.9);
+    transform: translateY(96px) scale(0.84) rotate(-6deg);
     opacity: 0;
   }
 }
 
 /* ---------- Fan + cards ---------- */
 .opening__cards {
+  grid-area: 1 / 1;
   position: relative;
-  z-index: 1;
   min-height: 0;
+  padding: 8px 16px 12px;
+  display: grid;
+  align-content: center;
+}
+/* Bulk: a scrolling grid over the whole stage. */
+.opening__cards[data-mode='bulk'] {
+  z-index: 1;
+  display: block;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 16px 12px;
 }
-.fan,
-.bulk {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.fan {
+  --cols: 2;
+  --gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
   max-width: 300px;
   margin: 0 auto;
 }
 /* 5+ cards: three columns so the whole fan fits the thumb zone without scrolling. */
-.fan[data-count='5'],
-.fan[data-count='6'],
-.fan[data-count='7'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+.fan[data-cols='3'] {
+  --cols: 3;
+  --gap: 10px;
   max-width: 380px;
 }
-.fan[data-count='5'] .card__name,
-.fan[data-count='6'] .card__name,
-.fan[data-count='7'] .card__name {
+.fan[data-cols='3'] .card__name {
   font-size: 11px;
 }
+.fan .card {
+  flex: none;
+  width: calc((100% - var(--gap) * (var(--cols) - 1)) / var(--cols) - 0.5px);
+}
 .bulk {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  max-width: 300px;
+  margin: 0 auto;
 }
 .card {
   appearance: none;
@@ -416,48 +706,179 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
   --glow: var(--rarity-common);
+  --glow-rest: 0;
+  --flash: 0.35;
   --flip-dur: 250ms;
   --fan-delay: 0ms;
   --pop: 1;
+  --lift: 1.04;
   --from-x: 0px;
-  --from-y: -200px;
+  --from-y: 0px;
   --from-rot: 0deg;
-  transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.3);
+  --from-s: 0.8;
+  --peek: 22px;
+  --rise: 124px;
+}
+/* Before the deal the cards wait inside the pack, behind its front (the stage sits
+   above them). The tear lets their tops peek out of the opening. */
+.fan .card {
+  z-index: 1;
+  transform: translate(var(--from-x), var(--from-y)) scale(var(--from-s));
   opacity: 0;
   transition:
-    transform calc(360ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--fan-delay),
-    opacity calc(200ms / var(--speed)) ease-out var(--fan-delay);
+    transform calc(380ms / var(--speed)) cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 120ms ease-out;
 }
-.card[data-fanned] {
+.opening[data-phase='tear'] .fan .card {
+  transform: translate(var(--from-x), calc(var(--from-y) - var(--peek))) scale(var(--from-s));
+  opacity: 1;
+}
+/* The deal: each card shoots up out of the pack from behind its front, then swings
+   into its slot in front of it. */
+.fan .card[data-fanned] {
+  z-index: 3;
   transform: none;
   opacity: 1;
+  transition: none;
+  animation: card-deal calc(420ms / var(--speed)) var(--fan-delay) backwards;
+}
+@keyframes card-deal {
+  0% {
+    z-index: 1;
+    transform: translate(var(--from-x), calc(var(--from-y) - var(--peek))) scale(var(--from-s));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  32% {
+    z-index: 1;
+    transform: translate(var(--from-x), calc(var(--from-y) - var(--rise)))
+      rotate(calc(var(--from-rot) * 0.4)) scale(calc(var(--from-s) * 1.08));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1.14);
+  }
+  33% {
+    z-index: 3;
+  }
+  100% {
+    z-index: 3;
+    transform: none;
+  }
+}
+/* Showcase: a Legendary or Mythic leaves its slot for centre stage, flips there,
+   then glides home once the next card (or the summary) takes over. */
+.fan .card[data-showcase][data-stage],
+.fan .card[data-showcase][data-revealed] {
+  transition: transform calc(440ms / var(--speed)) cubic-bezier(0.3, 0, 0.15, 1);
+  z-index: 4;
+}
+.fan .card[data-showcase][data-stage] {
+  transform: translate(var(--cx, 0px), var(--cy, 0px)) scale(var(--cs, 1.4));
 }
 .card[data-rarity='uncommon'] {
   --glow: var(--rarity-uncommon);
+  --flash: 0.45;
 }
 .card[data-rarity='rare'] {
   --glow: var(--rarity-rare);
+  --glow-rest: 0.3;
+  --flash: 0.6;
 }
 .card[data-rarity='epic'] {
   --glow: var(--rarity-epic);
+  --glow-rest: 0.5;
+  --flash: 0.8;
+  --lift-from: 1.05;
 }
 .card[data-rarity='legendary'] {
   --glow: var(--rarity-legendary);
+  --glow-rest: 0.7;
+  --flash: 0.95;
+  --lift-from: 1.05;
 }
 .card[data-rarity='mythic'] {
   --glow: var(--rarity-mythic);
+  --glow-rest: 0.8;
+  --flash: 1;
+  --lift-from: 1.05;
+}
+/* Rarity halo behind the card: a gradient that only ever fades (no box-shadow animation). */
+.card__glow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 26px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--glow) 80%, #fff) 0%,
+    color-mix(in srgb, var(--glow) 60%, transparent) 52%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease-out;
+}
+.card[data-revealed] .card__glow {
+  opacity: var(--glow-rest);
+}
+.card__pop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  perspective: 900px;
 }
 .card__inner {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform var(--flip-dur) cubic-bezier(0.3, 0.1, 0.2, 1);
+  transition: transform 200ms cubic-bezier(0.3, 0.1, 0.2, 1);
   border-radius: var(--radius);
 }
 .card[data-revealed] .card__inner {
   transform: rotateY(180deg);
+}
+/* The flip: a small back-swing, lift off the table while turning, overshoot, settle.
+   An animation rather than the transition so a tap that hurries the machine on
+   still lets the card finish turning. It ends lifted; the landing pop on the
+   wrapper starts from that scale on the same clock. */
+.fan .card[data-revealed] .card__inner {
+  animation: card-flip var(--flip-dur) backwards;
+}
+@keyframes card-flip {
+  0% {
+    transform: scale(var(--lift-from, 1)) rotateY(0deg);
+    animation-timing-function: ease-out;
+  }
+  14% {
+    transform: scale(var(--lift-from, 1)) rotateY(-16deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  82% {
+    transform: scale(var(--lift)) rotateY(194deg);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: scale(var(--lift)) rotateY(180deg);
+  }
+}
+/* Landing: slam down from the lift, squash wide, stretch tall, settle. */
+.fan .card[data-revealed] .card__pop {
+  animation: card-pop calc(440ms / var(--speed)) ease-out var(--flip-dur);
+}
+@keyframes card-pop {
+  0% {
+    transform: scale(var(--lift));
+  }
+  20% {
+    transform: scale(calc(var(--pop) + 0.06), calc(2 - var(--pop) - 0.06));
+  }
+  46% {
+    transform: scale(calc(2 - var(--pop)), calc(var(--pop) + 0.04));
+  }
+  72% {
+    transform: scale(1.015, 0.99);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 .card__face {
   position: absolute;
@@ -467,17 +888,22 @@
   -webkit-backface-visibility: hidden;
   overflow: hidden;
 }
+/* Back: tier foil with pinstripes, an inner frame and a cut-gem emblem. */
 .card__back {
   --rim: var(--tier-rough);
   background:
-    repeating-linear-gradient(45deg, #0000 0 8px, #0002 8px 16px),
+    repeating-linear-gradient(45deg, #0000 0 5px, #ffffff12 5px 6px),
+    repeating-linear-gradient(-45deg, #0000 0 5px, #00000014 5px 6px),
     linear-gradient(
       160deg,
-      color-mix(in srgb, var(--rim) 70%, #fff) 0%,
-      var(--rim) 50%,
-      #1a1726 100%
+      color-mix(in srgb, var(--rim) 62%, #fff) 0%,
+      var(--rim) 42%,
+      color-mix(in srgb, var(--rim) 42%, #0b0a12) 100%
     );
-  border: 2px solid color-mix(in srgb, var(--rim) 70%, #fff);
+  border: 2px solid color-mix(in srgb, var(--rim) 62%, #fff);
+  box-shadow:
+    inset 0 0 0 4px #0000002e,
+    inset 0 0 0 5px color-mix(in srgb, var(--rim) 45%, #fff);
 }
 .card[data-tier='polished'] .card__back {
   --rim: var(--tier-polished);
@@ -495,34 +921,99 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 36%;
+  width: 38%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(45deg);
-  border: 2px solid #fff6;
-  border-radius: 8px;
+  border: 2px solid #ffffffb0;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #ffffff66, #ffffff14 48%, #0000002e 52%, #00000052);
+  box-shadow: 0 0 0 5px #00000024;
+}
+.card__back-mark::after {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border: 1.5px solid #ffffff8c;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #ffffff80, #ffffff1a);
+}
+/* A glint crosses each back as it lands in the fan. */
+.card__sheen,
+.card__shine {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  width: 55%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    #ffffff4d 40%,
+    #ffffffa6 50%,
+    #ffffff4d 60%,
+    transparent
+  );
+  transform: skewX(-16deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.fan .card[data-fanned]:not([data-revealed]) .card__sheen {
+  animation: card-shine calc(520ms / var(--speed)) ease-in-out
+    calc(var(--fan-delay) + 300ms / var(--speed));
+}
+@keyframes card-shine {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(-16deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(430%) skewX(-16deg);
+  }
 }
 .card__front {
   transform: rotateY(180deg);
   display: grid;
   grid-template-rows: 1fr auto auto;
   place-items: center;
-  gap: 2px;
-  padding: 10px 8px 10px;
+  gap: 3px;
+  padding: 10px 8px 9px;
   background:
     radial-gradient(
-      circle at 50% 35%,
-      color-mix(in srgb, var(--glow) 28%, transparent),
-      transparent 60%
+      circle at 50% 36%,
+      color-mix(in srgb, var(--glow) 34%, transparent),
+      transparent 62%
     ),
-    linear-gradient(180deg, #1c1929, #0f0d18);
-  border: 2px solid color-mix(in srgb, var(--glow) 70%, #000);
+    linear-gradient(180deg, color-mix(in srgb, var(--glow) 13%, #1d1a2b), #0f0d18 80%);
+  border: 2px solid color-mix(in srgb, var(--glow) 75%, #000);
   box-shadow:
-    0 0 0 0 var(--glow),
+    inset 0 0 0 1px #ffffff14,
     0 0 18px color-mix(in srgb, var(--glow) 55%, transparent);
 }
+/* Floor shadow under the gem. */
+.card__front::before {
+  content: '';
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: 61%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #000000b0, transparent);
+  pointer-events: none;
+}
+.bulk .card__front::before {
+  display: none;
+}
 .card[data-rarity='common'] .card__front {
-  box-shadow: none;
-  border-color: #2b2838;
+  box-shadow: inset 0 0 0 1px #ffffff0f;
+  border-color: #33303f;
+}
+.card__front > .gem-spin,
+.card__name,
+.card__rarity {
+  position: relative;
+  z-index: 1;
 }
 .card__name {
   font-size: 12px;
@@ -531,15 +1022,135 @@
   line-height: 1.15;
 }
 .card__rarity {
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--glow);
+}
+.card:not([data-rarity='common']) .card__rarity {
+  background: color-mix(in srgb, var(--glow) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 50%, transparent);
+}
+.card[data-rarity='mythic'] .card__rarity {
+  background: linear-gradient(90deg, #ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff);
+  box-shadow: none;
+  color: #120a24;
+}
+/* Name and rarity rise in after the landing. */
+.fan .card[data-revealed] .card__name,
+.fan .card[data-revealed] .card__rarity {
+  animation: card-text-in calc(280ms / var(--speed)) ease-out
+    calc(var(--flip-dur) + 90ms / var(--speed)) backwards;
+}
+.fan .card[data-revealed] .card__rarity {
+  animation-delay: calc(var(--flip-dur) + 170ms / var(--speed));
+}
+@keyframes card-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Impact flash: the face whites out as the card slams down, then clears. */
+.card__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--glow) 22%, #fff);
+  opacity: 0;
+  pointer-events: none;
+}
+.fan .card[data-revealed] .card__flash {
+  animation: card-flash calc(var(--flip-dur) * 0.3 + 320ms / var(--speed)) ease-out
+    calc(var(--flip-dur) * 0.7);
+}
+@keyframes card-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: var(--flash);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* Shine: one sweep across the face after it lands; Legendary and Mythic keep glinting. */
+.card__shine {
+  z-index: 2;
+}
+.card[data-revealed] .card__shine {
+  animation: card-shine calc(640ms / var(--speed)) ease-in-out
+    calc(var(--flip-dur) + 140ms / var(--speed));
+}
+.fan .card[data-rarity='legendary'][data-revealed] .card__shine,
+.fan .card[data-rarity='mythic'][data-revealed] .card__shine {
+  animation: card-shine-loop 3.4s ease-in-out calc(var(--flip-dur) + 140ms / var(--speed)) infinite;
+}
+@keyframes card-shine-loop {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(-16deg);
+  }
+  20%,
+  100% {
+    opacity: 1;
+    transform: translateX(430%) skewX(-16deg);
+  }
+}
+/* Rays: spokes of the rarity colour turn slowly behind an Epic or Legendary gem. */
+.card__rays {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 260%;
+  aspect-ratio: 1;
+  margin: -130% 0 0 -130%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--glow) 50%, transparent) 0deg 7deg,
+    transparent 7deg 22.5deg
+  );
+  mask: radial-gradient(circle, #000 0%, #000a 18%, transparent 50%);
+  -webkit-mask: radial-gradient(circle, #000 0%, #000a 18%, transparent 50%);
+  opacity: 0;
+  pointer-events: none;
+  --rays: 0.6;
+}
+.card[data-rarity='legendary'] .card__rays {
+  --rays: 0.9;
+}
+.card[data-revealed] .card__rays {
+  animation:
+    card-rays-in calc(520ms / var(--speed)) ease-out var(--flip-dur) forwards,
+    card-rays-spin 16s linear infinite;
+}
+/* Bulk grid: the rays stand still (no endless layers across 60 cards). */
+.bulk .card[data-revealed] .card__rays {
+  animation: card-rays-in calc(520ms / var(--speed)) ease-out forwards;
+}
+@keyframes card-rays-in {
+  to {
+    opacity: var(--rays);
+  }
+}
+@keyframes card-rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .card__ribbon {
   position: absolute;
   top: 10px;
   right: -28px;
+  z-index: 2;
   width: 100px;
   padding: 2px 0;
   transform: rotate(45deg);
@@ -549,12 +1160,14 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-align: center;
+  box-shadow: 0 2px 6px #0008;
 }
 .card__star,
 .card__shards {
   position: absolute;
   top: 8px;
   left: 8px;
+  z-index: 2;
   padding: 2px 6px;
   border-radius: 999px;
   background: #0009;
@@ -568,6 +1181,7 @@
 .card__cracks {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background:
     linear-gradient(28deg, #0000 48%, #fffa 49%, #fffa 50%, #0000 51%),
@@ -576,12 +1190,14 @@
   opacity: 0;
 }
 .card[data-revealed][data-shatter] .card__cracks {
-  animation: card-crack calc(260ms / var(--speed)) ease-out calc(300ms / var(--speed)) forwards;
+  animation: card-crack calc(260ms / var(--speed)) ease-out
+    calc(var(--flip-dur) + 60ms / var(--speed)) forwards;
 }
 /* Duplicate shatter: the gem flares white as the glass bursts (canvas shards),
    then stays dimmed: it became Shards. */
 .card[data-revealed][data-shatter] .gem-spin .gem {
-  animation: gem-shatter calc(520ms / var(--speed)) ease-out calc(360ms / var(--speed)) forwards;
+  animation: gem-shatter calc(520ms / var(--speed)) ease-out
+    calc(var(--flip-dur) + 120ms / var(--speed)) forwards;
 }
 @keyframes gem-shatter {
   0% {
@@ -597,10 +1213,10 @@
     transform: scale(0.86);
   }
 }
-/* NEW ribbon slams in; star / shard chips pop. */
+/* NEW ribbon slams in once the face is up; star / shard chips pop. */
 .card[data-revealed] .card__ribbon {
   animation: ribbon-in calc(420ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.4)
-    calc(220ms / var(--speed)) both;
+    calc(var(--flip-dur) + 60ms / var(--speed)) both;
 }
 @keyframes ribbon-in {
   from {
@@ -615,7 +1231,11 @@
 .card[data-revealed] .card__star,
 .card[data-revealed] .card__shards {
   animation: chip-in calc(380ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.6)
-    calc(420ms / var(--speed)) both;
+    calc(var(--flip-dur) + 180ms / var(--speed)) both;
+}
+/* The bulk grid arrives face up: nothing waits for a flip. */
+.bulk .card {
+  --flip-dur: 0ms !important;
 }
 @keyframes chip-in {
   from {
@@ -637,61 +1257,45 @@
     transform: none;
   }
 }
-
-/* Landing pop per rarity (scale to --pop then settle). */
-.card[data-stage='land'] .card__inner,
-.card[data-revealed]:not([data-active]) .card__inner {
-  transform: rotateY(180deg);
-}
-.card[data-stage='land'] {
-  animation: card-pop calc(420ms / var(--speed)) ease-out;
-}
-/* Squash wide on impact, stretch tall on the rebound, settle. */
-@keyframes card-pop {
-  0% {
-    transform: scale(1);
-  }
-  22% {
-    transform: scale(calc(var(--pop) + 0.06), calc(2 - var(--pop) - 0.06));
-  }
-  48% {
-    transform: scale(calc(2 - var(--pop)), calc(var(--pop) + 0.04));
-  }
-  72% {
-    transform: scale(1.015, 0.99);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.card[data-active] {
-  z-index: 2;
+.fan .card[data-active] {
+  z-index: 4;
 }
 
-/* Legendary: slow-mo charge before the flip, gold radial flash on landing. */
-.card[data-rarity='legendary'][data-stage='pre'] .card__back {
-  animation: card-charge calc(600ms / var(--speed)) ease-in forwards;
+/* Epic and up: the back shivers and its halo charges before the flip. */
+.fan .card[data-stage='pre'] .card__glow {
+  animation: card-glow-charge var(--pre-dur, 400ms) ease-in forwards;
 }
-@keyframes card-charge {
-  0% {
-    box-shadow: 0 0 0 0 var(--glow);
-    filter: brightness(1);
+@keyframes card-glow-charge {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
   }
-  100% {
-    box-shadow: 0 0 40px 6px var(--glow);
-    filter: brightness(1.6);
+  to {
+    opacity: 1;
+    transform: scale(1.12);
   }
 }
-.card[data-rarity='legendary'][data-revealed] .card__front {
-  box-shadow:
-    0 0 24px color-mix(in srgb, var(--glow) 70%, transparent),
-    0 0 48px color-mix(in srgb, var(--glow) 35%, transparent);
+.fan .card[data-stage='pre'] .card__pop {
+  animation: card-swell var(--pre-dur, 400ms) ease-in forwards;
+}
+@keyframes card-swell {
+  to {
+    transform: scale(var(--lift-from, 1.05));
+  }
+}
+.fan .card[data-stage='pre'] .card__inner {
+  animation: card-shiver 70ms linear infinite alternate;
+}
+@keyframes card-shiver {
+  from {
+    transform: translateX(-1.2px) rotate(-1.1deg);
+  }
+  to {
+    transform: translateX(1.2px) rotate(1.1deg);
+  }
 }
 
 /* Mythic: beam from the card, float in place, other cards dim. */
-.card[data-rarity='mythic'][data-stage='pre'] .card__back {
-  animation: card-charge calc(700ms / var(--speed)) ease-in forwards;
-}
 .card__beam {
   position: absolute;
   left: 50%;
@@ -719,7 +1323,7 @@
   pointer-events: none;
 }
 .card[data-rarity='mythic'][data-revealed] .card__beam {
-  animation: card-beam calc(2400ms / var(--speed)) ease-out forwards;
+  animation: card-beam calc(2400ms / var(--speed)) ease-out var(--flip-dur) forwards;
 }
 @keyframes card-beam {
   0% {
@@ -734,9 +1338,10 @@
     opacity: 0;
   }
 }
-.card[data-rarity='mythic'][data-revealed]:not([data-stage='land']) .card__inner,
-.card[data-rarity='mythic'][data-stage='land'] .card__inner {
-  animation: card-float 2.6s ease-in-out infinite;
+.fan .card[data-rarity='mythic'][data-revealed] .card__inner {
+  animation:
+    card-flip var(--flip-dur) backwards,
+    card-float 2.6s ease-in-out calc(var(--flip-dur) + 440ms / var(--speed)) infinite;
 }
 @keyframes card-float {
   0%,
@@ -747,28 +1352,36 @@
     transform: rotateY(180deg) translateY(-6px);
   }
 }
-.opening[data-active-rarity='mythic'] .opening__cards {
-  z-index: 4;
+.fan .card[data-rarity='mythic'][data-active] {
+  z-index: 7;
 }
 .opening[data-active-rarity='mythic'] .card:not([data-active]) {
   opacity: 0.35;
   transition: opacity 300ms;
 }
+.opening[data-active-rarity='legendary'] .card:not([data-active]) {
+  opacity: 0.55;
+  transition: opacity 300ms;
+}
 
 /* Bulk grid: fade/slide in with a short stagger, no shake, no slow-mo. */
 .bulk .card {
-  --from-x: 0px;
-  --from-y: 24px;
-  transform: translate(0, var(--from-y)) scale(0.9);
+  transform: translate(0, 24px) scale(0.9);
+  opacity: 0;
+  transition:
+    transform calc(360ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--fan-delay),
+    opacity calc(200ms / var(--speed)) ease-out var(--fan-delay);
 }
 .bulk .card[data-fanned] {
   transform: none;
+  opacity: 1;
 }
 .bulk .card__name {
   font-size: 10px;
 }
 .bulk .card__rarity {
-  font-size: 8px;
+  font-size: 7px;
+  padding: 1px 5px;
 }
 .bulk .gem {
   width: 44px;
@@ -780,9 +1393,10 @@
   position: relative;
   z-index: 2;
   padding: 8px 16px calc(8px + var(--safe-bottom));
-  min-height: 64px;
+  /* As tall as the summary, so the cards do not jump when it arrives. */
+  min-height: 132px;
   display: grid;
-  place-items: center;
+  place-items: end center;
 }
 .opening__hint,
 .summary__hint {
@@ -833,21 +1447,89 @@
   grid-auto-columns: 1fr;
   gap: 8px;
 }
+.summary__actions .btn {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+/* The tally rises in cell by cell, then the buttons. */
+.summary__totals > div {
+  animation: summary-in calc(320ms / var(--speed)) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+/* Buttons only slide: their tap size never shrinks. */
+.summary__actions,
+.summary__hint {
+  animation: summary-rise calc(280ms / var(--speed)) ease-out backwards;
+}
+@keyframes summary-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.summary__totals > div:nth-child(2) {
+  animation-delay: 70ms;
+}
+.summary__totals > div:nth-child(3) {
+  animation-delay: 140ms;
+}
+.summary__totals > div:nth-child(4) {
+  animation-delay: 210ms;
+}
+.summary__actions {
+  animation-delay: 240ms;
+}
+.summary__hint {
+  animation-delay: 320ms;
+}
+@keyframes summary-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.summary__totals dd[data-hit] {
+  color: var(--accent);
+}
 
-/* ---------- Reduced motion: no sway, shake, slow-mo, beam; glow stays. ---------- */
+/* ---------- Reduced motion: nothing sways, shakes, flies, flips in 3D or
+   flashes. Cards and totals fade in place; rarity glow and static rays stay. ---------- */
 .opening[data-reduced-motion] .pack__body,
 .opening[data-reduced-motion] .pack__half,
+.opening[data-reduced-motion] .pack__shadow,
+.opening[data-reduced-motion] .pack__sheen::before,
+.opening[data-reduced-motion] .pack__twinkles > i,
+.opening[data-reduced-motion] .pack__spill,
 .opening[data-reduced-motion] .opening__stage,
+.opening[data-reduced-motion] .card,
+.opening[data-reduced-motion] .card__pop,
+.opening[data-reduced-motion] .card__glow,
 .opening[data-reduced-motion] .card__beam,
 .opening[data-reduced-motion] .card__inner,
-.opening[data-reduced-motion] .card[data-stage='land'],
 .opening[data-reduced-motion] .card__back,
+.opening[data-reduced-motion] .card__sheen,
+.opening[data-reduced-motion] .card__shine,
+.opening[data-reduced-motion] .card__flash,
+.opening[data-reduced-motion] .card__rays,
+.opening[data-reduced-motion] .card__name,
+.opening[data-reduced-motion] .card__rarity,
 .opening[data-reduced-motion] .opening__fx,
 .opening[data-reduced-motion] .pack__aura,
 .opening[data-reduced-motion] .pack__slit,
 .opening[data-reduced-motion] .card__ribbon,
 .opening[data-reduced-motion] .card__star,
 .opening[data-reduced-motion] .card__shards,
+.opening[data-reduced-motion] .card__cracks,
+.opening[data-reduced-motion] .summary__totals > div,
+.opening[data-reduced-motion] .summary__actions,
+.opening[data-reduced-motion] .summary__hint,
 .opening[data-reduced-motion] .gem {
   animation: none !important;
 }
@@ -855,12 +1537,32 @@
   opacity: 0;
   transition: opacity 120ms;
 }
-.opening[data-reduced-motion] .card {
-  transition-duration: 120ms, 120ms;
-  transition-delay: 0ms, 0ms;
+.opening[data-reduced-motion] .pack[data-flung] {
+  visibility: hidden;
+  animation: none;
+}
+.opening[data-reduced-motion] .fan .card,
+.opening[data-reduced-motion] .bulk .card {
+  transform: none;
+  transition: opacity 120ms ease-out;
+}
+.opening[data-reduced-motion] .card__inner {
+  transition-duration: 120ms;
+}
+.opening[data-reduced-motion] .card[data-revealed] .card__rays {
+  opacity: var(--rays);
+}
+.opening[data-reduced-motion] .card[data-revealed][data-shatter] .card__cracks {
+  opacity: 1;
+}
+.opening[data-reduced-motion] .opening__tint {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pack__body {
+  .pack__body,
+  .pack__shadow,
+  .pack__twinkles > i,
+  .pack__sheen::before {
     animation: none;
   }
 }
@@ -880,15 +1582,21 @@
 .lab__controls {
   display: flex;
   gap: 6px;
+  min-width: 0;
   padding: 6px 8px;
   padding-right: 80px; /* leave room for the debug toggle */
   background: var(--bg-raised);
   font-size: 12px;
+  overflow-x: auto;
 }
 .lab__controls > * {
+  flex: none;
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   font: inherit;
+}
+.lab__controls > select {
+  max-width: 74px;
 }
 
 /* Collectible-gem feel (art direction: chunky, spinning, low-poly). The gem
@@ -900,20 +1608,32 @@
   transform-style: preserve-3d;
   will-change: transform;
 }
+/* Fan: the gem scales with its card (2 or 3 columns). */
+.fan .gem-spin {
+  width: 66%;
+  aspect-ratio: 1;
+}
+.fan .gem-spin .gem {
+  width: 100%;
+  height: 100%;
+}
 .gem-spin .gem {
   filter: drop-shadow(0 4px 6px #0008)
     drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 60%, transparent));
 }
+/* The spin starts as the face comes round (60% through the flip). */
 .card[data-revealed] .gem-spin {
   animation:
-    gem-spin-in calc(700ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both,
-    gem-idle 2.8s linear calc(700ms / var(--speed)) infinite;
+    gem-spin-in calc(700ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25)
+      calc(var(--flip-dur) * 0.6) both,
+    gem-idle 2.8s linear calc(var(--flip-dur) * 0.6 + 700ms / var(--speed)) infinite;
 }
 .card[data-rarity='legendary'][data-revealed] .gem-spin,
 .card[data-rarity='mythic'][data-revealed] .gem-spin {
   animation:
-    gem-spin-in calc(1100ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25) both,
-    gem-idle 2.2s linear calc(1100ms / var(--speed)) infinite;
+    gem-spin-in calc(1100ms / var(--speed)) cubic-bezier(0.15, 0.7, 0.25, 1.25)
+      calc(var(--flip-dur) * 0.6) both,
+    gem-idle 2.2s linear calc(var(--flip-dur) * 0.6 + 1100ms / var(--speed)) infinite;
 }
 /* Bulk grid: spin-in only, no idle loop across 60 cards. */
 .bulk .card[data-revealed] .gem-spin {
@@ -997,9 +1717,9 @@
 /* Twin: a second pack slides out from behind the first. */
 .pack__twin {
   position: absolute;
-  inset: 0;
+  inset: 10% 9% 6.5% 9%;
   z-index: -1;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 2px solid color-mix(in srgb, var(--rim) 80%, #fff);
   background: linear-gradient(
     160deg,

@@ -2,7 +2,7 @@ import type { PackTier } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { GemGlyph } from './GemGlyph';
 import type { CardView, Stage } from './revealMachine';
-import { TREATMENT } from './rarity';
+import { TREATMENT, rarityIndex } from './rarity';
 
 export interface CardProps {
   view: CardView;
@@ -18,8 +18,17 @@ export interface CardProps {
   onTap?: () => void;
   /** Picked on the summary (reroll target). */
   selected?: boolean;
+  /** Bulk grid: no card back dressing, no glow layer, shine on Epic and up only. */
+  lite?: boolean;
+  /** Legendary / Mythic single reveal: the card flies to centre stage for its flip. */
+  showcase?: boolean;
 }
 
+/**
+ * Layers, outside in: the button is the grid slot (deal flight, showcase move),
+ * __pop carries the lift and the landing squash, __inner the flip. Each motion
+ * has its own element so one never restarts another.
+ */
 export function Card({
   view,
   tier,
@@ -30,9 +39,12 @@ export function Card({
   speed,
   onTap,
   selected,
+  lite = false,
+  showcase = false,
 }: CardProps) {
   const { gem, card, revealed } = view;
   const t = TREATMENT[gem.rarity];
+  const r = rarityIndex(gem.rarity);
   const flipMs = Math.round((reducedMotion ? 250 : t.flipMs) / speed);
   const flipped = revealed || stage === 'flip' || stage === 'land';
   const shattered = card.shards > 0;
@@ -50,37 +62,47 @@ export function Card({
       data-new={card.isNew ? '' : undefined}
       data-shatter={shattered ? '' : undefined}
       data-selected={selected ? '' : undefined}
+      data-showcase={showcase && !reducedMotion ? '' : undefined}
       aria-label={flipped ? `${gem.name}, ${gem.rarity}` : 'Face-down card'}
       style={{
         '--flip-dur': `${flipMs}ms`,
         '--fan-delay': `${Math.round((index * 60) / speed)}ms`,
         '--pop': String(reducedMotion ? 1 : t.popScale),
+        '--lift': String(reducedMotion ? 1 : t.liftScale),
+        ...(t.preMs > 0 ? { '--pre-dur': `${Math.round(t.preMs / speed)}ms` } : {}),
         '--gem-a': gem.colors[0],
         '--gem-b': gem.colors[1],
       }}
       onClick={onTap}
     >
-      <span class="card__inner">
-        <span class="card__face card__back" aria-hidden="true">
-          <span class="card__back-mark" />
-        </span>
-        <span class="card__face card__front">
-          {t.beam && <span class="card__beam" aria-hidden="true" />}
-          <GemGlyph gem={gem} />
-          <span class="card__name">{gem.name}</span>
-          <span class="card__rarity">{gem.rarity}</span>
-          {card.isNew && <span class="card__ribbon">NEW</span>}
-          {!card.isNew && !shattered && (
-            <span class="card__star" aria-label={`now ${card.starsAfter} stars`}>
-              +1 ★
-            </span>
-          )}
-          {shattered && (
-            <span class="card__shards" data-testid="card-shards">
-              +{formatNumber(card.shards)} Shards
-            </span>
-          )}
-          {shattered && <span class="card__cracks" aria-hidden="true" />}
+      {!lite && <span class="card__glow" aria-hidden="true" />}
+      <span class="card__pop">
+        <span class="card__inner">
+          <span class="card__face card__back" aria-hidden="true">
+            <span class="card__back-mark" />
+            {!lite && <span class="card__sheen" />}
+          </span>
+          <span class="card__face card__front">
+            {r >= 3 && !t.beam && <span class="card__rays" aria-hidden="true" />}
+            {t.beam && <span class="card__beam" aria-hidden="true" />}
+            <GemGlyph gem={gem} />
+            <span class="card__name">{gem.name}</span>
+            <span class="card__rarity">{gem.rarity}</span>
+            {card.isNew && <span class="card__ribbon">NEW</span>}
+            {!card.isNew && !shattered && (
+              <span class="card__star" aria-label={`now ${card.starsAfter} stars`}>
+                +1 ★
+              </span>
+            )}
+            {shattered && (
+              <span class="card__shards" data-testid="card-shards">
+                +{formatNumber(card.shards)} Shards
+              </span>
+            )}
+            {shattered && <span class="card__cracks" aria-hidden="true" />}
+            {(!lite || r >= 3) && <span class="card__shine" aria-hidden="true" />}
+            {!lite && <span class="card__flash" aria-hidden="true" />}
+          </span>
         </span>
       </span>
     </button>

@@ -1,4 +1,6 @@
 import { formatNumber } from '@facet/engine';
+import { useEffect, useRef } from 'preact/hooks';
+import { fxReducedMotion, pop } from '../fx';
 import type { RevealState } from './revealMachine';
 import { summarize } from './revealMachine';
 
@@ -11,6 +13,46 @@ export interface SummaryBarProps {
   canOpenTen: boolean;
   /** Show the "tap a card to reroll it" hint. */
   rerollHint?: boolean;
+}
+
+/** Count-up length, ms; each later cell starts a beat after the one before. */
+const TALLY_MS = 420;
+const TALLY_STAGGER_MS = 70;
+
+/**
+ * A total that counts up from zero when the summary arrives and pops as it lands.
+ * Renders the final value, so tests and reduced motion see it at once.
+ */
+function Tally({ value, order, testId }: { value: number; order: number; testId?: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || value <= 0 || fxReducedMotion() || typeof requestAnimationFrame !== 'function')
+      return;
+    const write = (n: number) => {
+      const t = el.firstChild;
+      if (t && t.nodeType === 3) (t as Text).data = formatNumber(n);
+    };
+    const start = performance.now() + order * TALLY_STAGGER_MS;
+    let raf = 0;
+    write(0);
+    const tick = (now: number) => {
+      const u = Math.max(0, Math.min(1, (now - start) / TALLY_MS));
+      write(Math.round(value * (1 - Math.pow(1 - u, 3))));
+      if (u < 1) raf = requestAnimationFrame(tick);
+      else pop(el, 1.1);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      write(value);
+    };
+  }, [value]);
+  return (
+    <dd ref={ref} data-testid={testId} data-hit={value > 0 ? '' : undefined}>
+      {formatNumber(value)}
+    </dd>
+  );
 }
 
 export function SummaryBar({
@@ -28,20 +70,20 @@ export function SummaryBar({
       <dl class="summary__totals">
         <div>
           <dt>New</dt>
-          <dd data-testid="summary-new">{s.newGems}</dd>
+          <Tally value={s.newGems} order={0} testId="summary-new" />
         </div>
         <div>
           <dt>Stars</dt>
-          <dd data-testid="summary-stars">{s.stars}</dd>
+          <Tally value={s.stars} order={1} testId="summary-stars" />
         </div>
         <div>
           <dt>Shards</dt>
-          <dd data-testid="summary-shards">{formatNumber(s.shards)}</dd>
+          <Tally value={s.shards} order={2} testId="summary-shards" />
         </div>
         {s.keys > 0 && (
           <div>
             <dt>Keys</dt>
-            <dd>{s.keys}</dd>
+            <Tally value={s.keys} order={3} />
           </div>
         )}
       </dl>
