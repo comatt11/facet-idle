@@ -82,6 +82,25 @@ export const RESCUE_SKIP = [
   'nav',
 ].join(', ');
 
+/**
+ * Layers the player can see over the Mine on purpose (its Volley button, a Glint,
+ * sheets, dialogs, HUD, nav): taps on them are expected and not logged.
+ */
+export const KNOWN_OVER_MINE = [
+  '.volley',
+  '.glint',
+  '[role="dialog"]',
+  '.sheet-backdrop',
+  '.modal-backdrop',
+  '.opening-overlay',
+  '.choice',
+  '.colossus-kill',
+  '.lab',
+  '.hud',
+  '.nextup',
+  'nav',
+].join(', ');
+
 /** True when a pointerdown at (x, y) on `target` should mine though it missed the Mine. */
 export function shouldRescueTap(
   mine: Element,
@@ -163,15 +182,45 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
   const tapRef = useRef(tapAt);
   tapRef.current = tapAt;
   useEffect(() => {
+    const inMine = (x: number, y: number) => {
+      const r = mineRef.current?.getBoundingClientRect();
+      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    // Chrome sends pointerdown just before touchstart; a touch on the Mine with no
+    // pointerdown near it means the browser or WebView swallowed the tap.
+    let lastDownAt = -Infinity;
+    const onTouch = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (!t || !inMine(t.clientX, t.clientY)) return;
+      const at = performance.now();
+      setTimeout(() => {
+        if (lastDownAt < at - 100) {
+          logDiag(
+            'tap-lost',
+            `touch at ${Math.round(t.clientX)},${Math.round(t.clientY)} gave no pointerdown`,
+          );
+        }
+      }, 250);
+    };
     const onDown = (e: PointerEvent) => {
+      lastDownAt = performance.now();
       const mine = mineRef.current;
       const target = e.target instanceof Element ? e.target : null;
-      if (!mine || !shouldRescueTap(mine, target, e.clientX, e.clientY)) return;
-      logDiag('tap-rescued', describeElement(target));
-      tapRef.current(e.clientX, e.clientY, mine);
+      if (!mine || !target || mine.contains(target) || !inMine(e.clientX, e.clientY)) return;
+      if (shouldRescueTap(mine, target, e.clientX, e.clientY)) {
+        logDiag('tap-rescued', describeElement(target));
+        tapRef.current(e.clientX, e.clientY, mine);
+      } else if (!target.closest(KNOWN_OVER_MINE)) {
+        // A control or overlay took a tap on the Mine's area: harmless once, a clue if it repeats.
+        logDiag('tap-blocked', describeElement(target));
+      }
     };
+    document.addEventListener('touchstart', onTouch, { capture: true, passive: true });
     document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    return () => {
+      document.removeEventListener('touchstart', onTouch, true);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
   }, []);
 
   const tapEffects = (
