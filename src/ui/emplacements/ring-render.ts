@@ -14,7 +14,7 @@
  * still frame per update and never starts a frame loop.
  */
 import { HARDPOINT_COUNT, type EmplacementTypeId } from '@facet/content';
-import type { HardpointView } from '@facet/engine';
+import { VETERANCY, type HardpointView } from '@facet/engine';
 import { stageOverlay } from '../mine/shatter';
 import { STAGE } from '../turrets/layout';
 import {
@@ -68,6 +68,11 @@ const LIFT_S = 0.3;
 const OPEN_S = 0.8;
 /** Mark-up: hop, bolts drive home again, a ring in the type's colour, the new Mark rises. */
 export const MARK_UP = { hop: 0.2, bolt0: 0.22, end: 1 } as const;
+/** Veterancy chevron earned: the new one drops onto the stack. */
+export const CHEVRON_UP = { drop: 0.25, end: 0.9 } as const;
+/** Chevron stack beside the plinth: 2 px per pixel, 6x3 pixels each, `step` px apart. */
+const CHEV = { px: 2, step: 5, dx: 31, bottom: 26 } as const;
+const CHEV_ROWS = ['..##..', '.####.', '##..##'] as const;
 /** Mark V glint: one sweep along the gold trim every `period` s. */
 const GLINT = { period: 2.6, sweep: 0.5 } as const;
 /** Meters under the plate: Gatling ramp bar, Prism Lance pips (one per `perPip` stacks). */
@@ -197,6 +202,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const lastCycle: number[] = [];
   const gatAcc: number[] = Array.from({ length: HARDPOINT_COUNT }, () => 0);
   const gatCount: number[] = Array.from({ length: HARDPOINT_COUNT }, () => 0);
+  /** Clock time a slot last earned a chevron (null = no animation). */
+  const chevAnims: (number | null)[] = Array.from({ length: HARDPOINT_COUNT }, () => null);
   let chips: Chip[] = [];
   let rings: Ring[] = [];
   let tracers: Tracer[] = [];
@@ -389,6 +396,61 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     ctx.globalAlpha = 1;
   };
 
+  const chevColor = (n: number) => (n >= 5 ? '#fff3c4' : n >= 3 ? '#ffd166' : '#c9d2e6');
+  /** One pixel chevron with a dark drop shadow; (x, y) is its top-left. */
+  const chevron = (x: number, y: number, color: string, alpha = 1) => {
+    const ctx = active;
+    if (!ctx) return;
+    const u = CHEV.px;
+    ctx.globalAlpha = alpha;
+    for (const [col, ox] of [
+      ['#1a1428', 1],
+      [color, 0],
+    ] as const) {
+      ctx.fillStyle = col;
+      CHEV_ROWS.forEach((row, ry) => {
+        for (let rx = 0; rx < row.length; rx++)
+          if (row[rx] === '#') ctx.fillRect(x + rx * u + ox, y + ry * u + ox, u, u);
+      });
+    }
+    ctx.globalAlpha = 1;
+  };
+  /** The run's chevrons stacked beside the plinth; the newest drops in while earned. */
+  const chevrons = (p: SlotPlace, h: HardpointView) => {
+    const n = h.chevrons ?? 0;
+    if (n <= 0 || !active) return;
+    const x = Math.round(p.x + CHEV.dx);
+    const bottom = Math.round(p.y + CHEV.bottom);
+    const col = chevColor(n);
+    const a = chevAnims[h.slot];
+    const k = a === null || a === undefined ? 1 : (clock - a) / CHEVRON_UP.end;
+    if (k >= 1 && a !== null) chevAnims[h.slot] = null;
+    for (let i = 0; i < n; i++) {
+      const y = bottom - CHEV_ROWS.length * CHEV.px - i * CHEV.step;
+      const newest = i === n - 1 && k < 1;
+      if (!newest) {
+        chevron(x, y, col);
+        continue;
+      }
+      const d = Math.min(1, (clock - a!) / CHEVRON_UP.drop);
+      chevron(x, Math.round(y - 14 * (1 - d * d)), col, d);
+      if (d >= 1) {
+        // White flash fading, and the damage per chevron rising.
+        chevron(x, y, '#ffffff', 1 - k);
+        const ctx = active;
+        ctx.globalAlpha = Math.max(0, 1 - k);
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1a1428';
+        const tag = `+${Math.round(VETERANCY.damagePerChevron * 100)}%`;
+        ctx.fillText(tag, x + 15, y + 5 - k * 10);
+        ctx.fillStyle = col;
+        ctx.fillText(tag, x + 14, y + 4 - k * 10);
+        ctx.globalAlpha = 1;
+      }
+    }
+  };
+
   const beam = (m: Mount, color: string, core: string, width: number, k: number) => {
     const ctx = active;
     if (!ctx) return;
@@ -516,6 +578,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           boltDown(p, k - MARK_UP.bolt0 + DROP.bolt0);
           turret(p, h.type, dy, squash, alpha);
           markGem(p, h.type);
+          chevrons(p, h);
           // White flash on the new sprite, fading over the hop.
           if (k < MARK_UP.hop * 1.5) {
             ctx.globalCompositeOperation = 'lighter';
@@ -549,6 +612,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       // Settled Resonators draw their orb per frame (it bobs) unless motion is reduced.
       turret(p, h.type, dy, squash, alpha, markOf(h.type), still || !settled || h.strength <= 0);
       markGem(p, h.type);
+      chevrons(p, h);
       if (settled && h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
     }
     shooters = ready;
@@ -1217,7 +1281,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     }
   };
 
-  const anyAnim = () => anims.some((a) => a !== null);
+  const anyAnim = () => anims.some((a) => a !== null) || chevAnims.some((a) => a !== null);
   const needsFx = () =>
     anyAnim() ||
     shooters.length > 0 ||
@@ -1343,9 +1407,16 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             const is = next.marks?.[now] ?? 1;
             if (is > was) anims[h.slot] = { kind: 'mark', start: clock, mark: is };
           }
+          if (now && now === before && (h.chevrons ?? 0) > (was.chevrons ?? 0)) {
+            chevAnims[h.slot] = clock;
+            chevronSparks(places[h.slot]!, h.chevrons);
+          }
         }
       }
-      if (nextStill) anims.fill(null);
+      if (nextStill) {
+        anims.fill(null);
+        chevAnims.fill(null);
+      }
       if (nextStill !== still) {
         chips = [];
         rings = [];
@@ -1378,6 +1449,14 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     });
     spray(p.x, p.y - 14, 12, gold ? '#ffd166' : look.glow, 180, 80);
     cb.onLand?.(p.slot);
+  }
+
+  /** A chevron earned: gold sparks and a small ring where it lands. */
+  function chevronSparks(p: SlotPlace, n: number) {
+    const x = p.x + CHEV.dx + 6;
+    const y = p.y + CHEV.bottom - CHEV_ROWS.length * CHEV.px - (n - 1) * CHEV.step;
+    ring({ x, y, r0: 3, r1: 18, life: 0.35, max: 0.35, color: chevColor(n), width: 2 });
+    spray(x, y, 8, chevColor(n), 120, 60);
   }
 
   /** "MK III" rising over the turret. */

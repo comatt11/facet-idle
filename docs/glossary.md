@@ -34,6 +34,7 @@ fails the build when two content items share a name or when a system word is use
 | element    | What a socketed gem's family does (Scorch, Arc...).                                                    | `focusElements`             |
 | Armory     | Permanent Marks I to V per hardpoint type.                                                             | `armory`, `buyMark`         |
 | Mark       | One Armory level of a hardpoint type.                                                                  | `armory.marks`              |
+| chevron    | Veterancy rank a hardpoint earns this run from lodes broken there; each adds ring damage.              | `battery.vetLodes`          |
 
 ## Packs
 

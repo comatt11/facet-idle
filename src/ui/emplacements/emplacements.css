@@ -43,6 +43,35 @@
 }
 .hp-slot--full {
   background: #231e36;
+  position: relative;
+}
+/* Veterancy chevrons earned this run: a chevron and the count, top right. */
+.hp-slot__chev {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  color: #c9d2e6;
+}
+.hp-slot__chev::before {
+  content: '';
+  width: 8px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(0 100%, 50% 30%, 100% 100%, 100% 60%, 50% 0, 0 60%);
+}
+.hp-slot__chev--3,
+.hp-slot__chev--4 {
+  color: #ffd166;
+}
+.hp-slot__chev--5 {
+  color: #fff3c4;
+  text-shadow: 0 0 6px #ffd166;
 }
 .hp-slot--full small {
   color: var(--fg);

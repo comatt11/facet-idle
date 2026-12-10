@@ -82,6 +82,8 @@ export {
   hardpointStrengths,
   neighbours,
   openHardpoints,
+  chevronsFor,
+  VETERANCY,
 } from './systems/emplacements';
 export { colossusCrackStage, colossusView } from './systems/colossus';
 export {

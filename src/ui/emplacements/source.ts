@@ -121,6 +121,8 @@ export interface EmplacementLabParams {
   shards?: number;
   /** Show the 30-sprite Armory gallery under the strip. */
   gallery?: boolean;
+  /** Veterancy: lodes counted in every manned slot; 'grow' climbs 4 a second from 0. */
+  vet?: number | 'grow';
 }
 
 const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
@@ -129,7 +131,8 @@ const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
  * ?debug&lab=emplacements, or ?debug&ring=... on top of another lab (e.g.
  * lab=mine for a live lode): ring=boss|rush|farm|mixed|empty|a,b,-,c,
  * open=0..6, unlocked=all|start|a,b, depth=N (best depth), prisms=N,
- * marks=1..5 or lancer:3,gatling:5 (Armory Marks), shards=N (for the Armory).
+ * marks=1..5 or lancer:3,gatling:5 (Armory Marks), shards=N (for the Armory),
+ * vet=N (veterancy lodes per manned slot) or vet=grow (climbs over time).
  */
 export function emplacementLabParams(search: string): EmplacementLabParams | null {
   const q = new URLSearchParams(search);
@@ -178,7 +181,9 @@ export function emplacementLabParams(search: string): EmplacementLabParams | nul
     marks = per;
   } else if (m && Number.isFinite(Number(m))) marks = Number(m);
   const shards = q.has('shards') ? Math.max(0, Number(q.get('shards')) || 0) : 50_000;
-  return { loadout, open, unlocked, depth, prisms, marks, shards, gallery: q.has('gallery') };
+  const v = q.get('vet');
+  const vet = v === 'grow' ? 'grow' : v !== null && Number.isFinite(Number(v)) ? Number(v) : 0;
+  return { loadout, open, unlocked, depth, prisms, marks, shards, gallery: q.has('gallery'), vet };
 }
 
 const TYPES = ['lancer', 'gatling', 'mortar', 'prospector', 'resonator', 'prism-lance'];
@@ -207,6 +212,13 @@ export function createMockEmplacements(
   s0.currencies = { ...s0.currencies, prisms: p.prisms, shards: p.shards ?? 50_000 };
   s0.armory = fixtureArmory(p.marks ?? 1);
   if (p.depth !== null) s0.records = { ...s0.records, bestDepth: p.depth };
+  const vetLodes = (n: number): GameState['run']['battery'] => ({
+    ...s0.run.battery,
+    vetLodes: s0.emplacements.loadout.map((t) => (t ? n : 0)),
+    vetTypes: [...s0.emplacements.loadout],
+    vetBroken: s0.stats.lodesBroken,
+  });
+  s0.run = { ...s0.run, battery: vetLodes(typeof p.vet === 'number' ? p.vet : 0) };
   const state = signal<GameState>(s0);
   const t = signal(0);
 
@@ -247,6 +259,22 @@ export function createMockEmplacements(
     },
     step(dt) {
       t.value += dt;
+      if (p.vet === 'grow') {
+        const s = state.peek();
+        const n = Math.floor(t.value * 4);
+        if (n !== s.run.battery.vetLodes?.find((x) => x > 0))
+          state.value = {
+            ...s,
+            run: {
+              ...s.run,
+              battery: {
+                ...s.run.battery,
+                vetLodes: s.emplacements.loadout.map((ty) => (ty ? n : 0)),
+                vetTypes: [...s.emplacements.loadout],
+              },
+            },
+          };
+      }
     },
     openNext() {
       const s = state.peek();
