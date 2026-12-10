@@ -6,7 +6,7 @@ import { CLIPS, EVENT_CLIPS } from './clips';
 import { clipDuration } from './synth';
 import { useAudio } from './audio-context';
 import { AudioControls } from './AudioControls';
-import { IMPACT_CLIPS, firePlay } from './fire';
+import { BED_STEP_MS, IMPACT_CLIPS, createFireBed, createFireGate, firePlay } from './fire';
 
 export function AudioDebug() {
   const audio = useAudio();
@@ -36,6 +36,37 @@ export function AudioDebug() {
       last.value = `fire ${t}: ${ok ? 'played' : audio.status()}`;
     });
   };
+  /** Two seconds of the battery fire bed: 40 twin turrets at 3 shots/s, 30% crits, riser at the end. */
+  const bed = () => {
+    void audio.unlock().then(() => {
+      const b = createFireBed(audio, () => performance.now(), createFireGate());
+      const start = performance.now();
+      let lastT = start;
+      let ticks = 0;
+      const id = setInterval(() => {
+        const t = performance.now();
+        const fill = Math.min(1, 0.6 + (t - start) / 5000);
+        ticks += b.step(
+          {
+            turrets: 40,
+            shotsPerS: 3,
+            twin: true,
+            critChance: 0.3,
+            critTier: 1,
+            volley: 'charging',
+            volleyFill: fill,
+            still: false,
+          },
+          t - lastT,
+        );
+        lastT = t;
+        if (t - start >= 2000) {
+          clearInterval(id);
+          last.value = `fire bed: ${ticks} ticks`;
+        }
+      }, BED_STEP_MS);
+    });
+  };
   return (
     <details data-testid="audio-debug">
       <summary>Audio ({audio.status()})</summary>
@@ -54,6 +85,9 @@ export function AudioDebug() {
             fire {t}
           </button>
         ))}
+        <button data-fire="bed" onClick={bed}>
+          battery bed
+        </button>
       </div>
       <div data-testid="audio-last">{last.value}</div>
     </details>
