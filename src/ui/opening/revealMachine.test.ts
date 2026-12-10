@@ -231,3 +231,74 @@ describe('mock openPack', () => {
     expect(r.cards.some((c) => gemById(c.gemId).rarity === 'mythic')).toBe(true);
   });
 });
+
+describe('sealed packs and rerolls (X4)', () => {
+  const sealed = (seal: NonNullable<OpenResult['seal']>, ...rarities: Rarity[]): OpenResult => ({
+    ...packOf(...rarities),
+    seal,
+  });
+
+  it('cracks the seal first (300 ms, seal.crack) then runs the normal tell', () => {
+    const { all, phases } = runToEnd(sealed('gilded', 'common', 'rare'));
+    expect(phases[0]).toBe('seal');
+    expect(phases[1]).toBe('tell');
+    expect(emitted(all)[0]).toBe('seal.crack');
+    expect(all[1]).toEqual({ type: 'wait', ms: 300 });
+    expect(emitted(all)).toContain('pack.tell.rare');
+  });
+
+  it('a sealed Heavy Royal with a Mythic stays under 9 s; unsealed Royal stays <= 8 s', () => {
+    const heavy = runToEnd(
+      sealed('heavy', 'common', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'),
+    );
+    expect(waits(heavy.all)).toBeLessThan(9000);
+    const plain = runToEnd(packOf('common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'));
+    expect(waits(plain.all)).toBeLessThanOrEqual(8000);
+  });
+
+  it('Heavy thuds on the tear and Family tints the burst; reduced motion skips both', () => {
+    const heavy = runToEnd(sealed('heavy', 'common')).all;
+    expect(heavy).toContainEqual({ type: 'shake', px: 4, ms: 180 });
+    const fam = runToEnd(sealed('family', 'rare')).all;
+    expect(fam.some((e) => e.type === 'tint')).toBe(true);
+    const rm = runToEnd(sealed('heavy', 'common'), opts({ reducedMotion: true })).all;
+    expect(rm.some((e) => e.type === 'shake')).toBe(false);
+    expect(emitted(rm)).toContain('seal.crack');
+  });
+
+  it('tap during the seal jumps to the first flip', () => {
+    let s = step(
+      initialState(),
+      { type: 'open', result: sealed('twin', 'rare'), mode: 'tap' },
+      opts(),
+    ).state;
+    expect(s.phase.kind).toBe('seal');
+    s = step(s, { type: 'tap' }, opts()).state;
+    expect(s.phase.kind).toBe('reveal');
+  });
+
+  it('reroll re-reveals one card from the summary and returns to the summary', () => {
+    const first = packOf('common', 'rare');
+    const { s } = runToEnd(first);
+    const rerolled: OpenResult = {
+      ...first,
+      cards: [first.cards[0]!, { ...first.cards[1]!, gemId: gemOf('legendary').id }],
+    };
+    let st = step(s, { type: 'reroll', index: 1, result: rerolled }, opts());
+    expect(st.state.phase).toEqual({ kind: 'reveal', index: 1, stage: 'pre' });
+    expect(st.state.cards[1]!.revealed).toBe(false);
+    expect(st.state.cards[1]!.gem.rarity).toBe('legendary');
+    const fx: Effect[] = [...st.effects];
+    for (let i = 0; i < 10 && st.state.phase.kind !== 'summary'; i++) {
+      st = step(st.state, { type: 'timer' }, opts());
+      fx.push(...st.effects);
+    }
+    expect(st.state.phase.kind).toBe('summary');
+    expect(st.state.rerolling).toBeNull();
+    expect(emitted(fx)).toContain('card.reveal.legendary');
+    expect(emitted(fx).filter((e) => e === 'card.flip')).toHaveLength(1);
+    // Ignored outside the summary.
+    const idle = step(initialState(), { type: 'reroll', index: 0, result: rerolled }, opts());
+    expect(idle.state.phase.kind).toBe('idle');
+  });
+});

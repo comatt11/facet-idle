@@ -27,9 +27,14 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
 /** Attach hooks to a registered system for one test. */
 const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
+/** Real hooks, restored after each test so implemented systems keep working. */
+const ORIGINAL = SYSTEMS.map((sys) => ({ ...sys }));
+
 afterEach(() => {
-  for (const sys of SYSTEMS)
+  SYSTEMS.forEach((sys, i) => {
     for (const k of ['mods', 'tick', 'packOpened', 'refine', 'action'] as const) delete sys[k];
+    Object.assign(sys, ORIGINAL[i]);
+  });
 });
 
 describe('systems registry', () => {
@@ -143,7 +148,6 @@ describe('Phase 1 actions (X0)', () => {
       () => store.actions.rollCommissions('2026-12-10'),
       () => store.actions.claimCommission(0),
       () => store.actions.claimCommissionCrate(),
-      () => store.actions.chooseGem(0, 0),
       () => store.actions.makeRadiant(content.gems[0]!.id),
     ])
       expect(call).toThrow(NotImplementedError);

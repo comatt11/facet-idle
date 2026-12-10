@@ -7,7 +7,7 @@
  * card.new, card.shatter) are emitted from here because the reveal timing lives
  * in the UI; WP2 should emit pack.opened / pack.bought only.
  */
-import type { PackTier, Rarity } from '@facet/content';
+import type { Family, PackTier, Rarity, SealId } from '@facet/content';
 import type { OpenResult } from '@facet/engine';
 import { useAudio } from '../audio/audio-context';
 import {
@@ -22,6 +22,7 @@ import {
 } from '../fx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setBannerHold } from '../components/Banners';
+import { familyColor } from '../packs/seals';
 import { useStore } from '../store-context';
 import { BulkGrid } from './BulkGrid';
 import { Card } from './Card';
@@ -52,6 +53,16 @@ export interface PackOpeningProps {
   quickTearLevel?: number;
   /** Test hook: observe state changes. */
   onState?: (s: RevealState) => void;
+  /** Seal (and Family-seal family) of the pack shown, i.e. the one the next open takes. */
+  seal?: SealId | null;
+  family?: Family | null;
+  /**
+   * Reroll card `index` of the last single open (1 Key). Return the updated open,
+   * or null when it failed. Omit to hide rerolls.
+   */
+  onReroll?: (index: number) => OpenResult | null;
+  /** Keys on hand, for the reroll button state. */
+  keys?: number;
 }
 
 export function PackOpening({
@@ -62,6 +73,10 @@ export function PackOpening({
   onCollection,
   quickTearLevel = 0,
   onState,
+  seal = null,
+  family = null,
+  onReroll,
+  keys = 0,
 }: PackOpeningProps) {
   const store = useStore();
   const audio = useAudio();
@@ -95,6 +110,10 @@ export function PackOpening({
     blackout: 0,
   });
   const [charge, setCharge] = useState<{ best: Rarity; ms: number } | null>(null);
+  /** Card picked on the summary for a reroll. */
+  const [rerollPick, setRerollPick] = useState<number | null>(null);
+  /** Family-seal tint for the next tear burst. */
+  const tint = useRef<string | null>(null);
   setFxReducedMotion(reducedMotion);
 
   const clearTimer = () => {
@@ -111,7 +130,10 @@ export function PackOpening({
   };
 
   const colorsFor = (preset: string): string[] => {
-    if (preset === 'tear') return [cssVar(`--tier-${tier}`), '#ffffff', '#d9c7ff'];
+    if (preset === 'tear') {
+      const t0 = tint.current;
+      return t0 ? [t0, '#ffffff', t0] : [cssVar(`--tier-${tier}`), '#ffffff', '#d9c7ff'];
+    }
     const c = cssVar(`--rarity-${preset}`);
     return preset === 'mythic'
       ? ['#ff5ab3', '#ffc145', '#5ad37a', '#4aa3ff', '#b05cff', '#ffffff']
@@ -142,7 +164,9 @@ export function PackOpening({
     const big = preset === 'legendary' || preset === 'mythic';
     const colors = colorsFor(preset);
     if (preset === 'tear') {
-      ps.ring({ x, y, radius: 120, color: cssVar(`--tier-${tier}`), lifeMs: 420, width: 6 });
+      const ringColor = tint.current ?? cssVar(`--tier-${tier}`);
+      tint.current = null;
+      ps.ring({ x, y, radius: 120, color: ringColor, lifeMs: 420, width: 6 });
       ps.burst({
         x,
         y: y - 30,
@@ -351,6 +375,9 @@ export function PackOpening({
           case 'land':
             onLand(e.cardIndex);
             break;
+          case 'tint':
+            tint.current = familyColor(store.content, e.family as Family);
+            break;
         }
       }
     },
@@ -419,6 +446,26 @@ export function PackOpening({
       });
     }
   }, [openMany, dispatch, speed, audio]);
+
+  const reroll = useCallback(
+    (index: number) => {
+      if (!onReroll || stateRef.current.phase.kind !== 'summary') return;
+      const r = onReroll(index);
+      if (!r) return;
+      const card = r.cards[index];
+      inFlight.current?.releaseAll();
+      inFlight.current = pendingBatch({
+        shards: card?.shards ?? 0,
+        collection: card?.isNew ? 1 : 0,
+      });
+      setRerollPick(null);
+      dispatch({ type: 'reroll', index, result: r });
+    },
+    [onReroll, dispatch],
+  );
+  useEffect(() => {
+    if (state.phase.kind !== 'summary') setRerollPick(null);
+  }, [state.phase.kind]);
 
   // Whatever is still held when the summary shows lands shortly after (skips,
   // reduced motion, cards that never got a flight). Leaving the screen releases all.
@@ -524,6 +571,21 @@ export function PackOpening({
   const busy = phase.kind !== 'idle' && phase.kind !== 'summary';
   const fanned = phase.kind === 'fan' || phase.kind === 'reveal' || phase.kind === 'summary';
   const resultTier = state.result?.tier ?? state.bulk?.[0]?.tier ?? tier;
+  // While a pack opens, the pack on stage is that pack (the props already point at the next one).
+  const opening = busy && phase.kind !== 'bulk' && state.result;
+  const packTier = opening ? state.result!.tier : tier;
+  const packSeal = opening ? (state.result!.seal ?? null) : seal;
+  const packFamily = opening
+    ? packSeal === 'family'
+      ? (state.cards.find((c) => c.gem.family !== null)?.gem.family ?? null)
+      : null
+    : family;
+  const single = phase.kind === 'summary' && !state.bulk && state.result !== null;
+  const canReroll = (i: number) => {
+    const v = state.cards[i];
+    return !!onReroll && single && !!v && v.gem.family !== null;
+  };
+  const picked = rerollPick !== null ? state.cards[rerollPick] : undefined;
 
   return (
     <div
@@ -546,7 +608,9 @@ export function PackOpening({
         <div class="opening__stage">
           <Pack
             ref={packRef}
-            tier={tier}
+            tier={packTier}
+            seal={packSeal}
+            family={packFamily}
             phase={phase}
             queued={queued}
             charge={charge?.best}
@@ -574,6 +638,10 @@ export function PackOpening({
                   index={v.order}
                   reducedMotion={reducedMotion}
                   speed={speed}
+                  selected={rerollPick === i}
+                  {...(canReroll(i)
+                    ? { onTap: () => setRerollPick((p) => (p === i ? null : i)) }
+                    : {})}
                 />
               ))}
             </div>
@@ -582,7 +650,24 @@ export function PackOpening({
       </div>
 
       <div class="opening__bar">
-        {phase.kind === 'summary' ? (
+        {phase.kind === 'summary' && picked && rerollPick !== null ? (
+          <div class="reroll-bar" data-testid="reroll-bar">
+            <span class="reroll-bar__text">
+              Reroll <b>{picked.gem.name}</b> into a new card of this pack?
+            </span>
+            <button
+              type="button"
+              class={`btn ${keys >= 1 ? '' : 'btn--dim'}`}
+              data-testid="reroll"
+              onClick={() => reroll(rerollPick)}
+            >
+              Reroll · 1 ⚷
+            </button>
+            <button type="button" class="btn btn--ghost" onClick={() => setRerollPick(null)}>
+              Cancel
+            </button>
+          </div>
+        ) : phase.kind === 'summary' ? (
           <SummaryBar
             state={state}
             canOpenNext={queued > 0}
@@ -590,6 +675,7 @@ export function PackOpening({
             onOpenNext={() => openNext('tap')}
             onOpenTen={openTen}
             {...(onCollection ? { onCollection } : {})}
+            {...(single && onReroll ? { rerollHint: true } : {})}
           />
         ) : busy ? (
           <button

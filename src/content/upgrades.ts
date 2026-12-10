@@ -100,7 +100,7 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
     requires: 'second-mine',
     effect: { kind: 'richVeins', intervalS: 60, mult: 10, durationS: 5 },
   },
-  // Packs: Bulk Discount -> Lucky Cut -> Extra Slot, branch Quick Tear -> Auto-Opener.
+  // Packs: Bulk Discount -> Lucky Cut -> Extra Slot (and Sealwright), branch Quick Tear -> Auto-Opener.
   {
     id: 'bulk-discount',
     tree: 'packs',
@@ -122,6 +122,17 @@ export const UPGRADES: readonly UpgradeNodeDef[] = [
     costGrowth: UPGRADE_COST_GROWTH,
     requires: 'bulk-discount',
     effect: { kind: 'luckPoints', perLevel: 3 },
+  },
+  {
+    id: 'sealwright',
+    tree: 'packs',
+    name: 'Sealwright',
+    description: '+2% chance per level that a bought pack arrives sealed.',
+    maxLevel: 5,
+    baseCost: 60,
+    costGrowth: 1.8,
+    requires: 'lucky-cut',
+    effect: { kind: 'sealChance', perLevel: 0.02 },
   },
   {
     id: 'extra-slot',

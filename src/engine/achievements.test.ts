@@ -27,7 +27,9 @@ describe('achievements', () => {
 
   it('the first pack unlocks First Tear once and pays its Shards', () => {
     const { store, unlocked } = make((s) => (s.currencies.dust = 1e6));
-    store.actions.buyPack('rough', 2);
+    // Unsealed packs: a seal can lift a card into a rarity with its own achievement.
+    const plain = { tier: 'rough', seal: null, family: null, source: 'bought' } as const;
+    store.actions.debug.grantPacks([{ ...plain }, { ...plain }]);
     const result = store.actions.openPack();
     expect(unlocked).toContain('first-pack');
     const reward = CONTENT.achievements.find((a) => a.id === 'first-pack')!.reward!;

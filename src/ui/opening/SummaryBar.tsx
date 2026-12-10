@@ -9,6 +9,8 @@ export interface SummaryBarProps {
   onCollection?: () => void;
   canOpenNext: boolean;
   canOpenTen: boolean;
+  /** Show the "tap a card to reroll it" hint. */
+  rerollHint?: boolean;
 }
 
 export function SummaryBar({
@@ -18,6 +20,7 @@ export function SummaryBar({
   onCollection,
   canOpenNext,
   canOpenTen,
+  rerollHint,
 }: SummaryBarProps) {
   const s = summarize(state);
   return (
@@ -67,7 +70,9 @@ export function SummaryBar({
           </button>
         )}
       </div>
-      <p class="summary__hint">Swipe up for the next pack</p>
+      <p class="summary__hint">
+        Swipe up for the next pack{rerollHint ? ' · tap a card to reroll it (1 ⚷)' : ''}
+      </p>
     </div>
   );
 }
