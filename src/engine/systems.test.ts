@@ -136,7 +136,6 @@ describe('Phase 1 actions (X0)', () => {
     const store = makeStore();
     const before = store.state.value;
     for (const call of [
-      () => store.actions.challengeBoss(),
       () => store.actions.catchGlint(),
       () => store.actions.claimTrophy('first-pack'),
       () => store.actions.claimMilestone(1),

@@ -97,6 +97,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       if (derived.incomePerSecond.value < tapUntil)
         for (let i = 0; i < tapsPerS; i++) actions.tap();
 
+      // Bosses: retry a missed boss once idle damage would win it.
+      const boss = derived.lode.value.boss;
+      if (boss && !boss.fighting && boss.projectedWin) attempt(() => actions.challengeBoss());
+
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has
       // stalled (no top-tier pack bought for stallS: prices outran income). A stalled
