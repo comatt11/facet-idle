@@ -437,7 +437,7 @@ export interface LodeView {
 
 /**
  * Where a goal's tap lands: a UI tab, or a segment of one (sets and workshop are
- * Collection segments; prisms is the Upgrades segment with Refine and Prism perks).
+ * Collection segments; prisms is the Goals segment with Refine and Prism perks).
  */
 export type GoalScreen =
   'mine' | 'packs' | 'collection' | 'sets' | 'workshop' | 'upgrades' | 'prisms' | 'goals';

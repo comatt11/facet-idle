@@ -100,7 +100,7 @@ export function VolleyButton({ stage }: VolleyButtonProps) {
     if (lab) return;
     if (v.auto) {
       pushToast(
-        'Auto-Volley is on. Switch it off in Upgrades > Prisms > Automation to bank charges.',
+        'Auto-Volley is on. Switch it off in Goals > Prisms > Automation to bank charges.',
       );
       return;
     }

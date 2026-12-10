@@ -6,7 +6,7 @@ import type { GameStore } from '@facet/engine';
 import { createStore } from '@facet/engine';
 import { signal } from '@preact/signals';
 import { App, initialRoute } from './App';
-import { applyLocation, collectionSegment, goalLocation, upgradesSegment } from './nav';
+import { applyLocation, collectionSegment, goalLocation, goalsSegment } from './nav';
 import { dispatchBack } from './platform';
 import { StoreProvider } from './store-context';
 
@@ -104,13 +104,15 @@ describe('App shell', () => {
     expect(getByTestId('screen-workshop')).toBeTruthy();
     tab('Upgrades');
     expect(getByTestId('screen-upgrades')).toBeTruthy();
-    fireEvent.click(getByTestId('tree-prisms'));
-    expect(getByTestId('screen-refine')).toBeTruthy();
-    expect(getByTestId('automation-panel')).toBeTruthy();
+    expect(queryByTestId('tree-prisms')).toBeNull();
     tab('Goals');
     expect(getByTestId('screen-goals')).toBeTruthy();
     expect(getByTestId('trophies-count')).toBeTruthy();
     expect(getByTestId('lifetime-stats')).toBeTruthy();
+    fireEvent.click(getByTestId('goals-seg-prisms'));
+    expect(getByTestId('screen-refine')).toBeTruthy();
+    expect(getByTestId('automation-panel')).toBeTruthy();
+    expect(queryByTestId('lifetime-stats')).toBeNull();
     // Settings opens over the current tab, which stays lit; back returns to it.
     fireEvent.click(getByTestId('open-settings'));
     expect(getByTestId('screen-settings')).toBeTruthy();
@@ -135,14 +137,14 @@ describe('App shell', () => {
   });
 
   it('Next-up lands on the segment a goal names', () => {
-    expect(goalLocation('prisms')).toEqual({ screen: 'upgrades', segment: 'prisms' });
+    expect(goalLocation('prisms')).toEqual({ screen: 'goals', segment: 'prisms' });
     expect(goalLocation('workshop')).toEqual({ screen: 'collection', segment: 'workshop' });
     expect(goalLocation('sets')).toEqual({ screen: 'collection', segment: 'sets' });
-    expect(goalLocation('goals')).toEqual({ screen: 'goals' });
+    expect(goalLocation('goals')).toEqual({ screen: 'goals', segment: 'goals' });
     applyLocation(goalLocation('workshop'));
     expect(collectionSegment.value).toBe('workshop');
-    applyLocation(goalLocation('prisms'));
-    expect(upgradesSegment.value).toBe('prisms');
+    expect(applyLocation(goalLocation('prisms'))).toBe('goals');
+    expect(goalsSegment.value).toBe('prisms');
   });
 
   it('dispatches tap and buyMine to the store and toasts engine errors', () => {
@@ -182,8 +184,8 @@ describe('App shell', () => {
       .spyOn(store.actions, 'refine')
       .mockImplementation(() => ({ prisms: 1, keys: 1, scoreBefore: 300 }));
     const perk = vi.spyOn(store.actions, 'buyPrismPerk').mockImplementation(() => undefined);
-    fireEvent.click(getByRole('button', { name: 'Upgrades' }));
-    fireEvent.click(getByTestId('tree-prisms'));
+    fireEvent.click(getByRole('button', { name: 'Goals' }));
+    fireEvent.click(getByTestId('goals-seg-prisms'));
     const open = getByTestId('refine-open') as HTMLButtonElement;
     expect(open.disabled).toBe(true);
     canRefine.value = true;

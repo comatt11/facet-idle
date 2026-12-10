@@ -96,7 +96,7 @@ export function powerRows(
       label: 'Renown',
       detail: `${new Set(s.trophiesClaimed).size} trophies claimed`,
       value: mult('renown'),
-      route: { screen: 'goals' },
+      route: { screen: 'goals', segment: 'goals' },
     },
   ];
   if (at('radiant') > 1) {
@@ -115,7 +115,7 @@ export function powerRows(
       label: 'Prism Light',
       detail: `Level ${s.prismPerks[PRISM_LIGHT] ?? 0}`,
       value: mult('prismLight'),
-      route: { screen: 'upgrades', segment: 'prisms' },
+      route: { screen: 'goals', segment: 'prisms' },
     });
   }
   const overcharge = (s.run.upgrades[OVERCHARGE_UPGRADE] ?? 0) > 0;

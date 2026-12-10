@@ -22,8 +22,7 @@ test('every screen is reachable and the nav clears the viewport', async ({ page 
   }
   await page.getByRole('navigation').getByRole('button', { name: 'Goals', exact: true }).tap();
   await expect(page.getByTestId('screen-goals')).toBeVisible();
-  await page.getByRole('navigation').getByRole('button', { name: 'Upgrades', exact: true }).tap();
-  await page.getByTestId('tree-prisms').tap();
+  await page.getByTestId('goals-seg-prisms').tap();
   await expect(page.getByTestId('screen-refine')).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Collection', exact: true }).tap();
   await page.getByTestId('collection-seg-workshop').tap();

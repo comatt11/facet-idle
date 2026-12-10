@@ -3,8 +3,8 @@
  * - Mine: the lode, turrets, emplacements.
  * - Packs: shop, queue, opening.
  * - Collection: Gems (milestone track on top), Sets, Workshop.
- * - Upgrades: the three Shard trees and Prisms (Refine, Prism perks, automation).
- * - Goals: Commissions, Trophies, lifetime stats.
+ * - Upgrades: the three Shard trees.
+ * - Goals: Goals (Commissions, Trophies, lifetime stats) and Prisms (Refine, Prism perks, automation).
  * Settings is not a tab: the gear in the HUD opens it.
  */
 import type { TreeId } from '@facet/content';
@@ -27,11 +27,16 @@ export type Route = ScreenId | 'settings';
 export const COLLECTION_SEGMENTS = ['gems', 'sets', 'workshop'] as const;
 export type CollectionSegment = (typeof COLLECTION_SEGMENTS)[number];
 
-/** Segments of the Upgrades tab: the three Shard trees, then Prisms. */
-export type UpgradesSegment = TreeId | 'prisms';
+/** Segments of the Upgrades tab: the three Shard trees. */
+export type UpgradesSegment = TreeId;
+
+/** Segments of the Goals tab. */
+export const GOALS_SEGMENTS = ['goals', 'prisms'] as const;
+export type GoalsSegment = (typeof GOALS_SEGMENTS)[number];
 
 /** A place a link or a Next-up goal can jump to. */
 export type NavTarget =
   | { screen: 'collection'; segment?: CollectionSegment }
   | { screen: 'upgrades'; segment?: UpgradesSegment }
-  | { screen: Exclude<ScreenId, 'collection' | 'upgrades'> | 'settings' };
+  | { screen: 'goals'; segment?: GoalsSegment }
+  | { screen: Exclude<ScreenId, 'collection' | 'upgrades' | 'goals'> | 'settings' };

@@ -16,7 +16,7 @@ function deepStartDepth(bestDepth: number, share: number): number {
 }
 
 /**
- * Upgrades > Prisms: Refine (score vs threshold, preview, confirm), permanent Prism
+ * Goals > Prisms: Refine (score vs threshold, preview, confirm), permanent Prism
  * perks, and the automation switches those perks unlock.
  */
 export function RefineScreen() {

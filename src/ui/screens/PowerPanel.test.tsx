@@ -37,7 +37,7 @@ describe('PowerPanel', () => {
     fireEvent.click(getByTestId('power-radiant'));
     expect(go.mock.calls.map((c) => c[0] as unknown)).toEqual([
       { screen: 'collection', segment: 'gems' },
-      { screen: 'goals' },
+      { screen: 'goals', segment: 'goals' },
       { screen: 'collection', segment: 'workshop' },
     ]);
     // Turrets and Seam are raised right here: not links.
