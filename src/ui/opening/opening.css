@@ -1770,7 +1770,7 @@
     opacity: 0.55;
   }
 }
-/* Prismatic: rainbow light leaks out before the tear. */
+/* Pristine: rainbow light leaks out before the tear. */
 .pack[data-seal='prismatic'] .pack__aura {
   background: conic-gradient(from 0deg, #ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff, #ff5ab3);
   mask: radial-gradient(circle, #000 0%, #0009 30%, transparent 66%);

@@ -3,7 +3,7 @@
  *
  *   awayS    = max(0, now - lastSeen) / 1000
  *   capS     = 8 h base + 4 h per Long Shift level + 4 h Tide set + 8 h Sleeper's Pillow
- *   rate     = 0.5 base + 0.1 per Night Crew level, 1.0 with the Hourglass Shard relic, capped at 1
+ *   rate     = 0.5 base + 0.1 per Night Crew level, 1.0 with the Hourglass Sand relic, capped at 1
  *   elapsedS = min(awayS, capS)
  *   dust     = elapsedS * incomeAtSave * rate
  *
@@ -47,7 +47,7 @@ export interface OfflineBudget extends OfflineParams {
 /**
  * Offline parameters come from the engine's resolved modifiers, so the
  * welcome-back preview always matches what collectOffline grants (Long Shift,
- * Night Crew, Tide set, Hourglass Shard, Sleeper's Pillow, Mk II, Tinker's Gear).
+ * Night Crew, Tide set, Hourglass Sand, Sleeper's Pillow, Mk II, Tinker's Gear).
  */
 export function offlineParams(state: GameState, content: Content): OfflineParams {
   const m = computeMods(state, content);

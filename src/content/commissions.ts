@@ -25,8 +25,8 @@ export const COMMISSIONS: readonly CommissionDef[] = [
   },
   {
     id: 'boss-1',
-    name: 'Giant Killer',
-    description: 'Beat a boss gem.',
+    name: 'Boss Hunt',
+    description: 'Beat a boss.',
     kind: 'beatBosses',
     goal: 1,
   },
@@ -39,7 +39,7 @@ export const COMMISSIONS: readonly CommissionDef[] = [
   },
   {
     id: 'glint-4',
-    name: 'Glint Hunter',
+    name: 'Glint Chase',
     description: 'Catch 4 Glints.',
     kind: 'catchGlints',
     goal: 4,
@@ -78,7 +78,7 @@ export const COMMISSIONS: readonly CommissionDef[] = [
   { id: 'craft-1', name: 'Bench Work', description: 'Craft a gem.', kind: 'craftGems', goal: 1 },
   {
     id: 'sealed-2',
-    name: 'Seal Breaker',
+    name: 'Wax Work',
     description: 'Open 2 sealed packs.',
     kind: 'openSealed',
     goal: 2,

@@ -10,7 +10,7 @@ import { useStore } from '../store-context';
 const TREE_LABELS: Record<TreeId, string> = {
   mining: 'Turrets',
   packs: 'Packs',
-  refinery: 'Refinery',
+  refinery: 'Workshop',
 };
 
 const TREE_BLURB: Record<TreeId, string> = {

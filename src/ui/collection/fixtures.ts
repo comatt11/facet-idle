@@ -36,20 +36,20 @@ const RARITY_WORDS: Record<Rarity, string[]> = {
 
 const RELICS: { name: string; effect: string; cut: Cut; colors: [string, string] }[] = [
   {
-    name: 'Hourglass Shard',
+    name: 'Hourglass Sand',
     effect: 'offline-full-rate',
     cut: 'marquise',
     colors: ['#f59e0b', '#fde68a'],
   },
   {
-    name: 'Twin Prism',
+    name: 'Twin Stone',
     effect: 'tenth-pack-doubled',
     cut: 'emerald',
     colors: ['#c084fc', '#f0abfc'],
   },
   { name: "Miner's Lantern", effect: 'tap-is-income', cut: 'oval', colors: ['#fbbf24', '#fef3c7'] },
   {
-    name: "Philosopher's Geode",
+    name: "Philosopher's Stone",
     effect: 'commons-to-dust',
     cut: 'round',
     colors: ['#34d399', '#a7f3d0'],

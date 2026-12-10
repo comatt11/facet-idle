@@ -272,7 +272,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (r: Route) => void } =
         class={`mine${fighting ? ' mine--boss' : ''}`}
         onPointerDown={onTap}
         aria-label={
-          fighting ? 'Tap the boss gem; tap the glint for a big hit' : 'Tap the gem for Dust'
+          fighting ? 'Tap the boss; tap the weak point for a big hit' : 'Tap the lode for Dust'
         }
         data-testid="mine-tap"
       >
