@@ -180,6 +180,7 @@ export function createTurretRenderer(
     }
     // Lode shatter pieces (src/ui/mine/shatter.ts) share this canvas.
     stageOverlay.draw?.(fx, dt);
+    for (const layer of stageOverlay.layers) layer(fx, dt);
   };
 
   const stop = () => {

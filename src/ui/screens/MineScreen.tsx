@@ -28,6 +28,7 @@ import { Lode, type LodeHandle } from '../mine/Lode';
 import { BossPanel, LodeHud, LodePreview } from '../mine/LodeHud';
 import { useLodeSource } from '../mine/useLodeSource';
 import '../mine/mine.css';
+import { Emplacements } from '../emplacements/Emplacements';
 import { Colossus } from '../colossus';
 
 interface Burst {
@@ -314,6 +315,11 @@ export function MineScreen() {
           </span>
         ))}
       </button>
+      <Emplacements
+        stage={stageRef}
+        still={still}
+        onBolt={live ? (x, y) => lodeRef.current?.hit(x, y) : undefined}
+      />
 
       <Colossus />
 
