@@ -113,7 +113,7 @@ export function SummaryBar({
         )}
       </div>
       <p class="summary__hint">
-        Swipe up for the next pack{rerollHint ? ' · tap a card to reroll it (1 ⚷)' : ''}
+        Tap or swipe up for the next pack{rerollHint ? ' · tap a card to reroll it (1 ⚷)' : ''}
       </p>
     </div>
   );

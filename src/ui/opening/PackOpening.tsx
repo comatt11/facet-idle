@@ -67,6 +67,9 @@ export interface PackOpeningProps {
   keys?: number;
 }
 
+/** Taps on the summary cards open the next pack, but not this soon after it shows. */
+const SUMMARY_TAP_GUARD_MS = 400;
+
 /** Taps while a Legendary or Mythic charges: fraction of the pause, strength. */
 const ANTICIPATE_TAPS = [
   [0, 'light'],
@@ -123,6 +126,10 @@ export function PackOpening({
   const [charge, setCharge] = useState<{ best: Rarity; ms: number } | null>(null);
   /** Card picked on the summary for a reroll. */
   const [rerollPick, setRerollPick] = useState<number | null>(null);
+  const rerollPickRef = useRef(rerollPick);
+  rerollPickRef.current = rerollPick;
+  /** When the summary appeared (performance.now()). */
+  const summaryAt = useRef(0);
   /** Family-seal tint for the next tear burst. */
   const tint = useRef<string | null>(null);
   setFxReducedMotion(reducedMotion);
@@ -538,6 +545,7 @@ export function PackOpening({
   );
   useEffect(() => {
     if (state.phase.kind !== 'summary') setRerollPick(null);
+    else summaryAt.current = performance.now();
   }, [state.phase.kind]);
 
   // Whatever is still held when the summary shows lands shortly after (skips,
@@ -588,14 +596,29 @@ export function PackOpening({
     });
   }, [openNext, openTen, dispatch]);
 
-  // Below the pack: tap reveals the next card; swipe up on the summary opens the next pack.
+  // Below the pack: tap reveals the next card. On the summary the cards cover the
+  // stage (the pack is hidden), so a tap there opens the next pack, unless it picks a
+  // card to reroll or cancels a pick. Swipe up on the summary also opens the next pack.
   useEffect(() => {
     const el = cardsRef.current;
     if (!el) return;
     return attachGestures(el, {
-      onTap: () => {
+      onTap: (e) => {
         const k = stateRef.current.phase.kind;
-        if (k === 'summary') return;
+        if (k === 'summary') {
+          // Pointer capture retargets pointerup to this layer: hit-test the tap point.
+          const { clientX, clientY } = e as PointerEvent;
+          const hit = document.elementFromPoint(clientX, clientY);
+          if (hit?.closest('[data-pickable]')) return;
+          if (rerollPickRef.current !== null) {
+            setRerollPick(null);
+            return;
+          }
+          // A tap that was meant for the last card must not open the next pack.
+          if (performance.now() - summaryAt.current < SUMMARY_TAP_GUARD_MS) return;
+          openNext('tap');
+          return;
+        }
         if (k !== 'idle') dispatch({ type: 'tap' });
       },
       onSwipeUp: () => {

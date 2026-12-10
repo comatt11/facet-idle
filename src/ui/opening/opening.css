@@ -273,9 +273,14 @@
     100% 100%,
     0 100%
   );
-  /* Holds until the last card has left, then drops away. */
+  /* Drops away as the cards are dealt out of it. Paused through the tear, so the
+     delay counts from the deal: a tap that skips the tear no longer leaves the
+     pack standing behind the fanned cards. */
   animation: pack-drop calc(340ms / var(--speed)) ease-in
-    calc((500ms + 60ms * (var(--cards) - 1)) / var(--speed)) both;
+    calc((60ms * (var(--cards) - 1)) / var(--speed)) both;
+}
+.pack[data-torn][data-phase='tear'] .pack__half--bottom {
+  animation-play-state: paused;
 }
 /* Glints wink around the waiting pack. */
 .pack__twinkles {
