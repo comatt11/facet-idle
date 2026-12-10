@@ -71,9 +71,9 @@ export const TIER_UNLOCKED_AFTER_FIRST_REFINE: PackTier = 'polished';
 /** Museum set lowers every Mythic pity to this many packs. */
 export const MUSEUM_MYTHIC_PITY = 40;
 
-/** Twin Prism relic: every Nth pack opened is rolled twice. */
+/** Twin Stone relic: every Nth pack opened is rolled twice. */
 export const TWIN_PRISM_EVERY = 10;
-/** Philosopher's Geode: Common duplicates shatter into this many seconds of income as Dust. */
+/** Philosopher's Stone: Common duplicates shatter into this many seconds of income as Dust. */
 export const GEODE_INCOME_SECONDS = 10;
 
 /**

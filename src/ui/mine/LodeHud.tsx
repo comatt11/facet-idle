@@ -74,7 +74,7 @@ export function LodeHud({ source, content }: { source: LodeSource; content: Cont
           )}
           <span class="muted lode-hud__eta">
             {boss
-              ? 'Tap the glint for big hits'
+              ? 'Tap the weak point for big hits'
               : Number.isFinite(view.secondsToBreak)
                 ? `breaks in ${formatDuration(Math.ceil(view.secondsToBreak))}`
                 : ''}
@@ -133,12 +133,12 @@ export function BossPanel({
   const hint = b.projectedWin
     ? 'Idle damage wins now.'
     : Number.isFinite(b.readyInS) && b.readyInS > 0
-      ? `Ready in about ${clock(b.readyInS)}. Tapping the glint wins it sooner.`
-      : 'Tap the glint during the fight to win it.';
+      ? `Ready in about ${clock(b.readyInS)}. Tapping the weak point wins it sooner.`
+      : 'Tap the weak point during the fight to win it.';
   return (
     <div class="boss-panel" data-testid="boss-panel">
       <div class="boss-panel__text">
-        <b>Boss gem · depth {view.depth}</b>
+        <b>Boss · depth {view.depth}</b>
         <span class="muted">
           {hint} {LODE_TUNING.bossDurationS} s fight, drops a pack.
         </span>

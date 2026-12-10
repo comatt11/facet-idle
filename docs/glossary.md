@@ -1,0 +1,90 @@
+# Glossary
+
+One name per thing. Player-facing text uses the words in the first column. `src/content/names.test.ts`
+fails the build when two content items share a name or when a system word is used by another system.
+
+## Currencies
+
+| Word   | Meaning                                                |
+| ------ | ------------------------------------------------------ |
+| Dust   | Income. Buys turrets and packs.                        |
+| Shards | From duplicates. Buy the three Shard trees and crafts. |
+| Keys   | Earned only. Buy Relic packs and rerolls.              |
+| Prisms | From Refine. Buy permanent Prism perks.                |
+
+## Mine
+
+| Word       | Meaning                                                | In code                    |
+| ---------- | ------------------------------------------------------ | -------------------------- |
+| Mine       | The first tab.                                         | screen `mine`              |
+| turret     | Bought with Dust; fires at the lode.                   | `run.mines`, tree `mining` |
+| Seam       | Every 5 turrets bought multiplies turret output.       | `seamStep`, `seamMult`     |
+| lode       | The breakable gem in the Mine. Never "the gem".        | `run.lode`                 |
+| depth      | Lodes broken in a row this run, plus one.              | `lode.depth`               |
+| trait      | Plain, Rich, Shardbearing, Brittle, Armored, Geode.    | `LodeTraitDef`             |
+| boss       | The lode at every 10th depth, on a 30 s timer.         | `lode.boss`                |
+| weak point | The tap target during a boss fight. Never "glint".     | `weakPointLeftS`           |
+| hardpoint  | One of 6 ring slots that hold a special turret.        | `emplacements`             |
+| Overcharge | The 60 s fire-rate burst upgrade.                      | `rich-veins`, `vein`       |
+| Glint      | The tap event with a prize: Frenzy, Strike or a pack.  | `glint`                    |
+| Colossus   | The multi-day boss. The word is used for nothing else. | `colossus`                 |
+
+## Packs
+
+| Word             | Meaning                                   | In code                           |
+| ---------------- | ----------------------------------------- | --------------------------------- |
+| tier             | Rough, Polished, Brilliant, Royal, Relic. | `PackTier`                        |
+| Seal             | Heavy, Gilded, Family, Twin, Pristine.    | `SealId` (`prismatic` = Pristine) |
+| Jeweler's Choice | Pick 1 of 3 gems.                         | `choices`                         |
+| Return Haul      | Packs waiting after time away.            | `haul`                            |
+
+## Collection
+
+| Word            | Meaning                                                                        | In code             |
+| --------------- | ------------------------------------------------------------------------------ | ------------------- |
+| gem             | A collectible. 120 family gems and 13 relics.                                  | `GemDef`            |
+| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                     | `Family`            |
+| star            | A duplicate adds one, up to 5.                                                 | `stars`             |
+| spare duplicate | A duplicate past 5 stars. Never "polish".                                      | `overflow`          |
+| Radiant         | A 5-star gem pushed further with spare duplicates.                             | `radiant`           |
+| set             | A group of gems with a bonus.                                                  | `SetBonusDef`       |
+| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it. | tree `refinery`     |
+| Milestones      | The reward step every 10 unique gems.                                          | `milestonesClaimed` |
+
+## Progress
+
+| Word       | Meaning                                    | In code        |
+| ---------- | ------------------------------------------ | -------------- |
+| Refine     | The prestige reset. Used for nothing else. | `refine`       |
+| Trophy     | A lifetime goal in a track of 5.           | `achievements` |
+| Renown     | +1% Dust per claimed trophy.               | `renown`       |
+| Commission | One of 3 daily jobs.                       | `commissions`  |
+
+## Renamed on 2026-12-10 (ids unchanged)
+
+| Old name                         | New name            | Id                          |
+| -------------------------------- | ------------------- | --------------------------- |
+| Refinery (Shard tree)            | Workshop            | tree `refinery`             |
+| Star Polish (upgrade)            | Master Grinder      | `star-polish`               |
+| Prismatic (seal)                 | Pristine            | `prismatic`                 |
+| Overclock (relic effect)         | Quick Gears         | `auto-opener-half-interval` |
+| Pack Echo (relic effect)         | Twin Packs          | `every-tenth-pack-doubles`  |
+| Crucible (relic effect)          | Mythic Fusion       | `fusion-to-mythic`          |
+| Twin Prism (relic)               | Twin Stone          | `relic-twin-prism`          |
+| Philosopher's Geode (relic)      | Philosopher's Stone | `relic-philosophers-geode`  |
+| Hourglass Shard (relic)          | Hourglass Sand      | `relic-hourglass-shard`     |
+| Radiant Heart (gem)              | Daybreak Heart      | `lumen-radiant-heart`       |
+| Prism Fluorite (gem)             | Banded Fluorite     | `storm-prism-fluorite`      |
+| Nightmare Shard (gem)            | Nightmare Splinter  | `umbra-nightmare-shard`     |
+| Royal Lapis (gem)                | Regal Lapis         | `tide-royal-lapis`          |
+| Polished (trophy)                | Five Stars          | `five-star`                 |
+| Radiant Shelf (trophy)           | Top Shelf           | `five-star-60`              |
+| Flawless (trophy)                | Full Shine          | `five-star-120`             |
+| Colossus Bane (trophy)           | Boss Bane           | `bosses-100`                |
+| Deep Seam (trophy)               | Deep Rock           | `depth-50`                  |
+| Giant Killer (Commission)        | Boss Hunt           | `boss-1`                    |
+| Glint Hunter (Commission)        | Glint Chase         | `glint-4`                   |
+| Seal Breaker (Commission)        | Wax Work            | `sealed-2`                  |
+| glint (boss tap target)          | weak point          | UI text                     |
+| polish (duplicates past 5 stars) | spare               | UI text                     |
+| the gem, boss gem (in the Mine)  | lode, boss          | UI text                     |

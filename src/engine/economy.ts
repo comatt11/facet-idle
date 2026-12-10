@@ -511,7 +511,7 @@ export function craftCost(gem: GemDef, mods: Mods): number {
 }
 
 /**
- * Shards for a duplicate of `gem`. Past the star cap Star Polish applies.
+ * Shards for a duplicate of `gem`. Past the star cap Master Grinder applies.
  */
 export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number {
   let shards = SHATTER_SHARDS[gem.rarity] * mods.shardMult;

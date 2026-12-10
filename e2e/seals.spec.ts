@@ -49,7 +49,7 @@ test('pick a sealed pack from the conveyor, crack it, reroll a card', async ({ p
   await page.getByTestId('skip').tap();
   await expect(page.getByTestId('summary')).toBeVisible();
   const best = await page.evaluate(() => window.__facet!.state.value.stats.bestRarityFound);
-  expect(best).toBeGreaterThanOrEqual(4); // Prismatic Brilliant: Legendary or better
+  expect(best).toBeGreaterThanOrEqual(4); // Pristine Brilliant: Legendary or better
   await page.getByTestId('card').first().tap();
   await page.getByTestId('reroll').tap();
   await expect(page.getByTestId('opening')).toHaveAttribute('data-phase', 'summary', {

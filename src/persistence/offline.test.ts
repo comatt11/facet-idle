@@ -115,7 +115,7 @@ describe('offlineParams', () => {
     expect(offlineParams(s, content).capS).toBe(12 * H);
   });
 
-  it('Hourglass Shard relic sets rate to 100%', () => {
+  it('Hourglass Sand relic sets rate to 100%', () => {
     const s = createInitialState({ now: 0 });
     s.collection['hourglass-shard'] = {
       stars: 0,
