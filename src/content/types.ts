@@ -423,9 +423,9 @@ export type FocusSocketUnlock =
   { kind: 'depthRecord'; depth: number } | { kind: 'refines'; count: number };
 
 export const FOCUS_SOCKET_UNLOCKS: readonly FocusSocketUnlock[] = [
-  { kind: 'depthRecord', depth: 20 },
+  { kind: 'depthRecord', depth: 30 },
   { kind: 'refines', count: 2 },
-  { kind: 'depthRecord', depth: 100 },
+  { kind: 'depthRecord', depth: 130 },
 ];
 
 /** Socket points by rarity, before the star bonus. */
@@ -472,7 +472,7 @@ export interface FocusElementDef {
 /** Highest Armory Mark. Every type starts at Mark I. */
 export const MARK_MAX = 5;
 /** Shard cost to reach Mark i (index = Mark). Indexes 0 and 1 are unused (Mark I is free). */
-export const MARK_COSTS: readonly number[] = [0, 0, 400, 4_000, 40_000, 400_000];
+export const MARK_COSTS: readonly number[] = [0, 0, 1_000, 10_000, 100_000, 1_000_000];
 
 /** Marks for one hardpoint type. */
 export interface EmplacementMarksDef {

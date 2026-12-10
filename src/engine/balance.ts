@@ -3,8 +3,8 @@
  * pacing targets, so the simulator can be scored against the table.
  * Pure: no DOM, no timers.
  */
-import type { Content, EmplacementTypeId, PackTier } from '@facet/content';
-import { HARDPOINT_COUNT, PACK_TIERS } from '@facet/content';
+import type { Content, EmplacementTypeId, Family, GemId, PackTier } from '@facet/content';
+import { FOCUS_SOCKET_COUNT, HARDPOINT_COUNT, PACK_TIERS } from '@facet/content';
 import { computeMods } from './mods';
 import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
 import { ActionError, NotImplementedError } from './errors';
@@ -12,7 +12,10 @@ import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
 import type { GameStore } from './store';
 import { openHardpoints, unlockBuyable } from './systems/emplacements';
+import { markCost, markOf } from './systems/armory';
 import { radiantReadyIds } from './systems/radiant';
+import { socketPoints } from './systems/sockets';
+import type { GameState } from './types';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
 
 /**
@@ -144,6 +147,40 @@ export interface PlayerPolicyOptions {
   prismPlan?: boolean;
   /** Make 5-star gems Radiant as soon as their duplicates allow. Default true. */
   radiant?: boolean;
+  /** Socket the best owned gem of the most useful families (turret expansion). Default true. */
+  sockets?: boolean;
+  /** Buy Armory Marks for the ring's types with Shards, cheapest first (turret expansion). Default true. */
+  armory?: boolean;
+  /** Auto-Volley off: bank charges and fire them during boss fights (turret expansion). Default true. */
+  bossVolleys?: boolean;
+}
+
+/**
+ * How much the balance player values one socket point of each family's element.
+ * The sim never goes offline (Tide) and stops tapping early (Ember).
+ */
+export const SOCKET_ELEMENT_WEIGHT: Readonly<Record<Family, number>> = {
+  storm: 1,
+  verdant: 0.9,
+  lumen: 0.8,
+  umbra: 0.6,
+  ember: 0.2,
+  tide: 0.05,
+};
+
+/** The gems the balance player wants socketed: best per family, top families by weighted points. */
+export function plannedSockets(s: Readonly<GameState>, content: Content): GemId[] {
+  const best = new Map<Family, { id: GemId; pts: number }>();
+  for (const g of content.gems) {
+    if (g.family === null) continue;
+    const pts = socketPoints(g, s.collection[g.id]);
+    if (pts <= 0) continue;
+    const cur = best.get(g.family);
+    if (!cur || pts > cur.pts) best.set(g.family, { id: g.id, pts });
+  }
+  return [...best.entries()]
+    .sort((a, b) => b[1].pts * SOCKET_ELEMENT_WEIGHT[b[0]] - a[1].pts * SOCKET_ELEMENT_WEIGHT[a[0]])
+    .map(([, v]) => v.id);
 }
 
 const attempt = (fn: () => void): boolean => {
@@ -191,6 +228,9 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const usePlan = opts.prismPlan ?? true;
   const pressWaitS = opts.pressWaitS ?? 300;
   const useRadiant = opts.radiant ?? true;
+  const useSockets = opts.sockets ?? true;
+  const useArmory = opts.armory ?? true;
+  const bossVolleys = opts.bossVolleys ?? true;
   let glintsSeen = 0;
   let glintCaught = 0;
   let glintWasActive = false;
@@ -208,6 +248,38 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       // Bosses: retry a missed boss once idle damage would win it.
       const boss = derived.lode.value.boss;
       if (boss && !boss.fighting && boss.projectedWin) attempt(() => actions.challengeBoss());
+
+      // Volley: bank charges and spend them on boss fights (a full bank fires itself).
+      if (bossVolleys) {
+        if (s().settings.automation.volley)
+          actions.updateSettings({
+            automation: { ...s().settings.automation, volley: false },
+          });
+        if (s().run.lode.boss && s().run.volley.charges > 0 && s().run.volley.activeForS <= 0)
+          attempt(() => actions.fireVolley());
+      }
+
+      // Sockets: keep the best owned gems socketed (cheap check every 30 s).
+      if (useSockets && elapsedS % 30 === 0) {
+        const want = plannedSockets(s(), content);
+        const open = s().sockets.open;
+        const slots = Array.from({ length: FOCUS_SOCKET_COUNT }, (_, i) => i).filter(
+          (i) => open[i] === true,
+        );
+        const target = want.slice(0, slots.length);
+        const same =
+          slots.every((i) => {
+            const id = s().sockets.gems[i] ?? null;
+            return id !== null && target.includes(id);
+          }) && target.length === slots.length;
+        if (!same) {
+          for (const i of slots) attempt(() => actions.setSocket(i, null));
+          slots.forEach((slot, k) => {
+            const id = target[k];
+            if (id !== undefined) attempt(() => actions.setSocket(slot, id));
+          });
+        }
+      }
 
       // Glints: a player looking at the screen catches most of them, a few seconds in.
       const glint = s().glint.active;
@@ -288,10 +360,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         for (const id of ['fine-grinder', 'fusion-press'])
           if ((s().run.upgrades[id] ?? 0) === 0 && !attempt(() => actions.buyUpgrade(id))) break;
 
-      // Shard upgrades: cheapest affordable level first.
+      // Shard upgrades and Armory Marks for the ring's types: cheapest affordable first.
       for (let guard = 0; guard < 20; guard++) {
         const levels = s().run.upgrades;
-        let best: { id: string; cost: number } | null = null;
+        let best: { id: string; cost: number; mark?: EmplacementTypeId } | null = null;
         for (const u of content.upgrades) {
           const lvl = levels[u.id] ?? 0;
           if (lvl >= u.maxLevel) continue;
@@ -299,8 +371,18 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           const cost = Math.ceil(u.baseCost * u.costGrowth ** lvl);
           if (!best || cost < best.cost) best = { id: u.id, cost };
         }
+        if (useArmory)
+          for (const t of new Set(s().emplacements.loadout)) {
+            if (t === null) continue;
+            const cost = markCost(markOf(s(), t) + 1);
+            if (cost !== null && (!best || cost < best.cost)) best = { id: t, cost, mark: t };
+          }
         if (!best || best.cost > s().currencies.shards) break;
-        if (!attempt(() => actions.buyUpgrade(best.id))) break;
+        const pick = best;
+        const ok = pick.mark
+          ? attempt(() => actions.buyMark(pick.mark!))
+          : attempt(() => actions.buyUpgrade(pick.id));
+        if (!ok) break;
       }
 
       // Mines: buy the next mine when it pays back within `minePaybackS`, or keep
@@ -402,7 +484,17 @@ export interface FirstHourOpens {
   free: number;
 }
 
+/** One Armory purchase by the balance player. */
+export interface MarkBuy {
+  type: EmplacementTypeId;
+  mark: number;
+  hours: number;
+  /** Refines done when it was bought (0 = first run). */
+  run: number;
+}
+
 export interface BalanceReport {
+  marks: MarkBuy[];
   run: { minute: number; income: number; tier: PackTier; gems: number; score: number }[];
   refines: RefinePoint[];
   firstHour: FirstHourOpens;
@@ -420,6 +512,7 @@ export function runBalance(
   policy: PlayerPolicyOptions = {},
 ): BalanceReport {
   const refines: RefinePoint[] = [];
+  const marks: MarkBuy[] = [];
   let prev = { refines: 0, gems: 0, score: 0, depth: 0 };
   const base = createPlayerPolicy(policy);
   const wrapped: SimPolicy = {
@@ -431,8 +524,16 @@ export function runBalance(
         score: store.derived.collectionScore.value,
         depth: before.run.lode.depth,
       };
+      const marksBefore = before.armory.marks;
       base.step(store, elapsedS);
       const after = store.state.value;
+      if (after.armory.marks !== marksBefore)
+        for (const [type, mark] of Object.entries(after.armory.marks) as [
+          EmplacementTypeId,
+          number,
+        ][])
+          for (let k = (marksBefore[type] ?? 1) + 1; k <= mark; k++)
+            marks.push({ type, mark: k, hours: elapsedS / 3600, run: before.refines });
       if (after.refines > prev.refines)
         refines.push({
           refine: after.refines,
@@ -487,7 +588,7 @@ export function runBalance(
       score: smp.collectionScore,
     };
   });
-  return { run, refines, firstHour, sim };
+  return { marks, run, refines, firstHour, sim };
 }
 
 export const tierIndex = (t: PackTier): number => PACK_TIERS.indexOf(t);

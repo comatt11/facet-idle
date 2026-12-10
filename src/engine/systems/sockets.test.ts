@@ -63,14 +63,14 @@ describe('socket elements (one common, 1 point)', () => {
     const b = base().traitWeightBonus.geode ?? 0;
     expect(dmg(socketed([gemOf('verdant')])).traitWeightBonus.geode).toBeCloseTo(b + 0.001, 12);
   });
-  it('Storm Arc: crit bonus +0.03', () => {
-    expect(dmg(socketed([gemOf('storm')])).critBonus).toBeCloseTo(base().critBonus + 0.03, 12);
+  it('Storm Arc: crit bonus +0.02', () => {
+    expect(dmg(socketed([gemOf('storm')])).critBonus).toBeCloseTo(base().critBonus + 0.02, 12);
   });
-  it('Umbra Eclipse: boss timer +0.5 s', () => {
-    expect(dmg(socketed([gemOf('umbra')])).bossTimeS).toBeCloseTo(base().bossTimeS + 0.5, 12);
+  it('Umbra Eclipse: boss timer +0.25 s', () => {
+    expect(dmg(socketed([gemOf('umbra')])).bossTimeS).toBeCloseTo(base().bossTimeS + 0.25, 12);
   });
-  it('Lumen Flare: Volley damage +5%', () => {
-    expect(dmg(socketed([gemOf('lumen')])).volleyMult).toBeCloseTo(base().volleyMult * 1.05, 12);
+  it('Lumen Flare: Volley damage +3.5%', () => {
+    expect(dmg(socketed([gemOf('lumen')])).volleyMult).toBeCloseTo(base().volleyMult * 1.035, 12);
   });
 
   it('elements touch only their own field, never Dust', () => {
@@ -170,14 +170,14 @@ describe('setSocket', () => {
     expect(() => store.actions.setSocket(3, g.id)).toThrow(/no socket/);
   });
 
-  it('pays one Family-sealed pack at the best Dust tier per family, once', () => {
+  it('pays one Family-sealed pack one tier under the best Dust tier per family, once', () => {
     const a = gemOf('umbra');
     const b = gemOf('umbra', 'rare');
     const c = gemOf('verdant');
     const { store, log } = makeStore(
       socketed([], (s) => {
         for (const g of [a, b, c]) own(s, g);
-        s.run.unlockedTiers = ['rough', 'polished'];
+        s.run.unlockedTiers = ['rough', 'polished', 'brilliant'];
       }),
     );
     const q0 = store.state.value.packQueue.length;
@@ -203,7 +203,7 @@ describe('setSocket', () => {
 });
 
 describe('socket unlocks', () => {
-  it('opens on depth record 20 and 100 and on 2 Refines, emitting socket.open once', () => {
+  it('opens on depth record 30 and 130 and on 2 Refines, emitting socket.open once', () => {
     const at = (bestDepth: number, refines: number) => {
       const s = createInitialState({ now: T0, seed: 5 });
       s.records.bestDepth = bestDepth;
@@ -214,10 +214,10 @@ describe('socket unlocks', () => {
       const opened = log.filter((e) => e.name === 'socket.open').map((e) => e.payload);
       return { open: store.state.value.sockets.open, opened };
     };
-    expect(at(19, 1)).toEqual({ open: [false, false, false], opened: [] });
-    expect(at(20, 1)).toEqual({ open: [true, false, false], opened: [{ slot: 0 }] });
-    expect(at(20, 2).open).toEqual([true, true, false]);
-    expect(at(100, 0)).toEqual({ open: [true, false, true], opened: [{ slot: 0 }, { slot: 2 }] });
+    expect(at(29, 1)).toEqual({ open: [false, false, false], opened: [] });
+    expect(at(30, 1)).toEqual({ open: [true, false, false], opened: [{ slot: 0 }] });
+    expect(at(30, 2).open).toEqual([true, true, false]);
+    expect(at(130, 0)).toEqual({ open: [true, false, true], opened: [{ slot: 0 }, { slot: 2 }] });
   });
 
   it('opens socket 2 on the second Refine itself', () => {
@@ -260,7 +260,8 @@ describe('empty sockets', () => {
       seed: 1,
       durationS: 3600,
       sampleEveryS: 3600,
-      policy: createPlayerPolicy(),
+      // The player that never sockets (the pre-T10 balance player).
+      policy: createPlayerPolicy({ sockets: false }),
     });
     const s = r.finalState;
     expect(s.sockets.open[0]).toBe(true);

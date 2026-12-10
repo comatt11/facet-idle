@@ -25,6 +25,8 @@ npm run check        # typecheck + lint + unit tests + build + size budget (what
 npm run test         # Vitest
 npm run test:e2e     # Playwright smoke test (CHROME_PATH=/path/to/chrome to use a local browser)
 npm run balance      # score the economy against the design pacing table (3 seeds, 26 h)
+npm run balance -- --seeds 10 --hours 3   # first-hour guardrails (3 seeds are noise there)
+npm run balance -- --no-turret            # the player without Sockets, Marks and boss Volleys
 npm run build        # BASE_PATH=/facet-idle/ for the Pages build
 ```
 
@@ -136,6 +138,14 @@ Stubs throw `NotImplementedError`. `createInitialState`, the RNG, the emitter an
 are real so UI threads can render and test against them now.
 
 Changing a contract file is a contract change: say so in the PR title and tell the other threads.
+
+T10 (integration and balance) tuned the numbers in the contract files: `MARK_COSTS` 1,000 / 10,000 /
+100,000 / 1,000,000, sockets 1 and 3 open at depth records 30 and 130. Mark step 20% of Mark I numbers (Resonator 15%),
+Storm 2%, Umbra 0.25 s and Lumen 3.5% per point, and the first-socket Family pack one tier under the
+best. `src/engine/turret-guardrails.test.ts` holds a full Mark V ring to at most 3x Mark I lode damage
+and three 24-point sockets to at most 4 depths. Results and remaining misses: docs/design.md
+"Turret expansion balance". Experiment flags on `npm run balance`: `--only sockets|armory|volleys`,
+`--mark-costs`, `--focus storm=0.02,...`, `--socket-depths 30,100`, `--boss-hp`, `--first-seed`.
 
 ## Work packages
 

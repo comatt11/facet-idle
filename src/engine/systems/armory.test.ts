@@ -36,14 +36,15 @@ const dmg = (
   patch?: (s: GameState) => void,
 ) => computeMods(ringState(loadout, marks, patch), CONTENT).damage;
 
-const scale = (mark: number) => 1 + 0.25 * (mark - 1);
+const scale = (type: EmplacementTypeId, mark: number) =>
+  1 + CONTENT.emplacements.find((e) => e.id === type)!.marks.perMark * (mark - 1);
 
 describe('Mark scale and costs', () => {
-  it('Mark I is x1, Mark V doubles; costs follow MARK_COSTS', () => {
+  it('Mark I is x1, Mark V is 1 + 4 steps; costs follow MARK_COSTS', () => {
     const def = CONTENT.emplacements[0]!;
     expect(markScale(def, 1)).toBe(1);
-    expect(markScale(def, 5)).toBe(2);
-    expect([1, 2, 3, 4, 5, 6].map(markCost)).toEqual([null, 400, 4_000, 40_000, 400_000, null]);
+    expect(markScale(def, 5)).toBeCloseTo(1 + 4 * def.marks.perMark, 12);
+    expect([1, 2, 3, 4, 5, 6].map(markCost)).toEqual([null, ...MARK_COSTS.slice(2), null]);
   });
 
   it('no behaviour is on at Mark I or II', () => {
@@ -91,7 +92,7 @@ describe('Mark I ring matches schema 3', () => {
 
 describe('per type per Mark', () => {
   it.each(MARKS)('Lancer Mark %i', (mark) => {
-    const k = scale(mark);
+    const k = scale('lancer', mark);
     const d = dmg(['lancer'], { lancer: mark });
     expect(d.mult).toBeCloseTo(1 + 0.2 * k, 9);
     expect(d.bossMult).toBeCloseTo(1 + 2 * k, 9);
@@ -106,14 +107,15 @@ describe('per type per Mark', () => {
       x.run.lode.boss = { timeLeftS: 30, durationS: 30, weakInS: 3 } as never;
     });
     const m = computeMods(s, CONTENT);
-    expect(m.damage.armorPierce).toBeCloseTo(1 - 1 / (1.3 * 4), 9);
+    const k = scale('lancer', 3);
+    expect(m.damage.armorPierce).toBeCloseTo(1 - 1 / ((1 + 0.2 * k) * (1 + 2 * k)), 9);
     const armored = traitDef(CONTENT, 'armored');
     const m1 = computeMods(ringState(['lancer'], { lancer: 1 }), CONTENT);
     expect(traitDamageMult(armored, m)).toBeGreaterThan(traitDamageMult(armored, m1));
   });
 
   it.each(MARKS)('Gatling Mark %i', (mark) => {
-    const k = scale(mark);
+    const k = scale('gatling', mark);
     const speed = mark >= 5 ? 2 : 1;
     const d = dmg(['gatling'], { gatling: mark }, (s) => (s.run.battery.gatlingRampS = 3));
     expect(d.mult).toBeCloseTo(1 + Math.min(k, 3 * 0.1 * speed), 9);
@@ -131,14 +133,14 @@ describe('per type per Mark', () => {
   it.each(MARKS)('Mortar Mark %i', (mark) => {
     const d = dmg(['mortar'], { mortar: mark });
     expect(d.overkillCarry).toBe(true);
-    expect(d.lowHpMult).toBeCloseTo(1 + 0.5 * scale(mark), 9);
+    expect(d.lowHpMult).toBeCloseTo(1 + 0.5 * scale('mortar', mark), 9);
     expect(d.lowHpBelow).toBe(mark >= 3 ? 0.35 : 0.25);
     expect(d.nextLodeChip).toBe(mark >= 5 ? 0.1 : 0);
     expect(d.mult).toBe(1);
   });
 
   it.each(MARKS)('Prospector Mark %i', (mark) => {
-    const k = scale(mark);
+    const k = scale('prospector', mark);
     const s = ringState(['prospector'], { prospector: mark }, (x) => {
       x.run.unlockedTiers = [...PACK_TIERS.slice(0, 3)];
     });
@@ -158,7 +160,7 @@ describe('per type per Mark', () => {
   });
 
   it.each(MARKS)('Resonator Mark %i', (mark) => {
-    const k = scale(mark);
+    const k = scale('resonator', mark);
     // Slot 0 Resonator; Lancers at 1 (neighbour, 1st copy), 2 (two away, 2nd copy), 3 (three away).
     const s = ringState(['resonator', 'lancer', 'lancer', 'lancer'], { resonator: mark });
     const { strength, boostedBy } = hardpointStrengths(s, CONTENT);
@@ -175,7 +177,7 @@ describe('per type per Mark', () => {
   });
 
   it.each(MARKS)('Prism Lance Mark %i', (mark) => {
-    const k = scale(mark);
+    const k = scale('prism-lance', mark);
     const maxStacks = mark >= 5 ? 40 : 25;
     const stackS = mark >= 3 ? 20 : 10;
     const patch = (s: GameState) => {
@@ -245,11 +247,11 @@ describe('buyMark', () => {
 
   it('refuses short Shards, locked and unknown types without changing state', () => {
     const { store, bought } = storeWith((s) => {
-      s.currencies.shards = 399;
+      s.currencies.shards = MARK_COSTS[2]! - 1;
       s.emplacements = { ...s.emplacements, unlocked: ['lancer'] };
     });
     const before = store.state.value;
-    expect(() => store.actions.buyMark('lancer')).toThrow(/400/);
+    expect(() => store.actions.buyMark('lancer')).toThrow(new RegExp(String(MARK_COSTS[2])));
     expect(() => store.actions.buyMark('resonator')).toThrow(/not unlocked/);
     expect(() => store.actions.buyMark('nope' as EmplacementTypeId)).toThrow(/unknown/);
     expect(store.state.value).toBe(before);
@@ -258,7 +260,7 @@ describe('buyMark', () => {
 
   it('Marks survive Refine; the rewards do not pay again', () => {
     const { store } = storeWith((s) => {
-      s.currencies.shards = 4_400;
+      s.currencies.shards = MARK_COSTS[2]! + MARK_COSTS[3]!;
       for (const g of CONTENT.gems)
         s.collection[g.id] = { stars: 5, overflow: 0, firstFound: 0, seen: true, radiant: false };
     });
@@ -272,6 +274,8 @@ describe('buyMark', () => {
     expect(store.state.value.refines).toBe(refines + 1);
     expect(markOf(store.state.value, 'lancer')).toBe(3);
     expect(store.state.value.stats.marksBought).toBe(2);
-    expect(store.derived.armory.value.types.find((t) => t.id === 'lancer')?.nextCost).toBe(40_000);
+    expect(store.derived.armory.value.types.find((t) => t.id === 'lancer')?.nextCost).toBe(
+      MARK_COSTS[4],
+    );
   });
 });
