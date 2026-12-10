@@ -6,6 +6,7 @@
  * Owners: rank/barrel/heat on the base layer (T4), bolt colours, crits and
  * burst fire in bolts and impacts (T5), the Volley phase in volley-fx (T3).
  */
+import type { Family } from '@facet/content';
 import type { BatteryView } from '@facet/engine';
 
 export type VolleyPhase = 'none' | 'charging' | 'ready' | 'firing';
@@ -19,6 +20,8 @@ export interface BatteryLook {
   heat: number;
   /** Bolt colours; turret i uses boltColors[i % n]. Empty = the default violet. */
   boltColors: readonly string[];
+  /** Socket element (gem family) per bolt colour, same order: picks the impact (T5). Missing = plain. */
+  boltElements?: readonly Family[];
   /** Chance a bolt crits (crit bolts are picked by a hash of the shot index, T5). */
   critChance: number;
   /** Hot Bolts step: 0 gold, then orange, then white. */
@@ -46,6 +49,9 @@ export function lookFromBattery(b: BatteryView): BatteryLook {
     barrel: b.twin ? 'twin' : 'single',
     heat: b.heat,
     boltColors: b.boltColors,
+    boltElements: b.sockets
+      .filter((x) => x.colors !== null && x.family !== null)
+      .map((x) => x.family!),
     critChance: b.critChance,
     critTier: b.critTier,
     volley: !v.owned ? 'none' : v.active ? 'firing' : v.charges > 0 ? 'ready' : 'charging',

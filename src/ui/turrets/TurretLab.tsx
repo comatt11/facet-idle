@@ -76,6 +76,7 @@ export function labLook(p: TurretLabParams, content: Content): BatteryLook {
     barrel: p.twin ? 'twin' : 'single',
     heat: batteryHeat(p.rate),
     boltColors: p.sockets.map((f) => familyColor(content, f)).filter((c): c is string => !!c),
+    boltElements: p.sockets.filter((f) => familyColor(content, f) !== null),
     critChance: p.crit,
     critTier: p.critTier,
     volley: p.volley,
