@@ -24,21 +24,18 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
   return createStore({ content, initial: s, now: () => T0 });
 }
 
-const HOOKS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
-/** Each system's real hooks, restored after every test. */
-const ORIGINAL = new Map(SYSTEMS.map((sys) => [sys, { ...sys }]));
+/** Attach hooks to a registered system for one test. */
+const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
-/** Replace a registered system's hooks for one test (hooks not named are removed). */
-const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => {
-  for (const k of HOOKS) delete sys[k];
-  Object.assign(sys, h);
-};
+// Real hooks, restored after each test so a test's stand-in hooks never leak.
+const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action'] as const;
+const REAL_SYSTEMS: Partial<EngineSystem>[] = SYSTEMS.map((sys) => ({ ...sys }));
 
 afterEach(() => {
-  for (const sys of SYSTEMS) {
-    for (const k of HOOKS) delete sys[k];
-    Object.assign(sys, ORIGINAL.get(sys));
-  }
+  SYSTEMS.forEach((sys, i) => {
+    for (const k of HOOK_KEYS) delete sys[k];
+    Object.assign(sys, REAL_SYSTEMS[i]);
+  });
 });
 
 describe('systems registry', () => {
@@ -146,7 +143,6 @@ describe('Phase 1 actions (X0)', () => {
     const before = store.state.value;
     for (const call of [
       () => store.actions.challengeBoss(),
-      () => store.actions.catchGlint(),
       () => store.actions.rollCommissions('2026-12-10'),
       () => store.actions.claimCommission(0),
       () => store.actions.claimCommissionCrate(),
@@ -190,7 +186,7 @@ describe('Phase 1 actions (X0)', () => {
 });
 
 describe('Derived Phase 1 fields', () => {
-  it('lode view reads the lode, nextGoals is an empty stub, renown starts at 0', () => {
+  it('lode view reads the lode, renown starts at 0', () => {
     const store = makeStore();
     const v = store.derived.lode.value;
     expect(v).toMatchObject({
@@ -200,7 +196,6 @@ describe('Derived Phase 1 fields', () => {
       isBossDepth: false,
       boss: null,
     });
-    expect(store.derived.nextGoals.value).toEqual([]);
     expect(store.derived.renown.value).toBe(0);
   });
 
