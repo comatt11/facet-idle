@@ -7,7 +7,7 @@ import type { LodeTraitDef, PackTier, SealId } from './types';
 export const LODE_TUNING = {
   /** HP(d) = baseHp * hpGrowth ^ (d - 1). */
   baseHp: 40,
-  hpGrowth: 1.25,
+  hpGrowth: 1.225,
   /** Every Nth depth is a boss. */
   bossEvery: 10,
   /** Boss HP = bossHpMult x the normal lode at that depth. */

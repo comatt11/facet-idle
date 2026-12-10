@@ -11,7 +11,7 @@ import type { AchievementDef, Currency, TrophyTrack } from './types';
  */
 
 /** Shards paid on claim by tier (index 0 = tier 1). */
-export const TROPHY_TIER_SHARDS = [25, 100, 400, 1_500, 5_000] as const;
+export const TROPHY_TIER_SHARDS = [4, 18, 70, 275, 880] as const;
 
 /** Tracks whose tier-5 trophy pays a Key instead of Shards (8 Keys in total). */
 const KEY_TOP_TIER: ReadonlySet<TrophyTrack> = new Set<TrophyTrack>([

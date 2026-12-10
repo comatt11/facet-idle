@@ -63,10 +63,11 @@ function placeLode(
 }
 
 describe('lode rules', () => {
-  it('HP(d) = 40 x 1.25^(d-1); bosses every 10th depth at 2x', () => {
-    expect(lodeBaseHp(1)).toBe(40);
-    expect(lodeBaseHp(2)).toBe(50);
-    expect(lodeBaseHp(11)).toBeCloseTo(40 * 1.25 ** 10);
+  it('HP(d) = baseHp x hpGrowth^(d-1); bosses every 10th depth at 2x', () => {
+    const { baseHp, hpGrowth } = LODE_TUNING;
+    expect(lodeBaseHp(1)).toBe(baseHp);
+    expect(lodeBaseHp(2)).toBeCloseTo(baseHp * hpGrowth);
+    expect(lodeBaseHp(11)).toBeCloseTo(baseHp * hpGrowth ** 10);
     expect(bossHp(10)).toBeCloseTo(2 * lodeBaseHp(10));
     expect([9, 10, 11, 20, 0].map(isBossDepth)).toEqual([false, true, false, true, false]);
   });

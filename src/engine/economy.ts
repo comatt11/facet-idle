@@ -440,8 +440,8 @@ export function mineCostFor(mines: number, count: number): number {
 /** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
 export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
   let queued = 0;
-  // Every queued pack counts, free ones included, as in schema 1 (head-start packs did). X9 decides
-  // whether free drops should raise prices.
+  // Every queued pack counts, free ones included (X9 decision): boss, Glint and Haul packs
+  // also raise the price of the next bought pack, which keeps free drops from snowballing a run.
   for (const q of state.packQueue) if (q.tier === tier) queued++;
   return (state.run.packsOpened[tier] ?? 0) + queued;
 }
