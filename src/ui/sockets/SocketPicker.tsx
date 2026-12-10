@@ -3,7 +3,8 @@
  * gems whose family is not in another socket), grouped by family under the
  * family's element, best points first, each with points and what they do.
  */
-import { useEffect } from 'preact/hooks';
+import { useComputed } from '@preact/signals';
+import { useEffect, useMemo } from 'preact/hooks';
 import type { GemId } from '@facet/content';
 import { Gem } from '../art/Gem';
 import { onBackButton } from '../platform/shell';
@@ -30,10 +31,20 @@ export function SocketPicker({
   onClose: () => void;
 }) {
   useEffect(() => onBackButton(() => (onClose(), true)), [onClose]);
-  const state = source.state.value;
-  const view = source.sockets.value[slot];
+  // Recompute the list only when the collection or the sockets change, not per tick.
+  const key = useComputed(() => {
+    const s = source.state.value;
+    let stars = 0;
+    for (const id in s.collection)
+      stars += (s.collection[id]!.stars + 1) * (s.collection[id]!.radiant ? 7 : 1);
+    return `${Object.keys(s.collection).length}#${stars}#${s.sockets.gems.join()}`;
+  }).value;
+  const list = useMemo(
+    () => eligibleGems(source.state.peek(), source.content, slot),
+    [key, source, slot],
+  );
+  const view = useMemo(() => source.sockets.peek()[slot], [key, source, slot]);
   if (!view) return null;
-  const list = eligibleGems(state, source.content, slot);
   const now = view.gemId ? source.content.gems.find((g) => g.id === view.gemId) : undefined;
 
   return (

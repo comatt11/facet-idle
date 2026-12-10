@@ -12,6 +12,7 @@
  * Lab: ?debug&lab=sockets (preset=early|mid|maxed, sockets=ember,storm|none,
  * open=0..3, depth=N, refines=N, upto=rare). The lab never touches the save.
  */
+import { useComputed } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GemDef, GemId } from '@facet/content';
 import type { SocketView } from '@facet/engine';
@@ -44,7 +45,8 @@ export function SocketStrip() {
     () => (lab ? createMockSockets(store.content, lab) : storeSocketSource(store)),
     [store, lab],
   );
-  const still = useReducedMotion(store.state.value.settings.reducedMotion);
+  const motionSetting = useComputed(() => store.state.value.settings.reducedMotion).value;
+  const still = useReducedMotion(motionSetting);
   const stillRef = useRef(still);
   stillRef.current = still || fxReducedMotion();
   const [picking, setPicking] = useState<number | null>(null);
@@ -112,8 +114,10 @@ export function SocketStrip() {
     });
   };
 
-  const sockets = source.sockets.value;
-  const state = source.state.value;
+  // Re-render only when what the strip shows changes, not on every engine tick.
+  const key = useComputed(() => stripKey(source)).value;
+  const sockets = useMemo(() => source.sockets.peek(), [key, source]);
+  const state = source.state.peek();
   const filled = sockets.filter((s) => s.gemId).length;
   const openCount = sockets.filter((s) => s.open).length;
 
@@ -176,6 +180,18 @@ export function SocketStrip() {
       )}
     </>
   );
+}
+
+/** What the strip draws: socket views, unlock records, Radiant flags of socketed gems. */
+export function stripKey(source: SocketSource): string {
+  const s = source.state.value;
+  const v = source.sockets.value;
+  return `${v
+    .map(
+      (x) =>
+        `${x.open ? 1 : 0}${x.gemId ?? '-'}:${x.points}:${x.progress.toFixed(3)}:${x.gemId && s.collection[x.gemId]?.radiant ? 1 : 0}`,
+    )
+    .join('|')}#${s.records.bestDepth}#${s.refines}`;
 }
 
 function SocketSlot({
