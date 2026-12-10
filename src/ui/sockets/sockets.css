@@ -1,0 +1,260 @@
+/* Gem Socket strip (T6) and its picker sheet. */
+.socket-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.socket {
+  --sock-a: #6e5ad8;
+  --sock-b: #b9a7ff;
+  appearance: none;
+  min-height: 112px;
+  min-width: 44px;
+  padding: 8px 4px 7px;
+  border: 0;
+  border-radius: 12px;
+  background: #1d1a2b;
+  box-shadow: inset 0 0 0 1px #2e2a44;
+  color: var(--fg);
+  font: inherit;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  cursor: pointer;
+  text-align: center;
+}
+.socket:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.socket small {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--fg-muted);
+}
+/* The well: a bevelled hex the gem sits in. */
+.socket__well {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: radial-gradient(circle at 50% 40%, #2b2640, #14121f 70%);
+}
+.socket--empty .socket__well {
+  background: radial-gradient(circle at 50% 40%, #2f2850, #17142a 70%);
+}
+.socket--filled {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sock-a) 22%, #1d1a2b), #1d1a2b 70%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--sock-a) 70%, #2e2a44),
+    0 0 12px color-mix(in srgb, var(--sock-a) 35%, transparent);
+}
+.socket--filled .socket__well {
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--sock-b) 45%, #14121f),
+    #14121f 72%
+  );
+}
+.socket--locked .socket__well {
+  opacity: 0.6;
+}
+.socket__plus {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+.socket__lock {
+  width: 30px;
+  height: 30px;
+  background:
+    linear-gradient(#7f8aa3, #7f8aa3) 9px 14px / 12px 10px no-repeat,
+    linear-gradient(#7f8aa3, #7f8aa3) 11px 6px / 2px 8px no-repeat,
+    linear-gradient(#7f8aa3, #7f8aa3) 17px 6px / 2px 8px no-repeat,
+    linear-gradient(#7f8aa3, #7f8aa3) 11px 5px / 8px 2px no-repeat;
+}
+.socket__el {
+  font-size: 13px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--sock-b) 60%, #ffffff);
+}
+.socket__el b {
+  color: var(--fg);
+}
+.socket__fx {
+  max-width: 100%;
+}
+.socket__goal {
+  font-weight: 700;
+}
+.socket__meter {
+  display: block;
+  width: 80%;
+  height: 6px;
+}
+.socket__meter .meter__fill {
+  display: block;
+}
+.socket__now {
+  font-variant-numeric: tabular-nums;
+}
+.socket-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.socket-strip + .btn,
+.socket-note + .btn {
+  margin-top: 8px;
+}
+
+/* One flying gem or pack (socket-fx.tsx): fixed, above sheets, under the FX canvas. */
+.socket-flyer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1100;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+/* Recolour wave: a ring over the battery in the socketed gem's colour. */
+.socket-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 330px;
+  height: 330px;
+  border-radius: 50%;
+  border: 6px solid var(--wave);
+  box-shadow:
+    0 0 18px var(--wave),
+    inset 0 0 18px var(--wave);
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, opacity;
+}
+
+/* Picker sheet. */
+.socket-sheet {
+  max-height: 86dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.socket-sheet .muted {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.socket-sheet__now {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.socket-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.socket-fam__head {
+  margin: 0 0 6px;
+  display: grid;
+  gap: 1px;
+  font-size: 15px;
+}
+.socket-fam__head small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+.socket-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.socket-row {
+  appearance: none;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #1d1a2b;
+  box-shadow: inset 0 0 0 1px #2e2a44;
+  color: var(--fg);
+  font: inherit;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.socket-row--current {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  cursor: default;
+}
+.socket-row:disabled {
+  opacity: 1;
+}
+.socket-row__text {
+  display: grid;
+  min-width: 0;
+}
+.socket-row__name {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.socket-row__text small,
+.socket-row__pts small {
+  font-size: 11px;
+}
+.socket-row__pts {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  max-width: 120px;
+}
+.socket-row__pts b {
+  font-size: 16px;
+}
+.socket-row__pts small {
+  color: var(--fg-muted);
+}
+.fam--ember span {
+  color: #ff7a45;
+}
+.fam--tide span {
+  color: #45b8ff;
+}
+.fam--verdant span {
+  color: #5ad37a;
+}
+.fam--storm span {
+  color: #c7a6ff;
+}
+.fam--umbra span {
+  color: #a98bd6;
+}
+.fam--lumen span {
+  color: #ffd166;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socket-wave,
+  .socket-flyer {
+    display: none;
+  }
+}
+.socket-flyer > svg {
+  width: 100%;
+  height: 100%;
+}
