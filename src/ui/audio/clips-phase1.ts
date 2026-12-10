@@ -10,26 +10,7 @@
  *   and Radiant clips, the way reveal clips stack twinkles and impacts.
  */
 import type { ClipSpec, Voice } from './synth';
-import { burst, echo, fragments, impact, note, strike, twinkle } from './voices';
-
-/** Chord helper: sustained sines with a soft attack. */
-const chord = (
-  freqs: number[],
-  at: number,
-  dur: number,
-  gain = 0.5,
-  extra: Partial<Voice> = {},
-): Voice[] =>
-  freqs.map((f) => ({
-    wave: 'sine',
-    freq: f,
-    at,
-    dur,
-    attack: 0.03,
-    release: dur * 0.5,
-    gain,
-    ...extra,
-  }));
+import { burst, chord, echo, fragments, impact, note, strike, twinkle } from './voices';
 
 export const PHASE1_CLIPS = {
   // Breakable gem ---------------------------------------------------------
