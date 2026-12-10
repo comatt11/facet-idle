@@ -14,6 +14,10 @@
  *
  * Armory (T2): every effect is read at its type's Mark (armory.ts
  * markedEffect, markBehaviours). At Mark I the numbers are the content's.
+ *
+ * Veterancy: each open, manned slot counts the lodes broken while its current
+ * type stands there this run; thresholds award chevrons, each +4% ring damage.
+ * Swapping the type restarts the slot; a Refine restarts all (battery state).
  */
 import type {
   Content,
@@ -29,6 +33,61 @@ import { ActionError } from '../errors';
 import type { EmplacementView, GameState, HardpointView } from '../types';
 import { markBehaviours, markedEffect, markOf } from './armory';
 import type { EngineSystem, SystemContext } from './types';
+
+/** Veterancy chevrons: lodes broken in the slot for each, and damage per chevron. */
+export const VETERANCY = {
+  thresholds: [25, 50, 90, 140, 200] as readonly number[],
+  damagePerChevron: 0.02,
+} as const;
+
+/** Chevrons for a lode count. */
+export const chevronsFor = (lodes: number): number =>
+  VETERANCY.thresholds.filter((t) => lodes >= t).length;
+
+/** Per-slot veterancy (lodes, chevrons) as of the last tick. Tolerates saves without it. */
+export function slotVeterancy(s: Readonly<GameState>): { lodes: number; chevrons: number }[] {
+  const b = s.run.battery;
+  return Array.from({ length: HARDPOINT_COUNT }, (_, i) => {
+    const type = s.emplacements.loadout[i] ?? null;
+    const lodes =
+      type !== null && b.vetTypes?.[i] === type ? Math.max(0, Number(b.vetLodes?.[i]) || 0) : 0;
+    return { lodes, chevrons: chevronsFor(lodes) };
+  });
+}
+
+/** Chevrons over the open, manned ring. */
+export function ringChevrons(s: Readonly<GameState>): number {
+  const open = openHardpoints(s);
+  return slotVeterancy(s).reduce(
+    (n, v, i) => n + (i < open && s.emplacements.loadout[i] ? v.chevrons : 0),
+    0,
+  );
+}
+
+/** Count lodes broken since the last tick into every open, manned slot. */
+export function tickVeterancy(s: GameState): void {
+  const b = s.run.battery;
+  const broken = s.stats.lodesBroken;
+  const prevBroken = typeof b.vetBroken === 'number' ? b.vetBroken : broken;
+  const delta = Math.max(0, broken - prevBroken);
+  const open = openHardpoints(s);
+  const lodes: number[] = [];
+  const types: (EmplacementTypeId | null)[] = [];
+  let changed = b.vetBroken !== broken || !b.vetLodes || !b.vetTypes;
+  for (let i = 0; i < HARDPOINT_COUNT; i++) {
+    const type = s.emplacements.loadout[i] ?? null;
+    const same = type !== null && b.vetTypes?.[i] === type;
+    let n = same ? Math.max(0, Number(b.vetLodes?.[i]) || 0) : 0;
+    if (type !== null && i < open) n += delta;
+    lodes.push(n);
+    types.push(type);
+    if (n !== b.vetLodes?.[i] || type !== (b.vetTypes?.[i] ?? null)) changed = true;
+  }
+  if (!changed) return;
+  b.vetLodes = lodes;
+  b.vetTypes = types;
+  b.vetBroken = broken;
+}
 
 /** Hardpoints open this run. */
 export const openHardpoints = (s: Readonly<GameState>): number =>
@@ -208,6 +267,8 @@ export function applyEmplacementMods(s: Readonly<GameState>, content: Content, m
         break; // boosts neighbours inside hardpointStrengths
     }
   }
+  const chevrons = ringChevrons(s);
+  if (chevrons > 0) d.mult *= 1 + VETERANCY.damagePerChevron * chevrons;
 }
 
 // ---------------------------------------------------------------------------
@@ -288,14 +349,22 @@ export function emplacementView(
 ): EmplacementView {
   const open = openHardpoints(s);
   const { strength, boostedBy } = hardpointStrengths(s, content);
-  const hardpoints: HardpointView[] = HARDPOINT_OPEN_AT.map((opensAt, slot) => ({
-    slot,
-    open: slot < open,
-    opensAt,
-    type: s.emplacements.loadout[slot] ?? null,
-    strength: strength[slot]!,
-    boostedBy: boostedBy[slot]!,
-  }));
+  const vet = slotVeterancy(s);
+  const hardpoints: HardpointView[] = HARDPOINT_OPEN_AT.map((opensAt, slot) => {
+    const type = s.emplacements.loadout[slot] ?? null;
+    const v = vet[slot]!;
+    return {
+      slot,
+      open: slot < open,
+      opensAt,
+      type,
+      strength: strength[slot]!,
+      boostedBy: boostedBy[slot]!,
+      chevrons: v.chevrons,
+      vetLodes: v.lodes,
+      nextChevronAt: type ? (VETERANCY.thresholds[v.chevrons] ?? null) : null,
+    };
+  });
   const unlocked = s.emplacements.unlocked;
   const st = typeStrengths(s, content);
   return {
@@ -397,6 +466,7 @@ export const emplacementsSystem: EngineSystem = {
   mods: applyEmplacementMods,
   tick(s, dtS, ctx) {
     tickBattery(s, dtS, ctx);
+    tickVeterancy(s);
     settleUnlocks(s, ctx);
   },
   refine(s, ctx) {

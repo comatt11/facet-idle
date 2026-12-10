@@ -189,6 +189,15 @@ export interface BatteryState {
   lanceStacks: number;
   /** Seconds until the stacks expire. */
   lanceLeftS: number;
+  /**
+   * Veterancy: lodes broken this run per slot while its current type stood
+   * there (HARDPOINT_COUNT entries). Optional: older saves start at zero.
+   */
+  vetLodes?: number[];
+  /** The type each vetLodes count belongs to; a different type restarts that slot. */
+  vetTypes?: (EmplacementTypeId | null)[];
+  /** stats.lodesBroken at the last count. */
+  vetBroken?: number;
 }
 
 /** The Colossus (Phase 2): one huge gem that takes days. Survives Refine. */
@@ -502,6 +511,12 @@ export interface HardpointView {
   strength: number;
   /** Slots whose Resonator boosts this one. */
   boostedBy: number[];
+  /** Veterancy chevrons earned this run (0..VETERANCY.thresholds.length). */
+  chevrons: number;
+  /** Lodes broken this run while this type stood here. */
+  vetLodes: number;
+  /** Lodes needed for the next chevron; null at the cap or when empty. */
+  nextChevronAt: number | null;
 }
 
 /** Derived.emplacements: the hardpoint ring for the Mine screen and the picker. */

@@ -171,7 +171,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
             const label = !h.open
               ? `Hardpoint ${h.slot + 1}, opens at ${h.opensAt} turrets`
               : h.type
-                ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Resonator' : ''}`
+                ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Resonator' : ''}${h.chevrons ? `, ${h.chevrons} chevron${h.chevrons > 1 ? 's' : ''}` : ''}`
                 : `Hardpoint ${h.slot + 1}: empty, choose a turret`;
             return (
               <button
@@ -191,6 +191,15 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
                   <>
                     <TypeIcon type={h.type} size={30} mark={marks[h.type] ?? 1} />
                     <small>{pct(h.strength)}</small>
+                    {h.chevrons > 0 && (
+                      <span
+                        class={`hp-slot__chev hp-slot__chev--${h.chevrons}`}
+                        aria-hidden="true"
+                        data-testid={`hp-chev-${h.slot}`}
+                      >
+                        {h.chevrons}
+                      </span>
+                    )}
                   </>
                 ) : (
                   <>
@@ -233,7 +242,10 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
 /** What the static ring depends on: slot states, types, strengths, links. */
 export const ringSignature = (v: EmplacementView): string =>
   v.hardpoints
-    .map((h) => `${h.open ? 1 : 0}${h.type ?? '-'}${h.strength.toFixed(3)}${h.boostedBy.join('')}`)
+    .map(
+      (h) =>
+        `${h.open ? 1 : 0}${h.type ?? '-'}${h.strength.toFixed(3)}${h.boostedBy.join('')}c${h.chevrons}`,
+    )
     .join('|') +
   `#${v.unlocked.join(',')}#${v.locked.map((l) => `${l.progress.toFixed(2)}${l.buyable ? 1 : 0}`).join(',')}`;
 

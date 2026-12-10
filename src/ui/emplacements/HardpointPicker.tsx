@@ -6,7 +6,7 @@
  */
 import { useEffect } from 'preact/hooks';
 import type { EmplacementDef, EmplacementTypeId } from '@facet/content';
-import { formatNumber, neighbours, type HardpointView } from '@facet/engine';
+import { formatNumber, neighbours, VETERANCY, type HardpointView } from '@facet/engine';
 import { onBackButton } from '../platform/shell';
 import { prismCost, previewStrength, unlockText, type EmplacementSource } from './source';
 import { markNumeral } from './sprites';
@@ -90,6 +90,17 @@ export function HardpointPicker({
               ? `Neighbours: ${nb(left)} (${left + 1}) and ${nb(right)} (${right + 1}).`
               : `Opens at ${hp.opensAt} turrets (you have ${formatNumber(state.run.mines)}).`}
           </p>
+          {current && hp.open && (
+            <p class="muted hp-sheet__vet" data-testid="hp-vet">
+              {hp.chevrons > 0
+                ? `${hp.chevrons} chevron${hp.chevrons > 1 ? 's' : ''} this run: +${pct(hp.chevrons * VETERANCY.damagePerChevron)} damage.`
+                : 'No chevrons yet.'}{' '}
+              {hp.nextChevronAt !== null
+                ? `Next at ${hp.nextChevronAt} lodes broken here (${formatNumber(hp.vetLodes)} so far).`
+                : 'All chevrons earned.'}{' '}
+              Swapping the turret here restarts its chevrons.
+            </p>
+          )}
         </div>
         <ul class="hp-list" data-testid="hp-list">
           {defs.map((def) => {
