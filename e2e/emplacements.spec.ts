@@ -10,6 +10,9 @@ test('lab ring: tap a hardpoint, place a turret, it drops in without errors', as
   await page.goto('/?debug&lab=emplacements&ring=lancer,-,-,-&open=3&unlocked=start');
   const ring = page.getByTestId('hp-ring');
   await expect(ring).toHaveAttribute('data-open', '3');
+  // The lode HUD (and its family-layer line) appears after the first engine
+  // tick and pushes the stage down; tap only once the layout has settled.
+  await expect(page.getByTestId('lode-layer')).toBeVisible();
   // Tapping the ring spot opens the picker and does not mine.
   const spot = page.getByTestId('hp-ring-slot-1');
   const box = (await spot.boundingBox())!;
