@@ -56,8 +56,13 @@ export const BASE_TAP_DUST = 1;
 /** Chance per opened pack to drop 1 Key, by tier. Tiers absent never drop Keys. */
 export const KEY_DROP_CHANCE: Partial<Record<PackTier, number>> = { royal: 0.1 };
 
-/** Shards granted at every 10th unique gem: MILESTONE_SHARDS_PER_STEP * (uniqueGems / 10). */
-export const MILESTONE_UNIQUE_STEP = 10;
+/**
+ * Step size of store.ts's old milestone auto-pay (settleMilestones). Infinity
+ * turns it off: the milestone track is claimed by hand (systems/trophies.ts,
+ * MILESTONE_GEMS_PER_STEP). X9: delete settleMilestones and this constant.
+ */
+export const MILESTONE_UNIQUE_STEP = Infinity;
+/** Shards per milestone step: step N pays MILESTONE_SHARDS_PER_STEP * N. */
 export const MILESTONE_SHARDS_PER_STEP = 10;
 
 /** Offline earnings. */

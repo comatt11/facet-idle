@@ -1,0 +1,233 @@
+/* ---------- X3 Trophies ---------- */
+.trophies__renown {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin-bottom: 12px;
+}
+.trophies__renown-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+.trophies__renown-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--rarity-legendary);
+}
+.trophies__renown .muted {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+.trophies__sub {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+.trophy-near {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.trophy-near__name {
+  font-weight: 600;
+}
+.trophy-near__desc {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.trophy-near__count {
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trophy-near .meter {
+  margin-top: 4px;
+}
+.trophies__tracks {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.trophy-track {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.trophy-track__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.trophy-track__name {
+  font-weight: 600;
+}
+.trophy-track__count {
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trophy-track__medals {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+  justify-items: center;
+}
+.trophy-track__next {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.trophy-track__next .muted {
+  white-space: nowrap;
+}
+
+/* Medal: a round 44 px token. Tier sets the metal; status sets lit/dim/stamped. */
+.medal {
+  --metal: #a77044;
+  --metal-2: #e0a878;
+  position: relative;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, var(--metal-2), var(--metal) 70%);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    0 0 0 2px rgba(0, 0, 0, 0.35);
+  color: #1b1326;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.medal--t2 {
+  --metal: #8f9aa6;
+  --metal-2: #e3e9ef;
+}
+.medal--t3 {
+  --metal: #c99a2e;
+  --metal-2: #ffe08a;
+}
+.medal--t4 {
+  --metal: #3d9fb3;
+  --metal-2: #a9f0ff;
+}
+.medal--t5 {
+  --metal: #b05cff;
+  --metal-2: #ffb3f0;
+}
+.medal--locked {
+  filter: grayscale(1) brightness(0.45);
+  cursor: default;
+}
+.medal--claimed {
+  cursor: default;
+}
+.medal--claimed .medal__face {
+  color: #12301c;
+}
+.medal--ready {
+  --accent: var(--metal-2);
+}
+.medal.btn--pulse::after {
+  border-radius: 50%;
+}
+.medal__reward {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fg);
+  pointer-events: none;
+}
+.trophy-track__medals:has(.medal__reward) {
+  margin-bottom: 20px;
+}
+
+/* ---------- X3 Milestone track (Collection) ---------- */
+.milestones {
+  min-width: 0;
+  max-width: 100%;
+}
+.milestones__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.milestones__rail {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 4px 10px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.milestones__rail::-webkit-scrollbar {
+  display: none;
+}
+.milestones__rail li {
+  position: relative;
+  flex: none;
+}
+.milestone {
+  width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 0;
+  padding: 4px 2px;
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px #2e2a44;
+  color: var(--fg);
+  cursor: default;
+}
+.milestone__gems {
+  font-weight: 700;
+  font-size: 14px;
+}
+.milestone__reward {
+  font-size: 10px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.milestone--big {
+  box-shadow: inset 0 0 0 1px var(--rarity-legendary);
+}
+.milestone--ready {
+  background: var(--accent);
+  color: #120a24;
+  cursor: pointer;
+}
+.milestone--ready .milestone__reward {
+  color: #120a24;
+  font-weight: 700;
+}
+.milestone--claimed {
+  opacity: 0.55;
+}
+.milestone--claimed .milestone__reward {
+  color: #5ad37a;
+}

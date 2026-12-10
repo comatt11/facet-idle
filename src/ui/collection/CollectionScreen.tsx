@@ -11,6 +11,7 @@ import { formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
 import type { GemActions } from '../workshop/useGemActions';
 import { useGemActions } from '../workshop/useGemActions';
+import { MilestoneTrack } from '../trophies';
 import { GemCard } from './GemCard';
 import { GemDetailSheet } from './GemDetailSheet';
 import { SetBonusPanel } from './SetBonusPanel';
@@ -54,12 +55,15 @@ export function CollectionScreen() {
     }
   };
   return (
-    <CollectionView
-      content={store.content}
-      collection={collection}
-      onSeen={markSeen}
-      actions={actions}
-    />
+    <>
+      <MilestoneTrack />
+      <CollectionView
+        content={store.content}
+        collection={collection}
+        onSeen={markSeen}
+        actions={actions}
+      />
+    </>
   );
 }
 
