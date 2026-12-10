@@ -16,6 +16,7 @@ const { values } = parseArgs({
     unlocks: { type: 'string' },
     taps: { type: 'string', default: '2' },
     opens: { type: 'string', default: '0.2' },
+    phase1: { type: 'boolean', default: false },
   },
 });
 // Experiment overrides: --prices 25,1000,40000,2500000  --unlocks 25,50,100
@@ -38,6 +39,8 @@ const reports = seeds.map((s) =>
   runBalance(content, s, Number(values.hours), {
     tapsPerS: Number(values.taps),
     opensPerS: Number(values.opens),
+    // --phase1: the player ignores emplacements, Fusion and the Prism plan.
+    ...(values.phase1 ? { emplacements: false, fusion: false, prismPlan: false } : {}),
   }),
 );
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -60,6 +63,14 @@ for (const [i, t] of RUN_TARGETS.entries()) {
       )} ${gems.toFixed(0).padEnd(3)} (${t.gems}) ${pct(gems, t.gems).padEnd(6)} ${avg(rows.map((r) => r.score)).toFixed(0)}`,
   );
 }
+const fh = reports.map((r) => r.firstHour);
+console.log(
+  `\nFirst hour: opens ${avg(fh.map((f) => f.opens)).toFixed(0)} (55-65), free ${(
+    avg(fh.map((f) => f.free / Math.max(1, f.opens))) * 100
+  ).toFixed(0)}% (25-35%), depth at first Refine ${avg(
+    reports.map((r) => r.refines[0]?.depth ?? 0),
+  ).toFixed(0)} (55-65)`,
+);
 console.log('\nRefines');
 console.log('#   hours (target)       gems (target)     prisms (target)    score');
 for (const t of REFINE_TARGETS) {
@@ -78,6 +89,21 @@ for (const t of REFINE_TARGETS) {
   );
 }
 const all = reports.map((r) =>
-  r.refines.map((p) => `${p.refine}@${p.hours.toFixed(2)}h g${p.gems} p${p.prisms}`).join('  '),
+  r.refines
+    .map((p) => `${p.refine}@${p.hours.toFixed(2)}h g${p.gems} p${p.prisms} d${p.depth}`)
+    .join('  '),
 );
 console.log('\n' + all.join('\n'));
+for (const r of reports) {
+  const st = r.sim.finalState;
+  console.log(
+    `seed ${r.sim.seed}: ring ${st.emplacements.loadout.map((t) => t ?? '-').join('/')}, unlocked ${st.emplacements.unlocked.join(',')}; perks ${Object.entries(
+      st.prismPerks,
+    )
+      .filter(([, l]) => l > 0)
+      .map(([id, l]) => `${id}:${l}`)
+      .join(
+        ' ',
+      )}; fusions ${st.stats.fusions}, colossi ${st.stats.colossiDefeated} (hp ${(st.colossus.maxHp > 0 ? (100 * st.colossus.hp) / st.colossus.maxHp : 0).toFixed(0)}%), auto turrets ${st.stats.autoTurrets}, auto packs ${st.stats.autoPacks}, best depth ${st.records.bestDepth}`,
+  );
+}

@@ -46,7 +46,7 @@ describe('mock lode (lab)', () => {
     expect(m.lode.value.depth).toBe(10);
     expect(m.lode.value.boss).not.toBeNull();
     expect(m.view.value.boss?.fighting).toBe(true);
-    for (let i = 0; i < 30; i++) m.step(0.1);
+    for (let i = 0; i < 10 * LODE_TUNING.bossHpMult + 10; i++) m.step(0.1);
     expect(packs).toEqual([1]);
     expect(m.lode.value.depth).toBeGreaterThanOrEqual(11);
   });

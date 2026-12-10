@@ -4,7 +4,8 @@
  * One huge gem that takes days. All Mine damage also lands on it, in parallel
  * with the current lode, and it survives Refine. Max HP is
  * COLOSSUS_TUNING.hpBestRunDustMult x records.bestRunDust (store.ts sets that
- * on Refine from colossus.runDustStart). The kill pays COLOSSUS_TUNING.reward
+ * on Refine from colossus.runDustStart). The first one arrives once
+ * s.refines reaches COLOSSUS_TUNING.firstAtRefine (Y7). The kill pays COLOSSUS_TUNING.reward
  * (granted with source 'colossus'); the next one arrives respawnMs later
  * (ctx.now), from a different family. It never expires.
  *
@@ -46,7 +47,7 @@ export function colossusDps(s: Readonly<GameState>, content: Content, m: Mods): 
 export function colossusDue(s: Readonly<GameState>, now: number): boolean {
   const c = s.colossus;
   if (isUp(s) || !(s.records.bestRunDust > 0)) return false;
-  if (c.count === 0) return true;
+  if (c.count === 0) return s.refines >= COLOSSUS_TUNING.firstAtRefine;
   return c.nextAt !== null && now >= c.nextAt;
 }
 
@@ -130,7 +131,7 @@ export const colossusSystem: EngineSystem = {
   },
 
   refine(s, ctx) {
-    // Refine records the first best run: the first Colossus arrives with it.
+    // The first Colossus arrives with Refine COLOSSUS_TUNING.firstAtRefine.
     colossusArrive(s, ctx);
   },
 

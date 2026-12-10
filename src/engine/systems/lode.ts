@@ -272,6 +272,16 @@ function startFarming(s: GameState, content: Content): void {
   spawnLode(s, content, { boss: false });
 }
 
+/**
+ * Dust a broken lode's core pays: coreFraction of its HP, divided by the Phase 2
+ * damage mods on it (Y7). Emplacements break lodes faster, but a core is still
+ * worth the same seconds of turret Dust; without this, ring damage turns into
+ * Dust income and the damage -> depth -> Dust loop runs away.
+ */
+export function coreDust(lode: Readonly<LodeState>, trait: LodeTraitDef, m: Mods): number {
+  return (lode.maxHp * trait.coreFraction) / Math.max(1, damageModsFactor(lode, m));
+}
+
 interface BreakPayout {
   dust: number;
   shards: number;
@@ -287,7 +297,7 @@ function payBreak(s: GameState, ctx: SystemContext, emit: boolean): BreakPayout 
   const lode = s.run.lode;
   const trait = traitDef(ctx.content, lode.trait);
   const depth = lodeDepth(lode);
-  const dust = lode.maxHp * trait.coreFraction;
+  const dust = coreDust(lode, trait, ctx.mods);
   const shards = lode.farming ? 0 : breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs: QueuedPack[] =
     trait.dropsPack && !lode.farming
@@ -316,7 +326,7 @@ function winBoss(s: GameState, ctx: SystemContext): void {
   const lode = s.run.lode;
   const depth = lode.depth;
   const trait = traitDef(ctx.content, lode.trait);
-  const dust = lode.maxHp * trait.coreFraction;
+  const dust = coreDust(lode, trait, ctx.mods);
   const shards = breakShards(depth, trait) * ctx.mods.damage.shardMult;
   const packs = bossPacks(s, ctx.content, depth);
   const firstClear = !s.records.bossDepths.includes(depth);
