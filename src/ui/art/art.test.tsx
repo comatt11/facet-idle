@@ -105,3 +105,25 @@ describe('components', () => {
     expect(container.querySelectorAll('[data-testid="packs"] svg.pack')).toHaveLength(5);
   });
 });
+
+describe('Radiant', () => {
+  it.each(CUTS)('%s renders the iridescent overlay and a white rim', (cut) => {
+    const { container } = render(<Gem cut={cut} colors={['#123', '#456']} radiant />);
+    const svg = container.querySelector('svg')!;
+    expect(svg.classList.contains('gem--radiant')).toBe(true);
+    expect(svg.querySelectorAll('.gem__radiant polygon').length).toBe(
+      cutGeometry(cut).facets.length,
+    );
+  });
+
+  it('silhouettes never show Radiant', () => {
+    const { container } = render(<Gem cut="round" colors={['#123', '#456']} radiant silhouette />);
+    expect(container.querySelector('.gem__radiant')).toBeNull();
+  });
+
+  it('gallery shows Radiant for all 8 cuts', () => {
+    const { container } = render(<Gallery />);
+    const row = container.querySelector('[data-testid="gallery-radiant"]')!;
+    expect(row.querySelectorAll('.gem--radiant').length).toBe(CUTS.length);
+  });
+});

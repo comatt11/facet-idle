@@ -81,6 +81,21 @@ function packsTabPoint(): { x: number; y: number } | null {
 
 let nextId = 1;
 
+/** Eat the next click anywhere (capture phase) if it comes within 600 ms. */
+function swallowNextClick(): void {
+  if (typeof document === 'undefined') return;
+  const until = performance.now() + 600;
+  const eat = (e: Event) => {
+    document.removeEventListener('click', eat, true);
+    if (performance.now() <= until) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
+  document.addEventListener('click', eat, true);
+  setTimeout(() => document.removeEventListener('click', eat, true), 650);
+}
+
 export function GlintLayer() {
   const store = useStore();
   const glint = store.state.value.glint;
@@ -220,6 +235,9 @@ export function GlintLayer() {
   const onCatch = (ev: Event) => {
     ev.preventDefault();
     if (caughtAt.current !== null || !store.state.peek().glint.active) return;
+    // The Glint keeps moving, so the click that follows this pointerdown can land on
+    // whatever is under it (a Collection gem opened its sheet). Swallow that click.
+    if (ev.type === 'pointerdown') swallowNextClick();
     caughtAt.current = performance.now();
     btn.current?.classList.add('glint--caught');
     const done = () => {

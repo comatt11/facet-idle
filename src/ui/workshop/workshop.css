@@ -1,0 +1,178 @@
+/* Workshop (X5): craft and Radiant moments, the Workshop screen. Transforms,
+   opacity and one small clip-path only. */
+
+.gemfx {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.gemfx > .gem,
+.gemfx__fill {
+  grid-area: 1 / 1;
+}
+/* Colour rises through the silhouette from the bottom. */
+.gemfx__fill {
+  width: 100%;
+  height: 100%;
+  animation: gemfx-fill 720ms cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+@keyframes gemfx-fill {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.gemfx--stream > .gem {
+  animation: gemfx-hum 260ms ease-in-out infinite alternate;
+}
+@keyframes gemfx-hum {
+  to {
+    transform: scale(1.06);
+  }
+}
+.gemfx__flash {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fffe 35%, #fff0 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: gemfx-flash 620ms ease-out forwards;
+}
+@keyframes gemfx-flash {
+  15% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.gemfx__stamp {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #120a24;
+  background: var(--rarity-legendary);
+  box-shadow: 0 0 8px var(--rarity-legendary);
+  pointer-events: none;
+  animation: gemfx-stamp 360ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes gemfx-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gemfx--stream > .gem,
+  .gemfx__fill,
+  .gemfx__flash,
+  .gemfx__stamp {
+    animation: none;
+  }
+  .gemfx__flash {
+    display: none;
+  }
+}
+
+.meter--radiant .meter__fill {
+  background: linear-gradient(90deg, #ff7ad9, #ffd56b, #8dff9e, #6be4ff, #8f8bff);
+}
+.btn--radiant {
+  background: linear-gradient(90deg, #ff9be4, #ffe08f, #a8ffb6, #8eeaff, #b3b0ff);
+  color: #120a24;
+}
+
+/* Workshop screen */
+.workshop__intro {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.workshop__row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 6px 0;
+  border-top: 1px solid #ffffff10;
+}
+.workshop__row:first-of-type {
+  border-top: 0;
+}
+.workshop__gem {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.workshop__name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workshop__sub {
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.workshop__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.workshop__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+.workshop__tile {
+  appearance: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 6px 2px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--rarity-color, #3b3850);
+  background: #1a1826;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.workshop__tile[data-pinned='true'] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.workshop__cost {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+.workshop__cost--ok {
+  color: var(--fg);
+}
+.workshop__more {
+  margin-top: 8px;
+}

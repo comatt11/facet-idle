@@ -32,6 +32,8 @@ interface TurretsProps {
   still: boolean;
   /** Called on a bolt hit: releases held idle Dust and returns the amount (0 = nothing to show). */
   onHit?: () => number;
+  /** Every bolt that lands, at stage-centre coords (the lode flashes the facet it hits). */
+  onBolt?: ((x: number, y: number) => void) | undefined;
 }
 
 /**
@@ -40,12 +42,14 @@ interface TurretsProps {
  * pixel size as the count grows (turret-layout.ts), and a two-canvas renderer
  * draws them (turret-render.ts), so hundreds stay within the frame budget.
  */
-export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit }: TurretsProps) {
+export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit, onBolt }: TurretsProps) {
   const baseRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<TurretRenderer | null>(null);
   const payoutRef = useRef(onHit);
   payoutRef.current = onHit;
+  const boltRef = useRef(onBolt);
+  boltRef.current = onBolt;
   const lastPayout = useRef(0);
   const payouts = useSignal<Payout[]>([]);
   const period =
@@ -59,6 +63,7 @@ export function Turrets({ count, fireRateLevel, shotsPerS, still, onHit }: Turre
     const f = fxRef.current;
     if (!b || !f) return;
     const r = createTurretRenderer(b, f, (_t, hx, hy) => {
+      boltRef.current?.(hx, hy);
       const now = performance.now();
       const pay = payoutRef.current;
       if (!pay || now - lastPayout.current < PAYOUT_GAP_MS) return;

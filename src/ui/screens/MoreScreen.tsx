@@ -3,10 +3,12 @@ import { CommissionsCard } from '../commissions';
 import type { Route } from '../components/TabBar';
 import { Panel } from '../components/Panel';
 import { useStore } from '../store-context';
+import { useRadiantReady } from '../workshop';
 import { TrophiesPanel } from '../trophies';
 
 const LINKS: { route: Route; label: string; blurb: string }[] = [
   { route: 'refine', label: 'Refine', blurb: 'Prestige for Prisms and permanent perks' },
+  { route: 'workshop', label: 'Workshop', blurb: 'Craft missing gems, make 5★ gems Radiant' },
   { route: 'stats', label: 'Trophies', blurb: 'Trophies, Renown and lifetime numbers' },
   { route: 'settings', label: 'Settings', blurb: 'Audio, motion, install, save' },
 ];
@@ -19,6 +21,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const tracked = store.content.achievements.filter((a) => a.track !== undefined);
   const paid = new Set(store.state.value.trophiesClaimed);
   const claimed = tracked.filter((a) => paid.has(a.id)).length;
+  const radiantReady = useRadiantReady();
   return (
     <div class="stack" data-testid="screen-more">
       <CommissionsCard />
@@ -34,6 +37,11 @@ export function MoreScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
             <div class="row__title">
               {l.label}
               {l.route === 'refine' && refineReady && <span class="pill">ready</span>}
+              {l.route === 'workshop' && radiantReady > 0 && (
+                <span class="pill" data-testid="more-workshop-ready">
+                  {radiantReady} ready
+                </span>
+              )}
               {l.route === 'stats' && toClaim > 0 && (
                 <span class="pill" data-testid="more-trophies-ready">
                   {toClaim} to claim
