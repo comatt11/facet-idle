@@ -58,6 +58,41 @@ export const PRISM_PERKS: readonly PrismPerkDef[] = [
     costPerLevel: 15,
     effect: { kind: 'offlineAutoOpener', intervalS: 10 },
   },
+  // Phase 2 automation perks (Y4). Foreman, Quartermaster and Auto-Challenge
+  // have on/off switches in Settings (settings.automation).
+  {
+    id: 'auto-challenge',
+    name: 'Auto-Challenge',
+    description: 'Retries a waiting boss as soon as a win is projected.',
+    maxLevel: 1,
+    costPerLevel: 3,
+    effect: { kind: 'autoChallenge' },
+  },
+  {
+    id: 'foreman',
+    name: 'Foreman',
+    description: 'Buys a turret whenever it costs at most 10% of your Dust.',
+    maxLevel: 1,
+    costPerLevel: 4,
+    effect: { kind: 'foreman', maxDustShare: 0.1 },
+  },
+  {
+    id: 'deep-start',
+    name: 'Deep Start',
+    description:
+      'Runs start at 50% of your depth record (75% at level 2). Skipped lodes pay their Shards, skipped bosses their packs.',
+    maxLevel: 2,
+    costPerLevel: 5,
+    effect: { kind: 'deepStart', depthShareByLevel: [0.5, 0.75] },
+  },
+  {
+    id: 'quartermaster',
+    name: 'Quartermaster',
+    description: 'Buys your best unlocked Dust pack whenever it costs at most 20% of your Dust.',
+    maxLevel: 1,
+    costPerLevel: 6,
+    effect: { kind: 'quartermaster', maxDustShare: 0.2 },
+  },
 ];
 
 /** Offline defaults the perks build on. */
