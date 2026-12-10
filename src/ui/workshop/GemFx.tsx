@@ -4,15 +4,13 @@
  * the bottom, then the NEW pop (burst, squash, stamp). Radiant: a white flash,
  * a rainbow burst, then the iridescent facets.
  * Bump `effect.n` to play an effect again. Reduced motion jumps to the end state.
+ * Sound and haptics for gem.crafted / gem.radiant come from the engine events (audio, useHaptics).
  */
 import type { GemDef } from '@facet/content';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Gem } from '../art';
 import { useAudio } from '../audio';
 import { centerOf, collectTo, cssVar, fx, fxReducedMotion, pop, targetPoint } from '../fx';
-import type { HapticPattern } from '../opening/useHaptics';
-import { playHaptic } from '../opening/useHaptics';
-import { useOptionalStore } from '../store-context';
 import './workshop.css';
 
 export interface GemEffect {
@@ -42,10 +40,6 @@ export function GemFx({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const audio = useAudio();
-  const store = useOptionalStore();
-  const buzz = (p: HapticPattern) => {
-    if (store?.state.peek().settings.haptics) playHaptic(p);
-  };
   const [phase, setPhase] = useState<Phase>('idle');
   const played = useRef(0);
 
@@ -76,10 +70,7 @@ export function GemFx({
         onEach: () => {
           if (k++ % 3 === 0) audio?.playClip('collect', { rate: 1 + k * 0.04, gain: 0.5 });
         },
-        onArrive: () => {
-          audio?.playClip('charge', { gain: 0.6 });
-          setPhase(fxReducedMotion() ? 'new' : 'fill');
-        },
+        onArrive: () => setPhase(fxReducedMotion() ? 'new' : 'fill'),
       });
     } else if (phase === 'fill') {
       const t = setTimeout(() => setPhase('new'), FILL_FALLBACK_MS);
@@ -97,11 +88,6 @@ export function GemFx({
         shape: 'star',
       });
       pop(el, 1.8);
-      audio?.playClip('collect', { rate: 1.25 });
-      buzz([
-        ['medium', 0],
-        ['success', 120],
-      ]);
     } else if (phase === 'flash') {
       fx()?.burst({
         x: at.x,
@@ -115,11 +101,6 @@ export function GemFx({
         shape: 'spark',
       });
       pop(el, 2.2);
-      buzz([
-        ['heavy', 0],
-        ['medium', 140],
-        ['success', 360],
-      ]);
     }
     return undefined;
   }, [phase]);
