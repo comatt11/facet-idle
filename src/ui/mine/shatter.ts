@@ -50,10 +50,14 @@ export interface Shatter {
  * fx canvas every frame, so the shatter draws there instead of a canvas of its
  * own (a second stage-size canvas doubled the compositor upload per frame).
  */
-export const stageOverlay: { draw: ((ctx: CanvasRenderingContext2D, dtS: number) => void) | null } =
-  {
-    draw: null,
-  };
+export const stageOverlay: {
+  draw: ((ctx: CanvasRenderingContext2D, dtS: number) => void) | null;
+  /** More per-frame drawers on the same canvas (the hardpoint ring), drawn after `draw`. */
+  layers: Set<(ctx: CanvasRenderingContext2D, dtS: number) => void>;
+} = {
+  draw: null,
+  layers: new Set(),
+};
 
 const GRAVITY = 1100;
 
