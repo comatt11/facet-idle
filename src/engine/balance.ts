@@ -3,15 +3,83 @@
  * pacing targets, so the simulator can be scored against the table.
  * Pure: no DOM, no timers.
  */
-import type { Content, PackTier } from '@facet/content';
-import { PACK_TIERS } from '@facet/content';
+import type { Content, EmplacementTypeId, PackTier } from '@facet/content';
+import { HARDPOINT_COUNT, PACK_TIERS } from '@facet/content';
 import { computeMods } from './mods';
 import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
 import { ActionError, NotImplementedError } from './errors';
 import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
 import type { GameStore } from './store';
+import { openHardpoints, unlockBuyable } from './systems/emplacements';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
+
+/**
+ * Hardpoint fill order for the balance player (Phase 2): damage types first,
+ * one of each before a second copy (copies are 1 / 0.7 / 0.5). Prospector only
+ * fills a slot no damage type wants. Resonator, once unlocked, takes slot 1 so
+ * both its neighbours (slots 0 and 2, the first two damage types) get +50%.
+ */
+export const LOADOUT_PRIORITY: readonly EmplacementTypeId[] = [
+  'mortar',
+  'gatling',
+  'lancer',
+  'prism-lance',
+  'gatling',
+  'lancer',
+  'prospector',
+  'mortar',
+];
+
+/** The ring the balance player wants for the unlocked types. */
+export function plannedLoadout(
+  unlocked: readonly EmplacementTypeId[],
+  priority: readonly EmplacementTypeId[] = LOADOUT_PRIORITY,
+): (EmplacementTypeId | null)[] {
+  const counts = new Map<EmplacementTypeId, number>();
+  const picks: EmplacementTypeId[] = [];
+  for (const t of priority) {
+    if (!unlocked.includes(t)) continue;
+    const n = counts.get(t) ?? 0;
+    // A third copy is worth 0.5: only when nothing else is left.
+    if (n >= 2) continue;
+    counts.set(t, n + 1);
+    picks.push(t);
+  }
+  const ring: (EmplacementTypeId | null)[] = [];
+  if (unlocked.includes('resonator') && picks.length >= 2) {
+    ring.push(picks[0]!, 'resonator', ...picks.slice(1));
+  } else ring.push(...picks);
+  while (ring.length < HARDPOINT_COUNT) ring.push(null);
+  return ring.slice(0, HARDPOINT_COUNT);
+}
+
+/**
+ * Prism spending plan (Phase 2): income first, then the automation perks at the
+ * point a player would want them (Auto-Challenge once bosses stall runs,
+ * Foreman once turret clicking is a chore, Deep Start when runs repeat the same
+ * depths, Quartermaster last), then everything else. The player saves for the
+ * next step rather than skipping it. `emplacement:` steps buy a Prism unlock.
+ */
+export const PRISM_PLAN: readonly (readonly [string, number])[] = [
+  ['prism-light', 1],
+  ['auto-challenge', 1],
+  ['skip-the-rough', 1],
+  ['prism-light', 3],
+  ['foreman', 1],
+  ['emplacement:prism-lance', 1],
+  ['skip-the-rough', 2],
+  ['deep-start', 1],
+  ['prism-light', 6],
+  ['quartermaster', 1],
+  ['deep-start', 2],
+  ['prism-light', 20],
+  ['clear-cut', 4],
+  ['head-start', 10],
+  ['night-crew', 5],
+  ['long-shift', 4],
+  ['auto-opener-mk2', 1],
+];
 
 /** First-run targets (design doc "Progression pacing"). */
 export const RUN_TARGETS = [
@@ -63,6 +131,16 @@ export interface PlayerPolicyOptions {
   claimTrophies?: boolean;
   /** Share of Glints the player catches (every Nth one is missed). Default 0.75. 0 = never. */
   glintCatchRate?: number;
+  /** Fill hardpoints with LOADOUT_PRIORITY (Phase 2). Default true. */
+  emplacements?: boolean;
+  /** Hardpoint fill order (diagnostics). Default LOADOUT_PRIORITY. */
+  loadout?: readonly EmplacementTypeId[];
+  /** Open in batches of the Fusion Press size once it is owned (Phase 2). Default true. */
+  fusion?: boolean;
+  /** With the Press, seconds a short queue waits to fill a batch before opening anyway. Default 300. */
+  pressWaitS?: number;
+  /** Spend Prisms by PRISM_PLAN (Phase 2). false = the Phase 1 perk order. Default true. */
+  prismPlan?: boolean;
 }
 
 const attempt = (fn: () => void): boolean => {
@@ -105,10 +183,15 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const minGain = opts.minGain ?? 2;
   const claimTrophies = opts.claimTrophies ?? true;
   const glintCatchRate = opts.glintCatchRate ?? 0.75;
+  const useEmplacements = opts.emplacements ?? true;
+  const useFusion = opts.fusion ?? true;
+  const usePlan = opts.prismPlan ?? true;
+  const pressWaitS = opts.pressWaitS ?? 300;
   let glintsSeen = 0;
   let glintCaught = 0;
   let glintWasActive = false;
   let openBudget = 0;
+  let shortWaitS = 0;
   let lastBuyS = 0;
   return {
     step(store: GameStore, elapsedS: number) {
@@ -155,17 +238,47 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         if (attempt(() => actions.refine())) lastBuyS = elapsedS;
       }
 
-      // Prism perks: income first, then run speed, then the rest by cost.
-      const perkOrder = ['prism-light', 'skip-the-rough', 'clear-cut', 'head-start'];
-      const perks = [...content.prismPerks].sort((a, b) => {
-        const ia = perkOrder.indexOf(a.id);
-        const ib = perkOrder.indexOf(b.id);
-        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.costPerLevel - b.costPerLevel;
-      });
-      for (const perk of perks)
-        while (attempt(() => actions.buyPrismPerk(perk.id))) {
-          /* keep buying */
+      if (usePlan) {
+        // Prisms: follow PRISM_PLAN, saving for the next step.
+        for (const [id, level] of PRISM_PLAN) {
+          if (id.startsWith('emplacement:')) {
+            const type = id.slice('emplacement:'.length) as EmplacementTypeId;
+            const def = content.emplacements.find((e) => e.id === type);
+            if (!def || s().emplacements.unlocked.includes(type)) continue;
+            // Waiting on the depth record: skip ahead, a player can't buy it yet.
+            if (def.unlock.kind === 'depthAndPrisms' && s().records.bestDepth < def.unlock.depth)
+              continue;
+            if (unlockBuyable(s(), def) && attempt(() => actions.unlockEmplacement(type))) continue;
+            break;
+          }
+          const perk = content.prismPerks.find((p) => p.id === id);
+          if (!perk) continue;
+          let stuck = false;
+          while ((s().prismPerks[id] ?? 0) < Math.min(level, perk.maxLevel))
+            if (!attempt(() => actions.buyPrismPerk(id))) {
+              stuck = true;
+              break;
+            }
+          if (stuck) break;
         }
+      } else {
+        // Prism perks: income first, then run speed, then the rest by cost.
+        const perkOrder = ['prism-light', 'skip-the-rough', 'clear-cut', 'head-start'];
+        const perks = [...content.prismPerks].sort((a, b) => {
+          const ia = perkOrder.indexOf(a.id);
+          const ib = perkOrder.indexOf(b.id);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.costPerLevel - b.costPerLevel;
+        });
+        for (const perk of perks)
+          while (attempt(() => actions.buyPrismPerk(perk.id))) {
+            /* keep buying */
+          }
+      }
+
+      // Fusion Press first once the player has seen it (Refine 1+): Fine Grinder 1, then the Press.
+      if (useFusion && s().refines > 0)
+        for (const id of ['fine-grinder', 'fusion-press'])
+          if ((s().run.upgrades[id] ?? 0) === 0 && !attempt(() => actions.buyUpgrade(id))) break;
 
       // Shard upgrades: cheapest affordable level first.
       for (let guard = 0; guard < 20; guard++) {
@@ -201,6 +314,18 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         if (!attempt(() => actions.buyMine())) break;
       }
 
+      // Emplacements: keep the ring on the planned loadout (cheap check every 5 s).
+      if (useEmplacements && elapsedS % 5 === 0) {
+        const st = s();
+        const plan = plannedLoadout(st.emplacements.unlocked, opts.loadout);
+        const open = openHardpoints(st);
+        for (let slot = 0; slot < open; slot++) {
+          const want = plan[slot] ?? null;
+          if ((st.emplacements.loadout[slot] ?? null) !== want)
+            attempt(() => actions.setHardpoint(slot, want));
+        }
+      }
+
       // Packs: the best unlocked Dust tier when it costs at most saveForS of
       // income. While saving for it, older tiers only as cheap filler (at most
       // fillerS of income), so obsolete packs don't soak up a whole run.
@@ -231,12 +356,23 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         attempt(() => actions.buyPack(p.id, 1));
 
       openBudget += opensPerS;
-      const n = Math.min(Math.floor(openBudget), s().packQueue.length);
+      // With the Fusion Press, a player opens in batches of its size (Open 10).
+      const fusion = useFusion ? computeMods(s(), content).fusion : null;
+      const batch = fusion ? fusion.minBatch : 1;
+      let n = Math.min(Math.floor(openBudget), s().packQueue.length);
+      if (batch > 1 && n < batch) n = 0;
+      // A short queue waits up to pressWaitS for the batch to fill, then opens as is.
+      if (batch > 1 && n === 0 && openBudget >= batch) shortWaitS++;
+      else shortWaitS = 0;
+      if (shortWaitS > pressWaitS) {
+        n = s().packQueue.length;
+        shortWaitS = 0;
+      }
       if (n > 0) {
         actions.openPacks(n);
         openBudget -= n;
       }
-      if (s().packQueue.length === 0) openBudget = Math.min(openBudget, 1);
+      if (s().packQueue.length === 0) openBudget = Math.min(openBudget, batch);
     },
   };
 }
@@ -247,11 +383,21 @@ export interface RefinePoint {
   gems: number;
   prisms: number;
   score: number;
+  /** Lode depth the run had reached when it refined. */
+  depth: number;
+}
+
+/** First-hour pack opens (non-refining first run). */
+export interface FirstHourOpens {
+  opens: number;
+  /** Opens of packs that were not bought (boss, glint, haul, ...). */
+  free: number;
 }
 
 export interface BalanceReport {
   run: { minute: number; income: number; tier: PackTier; gems: number; score: number }[];
   refines: RefinePoint[];
+  firstHour: FirstHourOpens;
   sim: SimReport;
 }
 
@@ -266,7 +412,7 @@ export function runBalance(
   policy: PlayerPolicyOptions = {},
 ): BalanceReport {
   const refines: RefinePoint[] = [];
-  let prev = { refines: 0, gems: 0, score: 0 };
+  let prev = { refines: 0, gems: 0, score: 0, depth: 0 };
   const base = createPlayerPolicy(policy);
   const wrapped: SimPolicy = {
     step(store, elapsedS) {
@@ -275,6 +421,7 @@ export function runBalance(
         refines: before.refines,
         gems: Object.keys(before.collection).length,
         score: store.derived.collectionScore.value,
+        depth: before.run.lode.depth,
       };
       base.step(store, elapsedS);
       const after = store.state.value;
@@ -285,6 +432,7 @@ export function runBalance(
           gems: prev.gems,
           prisms: after.prismsEarnedFromScore,
           score: prev.score,
+          depth: prev.depth,
         });
     },
   };
@@ -298,11 +446,25 @@ export function runBalance(
   // The first-run rows come from a run that never refines, so a Refine before
   // the 60-minute mark can't put second-run numbers in the first-run table.
   const lastMinute = Math.max(...RUN_TARGETS.map((t) => t.minute));
+  const firstHour: FirstHourOpens = { opens: 0, free: 0 };
+  const firstBase = createPlayerPolicy({ ...policy, refine: false });
+  let listening = false;
   const first = simulate({
     content,
     seed,
     durationS: Math.min(hours * 3600, lastMinute * 60),
-    policy: createPlayerPolicy({ ...policy, refine: false }),
+    policy: {
+      step(store, elapsedS) {
+        if (!listening) {
+          listening = true;
+          store.events.on('pack.opened', (r) => {
+            firstHour.opens++;
+            if ((r.source ?? 'bought') !== 'bought') firstHour.free++;
+          });
+        }
+        firstBase.step(store, elapsedS);
+      },
+    },
     sampleEveryS: 60,
   });
   const run = RUN_TARGETS.map((t) => {
@@ -317,7 +479,7 @@ export function runBalance(
       score: smp.collectionScore,
     };
   });
-  return { run, refines, sim };
+  return { run, refines, firstHour, sim };
 }
 
 export const tierIndex = (t: PackTier): number => PACK_TIERS.indexOf(t);

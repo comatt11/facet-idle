@@ -63,12 +63,12 @@ function placeLode(
 }
 
 describe('lode rules', () => {
-  it('HP(d) = baseHp x hpGrowth^(d-1); bosses every 10th depth at 2x', () => {
-    const { baseHp, hpGrowth } = LODE_TUNING;
+  it('HP(d) = baseHp x hpGrowth^(d-1); bosses every 10th depth at bossHpMult', () => {
+    const { baseHp, hpGrowth, bossHpMult } = LODE_TUNING;
     expect(lodeBaseHp(1)).toBe(baseHp);
     expect(lodeBaseHp(2)).toBeCloseTo(baseHp * hpGrowth);
     expect(lodeBaseHp(11)).toBeCloseTo(baseHp * hpGrowth ** 10);
-    expect(bossHp(10)).toBeCloseTo(2 * lodeBaseHp(10));
+    expect(bossHp(10)).toBeCloseTo(bossHpMult * lodeBaseHp(10));
     expect([9, 10, 11, 20, 0].map(isBossDepth)).toEqual([false, true, false, true, false]);
   });
 
@@ -126,9 +126,9 @@ describe('lode rules', () => {
       { tier: 'rough', seal: null, family: null, source: 'boss' },
       { tier: 'rough', seal: null, family: null, source: 'boss' },
     ]);
-    expect(bossPacks(s, CONTENT, 20).map((p) => p.tier)).toEqual(['polished']);
+    expect(bossPacks(s, CONTENT, 20).map((p) => p.tier)).toEqual(['polished', 'rough']);
     // Brilliant and Royal are capped at Polished while only Rough is unlocked.
-    expect(bossPacks(s, CONTENT, 40).map((p) => p.tier)).toEqual(['polished']);
+    expect(bossPacks(s, CONTENT, 40).map((p) => p.tier)).toEqual(['polished', 'polished']);
     expect(bossPacks(s, CONTENT, 30)[0]).toMatchObject({ tier: 'polished', seal: 'gilded' });
     s.run.unlockedTiers = ['rough', 'polished', 'brilliant'];
     expect(bossPacks(s, CONTENT, 60).map((p) => p.tier)).toEqual(['royal']);

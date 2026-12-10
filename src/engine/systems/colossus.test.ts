@@ -42,21 +42,35 @@ describe('Colossus rules', () => {
     for (let i = 1; i < fams.length; i++) expect(fams[i]).not.toBe(fams[i - 1]);
   });
 
-  it('max HP is 3x the best run', () => {
-    expect(colossusMaxHp(2e6)).toBe(6e6);
+  it('max HP is hpBestRunDustMult x the best run', () => {
+    expect(colossusMaxHp(2e6)).toBe(COLOSSUS_TUNING.hpBestRunDustMult * 2e6);
   });
 });
 
 describe('Colossus arrival', () => {
-  it('never arrives before the first Refine', () => {
+  it('never arrives before Refine firstAtRefine', () => {
     const { store, names } = makeStore();
     store.actions.tick(5);
     expect(store.derived.colossus.value.active).toBe(false);
     expect(names()).not.toContain('colossus.arrive');
   });
 
-  it('arrives with the first Refine at 3x the best run', () => {
+  it('stays away after an earlier Refine', () => {
+    const { store, names } = makeStore((s) => {
+      s.refines = COLOSSUS_TUNING.firstAtRefine - 2;
+      for (const g of CONTENT.gems)
+        s.collection[g.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    });
+    store.actions.tick(30);
+    store.actions.refine();
+    store.actions.tick(1);
+    expect(store.state.value.records.bestRunDust).toBeGreaterThan(0);
+    expect(names()).not.toContain('colossus.arrive');
+  });
+
+  it('arrives with Refine firstAtRefine at hpBestRunDustMult x the best run', () => {
     const { store, log } = makeStore((s) => {
+      s.refines = COLOSSUS_TUNING.firstAtRefine - 1;
       for (const g of CONTENT.gems)
         s.collection[g.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
     });
@@ -65,7 +79,7 @@ describe('Colossus arrival', () => {
     const s = store.state.value;
     expect(s.colossus.count).toBe(1);
     expect(s.colossus.family).toBe(COLOSSUS_TUNING.families[0]);
-    expect(s.colossus.maxHp).toBe(3 * s.records.bestRunDust);
+    expect(s.colossus.maxHp).toBe(COLOSSUS_TUNING.hpBestRunDustMult * s.records.bestRunDust);
     expect(s.colossus.hp).toBe(s.colossus.maxHp);
     expect(log.find((e) => e.name === 'colossus.arrive')?.payload).toEqual({
       family: 'ember',
@@ -75,7 +89,10 @@ describe('Colossus arrival', () => {
   });
 
   it('a save with a best run but no Colossus gets one on the next tick', () => {
-    const { store } = makeStore((s) => (s.records.bestRunDust = 1000));
+    const { store } = makeStore((s) => {
+      s.records.bestRunDust = 1000;
+      s.refines = COLOSSUS_TUNING.firstAtRefine;
+    });
     store.actions.tick(0.1);
     expect(store.derived.colossus.value).toMatchObject({
       active: true,
@@ -101,7 +118,7 @@ describe('Colossus damage', () => {
   const up =
     (hp: number, maxHp = 1e9) =>
     (s: GameState) => {
-      s.records.bestRunDust = maxHp / 3;
+      s.records.bestRunDust = maxHp / COLOSSUS_TUNING.hpBestRunDustMult;
       s.colossus = { count: 1, family: 'ember', hp, maxHp, nextAt: null, runDustStart: 0 };
     };
 

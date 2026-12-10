@@ -7,11 +7,11 @@ import type { LodeTraitDef, PackTier, SealId } from './types';
 export const LODE_TUNING = {
   /** HP(d) = baseHp * hpGrowth ^ (d - 1). */
   baseHp: 40,
-  hpGrowth: 1.225,
+  hpGrowth: 1.25,
   /** Every Nth depth is a boss. */
   bossEvery: 10,
   /** Boss HP = bossHpMult x the normal lode at that depth. */
-  bossHpMult: 2,
+  bossHpMult: 6,
   bossDurationS: 30,
   /** Bosses are Armored from this depth, every armoredBossEvery depths (60, 80, ...). */
   armoredBossFrom: 60,
@@ -51,12 +51,39 @@ export const BOSS_DROPS: readonly { fromDepth: number; packs: readonly BossPackD
       { tier: 'rough', seal: null },
     ],
   },
-  { fromDepth: 20, packs: [{ tier: 'polished', seal: null }] },
-  { fromDepth: 30, packs: [{ tier: 'polished', seal: 'gilded' }] },
-  { fromDepth: 40, packs: [{ tier: 'brilliant', seal: null }] },
-  { fromDepth: 50, packs: [{ tier: 'brilliant', seal: 'random' }] },
-  { fromDepth: 60, packs: [{ tier: 'royal', seal: null }] },
-  { fromDepth: 80, packs: [{ tier: 'royal', seal: 'random' }] },
+  {
+    fromDepth: 20,
+    packs: [
+      { tier: 'polished', seal: null },
+      { tier: 'rough', seal: null },
+    ],
+  },
+  {
+    fromDepth: 30,
+    packs: [
+      { tier: 'polished', seal: 'gilded' },
+      { tier: 'polished', seal: null },
+    ],
+  },
+  {
+    fromDepth: 40,
+    packs: [
+      { tier: 'brilliant', seal: null },
+      { tier: 'polished', seal: null },
+    ],
+  },
+  {
+    fromDepth: 50,
+    packs: [{ tier: 'brilliant', seal: 'random' }],
+  },
+  {
+    fromDepth: 60,
+    packs: [{ tier: 'royal', seal: null }],
+  },
+  {
+    fromDepth: 80,
+    packs: [{ tier: 'royal', seal: 'random' }],
+  },
 ];
 
 /** Lifetime first-clear rewards, paid once per boss depth. */
