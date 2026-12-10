@@ -12,12 +12,14 @@
  *   save with the game. This module only reads them.
  */
 import { effect } from '@preact/signals-core';
-import type { GameEventName, GameStore } from '@facet/engine';
+import type { GameEventName, GameEvents, GameStore } from '@facet/engine';
 import { EVENT_NAMES } from '@facet/engine';
 import type { ClipId } from './clips';
 import { CLIPS, EVENT_CLIPS, EVENT_THROTTLE_MS, MUSIC_LOOP } from './clips';
 import type { ClipSpec } from './synth';
 import { renderClip, renderClipSteps } from './synth';
+import { clipsForEvent } from './event-variants';
+import { tensionLevel, watchBossTimer } from './tension';
 
 /** The slice of AudioContext this module uses. Tests pass a fake. */
 export interface AudioContextLike {
@@ -38,6 +40,8 @@ export interface PlayOptions {
   rate?: number;
   /** 0..1 level for this play only. */
   gain?: number;
+  /** Seconds from now; layers of one event are scheduled on the audio clock. */
+  delay?: number;
 }
 
 export type AudioStatus = 'unsupported' | 'locked' | 'running' | 'suspended';
@@ -59,8 +63,12 @@ export interface AudioEngine {
   status(): AudioStatus;
   /** Create/resume the context. Call from a user gesture. Safe to call often. */
   unlock(): Promise<void>;
-  /** Play the clip mapped to an event, honouring mute, sliders and throttles. */
-  playEvent(event: GameEventName): boolean;
+  /**
+   * Play the clip(s) for an event, honouring mute, sliders and throttles. The
+   * payload picks variants and layers (crack stage, rarity, seal...); without
+   * one the event's default clip plays.
+   */
+  playEvent<E extends GameEventName>(event: E, payload?: GameEvents[E]): boolean;
   /**
    * Play a clip by id, honouring mute and the effects slider. Ignores throttles.
    * `rate` repitches (combo taps, collect ticks); `gain` scales this one play.
@@ -214,11 +222,13 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
       src.connect(g);
       g.connect(effects);
     } else src.connect(effects);
-    src.start();
+    const delay = o.delay ?? 0;
+    if (delay > 0) src.start(ctx.currentTime + delay);
+    else src.start();
     return true;
   };
 
-  const playEvent = (event: GameEventName): boolean => {
+  const playEvent = <E extends GameEventName>(event: E, payload?: GameEvents[E]): boolean => {
     const gap = EVENT_THROTTLE_MS[event];
     if (gap) {
       const t = now();
@@ -226,8 +236,22 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
       if (t - last < gap) return false;
       lastPlayed.set(event, t);
     }
-    return playClip(EVENT_CLIPS[event]);
+    if (!ctx || ctx.state !== 'running') return false;
+    const plays =
+      payload === undefined ? [{ clip: EVENT_CLIPS[event] }] : clipsForEvent(event, payload);
+    let played = false;
+    for (const p of plays) if (playClip(p.clip, p)) played = true;
+    return played;
   };
+
+  /** Boss timer heartbeat: soft, quicker under 10 s, urgent under 5 s. */
+  const stopTension = watchBossTimer(store, ({ left }) => {
+    const level = tensionLevel(left);
+    if (level === 0) {
+      if (left % 2 === 0) playClip('bossTick', { gain: 0.6 });
+    } else if (level === 1) playClip('bossTick', { rate: 1.12 });
+    else playClip('bossTickUrgent', { rate: level === 3 ? 1.12 : 1 });
+  });
 
   const onGesture = () => void unlock();
   const onVisibility = () => {
@@ -241,7 +265,9 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
   doc?.addEventListener('visibilitychange', onVisibility);
   win?.addEventListener('pagehide', onHide);
 
-  const unsubscribe = EVENT_NAMES.map((e) => store.events.on(e, () => void playEvent(e)));
+  const unsubscribe = EVENT_NAMES.map((e) =>
+    store.events.on(e, (payload) => void playEvent(e, payload)),
+  );
   const stopEffect = effect(applySettings);
 
   return {
@@ -261,6 +287,7 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
       win?.removeEventListener('pagehide', onHide);
       unsubscribe.forEach((off) => off());
       stopEffect();
+      stopTension();
       try {
         musicSource?.stop();
       } catch {
