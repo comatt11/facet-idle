@@ -9,6 +9,7 @@ import { echo, impact, note, twinkle } from './voices';
 import { PHASE1_CLIPS } from './clips-phase1';
 import { PHASE2_CLIPS } from './clips-phase2';
 import { TURRET_CLIPS } from './clips-turrets';
+import { REALM_CLIPS } from './clips-realms';
 
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
@@ -277,6 +278,7 @@ export const CLIPS = {
   ...PHASE1_CLIPS,
   ...PHASE2_CLIPS,
   ...TURRET_CLIPS,
+  ...REALM_CLIPS,
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -347,13 +349,13 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'volley.end': 'volleyEnd',
   // The only Seam sound: the Mine's buy button and the Foreman both reach it through the event.
   'seam.struck': 'seamRankUp',
-  // Elemental Realms: stand-ins until E8 adds the realm clips.
-  'attune.start': 'refineStart',
-  'attune.done': 'refineDone',
-  'sigil.earned': 'setComplete',
-  'seed.planted': 'packDrop',
-  'seed.ripe': 'packDrop',
-  'essence.perk': 'upgradeBuy',
+  // Elemental Realms (E8). Realm stings layer on in EVENT_CLIP_VARIANTS; rule cues in realm-cues.ts.
+  'attune.start': 'attuneStart',
+  'attune.done': 'attuneArrive',
+  'sigil.earned': 'sigilEarned',
+  'seed.planted': 'seedPlant',
+  'seed.ripe': 'seedRipe',
+  'essence.perk': 'essencePerk',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */
@@ -378,6 +380,9 @@ export const EVENT_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'mark.bought': 120,
   'socket.set': 60,
   'volley.end': 200,
+  // Seeds drop from broken lodes, which late game break several a second.
+  'seed.planted': 250,
+  'seed.ripe': 200,
 };
 
 export const SOUND_EVENTS: readonly GameEventName[] = EVENT_NAMES;

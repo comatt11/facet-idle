@@ -1,11 +1,14 @@
 /** Debug panel section: one button per engine event, plus play-all. */
 import { useSignal } from '@preact/signals';
 import { EVENT_NAMES } from '@facet/engine';
-import { EMPLACEMENT_TYPES } from '@facet/content';
+import { ELEMENTAL_FAMILIES, EMPLACEMENT_TYPES } from '@facet/content';
 import { CLIPS, EVENT_CLIPS } from './clips';
 import { clipDuration } from './synth';
 import { useAudio } from './audio-context';
 import { AudioControls } from './AudioControls';
+import { HIT_CLIPS, STING_CLIPS } from './clips-realms';
+import { RULE_CUES, RULE_CUE_CLIPS } from './realm-cues';
+import type { ClipId } from './clips';
 import { BED_STEP_MS, IMPACT_CLIPS, createFireBed, createFireGate, firePlay } from './fire';
 
 export function AudioDebug() {
@@ -25,6 +28,13 @@ export function AudioDebug() {
         setTimeout(() => play(e), t);
         t += clipDuration(CLIPS[EVENT_CLIPS[e]]) * 1000 + 150;
       }
+    });
+  };
+  /** Realm voices (E8): rule cues and element hits/stings, which no event plays by default. */
+  const clip = (id: ClipId) => {
+    void audio.unlock().then(() => {
+      const ok = audio.playClip(id);
+      last.value = `${id}: ${ok ? 'played' : audio.status()}`;
     });
   };
   const fire = (t: (typeof EMPLACEMENT_TYPES)[number]) => {
@@ -88,6 +98,21 @@ export function AudioDebug() {
         <button data-fire="bed" onClick={bed}>
           battery bed
         </button>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }} data-testid="audio-realm">
+        {RULE_CUES.map((c) => (
+          <button key={c} data-clip={c} onClick={() => clip(RULE_CUE_CLIPS[c])}>
+            {c}
+          </button>
+        ))}
+        {ELEMENTAL_FAMILIES.flatMap((f) => [
+          <button key={`h-${f}`} data-clip={HIT_CLIPS[f]} onClick={() => clip(HIT_CLIPS[f])}>
+            hit {f}
+          </button>,
+          <button key={`s-${f}`} data-clip={STING_CLIPS[f]} onClick={() => clip(STING_CLIPS[f])}>
+            sting {f}
+          </button>,
+        ])}
       </div>
       <div data-testid="audio-last">{last.value}</div>
     </details>

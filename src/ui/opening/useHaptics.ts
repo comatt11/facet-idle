@@ -12,6 +12,8 @@ import type { HapticKind } from '../platform/haptics';
 import { haptic } from '../platform/haptics';
 import { gemRarity } from '../audio/event-variants';
 import { tensionLevel, watchBossTimer } from '../audio/tension';
+import type { RuleCue } from '../audio/realm-cues';
+import { watchRealmCues } from '../audio/realm-cues';
 
 export type HapticStep = readonly [HapticKind, number];
 export type HapticPattern = HapticKind | readonly HapticStep[];
@@ -184,6 +186,43 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
     ['light', 280],
     ['success', 460],
   ],
+  // Elemental Realms (E8). Timed to audio/clips-realms.ts.
+  // The riser builds, then the heavy drop at ATTUNE_DROP_S (1.45 s).
+  'attune.start': [
+    ['light', 0],
+    ['light', 500],
+    ['medium', 1000],
+    ['heavy', 1450],
+  ],
+  'attune.done': [
+    ['heavy', 0],
+    ['success', 350],
+  ],
+  // Seal stamp, then the crown.
+  'sigil.earned': [
+    ['heavy', 0],
+    ['success', 520],
+  ],
+  'seed.planted': 'light',
+  'seed.ripe': [
+    ['light', 0],
+    ['light', 70],
+    ['medium', 130],
+  ],
+  'essence.perk': [
+    ['medium', 0],
+    ['success', 250],
+  ],
+};
+
+/** Haptics for the realm rule cues (audio/realm-cues.ts). Burn and Flow are sound only. */
+export const RULE_CUE_HAPTICS: Partial<Record<RuleCue, HapticPattern>> = {
+  freezeLock: 'light',
+  erosionShed: [
+    ['medium', 0],
+    ['light', 120],
+  ],
+  temperChevron: 'light',
 };
 
 const REVEAL_BY_RARITY: Record<Rarity, GameEventName> = {
@@ -360,6 +399,7 @@ export const HAPTIC_THROTTLE_MS: Partial<Record<GameEventName, number>> = {
   'seam.struck': 600,
   'mark.bought': 200,
   'socket.set': 100,
+  'seed.planted': 300,
 };
 
 /** Resolve the pattern for an event and payload; null = none. */
@@ -425,9 +465,18 @@ export function attachHaptics(
     const k = bossBeatHaptic(left);
     if (k && on()) play(k);
   });
+  const stopCues = watchRealmCues(
+    store,
+    (cue) => {
+      const p = RULE_CUE_HAPTICS[cue];
+      if (p && on()) play(p);
+    },
+    now,
+  );
   return () => {
     offs.forEach((off) => off());
     stopBeat();
+    stopCues();
   };
 }
 

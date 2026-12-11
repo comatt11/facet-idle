@@ -4,12 +4,20 @@
  * (repitched, rescaled or delayed). Resolvers must tolerate a partial payload:
  * the debug panel and tests emit `{}`.
  */
-import type { GameEventName, GameEvents, QueuedPack } from '@facet/engine';
-import type { GemId, PackTier, Rarity } from '@facet/content';
-import { GEMS, PACK_TIERS, RARITIES, RELIC_GEMS } from '@facet/content';
+import type { GameEventName, GameEvents, GameStore, QueuedPack } from '@facet/engine';
+import type { ElementalFamily, Family, GemId, PackTier, Rarity, RealmId } from '@facet/content';
+import {
+  CONTENT,
+  PACK_TIERS,
+  RARITIES,
+  REALM_FAMILY,
+  RELIC_GEMS,
+  isElementalFamily,
+} from '@facet/content';
 import type { ClipId } from './clips';
 import { EVENT_CLIPS } from './clips';
 import { SOCKET_CLIPS } from './clips-turrets';
+import { HIT_CLIPS, STING_CLIPS } from './clips-realms';
 import { firePlay } from './fire';
 
 export interface ClipPlay {
@@ -21,14 +29,52 @@ export interface ClipPlay {
   delay?: number;
 }
 
-type Resolver<E extends GameEventName> = (p: Partial<GameEvents[E]>) => ClipPlay[];
+/**
+ * What the payload does not say but the sound needs (E8). audio.ts fills it
+ * from the store; tests and the debug panel pass nothing.
+ */
+export interface EventContext {
+  /** Elemental family of the realm layer the event's lode sits in, else null. */
+  layerFamily?: (depth: number | undefined) => ElementalFamily | null;
+  /** Family of a gem id (store content, so fixture gems resolve too). */
+  gemFamily?: (id: GemId | undefined) => Family | null;
+}
+
+/** Depths per Mine layer (LodeView.family changes every 10 depths). */
+const LAYER_DEPTHS = 10;
+const layerOf = (depth: number) => Math.floor((Math.max(1, depth) - 1) / LAYER_DEPTHS);
+
+/** The live context for a store: realm layer from Derived.lode, gem families from its content. */
+export function storeEventContext(store: Pick<GameStore, 'derived' | 'content'>): EventContext {
+  let families: Map<string, Family> | null = null;
+  return {
+    layerFamily(depth) {
+      const v = store.derived.lode.peek();
+      if (!v.realmLayer || !isElementalFamily(v.family)) return null;
+      // A break can already show the next layer's lode: only voice the layer the event's depth is in.
+      return depth === undefined || layerOf(depth) === layerOf(v.depth) ? v.family : null;
+    },
+    gemFamily(id) {
+      if (!id) return null;
+      families ??= new Map(
+        store.content.gems.flatMap((g) => (g.family ? [[g.id, g.family] as const] : [])),
+      );
+      return families.get(id) ?? gemFamily(id);
+    },
+  };
+}
+
+type Resolver<E extends GameEventName> = (
+  p: Partial<GameEvents[E]>,
+  ctx: EventContext,
+) => ClipPlay[];
 type Variants = { [E in GameEventName]?: Resolver<E> };
 
 let rarityById: Map<string, Rarity> | null = null;
 /** Rarity of a gem id, or null when unknown (fixtures, partial payloads). */
 export function gemRarity(id: GemId | undefined): Rarity | null {
   if (!id) return null;
-  rarityById ??= new Map([...GEMS, ...RELIC_GEMS].map((g) => [g.id, g.rarity]));
+  rarityById ??= new Map([...CONTENT.gems, ...RELIC_GEMS].map((g) => [g.id, g.rarity]));
   return rarityById.get(id) ?? null;
 }
 
@@ -56,6 +102,34 @@ const tierIndex = (t: PackTier | undefined): number => (t ? PACK_TIERS.indexOf(t
 const bestTier = (packs: readonly QueuedPack[] | undefined): number =>
   (packs ?? []).reduce((m, p) => Math.max(m, tierIndex(p.tier)), 0);
 
+let familyById: Map<string, Family> | null = null;
+/** Family of a gem id in the launch catalog (elemental gems once E1 adds them), or null. */
+export function gemFamily(id: GemId | undefined): Family | null {
+  if (!id) return null;
+  familyById ??= new Map(
+    [...CONTENT.gems, ...RELIC_GEMS].flatMap((g) => (g.family ? [[g.id, g.family] as const] : [])),
+  );
+  return familyById.get(id) ?? null;
+}
+
+const realmFamily = (realm: RealmId | null | undefined): ElementalFamily | null =>
+  realm ? (REALM_FAMILY[realm] ?? null) : null;
+
+/** The element hit layered on a lode in a realm layer. */
+const hitLayer = (f: ElementalFamily | null, rate: number, gain: number): ClipPlay[] =>
+  f ? [{ clip: HIT_CLIPS[f], rate, gain }] : [];
+
+/** The element sting on a card reveal of an elemental gem, just after the reveal hit. */
+const revealSting =
+  (base: ClipId) =>
+  ({ card }: Partial<GameEvents['card.reveal.common']>, ctx: EventContext): ClipPlay[] => {
+    const f = (ctx.gemFamily ?? gemFamily)(card?.gemId);
+    return [
+      { clip: base },
+      ...(isElementalFamily(f) ? [{ clip: STING_CLIPS[f], delay: 0.05, gain: 0.8 }] : []),
+    ];
+  };
+
 /** Deeper lodes are bigger gems: up to a fourth lower by depth 100. */
 export const depthRate = (depth: number | undefined): number =>
   1 - Math.min(0.25, Math.max(0, (depth ?? 1) - 1) * 0.0025);
@@ -81,14 +155,16 @@ export const colossusCrackRate = (stage: number | undefined): number =>
   semis(-Math.min(9, Math.max(1, stage ?? 1)) * (7 / 9));
 
 export const EVENT_CLIP_VARIANTS: Variants = {
-  'lode.crack': ({ stage, depth }) => {
+  'lode.crack': ({ stage, depth }, ctx) => {
     const s = Math.min(3, Math.max(1, stage ?? 2));
     const clip: ClipId = s === 1 ? 'crack1' : s === 2 ? 'crack2' : 'crack3';
-    return [{ clip, rate: depthRate(depth) }];
+    const rate = depthRate(depth);
+    return [{ clip, rate }, ...hitLayer(ctx.layerFamily?.(depth) ?? null, rate, 0.4 + s * 0.1)];
   },
-  'lode.break': ({ depth, trait, boss }) => {
+  'lode.break': ({ depth, trait, boss }, ctx) => {
     // Boss breaks are voiced by boss.win.
     if (boss) return [];
+    const hit = hitLayer(ctx.layerFamily?.(depth) ?? null, depthRate(depth), 0.85);
     const rate = depthRate(depth);
     const body: ClipPlay =
       trait === 'armored'
@@ -109,7 +185,7 @@ export const EVENT_CLIP_VARIANTS: Variants = {
         rate: trait === 'rich' ? 0.9 : 1.1,
         gain: 0.6,
       });
-    return layers;
+    return [...layers, ...hit];
   },
   'boss.win': ({ firstClear, depth }) => [
     { clip: 'bossDefeat', rate: depthRate(depth) * 1.1 },
@@ -251,7 +327,53 @@ export const EVENT_CLIP_VARIANTS: Variants = {
     },
   ],
   'volley.end': () => [{ clip: 'volleyEnd', gain: 0.7 }],
+  // Elemental Realms (E8) ----------------------------------------------------
+  'card.reveal.common': revealSting('revealCommon'),
+  'card.reveal.uncommon': revealSting('revealUncommon'),
+  'card.reveal.rare': revealSting('revealRare'),
+  'card.reveal.epic': revealSting('revealEpic'),
+  'card.reveal.legendary': revealSting('revealLegendary'),
+  'card.reveal.mythic': revealSting('revealMythic'),
+  // The old realm's element fades low under the riser; the new one rings as the floor drops.
+  'attune.start': ({ realm, from }) => {
+    const to = realmFamily(realm);
+    const was = realmFamily(from);
+    return [
+      { clip: 'attuneStart' },
+      ...(was ? [{ clip: STING_CLIPS[was], rate: semis(-5), gain: 0.5 }] : []),
+      ...(to ? [{ clip: STING_CLIPS[to], delay: ATTUNE_DROP_S, rate: semis(-2) }] : []),
+    ];
+  },
+  'attune.done': ({ realm, firstVisit, packs }) => {
+    const to = realmFamily(realm);
+    const plays: ClipPlay[] = [{ clip: 'attuneArrive' }];
+    if (to) plays.push({ clip: STING_CLIPS[to], delay: 0.05 });
+    if (firstVisit) plays.push({ clip: 'sparkleLegendary', delay: 0.55, gain: 0.8 });
+    if (packs?.length) plays.push({ clip: 'packDropRare', delay: 0.9 });
+    return plays;
+  },
+  'sigil.earned': ({ realm }) => {
+    const f = realmFamily(realm);
+    return [
+      { clip: 'sigilEarned' },
+      ...(f ? [{ clip: STING_CLIPS[f], delay: 0.1, gain: 0.8 }] : []),
+    ];
+  },
+  // Each Seed growing at once plants a step higher, up to a fifth.
+  'seed.planted': ({ seeds }) => [
+    { clip: 'seedPlant', rate: semis(Math.min(7, Math.max(0, (seeds ?? 1) - 1) * 2)) },
+  ],
+  'seed.ripe': ({ packs }) => {
+    const n = packs?.length ?? 1;
+    const plays: ClipPlay[] = [{ clip: 'seedRipe' }];
+    if (n > 1) plays.push({ clip: 'packDrop', delay: 0.3, rate: semis(4), gain: 0.6 });
+    if (n > 3) plays.push({ clip: 'packDrop', delay: 0.38, rate: semis(7), gain: 0.45 });
+    return plays;
+  },
 };
+
+/** Seconds into attuneStart when the floor drops (the sub fall). E7 can time the camera drop to it. */
+export const ATTUNE_DROP_S = 1.45;
 
 /** Seam fanfare rate: rank 1 as rendered, a whole step per rank, capped at an octave. */
 export const seamRate = (rank: number | undefined): number =>
@@ -261,11 +383,12 @@ export const seamRate = (rank: number | undefined): number =>
 export function clipsForEvent<E extends GameEventName>(
   event: E,
   payload?: GameEvents[E],
+  ctx: EventContext = {},
 ): ClipPlay[] {
   const v = EVENT_CLIP_VARIANTS[event];
   if (v) {
     try {
-      return v(payload ?? {});
+      return v(payload ?? {}, ctx);
     } catch {
       /* A malformed payload must never cost the sound. */
     }
