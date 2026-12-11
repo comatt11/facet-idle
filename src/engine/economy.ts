@@ -19,8 +19,10 @@ import type {
 import {
   CRAFT_COST_MULTIPLIER,
   ELEMENTAL_FAMILIES,
+  ELEMENTAL_WEIGHT_MULT,
   FAMILIES,
   GEM_INCOME_BONUS,
+  LODE_TUNING,
   LUCK_POINT_CAP,
   MAX_STARS,
   PRISM_FIRST_SCORE,
@@ -53,6 +55,7 @@ import {
   OFFLINE_BASE_RATE,
   PACK_PRICE_GROWTH,
   RARITY_RANK,
+  REALM_TUNING,
   RELIC_EFFECTS,
   SET_EFFECTS,
 } from './tuning';
@@ -543,6 +546,9 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
   return m;
 }
 
+/** Elemental gems score and pay income at ELEMENTAL_WEIGHT_MULT x the surface rarity weights. */
+const weightMult = (g: GemDef): number => (isElementalFamily(g.family) ? ELEMENTAL_WEIGHT_MULT : 1);
+
 /** 1 + sum of per-gem bonuses with stars. */
 export function collectionMultiplier(state: GameState, content: Content): number {
   const gems = gemById(content);
@@ -552,7 +558,7 @@ export function collectionMultiplier(state: GameState, content: Content): number
   for (const [id, entry] of Object.entries(state.collection)) {
     const g = gems.get(id);
     if (!g) continue;
-    bonus += GEM_INCOME_BONUS[g.rarity] * (1 + entry.stars * STAR_BONUS_FRACTION);
+    bonus += GEM_INCOME_BONUS[g.rarity] * weightMult(g) * (1 + entry.stars * STAR_BONUS_FRACTION);
   }
   return (1 + bonus) ** ECONOMY.collectionPower;
 }
@@ -565,7 +571,7 @@ export function collectionScore(state: GameState, content: Content): number {
     if (!g) continue;
     // Radiant is the 6th star for score, so Radiant progress still feeds Prisms.
     const stars = entry.stars + (entry.radiant ? 1 : 0);
-    score += SCORE_WEIGHT[g.rarity] * (1 + stars * STAR_BONUS_FRACTION);
+    score += SCORE_WEIGHT[g.rarity] * weightMult(g) * (1 + stars * STAR_BONUS_FRACTION);
   }
   return score;
 }
@@ -702,8 +708,30 @@ export function prismsForScore(score: number, gainMult = 1): number {
   return Math.floor(Math.exp((score - PRISM_FIRST_SCORE) / PRISM_SCORE_PER_E) * gainMult);
 }
 
-/** Prisms a Refine grants now: prismsForScore minus Prisms already granted. */
+/**
+ * Elemental Realms: total Prisms a cycle score (score gained since the last
+ * Attune) is worth: floor(e ^ ((cycle score - first) / perE) x gain). Tuned so a
+ * complete realm family at 5 stars (~1,770 cycle score) is about 60 Prisms.
+ */
+export function cyclePrismsForScore(cycleScore: number, gainMult = 1): number {
+  if (!(cycleScore > 0)) return 0;
+  return Math.floor(
+    Math.exp((cycleScore - REALM_TUNING.cyclePrismFirstScore) / REALM_TUNING.cyclePrismScorePerE) *
+      gainMult,
+  );
+}
+
+/**
+ * Prisms a Refine grants now. On the surface: prismsForScore minus Prisms
+ * already granted. In a realm (after an Attune): Prisms come from cycle score,
+ * minus the cycle Prisms already granted (realm.cyclePrisms).
+ */
 export function refinePrisms(state: GameState, score: number, mods: Mods): number {
+  const r = state.realm;
+  if (r.current !== null) {
+    const total = cyclePrismsForScore(score - r.cycleScoreBase, mods.prismGainMult);
+    return Math.max(0, total - r.cyclePrisms);
+  }
   return Math.max(0, prismsForScore(score, mods.prismGainMult) - state.prismsEarnedFromScore);
 }
 
@@ -784,7 +812,8 @@ export function tiersMeetingUnlock(state: GameState, content: Content, mods: Mod
         case 'refine':
           return state.refines >= u.count || (museum && p.id === 'relic');
         case 'realmBoss':
-          return false; // E2: the first realm boss beaten
+          // The realm layer leads the cycle (depths 1 to bossEvery): past its boss this run.
+          return state.realm.current !== null && state.run.lode.depth > LODE_TUNING.bossEvery;
       }
     })
     .map((p) => p.id);

@@ -154,3 +154,19 @@ export const RARITY_RANK: Readonly<Record<Rarity, number>> = {
   legendary: 4,
   mythic: 5,
 };
+
+/**
+ * Elemental Realms engine numbers (E2 at plan numbers; E9 tunes them from the sim).
+ *
+ * Prisms in a realm come from cycle score (score gained since the last Attune):
+ * floor(e ^ ((cycle score - cyclePrismFirstScore) / cyclePrismScorePerE)). A
+ * complete realm family at 5 stars is about 1,770 cycle score (5x weights), which
+ * is about 60 Prisms; the first Prism comes at 120 (a few commons and uncommons).
+ *
+ * lodeHpMult multiplies every lode and boss HP while attuned (the booster lever).
+ */
+export const REALM_TUNING = {
+  cyclePrismFirstScore: 120,
+  cyclePrismScorePerE: 400,
+  lodeHpMult: 1,
+};

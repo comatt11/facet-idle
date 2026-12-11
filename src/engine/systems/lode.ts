@@ -24,6 +24,7 @@ import type {
   LodeTraitDef,
   LodeTraitId,
   PackTier,
+  RealmId,
   SealId,
 } from '@facet/content';
 import {
@@ -32,12 +33,15 @@ import {
   LODE_TUNING,
   PACK_TIERS,
   RARITIES,
+  REALM_FAMILY,
+  REALM_PACK_TIER,
   SURFACE_FAMILIES,
   isElementalFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import { gemById, incomePerSecond, volleyActive } from '../economy';
 import { ActionError, NotImplementedError } from '../errors';
+import { REALM_TUNING } from '../tuning';
 import type { BossFight, GameState, LodeState, LodeView, QueuedPack } from '../types';
 import { offerChoice } from './choice';
 import type { EngineSystem, SystemContext } from './types';
@@ -49,17 +53,26 @@ import type { EngineSystem, SystemContext } from './types';
 export const isBossDepth = (depth: number): boolean =>
   depth > 0 && depth % LODE_TUNING.bossEvery === 0;
 
+/** The layer cycle: the six surface families, led by the realm's family while attuned. */
+export const layerCycle = (realm: RealmId | null = null): readonly Family[] =>
+  realm === null ? SURFACE_FAMILIES : [REALM_FAMILY[realm], ...SURFACE_FAMILIES];
+
 /**
  * Family whose layer a depth belongs to: depths 1-10 are the first family,
- * 11-20 the second, and so on through SURFACE_FAMILIES, then around again. A boss
- * depth is the last depth of its layer. E2 adds the realm's layer to the cycle
- * while attuned (7 layers, realm first).
+ * 11-20 the second, and so on through the cycle, then around again. A boss
+ * depth is the last depth of its layer. On the surface the cycle is
+ * SURFACE_FAMILIES; attuned to a realm it is 7 layers, the realm's family first.
  */
-export const layerFamily = (depth: number): Family =>
-  SURFACE_FAMILIES[
-    Math.floor((Math.max(1, Math.floor(depth)) - 1) / LODE_TUNING.bossEvery) %
-      SURFACE_FAMILIES.length
+export const layerFamily = (depth: number, realm: RealmId | null = null): Family => {
+  const cycle = layerCycle(realm);
+  return cycle[
+    Math.floor((Math.max(1, Math.floor(depth)) - 1) / LODE_TUNING.bossEvery) % cycle.length
   ]!;
+};
+
+/** Realm lode HP multiplier: REALM_TUNING.lodeHpMult while attuned, else 1. */
+export const realmHpMult = (s: Readonly<GameState>): number =>
+  s.realm.current === null ? 1 : REALM_TUNING.lodeHpMult;
 
 /** Damage multiplier from the collection against a family's lodes: 1 + masteryDamage x mastery. */
 export const masteryMult = (m: Mods, family: Family): number =>
@@ -234,8 +247,12 @@ export function geodePack(s: Readonly<GameState>, content: Content, m: Mods): Qu
   return { tier, seal, family, source: 'geode' };
 }
 
-/** Per-run boss packs for a boss depth, capped at one tier above the best unlocked. */
+/**
+ * Per-run boss packs for a boss depth, capped at one tier above the best unlocked.
+ * A realm-layer boss pays its family pack as an Elemental pack instead.
+ */
 export function bossPacks(s: Readonly<GameState>, content: Content, depth: number): QueuedPack[] {
+  const layer = layerFamily(depth, s.realm.current);
   let row: (typeof BOSS_DROPS)[number] | undefined;
   for (const r of BOSS_DROPS) if (depth >= r.fromDepth) row = r;
   if (!row) return [];
@@ -261,15 +278,20 @@ export function bossPacks(s: Readonly<GameState>, content: Content, depth: numbe
       if (seal === null && seals.length > 0) seal = seals[seals.length - 1]!.id;
     } else seal = p.seal;
     // A Family seal on a boss pack is always the layer's family.
-    const family = seal === 'family' ? layerFamily(depth) : null;
+    const family = seal === 'family' ? layer : null;
     return { tier, seal, family, source: 'boss' as const };
   });
   // The boss pays in its layer's family: the first unsealed pack takes a Family seal.
-  if (content.seals.some((x) => x.id === 'family')) {
+  if (isElementalFamily(layer) && content.packs.some((p) => p.id === REALM_PACK_TIER)) {
+    // Realm layer: the first pack (the family pack on the surface) is an Elemental pack.
+    const first = packs.find((p) => p.seal === null) ?? packs[0];
+    if (first) Object.assign(first, { tier: REALM_PACK_TIER, seal: null, family: null });
+    else packs.push({ tier: REALM_PACK_TIER, seal: null, family: null, source: 'boss' });
+  } else if (content.seals.some((x) => x.id === 'family')) {
     const plain = packs.find((p) => p.seal === null);
     if (plain) {
       plain.seal = 'family';
-      plain.family = layerFamily(depth);
+      plain.family = layer;
     }
   }
   return packs;
@@ -294,8 +316,9 @@ const rollUpcoming = (
 const lodeDepth = (lode: Readonly<LodeState>): number =>
   lode.farming ? lode.depth - 1 : lode.depth;
 
-/** Family of the layer the current lode sits in. */
-export const lodeFamily = (lode: Readonly<LodeState>): Family => layerFamily(lodeDepth(lode));
+/** Family of the layer the current lode sits in (pass the attuned realm for the 7-layer cycle). */
+export const lodeFamily = (lode: Readonly<LodeState>, realm: RealmId | null = null): Family =>
+  layerFamily(lodeDepth(lode), realm);
 
 /**
  * The gem a lode is drawn as: an owned gem of its layer's family, or null (the
@@ -303,7 +326,7 @@ export const lodeFamily = (lode: Readonly<LodeState>): Family => layerFamily(lod
  * highest rarity, then most stars.
  */
 function rollSkin(s: GameState, content: Content, boss = false): LodeState['skin'] {
-  const family = lodeFamily(s.run.lode);
+  const family = lodeFamily(s.run.lode, s.realm.current);
   const gems = gemById(content);
   const owned: GemDef[] = [];
   for (const id of Object.keys(s.collection)) {
@@ -331,7 +354,7 @@ function spawnLode(
   lode.skin = rollSkin(s, content, opts.boss);
   if (lode.farming) {
     lode.trait = 'plain';
-    lode.maxHp = lodeBaseHp(lode.depth - 1);
+    lode.maxHp = lodeBaseHp(lode.depth - 1) * realmHpMult(s);
     lode.hp = lode.maxHp;
     return;
   }
@@ -344,7 +367,7 @@ function spawnLode(
   // A boss spends its preview slot but has a fixed trait.
   lode.trait = opts.boss ? bossTrait(content, lode.depth) : next;
   const base = opts.boss ? bossHp(lode.depth) : lodeBaseHp(lode.depth);
-  lode.maxHp = base * traitDef(content, lode.trait).hpMult;
+  lode.maxHp = base * traitDef(content, lode.trait).hpMult * realmHpMult(s);
   lode.hp = lode.maxHp;
 }
 
@@ -354,7 +377,10 @@ function startFight(s: GameState, ctx: SystemContext): void {
   lode.trait = bossTrait(ctx.content, lode.depth);
   // Elemental Realms: Mods.damage.bossHpMult (Freeze, Temper, Chill); 1 = unchanged.
   lode.maxHp =
-    bossHp(lode.depth) * traitDef(ctx.content, lode.trait).hpMult * ctx.mods.damage.bossHpMult;
+    bossHp(lode.depth) *
+    traitDef(ctx.content, lode.trait).hpMult *
+    ctx.mods.damage.bossHpMult *
+    realmHpMult(s);
   lode.hp = lode.maxHp;
   lode.skin = rollSkin(s, ctx.content, true);
   // Turret expansion: Mods.damage.bossTimeS (Umbra socket) lengthens every fight.
@@ -438,6 +464,8 @@ function payBreak(
   ctx.addDust(s, dust);
   if (shards > 0) ctx.addShards(s, shards);
   s.stats.lodesBroken += 1;
+  const realmLayer = isElementalFamily(lodeFamily(lode, s.realm.current));
+  if (realmLayer) s.stats.realmLodesBroken += 1;
   if (emit) {
     ctx.events.emit('lode.break', { depth, trait: lode.trait, boss: false, dust, shards, packs });
     ctx.grantPacks(s, packs);
@@ -446,7 +474,7 @@ function payBreak(
       trait: lode.trait,
       boss: false,
       farming: lode.farming,
-      realmLayer: isElementalFamily(lodeFamily(lode)),
+      realmLayer,
       overkill,
     });
   }
@@ -492,6 +520,8 @@ function winBoss(s: GameState, ctx: SystemContext, overkill = 0): void {
   ctx.addShards(s, shards);
   s.stats.lodesBroken += 1;
   s.stats.bossesBeaten += 1;
+  const realmLayer = isElementalFamily(layerFamily(depth, s.realm.current));
+  if (realmLayer) s.stats.realmLodesBroken += 1;
   lode.bossesCleared += 1;
   lode.boss = null;
   ctx.events.emit('lode.break', { depth, trait: lode.trait, boss: true, dust, shards, packs });
@@ -517,7 +547,7 @@ function winBoss(s: GameState, ctx: SystemContext, overkill = 0): void {
     trait: lode.trait,
     boss: true,
     farming: false,
-    realmLayer: isElementalFamily(layerFamily(depth)),
+    realmLayer,
     overkill,
   });
   arrive(s, ctx, depth + 1, true);
@@ -584,7 +614,7 @@ export function damageLode(s: GameState, amount: number, ctx: SystemContext): vo
  */
 export function damageModsFactor(lode: Readonly<LodeState>, m: Mods, volley = false): number {
   const d = m.damage;
-  let f = d.mult * masteryMult(m, lodeFamily(lode));
+  let f = d.mult * masteryMult(m, lodeFamily(lode, m.realm.current));
   if (lode.boss) f *= d.bossMult;
   if (d.lowHpBelow > 0 && lode.maxHp > 0 && lode.hp / lode.maxHp <= d.lowHpBelow) f *= d.lowHpMult;
   f *= critBonusFactor(m);
@@ -627,9 +657,10 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
     m.damage.mult *
     m.damage.bossMult *
     critBonusFactor(m) *
-    masteryMult(m, layerFamily(lode.depth));
+    masteryMult(m, layerFamily(lode.depth, s.realm.current));
   if (!(dps > 0)) return Infinity;
-  const need = bossHp(lode.depth) * traitDef(content, trait).hpMult * m.damage.bossHpMult;
+  const need =
+    bossHp(lode.depth) * traitDef(content, trait).hpMult * m.damage.bossHpMult * realmHpMult(s);
   const deal = dps * (LODE_TUNING.bossDurationS + Math.max(0, m.damage.bossTimeS));
   return deal >= need ? 0 : (need - deal) / dps;
 }
@@ -719,7 +750,7 @@ function offlineBreaks(s: GameState, pool: number, ctx: SystemContext): number {
     const eff =
       mult(traitDef(ctx.content, s.run.lode.trait), ctx.mods) *
       ctx.mods.damage.mult *
-      masteryMult(ctx.mods, lodeFamily(s.run.lode));
+      masteryMult(ctx.mods, lodeFamily(s.run.lode, s.realm.current));
     const need = s.run.lode.hp / eff;
     if (pool < need) {
       s.run.lode.hp -= pool * eff;
@@ -751,7 +782,7 @@ export function lodeView(s: GameState, content: Content, m: Mods): LodeView {
   const hpFraction = lode.maxHp > 0 ? Math.min(1, Math.max(0, lode.hp / lode.maxHp)) : 0;
   const boss = isBossDepth(lode.depth);
   const readyInS = boss ? bossReadyInS(s, content, m) : 0;
-  const family = lodeFamily(lode);
+  const family = lodeFamily(lode, s.realm.current);
   return {
     depth: lode.depth,
     family,

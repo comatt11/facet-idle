@@ -482,7 +482,9 @@ describe('family layers and mastery', () => {
   };
 
   it('every 10 depths is one family layer, in FAMILIES order, wrapping after 60', () => {
-    expect([1, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 60, 61, 70].map(layerFamily)).toEqual([
+    expect(
+      [1, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 60, 61, 70].map((d) => layerFamily(d)),
+    ).toEqual([
       'ember',
       'ember',
       'tide',
