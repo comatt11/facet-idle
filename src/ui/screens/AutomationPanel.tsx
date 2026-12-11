@@ -13,6 +13,63 @@ export const AUTOMATION_SWITCHES: readonly {
   { perk: 'auto-challenge', key: 'autoChallenge', label: 'Auto-Challenge retries bosses' },
 ];
 
+/** Essence perk that runs Auto-Refine (content/realms.ts). */
+export const AUTO_REFINE_PERK = 'auto-refine';
+/** Prism thresholds the Auto-Refine stepper walks through. */
+export const AUTO_REFINE_STEPS: readonly number[] = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50];
+
+/** Auto-Refine (Essence perk): on/off and the Prism gain it waits for. */
+function AutoRefineRow(props: {
+  on: boolean;
+  at: number;
+  set: (patch: { autoRefine?: boolean; autoRefineAt?: number }) => void;
+}) {
+  const i = Math.max(
+    0,
+    AUTO_REFINE_STEPS.findIndex((x) => x >= props.at),
+  );
+  const step = (d: number) => {
+    const j = Math.min(AUTO_REFINE_STEPS.length - 1, Math.max(0, i + d));
+    props.set({ autoRefineAt: AUTO_REFINE_STEPS[j]! });
+  };
+  return (
+    <>
+      <label class="toggle">
+        <span>Auto-Refine at {props.at} ◇ Prisms or more</span>
+        <input
+          type="checkbox"
+          checked={props.on}
+          onChange={(e) => props.set({ autoRefine: e.currentTarget.checked })}
+          data-testid="setting-auto-refine"
+        />
+      </label>
+      <div class="auto-refine-step" role="group" aria-label="Auto-Refine Prism threshold">
+        <button
+          type="button"
+          class="btn"
+          aria-label="Fewer Prisms"
+          disabled={i <= 0}
+          onClick={() => step(-1)}
+          data-testid="auto-refine-less"
+        >
+          −
+        </button>
+        <span data-testid="auto-refine-at">{props.at} ◇</span>
+        <button
+          type="button"
+          class="btn"
+          aria-label="More Prisms"
+          disabled={i >= AUTO_REFINE_STEPS.length - 1}
+          onClick={() => step(1)}
+          data-testid="auto-refine-more"
+        >
+          +
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** Switches for the automation Prism perks; unowned ones are shown disabled. */
 export function AutomationPanel() {
   const store = useStore();
@@ -48,6 +105,15 @@ export function AutomationPanel() {
           </label>
         );
       })}
+      {state.realm.perks.includes(AUTO_REFINE_PERK) && (
+        <AutoRefineRow
+          on={auto.autoRefine}
+          at={auto.autoRefineAt}
+          set={(patch) =>
+            dispatch(() => store.actions.updateSettings({ automation: { ...auto, ...patch } }))
+          }
+        />
+      )}
       {/* Volley (T3): not a Prism perk, so always switchable. Off banks charges for the Mine's Volley button. */}
       <label class="toggle">
         <span>Auto-Volley fires each Volley as it charges</span>

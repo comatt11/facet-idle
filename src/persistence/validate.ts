@@ -197,6 +197,7 @@ export function validateState(raw: unknown): string[] {
     strArray(realm.sigils, 'realm.sigils', REALMS);
     strArray(realm.sigilsPaid, 'realm.sigilsPaid', REALMS);
     strArray(realm.visited, 'realm.visited', REALMS);
+    strArray(realm.bossWins, 'realm.bossWins', REALMS);
     if (!Array.isArray(realm.seeds)) err('realm.seeds', 'expected array');
     else
       realm.seeds.forEach((x: unknown, i) => {

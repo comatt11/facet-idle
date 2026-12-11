@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT_KB = { js: 211, css: 40 }; // gzip, total per type. 200 -> 205: Elemental Realms UI (E5, PR 84). 205 -> 210: realm Mine visuals (E6, PR 88, about +5 KB). 210 -> 211: Sixth Star + Seventh Hardpoint (+0.7 KB).
+const LIMIT_KB = { js: 213, css: 40 }; // gzip, total per type. 200 -> 205: Elemental Realms UI (E5, PR 84). 205 -> 210: realm Mine visuals (E6, PR 88, about +5 KB). 210 -> 211: Sixth Star + Seventh Hardpoint (+0.7 KB). 211 -> 213: realms integration (E9: Auto-Refine panel, realm art wiring, +0.8 KB) and balance levers.
 const dir = 'dist/assets';
 const totals = { js: 0, css: 0 };
 for (const f of readdirSync(dir)) {

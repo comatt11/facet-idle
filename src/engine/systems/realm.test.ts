@@ -144,6 +144,14 @@ describe('attune action', () => {
     expect(after.packQueue.some((q) => q.tier === 'elemental' && q.source === 'attune')).toBe(true);
   });
 
+  it('the Attune pack is queued first, ahead of kept Key packs', () => {
+    const s = ready();
+    s.packQueue = [{ tier: 'relic', seal: null, family: null, source: 'bought' }];
+    const st = store(s);
+    st.actions.attune('fire');
+    expect(st.state.value.packQueue[0]).toMatchObject({ tier: 'elemental', source: 'attune' });
+  });
+
   it('the Elemental pack from the Attune is all realm family', () => {
     const st = store(ready());
     st.actions.attune('ice');
@@ -430,8 +438,68 @@ describe('Mine: the 7-layer cycle', () => {
     expect(tiersMeetingUnlock(surface, RC, m)).not.toContain('elemental');
   });
 
+  it('the first realm boss win is saved: the Elemental tier unlocks every later run', () => {
+    const s = realmFixtureState(RC, { state: 'fire' });
+    s.realm.bossWins = [];
+    s.run.lode = fixtureLode({
+      depth: LODE_TUNING.bossEvery,
+      boss: 'fighting',
+      hpFraction: 0.000001,
+    });
+    const st = store(s);
+    st.actions.tap();
+    expect(st.state.value.realm.bossWins).toEqual(['fire']);
+    st.actions.refine();
+    expect(st.state.value.run.lode.depth).toBeLessThanOrEqual(LODE_TUNING.bossEvery);
+    expect(st.state.value.run.unlockedTiers).toContain('elemental');
+    // Another realm still needs its own first win.
+    const other = {
+      ...st.state.value,
+      realm: { ...st.state.value.realm, current: 'water' as RealmId },
+    };
+    other.run = { ...other.run, lode: fixtureLode({ depth: 1 }) };
+    expect(tiersMeetingUnlock(other, RC, computeBaseMods(other, RC))).not.toContain('elemental');
+  });
+
   it('every realm family leads its own cycle', () => {
     for (const [realm, fam] of Object.entries(REALM_FAMILY))
       expect(layerFamily(1, realm as RealmId)).toBe(fam);
+  });
+});
+
+describe('Auto-Refine (Essence perk)', () => {
+  const owning = (at: number, on = true): GameState => {
+    const s = realmFixtureState(RC, { state: 'fire', realmOwned: 1 });
+    s.realm.cyclePrisms = 0;
+    s.realm.perks = ['auto-refine'];
+    s.settings.automation = { ...s.settings.automation, autoRefine: on, autoRefineAt: at };
+    return s;
+  };
+  const gainOf = (s: GameState) => refinePrisms(s, collectionScore(s, RC), computeBaseMods(s, RC));
+
+  it('refines on the next tick once the gain reaches the threshold', () => {
+    const s = owning(1);
+    expect(gainOf(s)).toBeGreaterThanOrEqual(1);
+    const st = store(s);
+    const before = st.state.value.refines;
+    st.actions.tick(1);
+    expect(st.state.value.refines).toBe(before + 1);
+    // Nothing left to gain: no second Refine.
+    st.actions.tick(1);
+    expect(st.state.value.refines).toBe(before + 1);
+  });
+
+  it('waits below the threshold, and does nothing switched off or unowned', () => {
+    const s = owning(1);
+    const gain = gainOf(s);
+    for (const st of [
+      store(owning(gain + 1)),
+      store(owning(1, false)),
+      store({ ...owning(1), realm: { ...owning(1).realm, perks: [] } }),
+    ]) {
+      const before = st.state.value.refines;
+      st.actions.tick(1);
+      expect(st.state.value.refines).toBe(before);
+    }
   });
 });

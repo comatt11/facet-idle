@@ -7,7 +7,7 @@
  * Callers skip all three under reduced motion.
  */
 import { render } from 'preact';
-import type { Cut, PackTier, Rarity } from '@facet/content';
+import type { Cut, ElementalFamily, PackTier, Rarity } from '@facet/content';
 import { Gem } from '../art/Gem';
 import { Pack } from '../art/Pack';
 import { centerOf, fx, pop, popTarget, targetPoint } from '../fx';
@@ -46,6 +46,8 @@ export interface FlyGemOptions {
   cut: Cut;
   colors: readonly [string, string];
   rarity: Rarity;
+  /** Element layer of an elemental gem (E4). */
+  element?: ElementalFamily | undefined;
   radiant: boolean;
   onLand?: () => void;
 }
@@ -54,7 +56,14 @@ export function flyGem(o: FlyGemOptions): void {
   const size = 40;
   const host = flyer(size);
   render(
-    <Gem cut={o.cut} colors={o.colors} rarity={o.rarity} radiant={o.radiant} size={size} />,
+    <Gem
+      cut={o.cut}
+      colors={o.colors}
+      rarity={o.rarity}
+      element={o.element}
+      radiant={o.radiant}
+      size={size}
+    />,
     host,
   );
   if (!canAnimate(host)) {

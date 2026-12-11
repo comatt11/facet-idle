@@ -384,6 +384,16 @@ button {
   height: 24px;
   accent-color: var(--accent);
 }
+.auto-refine-step {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.auto-refine-step .btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
 .slider input[type='range'] {
   flex: 1;
   max-width: 55%;

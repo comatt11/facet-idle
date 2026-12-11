@@ -23,7 +23,7 @@ describe('migration 4 -> 5 (Elemental Realms)', () => {
     expect(r.migratedFrom).toBe(4);
     const s = r.state;
     expect(s.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(5);
+    expect(SCHEMA_VERSION).toBe(6);
     expect(validateState(s)).toEqual([]);
     for (const k of [
       'packQueue',

@@ -238,7 +238,12 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
             class={`row pack-row ${isUnlocked ? '' : 'row--locked'}`}
             data-testid={`pack-${def.id}`}
           >
-            <PackArt tier={def.id} width={44} class="pack-row__art" />
+            <PackArt
+              tier={def.id}
+              realm={state.realm.current ?? undefined}
+              width={44}
+              class="pack-row__art"
+            />
             <div class="row__main">
               <div class="row__title">{def.name}</div>
               <div class="row__desc">

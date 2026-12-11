@@ -40,7 +40,10 @@ export const Pack = forwardRef<HTMLDivElement, PackProps>(function Pack(
   { tier, phase, queued, charge, chargeMs, seal = null, family = null, cards = 0, away = false },
   ref,
 ) {
-  const { content } = useStore();
+  const store = useStore();
+  const { content } = store;
+  // Elemental packs wear the attuned realm's art (E4); other tiers ignore it.
+  const realm = store.state.value.realm.current ?? undefined;
   // The seal shows while waiting and cracks in the seal phase; it is gone once the tell starts.
   const sealShown =
     seal !== null && (phase.kind === 'idle' || phase.kind === 'seal' || phase.kind === 'summary');
@@ -89,12 +92,12 @@ export const Pack = forwardRef<HTMLDivElement, PackProps>(function Pack(
       <div class="pack__body">
         <span class="pack__spill" aria-hidden="true" />
         <div class="pack__half pack__half--bottom">
-          <PackArt tier={tier} />
+          <PackArt tier={tier} realm={realm} />
           <span class="pack__sheen" aria-hidden="true" />
         </div>
         {torn && (
           <div class="pack__half pack__half--top">
-            <PackArt tier={tier} />
+            <PackArt tier={tier} realm={realm} />
           </div>
         )}
         <span class="pack__slit" aria-hidden="true" />

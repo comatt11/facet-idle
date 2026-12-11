@@ -31,7 +31,7 @@ import type {
  * 5: Elemental Realms (realm, run.rules, 'elemental' pack tier, Auto-Refine settings, 3 Stats counters).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -302,6 +302,8 @@ export interface RealmState {
   sigilsPaid: RealmId[];
   /** Realms ever attuned, in first-visit order. */
   visited: RealmId[];
+  /** Realms whose first realm-layer boss has been beaten: their Elemental tier unlocks at the start of every run (schema 6). */
+  bossWins: RealmId[];
   /** Collection score at the last Attune; cycle score = score - this. 0 before the first Attune. */
   cycleScoreBase: number;
   /** Prisms granted from cycle score since the last Attune (prismsEarnedFromScore's role in a realm). */

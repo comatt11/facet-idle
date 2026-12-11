@@ -35,7 +35,7 @@ test('a schema 3 save loads, migrates to the turret expansion and plays', async 
     };
   });
   const old = JSON.parse(v3) as { refines: number; emplacements: { loadout: unknown[] } };
-  expect(s.v).toBe(5);
+  expect(s.v).toBe(6);
   expect(s.refines).toBe(old.refines);
   expect(s.loadout).toEqual(old.emplacements.loadout);
   expect(s.sockets).toEqual([true, true, false]);

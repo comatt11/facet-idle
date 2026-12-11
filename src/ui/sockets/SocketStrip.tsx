@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { GemDef, GemId } from '@facet/content';
 import type { SocketView } from '@facet/engine';
 import { Gem } from '../art/Gem';
+import { gemElement } from '../art/element';
 import { Panel } from '../components/Panel';
 import { fx, fxReducedMotion, pop } from '../fx';
 import { useReducedMotion } from '../opening/motion';
@@ -106,6 +107,7 @@ export function SocketStrip() {
       cut: gem.cut,
       colors: gem.colors,
       rarity: gem.rarity,
+      element: gemElement(gem),
       radiant: source.state.peek().collection[gem.id]?.radiant ?? false,
       onLand: () => {
         setLanding((l) => (l === slot ? null : l));
@@ -237,7 +239,14 @@ function SocketSlot({
         {state === 'locked' && <span class="socket__lock" />}
         {state === 'empty' && <span class="socket__plus">+</span>}
         {state === 'filled' && gem && v.colors && !hidden && (
-          <Gem cut={gem.cut} colors={v.colors} rarity={gem.rarity} radiant={radiant} size={40} />
+          <Gem
+            cut={gem.cut}
+            colors={v.colors}
+            rarity={gem.rarity}
+            element={gemElement(gem)}
+            radiant={radiant}
+            size={40}
+          />
         )}
       </span>
       {state === 'locked' && lockText && (

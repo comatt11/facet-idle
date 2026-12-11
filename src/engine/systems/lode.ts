@@ -527,6 +527,10 @@ function winBoss(s: GameState, ctx: SystemContext, overkill = 0): void {
   s.stats.bossesBeaten += 1;
   const realmLayer = isElementalFamily(layerFamily(depth, s.realm.current));
   if (realmLayer) s.stats.realmLodesBroken += 1;
+  // The first realm-layer boss win unlocks that realm's Elemental tier for good (economy.ts tiersMeetingUnlock).
+  const cur = s.realm.current;
+  if (realmLayer && cur !== null && !s.realm.bossWins.includes(cur))
+    s.realm = { ...s.realm, bossWins: [...s.realm.bossWins, cur] };
   lode.bossesCleared += 1;
   lode.boss = null;
   ctx.events.emit('lode.break', { depth, trait: lode.trait, boss: true, dust, shards, packs });

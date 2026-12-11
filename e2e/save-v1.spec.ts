@@ -36,7 +36,7 @@ test('a schema 1 save loads, migrates and plays', async ({ page }) => {
     };
   });
   const old = JSON.parse(v1) as { packQueue: string[]; refines: number };
-  expect(s.v).toBe(5);
+  expect(s.v).toBe(6);
   expect(s.refines).toBe(old.refines);
   // A fresh run from depth 1; the turrets break the first lodes within frames, so allow a few.
   expect(s.depth).toBeLessThanOrEqual(5);

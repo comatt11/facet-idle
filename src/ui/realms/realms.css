@@ -1,52 +1,53 @@
 /* Elemental Realms UI (E5): Goals > Realms, Attune sheet, HUD badge, Collection filter. */
 
+/* Realm colours from E4 ELEMENT_PALETTES (src/ui/art/fixtures.ts): body hue at UI lightness (>= 58%), highlight as is. */
 [data-realm='fire'] {
-  --realm: #ff6a2b;
-  --realm-2: #ffd27a;
+  --realm: hsl(10 92% 58%);
+  --realm-2: hsl(46 100% 74%);
 }
 [data-realm='water'] {
-  --realm: #2fa8ff;
-  --realm-2: #9be7ff;
+  --realm: hsl(206 90% 58%);
+  --realm-2: hsl(188 100% 78%);
 }
 [data-realm='ice'] {
-  --realm: #9fe8ff;
-  --realm-2: #f0fbff;
+  --realm: hsl(196 72% 70%);
+  --realm-2: hsl(190 100% 95%);
 }
 [data-realm='nature'] {
-  --realm: #4fc25a;
-  --realm-2: #f2d14a;
+  --realm: hsl(125 62% 58%);
+  --realm-2: hsl(52 96% 64%);
 }
 [data-realm='sand'] {
-  --realm: #d9a45a;
-  --realm-2: #f5dfb0;
+  --realm: hsl(34 58% 58%);
+  --realm-2: hsl(40 98% 70%);
 }
 [data-realm='metal'] {
-  --realm: #b4bfcc;
-  --realm-2: #e2b36b;
+  --realm: hsl(212 12% 58%);
+  --realm-2: hsl(34 85% 68%);
 }
 [data-realm='surface'] {
   --realm: var(--accent);
   --realm-2: var(--fg);
 }
 
-/* Elemental family colours in the Collection grid (placeholder until E4 palettes). */
+/* Elemental family colours in the Collection grid (E4 ELEMENT_PALETTES body hue). */
 .family[data-family='blaze'] {
-  --family-color: #ff6a2b;
+  --family-color: hsl(10 92% 58%);
 }
 .family[data-family='torrent'] {
-  --family-color: #2fa8ff;
+  --family-color: hsl(206 90% 58%);
 }
 .family[data-family='rime'] {
-  --family-color: #9fe8ff;
+  --family-color: hsl(196 72% 70%);
 }
 .family[data-family='bloom'] {
-  --family-color: #4fc25a;
+  --family-color: hsl(125 62% 58%);
 }
 .family[data-family='mirage'] {
-  --family-color: #d9a45a;
+  --family-color: hsl(34 58% 58%);
 }
 .family[data-family='alloy'] {
-  --family-color: #b4bfcc;
+  --family-color: hsl(212 12% 58%);
 }
 
 .realm-emblem {

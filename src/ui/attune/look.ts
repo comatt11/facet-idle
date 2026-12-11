@@ -2,13 +2,14 @@
  * Attune sequence look: per-realm palette, the gems that swirl (surface) and
  * bloom (realm), and the lab params. Pure, no DOM.
  *
- * Palettes are this package's own until E4 lands the elemental art palettes;
- * gem colours come from content, falling back to the E0 placeholder gems.
+ * Body and highlight colours come from E4's ELEMENT_PALETTES; gem colours come
+ * from content, falling back to the E0 placeholder gems.
  */
 import type { Content, GemDef, Rarity, RealmDef, RealmId } from '@facet/content';
 import { RARITIES, REALM_FAMILY, REALMS, isElementalFamily } from '@facet/content';
 import type { AttuneResult, GameState, QueuedPack } from '@facet/engine';
 import { fixtureElementalGems } from '@facet/engine';
+import { ELEMENT_PALETTES } from '../art/fixtures';
 
 export interface RealmLook {
   /** Deep sky (top of the realm backdrop). */
@@ -19,14 +20,26 @@ export interface RealmLook {
   light: string;
 }
 
-export const REALM_LOOK: Readonly<Record<RealmId, RealmLook>> = {
-  fire: { deep: '#2a0703', body: '#ff5a1f', light: '#ffd27a' },
-  water: { deep: '#03142e', body: '#1fa3ff', light: '#9be7ff' },
-  ice: { deep: '#06202e', body: '#7fdcff', light: '#f0fbff' },
-  nature: { deep: '#06200c', body: '#4fc25a', light: '#f2d14a' },
-  sand: { deep: '#2a1806', body: '#d9a45a', light: '#f5dfb0' },
-  metal: { deep: '#14171c', body: '#a7b1bd', light: '#e2b36b' },
+/** Deep sky per realm (the backdrop top); E4 palettes have no backdrop tone. */
+const REALM_DEEP: Readonly<Record<RealmId, string>> = {
+  fire: '#2a0703',
+  water: '#03142e',
+  ice: '#06202e',
+  nature: '#06200c',
+  sand: '#2a1806',
+  metal: '#14171c',
 };
+
+const hsl = ([h, s, l]: readonly [number, number, number], minL = 0): string =>
+  `hsl(${h} ${s}% ${Math.max(l, minL)}%)`;
+
+/** Body and highlight from E4's ELEMENT_PALETTES (body at >= 58% lightness so the flood and title glow read). */
+export const REALM_LOOK: Readonly<Record<RealmId, RealmLook>> = Object.fromEntries(
+  REALMS.map((r) => {
+    const p = ELEMENT_PALETTES[REALM_FAMILY[r]];
+    return [r, { deep: REALM_DEEP[r], body: hsl(p.body, 58), light: hsl(p.hi) }];
+  }),
+) as Record<RealmId, RealmLook>;
 
 /** CSS custom properties for a realm (set on the overlay root). */
 export const realmVars = (realm: RealmId): Record<string, string> => {

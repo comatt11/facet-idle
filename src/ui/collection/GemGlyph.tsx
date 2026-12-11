@@ -1,6 +1,6 @@
 /** Collection gem glyph: WP7's low-poly renderer with the WP4 props. */
 import type { GemDef } from '@facet/content';
-import { Gem } from '../art';
+import { Gem, gemElement } from '../art';
 
 export function GemGlyph({
   gem,
@@ -18,6 +18,7 @@ export function GemGlyph({
       cut={gem.cut}
       colors={gem.colors}
       rarity={gem.rarity}
+      element={silhouette ? undefined : gemElement(gem)}
       size={size}
       silhouette={silhouette}
       radiant={radiant}

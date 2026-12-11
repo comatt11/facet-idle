@@ -6,7 +6,7 @@
 import type { ChoiceOffer } from '@facet/engine';
 import { formatNumber, passedShards } from '@facet/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Gem } from '../art';
+import { Gem, gemElement } from '../art';
 import { dispatch } from '../dispatch';
 import { centerOf, collectTo, cssVar } from '../fx';
 import { onBackButton } from '../platform/shell';
@@ -130,7 +130,13 @@ export function JewelersChoice({ onClose }: { onClose: () => void }) {
               onClick={() => setSelected(i)}
             >
               <span class="choice-card__gem">
-                <Gem cut={g.cut} colors={g.colors} rarity={g.rarity} size={64} />
+                <Gem
+                  cut={g.cut}
+                  colors={g.colors}
+                  rarity={g.rarity}
+                  element={gemElement(g)}
+                  size={64}
+                />
               </span>
               <span class="choice-card__name">{g.name}</span>
               <span class="choice-card__rarity">{g.rarity}</span>
