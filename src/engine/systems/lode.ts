@@ -171,6 +171,7 @@ const SALT_TRAIT = 1;
 const SALT_SKIN = 2;
 const SALT_SEAL = 3;
 const SALT_GEODE_SEAL = 4;
+const SALT_REALM_BOSS = 5;
 
 /**
  * Pick a trait for a lode at `depth` from a uniform draw u. `bonus` is added to
@@ -199,14 +200,18 @@ function bestUnlockedIndex(s: Readonly<GameState>, content: Content): number {
   let best = 0;
   for (const t of s.run.unlockedTiers) {
     const def = content.packs.find((p) => p.id === t);
-    if (def && def.price.currency !== 'dust') continue;
+    // Key tiers and the Elemental tier never count: drops (geodes, Marks, Seeds, boss caps) stay surface tiers.
+    if ((def && def.price.currency !== 'dust') || t === REALM_PACK_TIER) continue;
     best = Math.max(best, PACK_TIERS.indexOf(t));
   }
   return best;
 }
 
 const dustTiers = (content: Content): PackTier[] =>
-  PACK_TIERS.filter((t) => content.packs.find((p) => p.id === t)?.price.currency !== 'keys');
+  PACK_TIERS.filter(
+    (t) =>
+      t !== REALM_PACK_TIER && content.packs.find((p) => p.id === t)?.price.currency !== 'keys',
+  );
 
 /** Geode drop: one tier under the best unlocked Dust tier (Rough at the bottom). */
 export function geodeTier(s: Readonly<GameState>, content: Content): PackTier {
@@ -255,7 +260,12 @@ export function geodePack(s: Readonly<GameState>, content: Content, m: Mods): Qu
  * Per-run boss packs for a boss depth, capped at one tier above the best unlocked.
  * A realm-layer boss pays its family pack as an Elemental pack instead.
  */
-export function bossPacks(s: Readonly<GameState>, content: Content, depth: number): QueuedPack[] {
+export function bossPacks(
+  s: Readonly<GameState>,
+  content: Content,
+  depth: number,
+  skipped = false,
+): QueuedPack[] {
   const layer = layerFamily(depth, s.realm.current);
   let row: (typeof BOSS_DROPS)[number] | undefined;
   for (const r of BOSS_DROPS) if (depth >= r.fromDepth) row = r;
@@ -286,7 +296,15 @@ export function bossPacks(s: Readonly<GameState>, content: Content, depth: numbe
     return { tier, seal, family, source: 'boss' as const };
   });
   // The boss pays in its layer's family: the first unsealed pack takes a Family seal.
-  if (isElementalFamily(layer) && content.packs.some((p) => p.id === REALM_PACK_TIER)) {
+  // Elemental pack: REALM_TUNING.bossElementalChance of realm-boss wins, never for bosses Deep Start skips.
+  const elemental =
+    isElementalFamily(layer) &&
+    content.packs.some((p) => p.id === REALM_PACK_TIER) &&
+    !skipped &&
+    roll(s, SALT_REALM_BOSS, s.stats.bossesBeaten * 8 + depth) < REALM_TUNING.bossElementalChance;
+  if (isElementalFamily(layer) && !elemental) {
+    // A realm boss without its Elemental pack pays plain packs: no Family seal of the realm family.
+  } else if (elemental) {
     // Realm layer: the first pack (the family pack on the surface) is an Elemental pack.
     const first = packs.find((p) => p.seal === null) ?? packs[0];
     if (first) Object.assign(first, { tier: REALM_PACK_TIER, seal: null, family: null });
@@ -856,7 +874,7 @@ export function deepStart(s: GameState, ctx: SystemContext, target: number): Dee
   for (let d = lode.depth; d < depth; d++) {
     if (isBossDepth(d)) {
       shards += breakShards(d, traitDef(ctx.content, bossTrait(ctx.content, d)));
-      for (const p of bossPacks(s, ctx.content, d)) packs.push({ ...p, source: 'deepStart' });
+      for (const p of bossPacks(s, ctx.content, d, true)) packs.push({ ...p, source: 'deepStart' });
       lode.bossesCleared += 1;
     } else shards += breakShards(d, plain);
   }

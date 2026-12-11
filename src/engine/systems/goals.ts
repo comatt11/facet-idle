@@ -227,7 +227,7 @@ function commissionGoal(s: GameState, content: Content): Goal[] {
 function refineGoal(s: GameState, content: Content, m: Mods): Goal[] {
   const score = collectionScore(s, content);
   if (!canRefine(score)) return [];
-  const prisms = refinePrisms(s, score, m);
+  const prisms = refinePrisms(s, score, m, content);
   if (prisms < REFINE_GOAL_PRISMS) return [];
   return [
     {

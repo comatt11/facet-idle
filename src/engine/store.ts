@@ -13,13 +13,21 @@
 import type { ReadonlySignal } from '@preact/signals-core';
 import { computed, signal } from '@preact/signals-core';
 import type { Content, GemDef, PackTier, Rarity } from '@facet/content';
-import { assertValidContent, LUCK_POINT_CAP, PACK_TIERS, RARITIES, REALMS } from '@facet/content';
+import {
+  assertValidContent,
+  LUCK_POINT_CAP,
+  PACK_TIERS,
+  RARITIES,
+  REALM_FAMILY,
+  REALMS,
+} from '@facet/content';
 import type { GameActions } from './actions';
 import type { Mods, TurretFire } from './economy';
 import {
   canRefine as scoreAllowsRefine,
   collectionScore,
   completedSets,
+  familyScore,
   turretFire,
   craftCost,
   gemById,
@@ -558,7 +566,7 @@ export function createStore(opts: StoreOptions): GameStore {
     luckPoints: computed(() => Math.min(1, mods.value.luckPoints / LUCK_POINT_CAP)),
     canRefine: computed(() => scoreAllowsRefine(collectionScore(state.value, content))),
     refinePreview: computed(() =>
-      refinePrisms(state.value, collectionScore(state.value, content), mods.value),
+      refinePrisms(state.value, collectionScore(state.value, content), mods.value, content),
     ),
     packPrice: computed(
       () =>
@@ -732,7 +740,7 @@ export function createStore(opts: StoreOptions): GameStore {
         const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
         s.records.bestRunDust = Math.max(s.records.bestRunDust, runDust);
         s.colossus.runDustStart = s.stats.totalDustEarned;
-        const prisms = refinePrisms(s, score, m);
+        const prisms = refinePrisms(s, score, m, content);
         s.prismsEarnedFromScore += prisms;
         s.currencies.prisms += prisms;
         s.currencies.keys += m.refineKeys;
@@ -888,7 +896,7 @@ export function createStore(opts: StoreOptions): GameStore {
           essence: s.realm.essence + plan.essence,
           essenceEarned: s.realm.essenceEarned + plan.essence,
           visited: firstVisit ? [...s.realm.visited, realm] : s.realm.visited,
-          cycleScoreBase: collectionScore(s, content),
+          cycleScoreBase: familyScore(s, content, REALM_FAMILY[realm]),
           cyclePrisms: 0,
           cycleRefines: 0,
           seeds: [],

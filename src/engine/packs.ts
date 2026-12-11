@@ -3,12 +3,19 @@
  * gems came out and why. Applying the roll to the collection lives in the store.
  */
 import type { Content, Family, GemDef, PackTierDef, Rarity } from '@facet/content';
-import { RARITIES, REALM_CARD_SLOTS, REALM_FAMILY, REALM_PACK_TIER } from '@facet/content';
+import {
+  RARITIES,
+  REALM_CARD_SLOTS,
+  REALM_FAMILY,
+  REALM_PACK_TIER,
+  isElementalFamily,
+  isSurfaceFamily,
+} from '@facet/content';
 import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
 import type { Rng } from './rng';
 import { familyInPlay } from './systems/realm';
-import { RARITY_RANK, TWIN_PRISM_EVERY } from './tuning';
+import { RARITY_RANK, REALM_TUNING, TWIN_PRISM_EVERY } from './tuning';
 import type { GameState, QueuedPack } from './types';
 
 export interface RolledSlot {
@@ -57,13 +64,23 @@ function pickGem(
 ): GemDef {
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
+    // An open slot draws surface families only; realm cards come from the realm
+    // slot, Elemental packs and Family seals (E9: keeps realm cards off pack volume).
     const pool = content.gems.filter(
       (g) =>
-        familyInPlay(state, g.family) &&
         g.rarity === RARITIES[i] &&
-        (family === null || g.family === family),
+        (family === null
+          ? isSurfaceFamily(g.family)
+          : g.family === family && familyInPlay(state, g.family)),
     );
-    if (pool.length > 0) return pool[rng.int(pool.length)]!;
+    if (pool.length === 0) continue;
+    // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw, realm family only.
+    if (family !== null && isElementalFamily(family) && REALM_TUNING.newGemBias > 0) {
+      const fresh = pool.filter((g) => !state.collection[g.id]);
+      if (fresh.length > 0 && fresh.length < pool.length && rng.next() < REALM_TUNING.newGemBias)
+        return fresh[rng.int(fresh.length)]!;
+    }
+    return pool[rng.int(pool.length)]!;
   }
   if (family !== null) return pickGem(state, content, rarity, rng, null);
   throw new Error('content has no family gems');
@@ -122,7 +139,15 @@ export function rollPack(
   // so a surface roll is unchanged.
   const realmFam: Family | null =
     state.realm.current !== null ? REALM_FAMILY[state.realm.current] : null;
-  const realmSlots = pack.id === REALM_PACK_TIER ? Infinity : REALM_CARD_SLOTS;
+  // The realm slot fires on REALM_TUNING.realmSlotChance of packs: one extra draw, only while attuned.
+  const realmSlots =
+    pack.id === REALM_PACK_TIER
+      ? Infinity
+      : realmFam !== null &&
+          REALM_TUNING.realmSlotChance < 1 &&
+          rng.next() >= REALM_TUNING.realmSlotChance
+        ? 0
+        : REALM_CARD_SLOTS;
   const slotFam = (i: number): Family | null =>
     fam ?? (realmFam !== null && i < realmSlots ? realmFam : null);
   const pickAt = (i: number, r: Rarity) => pickGem(state, content, r, rng, slotFam(i));

@@ -227,7 +227,13 @@ export const migrateV5toV6 = (raw: Raw): Raw => {
     const cur = raw.realm.current;
     const depth = isObj(raw.run) && isObj(raw.run.lode) ? raw.run.lode.depth : 0;
     const past = typeof cur === 'string' && typeof depth === 'number' && depth > 10;
-    out.realm = { ...raw.realm, bossWins: past ? [cur] : [] };
+    // Cycle score now counts only the attuned realm's family (E9): rebase to 0, so
+    // the realm's own gems count and surface score no longer does.
+    out.realm = {
+      ...raw.realm,
+      bossWins: past ? [cur] : [],
+      ...(typeof cur === 'string' ? { cycleScoreBase: 0 } : {}),
+    };
   }
   return out;
 };
