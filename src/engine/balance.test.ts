@@ -43,7 +43,8 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
     const median = [1, 2, 3].map(royal).sort((a, b) => a - b)[1]!;
     expect(median).toBeGreaterThan(40);
     expect(median).toBeLessThan(80);
-  });
+    // Two extra 1.6 h runs: ~3 s each locally, longer on CI.
+  }, 60_000);
 
   it('first Refine lands between 45 and 100 minutes at depth 55-70 and grants 1 Prism', () => {
     const first = r.refines[0];
