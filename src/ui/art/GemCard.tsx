@@ -6,6 +6,7 @@
 import type { GemDef } from '@facet/content';
 import { MAX_STARS } from '@facet/content';
 import { Gem } from './Gem';
+import { gemElement } from './element';
 
 export interface GemCardProps {
   gem: GemDef;
@@ -36,6 +37,7 @@ export function GemCard({
     `card--${size}`,
     silhouette ? 'card--silhouette' : '',
     gem.family === null ? 'card--relic' : '',
+    gemElement(gem) ? 'card--elemental' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -49,7 +51,13 @@ export function GemCard({
       type={onClick ? 'button' : undefined}
     >
       <div class="card__art">
-        <Gem cut={gem.cut} colors={gem.colors} rarity={gem.rarity} silhouette={silhouette} />
+        <Gem
+          cut={gem.cut}
+          colors={gem.colors}
+          rarity={gem.rarity}
+          silhouette={silhouette}
+          element={gemElement(gem)}
+        />
       </div>
       {isNew && !silhouette && <span class="card__new">NEW</span>}
       {!bare && (

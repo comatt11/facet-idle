@@ -27,6 +27,8 @@ export interface CutGeometry {
   apex: Point;
   facets: readonly Facet[];
   centroid: Point;
+  /** Element layer radius: 78% of the largest circle around the apex inside the outline. */
+  core: number;
 }
 
 const C = 50;
@@ -78,6 +80,25 @@ function trillion(): Point[] {
       ]);
     }
   }
+  return pts;
+}
+
+/** Teardrop outline: tip at the top, bulb centred low. */
+function droplet(): Point[] {
+  const pts: Point[] = [[50, 3]];
+  const cy = 64;
+  const r = 32;
+  // Shoulders: straight-ish flanks from the tip to the bulb.
+  pts.push([58, 18], [68, 34]);
+  // Bulb: an arc from the right flank round the bottom to the left flank.
+  const from = -Math.PI * 0.2;
+  const to = Math.PI * 1.2;
+  const steps = 9;
+  for (let i = 0; i <= steps; i++) {
+    const a = from + ((to - from) * i) / steps;
+    pts.push([50 + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  pts.push([32, 34], [42, 18]);
   return pts;
 }
 
@@ -150,43 +171,37 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon }>> = {
       [40, 11],
     ],
   },
-  // Elemental Realms (E0 placeholders; E4 draws the real droplet, spire and ingot cuts).
-  droplet: {
-    points: [
-      [50, 3],
-      [60, 22],
-      [72, 42],
-      [78, 62],
-      [72, 82],
-      [50, 96],
-      [28, 82],
-      [22, 62],
-      [28, 42],
-      [40, 22],
-    ],
-  },
+  // Elemental Realms (E4). Used by elemental gems only.
+  /** Teardrop: a sharp tip that swells into a heavy round bulb. */
+  droplet: { points: droplet() },
+  /** Tall crystal: pointed crown, long ridge, angled foot. */
   spire: {
     points: [
       [50, 2],
-      [66, 24],
-      [70, 60],
-      [60, 92],
-      [50, 96],
-      [40, 92],
-      [30, 60],
-      [34, 24],
+      [63, 16],
+      [71, 32],
+      [71, 70],
+      [63, 88],
+      [50, 98],
+      [37, 88],
+      [29, 70],
+      [29, 32],
+      [37, 16],
     ],
   },
+  /** Cast bar seen from above: a flat trapezoid top on sloped sides. */
   ingot: {
     points: [
-      [26, 22],
-      [74, 22],
-      [90, 40],
-      [90, 70],
-      [80, 80],
-      [20, 80],
-      [10, 70],
-      [10, 40],
+      [24, 18],
+      [50, 16],
+      [76, 18],
+      [92, 40],
+      [94, 64],
+      [86, 82],
+      [50, 85],
+      [14, 82],
+      [6, 64],
+      [8, 40],
     ],
   },
 };
@@ -227,35 +242,106 @@ function shadeOf(points: Polygon, c: Point, ringIndex: number, i: number): numbe
   return ringIndex === 1 ? Math.max(v, -0.5) : v;
 }
 
+/**
+ * How a cut builds its crown. Default: a pyramid to one apex. ridge: facets
+ * meet along a line (a crystal spine). flat: the table is one flat plate (a
+ * cast bar). tableScale sets the bevel band width; focus moves the apex
+ * from the centroid (droplet's bulb sits low).
+ */
+interface CrownStyle {
+  tableScale?: number;
+  focus?: Point;
+  ridge?: readonly [Point, Point];
+  flat?: boolean;
+}
+
+const CROWN: Partial<Record<Cut, CrownStyle>> = {
+  droplet: { tableScale: 0.58, focus: [50, 62] },
+  spire: {
+    tableScale: 0.6,
+    ridge: [
+      [-2, -26],
+      [-2, 22],
+    ],
+  },
+  ingot: { tableScale: 0.66, flat: true },
+};
+
 const cache = new Map<Cut, CutGeometry>();
 
 export function cutGeometry(cut: Cut): CutGeometry {
   const hit = cache.get(cut);
   if (hit) return hit;
   const { points: outline } = OUTLINES[cut];
+  const style = CROWN[cut] ?? {};
   const c = centroidOf(outline);
+  const f = style.focus ?? c;
+  const k = style.tableScale ?? 0.62;
   const facets: Facet[] = [];
   const n = outline.length;
-  const apex: Point = [c[0] - 4, c[1] - 5];
+  const apex: Point = [f[0] - 4, f[1] - 5];
   // Bevel ring: pulled toward the apex so the top-left band is thin and the
   // bottom-right band is wide, which fakes a raised, tilted stone.
   const table: Point[] = outline.map(([x, y]) => [
-    apex[0] + (x - c[0]) * 0.62,
-    apex[1] + (y - c[1]) * 0.62,
+    apex[0] + (x - f[0]) * k,
+    apex[1] + (y - f[1]) * k,
   ]);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     const band: Polygon = [outline[i]!, outline[j]!, table[j]!, table[i]!];
     facets.push({ points: band, shade: shadeOf(band, c, 0, i), ring: 0 });
   }
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const tri: Polygon = [table[i]!, table[j]!, apex];
-    facets.push({ points: tri, shade: shadeOf(tri, apex, 1, i + 1), ring: 1 });
+  if (style.flat) {
+    // One flat plate: the brightest face, with a soft lit/shade split so it
+    // still reads as a polished top, not a sticker.
+    facets.push({ points: table, shade: 0.35, ring: 1 });
+  } else if (style.ridge) {
+    const r0: Point = [apex[0] + style.ridge[0][0], apex[1] + style.ridge[0][1]];
+    const r1: Point = [apex[0] + style.ridge[1][0], apex[1] + style.ridge[1][1]];
+    const near = (p: Point): Point =>
+      Math.hypot(p[0] - r0[0], p[1] - r0[1]) <= Math.hypot(p[0] - r1[0], p[1] - r1[1]) ? r0 : r1;
+    const mid: Point = [(r0[0] + r1[0]) / 2, (r0[1] + r1[1]) / 2];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const a = near(table[i]!);
+      const b = near(table[j]!);
+      const face: Polygon = a === b ? [table[i]!, table[j]!, a] : [table[i]!, table[j]!, b, a];
+      facets.push({ points: face, shade: shadeOf(face, mid, 1, i + 1), ring: 1 });
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const tri: Polygon = [table[i]!, table[j]!, apex];
+      facets.push({ points: tri, shade: shadeOf(tri, apex, 1, i + 1), ring: 1 });
+    }
   }
-  const geom: CutGeometry = { outline, table, apex, facets, centroid: c };
+  const geom: CutGeometry = {
+    outline,
+    table,
+    apex,
+    facets,
+    centroid: c,
+    core: innerRadius(outline, apex) * 0.78,
+  };
   cache.set(cut, geom);
   return geom;
+}
+
+/** Distance from p to the nearest edge of poly. */
+function innerRadius(poly: Polygon, p: Point): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = Math.max(
+      0,
+      Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)),
+    );
+    best = Math.min(best, Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t)));
+  }
+  return best;
 }
 
 export function toPoints(poly: Polygon): string {
