@@ -23,9 +23,10 @@ const fixedPool = (ids: string[]): Content => ({
 });
 
 describe('commission pool', () => {
-  it('has 15 jobs with unique ids', () => {
-    expect(CONTENT.commissions).toHaveLength(15);
-    expect(new Set(CONTENT.commissions.map((c) => c.id)).size).toBe(15);
+  it('has 19 jobs with unique ids: 15 surface, 4 realm jobs', () => {
+    expect(CONTENT.commissions).toHaveLength(19);
+    expect(new Set(CONTENT.commissions.map((c) => c.id)).size).toBe(19);
+    expect(CONTENT.commissions.filter((c) => c.realm)).toHaveLength(4);
   });
 });
 
