@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -9,6 +10,9 @@ const v1 = readFileSync(
 );
 
 // X5: a v1 save's duplicates past 5 stars show as Radiant charge in the Workshop.
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
+
 test('Workshop shows Radiant charge from a v1 save and opens the craft sheet', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

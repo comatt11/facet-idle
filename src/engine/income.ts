@@ -26,6 +26,7 @@ export type IncomeFactorId =
   | 'turrets'
   | 'seam'
   | 'turretUpgrades'
+  | 'boosters'
   | 'collection'
   | 'renown'
   | 'radiant'
@@ -83,6 +84,7 @@ export function incomeBreakdown(state: GameState, content: Content, mods: Mods):
     { id: 'seam', kind: 'mult', value: seamMultiplier(state.run.mines) },
     // Fire rate, bolts and crits from the Turrets tree; Frenzy is a burst, not an upgrade.
     { id: 'turretUpgrades', kind: 'mult', value: (turretMult(mods) / frenzy) * upgradeIncome },
+    { id: 'boosters', kind: 'mult', value: mods.turretBoost },
     { id: 'collection', kind: 'mult', value: collectionMultiplier(state, content) },
     { id: 'renown', kind: 'mult', value: renownMult },
     { id: 'radiant', kind: 'mult', value: radiant },

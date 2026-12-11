@@ -4,6 +4,7 @@
  * read one by one, and they wait while a pack reveal is running so a banner
  * never names a rarity before its card flips.
  */
+import type { ReadonlySignal } from '@preact/signals';
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { AchievementDef, Currency } from '@facet/content';
@@ -44,6 +45,9 @@ export function pushBanner(b: Omit<Banner, 'id'>): void {
   queue.push({ ...b, id: nextId++ });
   if (timer === null && banner.peek() === null) advance();
 }
+
+/** True while a pack reveal holds rewards back. Booster card reveals wait on it too. */
+export const rewardsHeld: ReadonlySignal<boolean> = hold;
 
 /** Hold banners back (pack reveal in progress). Releasing shows the backlog. */
 export function setBannerHold(on: boolean): void {

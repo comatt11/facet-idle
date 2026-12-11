@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -8,6 +9,9 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
  * while the real UI is mounted; the late-game steps (Refine into the Colossus,
  * Prism perks, a kill) are reached by seeding state, then checked on screen.
  */
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
+
 test('Phase 2 systems work together in one session', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
@@ -67,8 +71,18 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
   const arrived = await page.evaluate(() => {
     const f = window.__facet!;
     const s = structuredClone(f.state.value);
-    for (const g of f.content.gems)
+    // Leave out the first gem of each family and rarity so no set completes: booster
+    // cards (x10 turrets per set) would fell the Colossus before the checks below.
+    const skip = new Set<string>();
+    s.collection = {};
+    for (const g of f.content.gems) {
+      const k = `${g.family}/${g.rarity}`;
+      if (g.family && !skip.has(k)) {
+        skip.add(k);
+        continue;
+      }
       s.collection[g.id] = { stars: 5, overflow: 4, firstFound: 1, seen: true, radiant: false };
+    }
     s.refines = 4;
     // Test-only: the store exposes state read-only; the signal underneath is writable.
     (f.state as unknown as { value: typeof s }).value = s;
@@ -126,7 +140,13 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
     }));
     (f.state as unknown as { value: typeof s }).value = s;
     f.actions.openPacks(10);
-    return f.state.value.stats.fusions;
+    const fused = f.state.value.stats.fusions;
+    // Put the collection back: new gems could complete a set, and a booster card
+    // (x10 turrets) would fell the Colossus before the kill check below.
+    const after = structuredClone(f.state.value);
+    after.collection = s.collection;
+    (f.state as unknown as { value: typeof after }).value = after;
+    return fused;
   });
   expect(fusions).toBeGreaterThan(0);
 

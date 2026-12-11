@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // T10 cross-feature path on the real store: a schema 3 save migrates (sockets
 // 1 and 2 open, Overcharge owned), buys a Mark in the Armory, sockets a gem,
@@ -9,6 +10,9 @@ const v3 = readFileSync(
   new URL('../src/persistence/fixtures/save-v3.json', import.meta.url),
   'utf8',
 );
+
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('Armory, Sockets and Volley work together on one save and persist', async ({ page }) => {
   const errors: string[] = [];

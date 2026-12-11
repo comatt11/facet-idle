@@ -58,6 +58,8 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   volley: [],
   socket: [],
   armory: [],
+  // Booster cards (one per completed set).
+  booster: [],
 };
 
 /** Names that use a reserved word on purpose, with the reason. */

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // Y3 Fusion Press: Open 10 with the Press owned fuses shattered triples in the bulk grid.
 
@@ -22,6 +23,9 @@ export async function seedFusion(page: Page, packs = 11) {
     (store.state as unknown as { value: typeof s }).value = s;
   }, packs);
 }
+
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('Open 10 with the Fusion Press slams triples and counts fusions', async ({ page }) => {
   const errors: string[] = [];

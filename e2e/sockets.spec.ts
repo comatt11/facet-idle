@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // T6 Gem Socket strip on the lab mock (?debug&lab=sockets): set a gem, swap
 // it, the first-family Family pack, a socket opening, 44 px targets.
+
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('lab sockets: set a gem, swap it, open the next socket', async ({ page }) => {
   const errors: string[] = [];
@@ -85,7 +89,13 @@ test('store sockets: set and swap through setSocket, saved across a reload', asy
   const slot = page.getByTestId('socket-slot-0');
   await slot.scrollIntoViewIfNeeded();
   await expect(slot).toHaveAttribute('data-state', 'empty');
-  await expect(page.getByTestId('socket-slot-2')).toHaveAttribute('data-state', 'locked');
+  // Socket 3 opens at depth record 100. The save's complete sets are booster cards
+  // (x10 turrets each), so time away can push the record past 100.
+  const record = await page.evaluate(() => window.__facet!.state.value.records.bestDepth);
+  await expect(page.getByTestId('socket-slot-2')).toHaveAttribute(
+    'data-state',
+    record >= 100 ? 'empty' : 'locked',
+  );
   const queued = () => page.evaluate(() => window.__facet!.state.value.packQueue.length);
   const before = await queued();
 

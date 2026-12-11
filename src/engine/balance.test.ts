@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '@facet/content';
 import { plannedLoadout, runBalance } from './balance';
+import { ECONOMY } from './tuning';
+
+/** Run with booster cards set to `per` per completed set, then restore. */
+const withBoost = <T>(per: number, fn: () => T): T => {
+  const was = ECONOMY.turretBoostPerSet;
+  ECONOMY.turretBoostPerSet = per;
+  try {
+    return fn();
+  } finally {
+    ECONOMY.turretBoostPerSet = was;
+  }
+};
 
 // Regression guard for the Y7 (Phase 2) tuning: the balance player fills the
 // hardpoint ring, follows the Prism plan and uses the Fusion Press.
 // Full table: `npm run balance` (`--phase1` = the Phase 1 player).
+// These guards measure the economy under the booster cards (`--boost 1`): the
+// cards (x10 turret output per completed set, Dallas 2026-12-11) are meant to
+// break these targets once sets land, and are covered by their own block below.
 describe('first-run pacing (seed 1, human-paced player with emplacements)', () => {
-  const r = runBalance(CONTENT, 1, 1.6);
+  const r = withBoost(1, () => runBalance(CONTENT, 1, 1.6));
   const firstMinute = (tier: string) =>
     r.sim.samples.find((s) => s.highestTier === tier)?.elapsedS ?? Infinity;
 
@@ -44,6 +59,21 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
   it('fills every open hardpoint', () => {
     const st = r.sim.finalState;
     expect(st.emplacements.loadout.filter((t) => t !== null).length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('booster cards in the balance run (seed 1)', () => {
+  const r = runBalance(CONTENT, 1, 1.6);
+  const base = withBoost(1, () => runBalance(CONTENT, 1, 1.6));
+
+  it('identical before the first set completes', () => {
+    const at10 = (x: typeof r) => x.run.find((row) => row.minute === 10)!.income;
+    expect(at10(r)).toBeCloseTo(at10(base));
+  });
+
+  it('pull the first Refine earlier and keep income finite', () => {
+    expect(r.refines[0]!.hours).toBeLessThan(base.refines[0]!.hours);
+    for (const row of r.run) expect(Number.isFinite(row.income)).toBe(true);
   });
 });
 
