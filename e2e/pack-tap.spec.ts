@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // Real app, a phone narrower than the queue strip, with a long queue: the case from
 // device screenshots where the overlay ran off the right edge and the summary ate taps.
@@ -20,6 +21,10 @@ async function openOverlay(page: Page) {
   await page.getByTestId('open-packs').tap();
   await expect(page.getByTestId('opening')).toHaveAttribute('data-phase', 'idle');
 }
+
+// Packs bought or warped here can complete a set at random; its booster card
+// reveal would cover the screen. This spec is about other systems.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('the opening overlay fits the screen with a long queue', async ({ page }) => {
   await openOverlay(page);

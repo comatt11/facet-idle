@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { flushSave } from './save-helper';
 import { skipBoosterReveals } from './boosters-helper';
 
 // T10 cross-feature path on the real store: a schema 3 save migrates (sockets
@@ -77,7 +78,7 @@ test('Armory, Sockets and Volley work together on one save and persist', async (
   await expect(button).toHaveAttribute('data-state', 'firing');
 
   // All three persist.
-  await page.waitForTimeout(1500);
+  await flushSave(page);
   await page.reload();
   if (await collect.isVisible().catch(() => false)) await collect.tap();
   const after = await page.evaluate(() => {

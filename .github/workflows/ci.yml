@@ -30,6 +30,15 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Frame budgets run alone, after the main suite, so no other spec shares the CPU.
+      - run: npm run test:e2e:perf
+        if: ${{ !cancelled() }}
+        env: { PW_REPORT_DIR: playwright-report-perf }
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            playwright-report-perf
+          retention-days: 7

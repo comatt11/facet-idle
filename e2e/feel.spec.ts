@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+// Packs bought or warped here can complete a set at random; its booster card
+// reveal would cover the screen. This spec is about other systems.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('the first pack earns a trophy banner after the reveal, and it is claimed on Trophies', async ({
   page,
@@ -49,10 +54,16 @@ for (const width of [390, 360]) {
     for (const id of ['mine-income', 'mine-tap-income', 'buy-mine', 'buy-seam']) {
       await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
     }
-    const stage = (await page.getByTestId('mine-tap').boundingBox())!;
+    // Measured once layout settles: CI once caught the stage mid-layout (a 62 px gap
+    // that was gone on re-run). A gap that stays fails after the expect timeout.
+    const gap = async () => {
+      const stage = (await page.getByTestId('mine-tap').boundingBox())!;
+      const bar = (await page.getByTestId('mine-bar').boundingBox())!;
+      return bar.y - (stage.y + stage.height);
+    };
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect.poll(gap).toBeLessThan(24);
     const bar = (await page.getByTestId('mine-bar').boundingBox())!;
-    expect(bar.y).toBeGreaterThanOrEqual(stage.y + stage.height);
-    expect(bar.y - (stage.y + stage.height)).toBeLessThan(24);
     expect(bar.x + bar.width).toBeLessThanOrEqual(width);
   });
 }

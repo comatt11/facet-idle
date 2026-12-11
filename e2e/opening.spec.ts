@@ -1,8 +1,34 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { PERF, expectFrameBudget, measureBaseline, startFrames, stopFrames } from './frame-budget';
 
 // Runs on the Pixel 7 project from playwright.config.ts (412x839, touch, DPR 2.625).
 
 const lab = (q = '') => `/?debug&lab=opening${q}`;
+
+/**
+ * Dispatch a whole pointer gesture in one task. Sent one by one, each event is a
+ * separate round trip, and on a busy runner the gap between pointerdown and the
+ * first pointermove can pass the 500 ms hold and turn a swipe into a hold.
+ */
+async function gesture(
+  target: Locator,
+  steps: { type: 'pointerdown' | 'pointermove' | 'pointerup'; x: number; y: number }[],
+) {
+  await target.evaluate((el, list) => {
+    for (const st of list)
+      el.dispatchEvent(
+        new PointerEvent(st.type, {
+          clientX: st.x,
+          clientY: st.y,
+          pointerId: 1,
+          isPrimary: true,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+  }, steps);
+}
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -11,38 +37,10 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-/** Record rAF frame intervals in the page until stopFrames() is called. */
-async function startFrames(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { __frames: number[]; __stop: boolean };
-    w.__frames = [];
-    w.__stop = false;
-    let last = performance.now();
-    const tick = (t: number) => {
-      w.__frames.push(t - last);
-      last = t;
-      if (!w.__stop) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-}
-async function stopFrames(page: Page) {
-  return page.evaluate(() => {
-    const w = window as unknown as { __frames: number[]; __stop: boolean };
-    w.__stop = true;
-    const f = w.__frames.slice(1).sort((a, b) => a - b);
-    const pick = (q: number) => f[Math.min(f.length - 1, Math.floor(f.length * q))] ?? 0;
-    return {
-      frames: f.length,
-      median: pick(0.5),
-      p95: pick(0.95),
-      over50: f.filter((x) => x > 50).length,
-    };
-  });
-}
-
-test('royal pack with a forced Mythic: full reveal, summary, budget', async ({ page }) => {
+test(`royal pack with a forced Mythic: full reveal, summary, budget ${PERF}`, async ({ page }) => {
   const errors = collectErrors(page);
+  // Unthrottled, like the measurement below: the reveal's length is the window.
+  const baseline = await measureBaseline(page, 8000, 1);
   await page.goto(lab('&tier=royal&force=mythic&seed=7'));
   const opening = page.getByTestId('opening');
   await expect(opening).toHaveAttribute('data-phase', 'idle');
@@ -56,7 +54,7 @@ test('royal pack with a forced Mythic: full reveal, summary, budget', async ({ p
   await expect(opening).toHaveAttribute('data-phase', 'summary', { timeout: 12_000 });
   const elapsed = Date.now() - t0;
   const perf = await stopFrames(page);
-  console.log(`royal+mythic reveal: ${elapsed} ms`, perf);
+  console.log(`royal+mythic reveal: ${elapsed} ms`);
 
   // Design: up to ~8 s for a Royal pack with a Mythic.
   expect(elapsed).toBeLessThan(10_000);
@@ -65,9 +63,9 @@ test('royal pack with a forced Mythic: full reveal, summary, budget', async ({ p
     await expect(c).toHaveAttribute('data-revealed', '');
   await expect(page.getByTestId('summary')).toBeVisible();
   // Performance budget: 60 fps target. Headless CI is not a phone, so the gate is
-  // median ≤ 20 ms (≥ 50 fps) and no more than 3 frames over 50 ms.
-  expect(perf.median).toBeLessThanOrEqual(20);
-  expect(perf.over50).toBeLessThanOrEqual(3);
+  // median ≤ 20 ms (≥ 50 fps) and no more than 3 frames over 50 ms beyond the
+  // runner's own long frames.
+  expectFrameBudget('royal+mythic reveal', perf, baseline, { maxOver50: 3 });
   expect(errors).toEqual([]);
 });
 
@@ -82,18 +80,12 @@ test('skip, then swipe up on the summary opens the next pack', async ({ page }) 
   const box = (await page.getByTestId('cards').boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.7;
-  await page
-    .getByTestId('cards')
-    .dispatchEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, isPrimary: true });
-  await page
-    .getByTestId('cards')
-    .dispatchEvent('pointermove', { clientX: x, clientY: y - 40, pointerId: 1, isPrimary: true });
-  await page
-    .getByTestId('cards')
-    .dispatchEvent('pointermove', { clientX: x, clientY: y - 90, pointerId: 1, isPrimary: true });
-  await page
-    .getByTestId('cards')
-    .dispatchEvent('pointerup', { clientX: x, clientY: y - 90, pointerId: 1, isPrimary: true });
+  await gesture(page.getByTestId('cards'), [
+    { type: 'pointerdown', x, y },
+    { type: 'pointermove', x, y: y - 40 },
+    { type: 'pointermove', x, y: y - 90 },
+    { type: 'pointerup', x, y: y - 90 },
+  ]);
   await expect(opening).not.toHaveAttribute('data-phase', 'summary');
   expect(errors).toEqual([]);
 });
@@ -104,18 +96,10 @@ test('swipe up on the pack opens 10 into a sorted bulk grid', async ({ page }) =
   const b = (await pack.boundingBox())!;
   const x = b.x + b.width / 2;
   const y = b.y + b.height / 2;
-  await pack.dispatchEvent('pointerdown', {
-    clientX: x,
-    clientY: y,
-    pointerId: 1,
-    isPrimary: true,
-  });
-  await pack.dispatchEvent('pointermove', {
-    clientX: x,
-    clientY: y - 80,
-    pointerId: 1,
-    isPrimary: true,
-  });
+  await gesture(pack, [
+    { type: 'pointerdown', x, y },
+    { type: 'pointermove', x, y: y - 80 },
+  ]);
   await expect(page.getByTestId('bulk-grid')).toBeVisible();
   await expect(page.getByTestId('bulk-grid').getByTestId('card')).toHaveCount(60);
   const order = await page
@@ -145,7 +129,7 @@ test('hold opens with the long tell', async ({ page }) => {
     isPrimary: true,
   };
   await pack.dispatchEvent('pointerdown', at);
-  await page.waitForTimeout(650);
+  // The hold fires after 500 ms on the page's own timer: wait for it, not a sleep.
   await expect(pack).toHaveAttribute('data-hold', '');
   await pack.dispatchEvent('pointerup', at);
 });

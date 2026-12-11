@@ -1,4 +1,12 @@
 import { expect, test } from '@playwright/test';
+import {
+  PERF,
+  THROTTLE,
+  expectFrameBudget,
+  measureBaseline,
+  measureFrames,
+  throttle,
+} from './frame-budget';
 
 // E6 realm Mine visuals on the lab (?debug&lab=mine&realm=...): backdrops, rule
 // chips, the Seed tray and the frame budget with every rule drawing at once.
@@ -67,9 +75,10 @@ test('Freeze: the boss timer frosts over while paused', async ({ page }) => {
   await expect(page.getByTestId('realm-chips')).toContainText('Frozen');
 });
 
-test('300 turrets, all six rules, through breaks hold the frame budget at 4x throttle', async ({
+test(`300 turrets, all six rules, through breaks hold the frame budget at 4x throttle ${PERF}`, async ({
   page,
 }) => {
+  const baseline = await measureBaseline(page, 5000);
   await page.goto(
     '/?debug&lab=mine&depth=12&break=2.5&turrets=300&realm=fire&sigils=water,ice,nature,sand,metal&stacks=60',
   );
@@ -78,39 +87,11 @@ test('300 turrets, all six rules, through breaks hold the frame budget at 4x thr
     'data-rules',
     'burn flow freeze growth erosion temper',
   );
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const perf = await page.evaluate(
-    () =>
-      new Promise<{ frames: number; median: number; p95: number; over50: number; breaks: number }>(
-        (done) => {
-          const f: number[] = [];
-          const depthOf = () =>
-            Number(document.querySelector('[data-testid=lode]')!.getAttribute('data-depth'));
-          const depth0 = depthOf();
-          let last = performance.now();
-          const t0 = last;
-          const tick = (t: number) => {
-            f.push(t - last);
-            last = t;
-            if (t - t0 < 5000) return requestAnimationFrame(tick);
-            const s = f.slice(1).sort((a, b) => a - b);
-            const pick = (q: number) => s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0;
-            done({
-              frames: s.length,
-              median: pick(0.5),
-              p95: pick(0.95),
-              over50: s.filter((x) => x > 50).length,
-              breaks: depthOf() - depth0,
-            });
-          };
-          requestAnimationFrame(tick);
-        },
-      ),
-  );
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  console.log('mine 300 turrets + six realm rules, 4x CPU throttle:', perf);
-  expect(perf.breaks).toBeGreaterThanOrEqual(1);
-  expect(perf.median).toBeLessThanOrEqual(20);
-  expect(perf.over50).toBeLessThanOrEqual(Math.ceil(perf.frames * 0.02));
+  const depthOf = async () => Number(await page.getByTestId('lode').getAttribute('data-depth'));
+  const depth0 = await depthOf();
+  await throttle(page, THROTTLE);
+  const perf = await measureFrames(page, 5000);
+  await throttle(page, 1);
+  expect(await depthOf(), 'lodes broke while measuring').toBeGreaterThan(depth0);
+  expectFrameBudget('mine 300 turrets + six realm rules, 4x CPU throttle', perf, baseline);
 });

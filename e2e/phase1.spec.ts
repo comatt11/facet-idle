@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+// Packs bought or warped here can complete a set at random; its booster card
+// reveal would cover the screen. This spec is about other systems.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 /**
  * X9: every Phase 1 system in one real-app session. The engine is driven by a
