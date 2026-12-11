@@ -192,9 +192,11 @@ describe('Attune pack ribbon (opening hook)', () => {
   });
 
   it('names the realm from the cards, only for the Attune pack', () => {
-    expect(attunePackRealm(content, open('attune', 'rime-common-1'), null)).toBe('ice');
+    // Any Rime gem: E1's real one once it exists, else the E0 placeholder.
+    const rime = content.gems.find((g) => g.family === 'rime')!.id;
+    expect(attunePackRealm(content, open('attune', rime), null)).toBe('ice');
     expect(attunePackRealm(content, open('attune', 'nope'), 'sand')).toBe('sand');
-    expect(attunePackRealm(content, open('bought', 'rime-common-1'), 'ice')).toBeNull();
+    expect(attunePackRealm(content, open('bought', rime), 'ice')).toBeNull();
     expect(attunePackRealm(content, null, 'ice')).toBeNull();
   });
 
