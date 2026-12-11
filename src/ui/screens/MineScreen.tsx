@@ -28,6 +28,7 @@ import { BatteryEntry } from '../battery';
 import { Lode, type LodeHandle } from '../mine/Lode';
 import { BossPanel, LodeHud, LodePreview } from '../mine/LodeHud';
 import { useLodeSource } from '../mine/useLodeSource';
+import { RealmMine } from '../mine/realm';
 import '../mine/mine.css';
 import { Emplacements } from '../emplacements/Emplacements';
 import { Colossus } from '../colossus';
@@ -79,6 +80,7 @@ export const RESCUE_SKIP = [
   '.lab',
   '.hud',
   '.nextup',
+  '.realm-seeds',
   'nav',
 ].join(', ');
 
@@ -98,6 +100,7 @@ export const KNOWN_OVER_MINE = [
   '.lab',
   '.hud',
   '.nextup',
+  '.realm-seeds',
   'nav',
 ].join(', ');
 
@@ -463,6 +466,10 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         ))}
       </button>
       {/* Turret expansion mount slots (T3, T6): render nothing until their packages land. */}
+      {/* Elemental Realms (E6): realm backdrop, rule FX and the Seed tray. */}
+      <Guard name="RealmMine">
+        <RealmMine stage={stageRef} lode={lodeSource} still={still} />
+      </Guard>
       <Guard name="VolleyButton">
         <VolleyButton stage={stageRef} />
       </Guard>
