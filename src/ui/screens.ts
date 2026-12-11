@@ -4,7 +4,8 @@
  * - Packs: shop, queue, opening.
  * - Collection: Gems (milestone track on top), Sets, Workshop.
  * - Upgrades: the three Shard trees.
- * - Goals: Goals (Commissions, Trophies, lifetime stats) and Prisms (Refine, Prism perks, automation).
+ * - Goals: Goals (Commissions, Trophies, lifetime stats), Prisms (Refine, Prism perks, automation)
+ *   and Realms (Attune, realm gates, Essence perks; shown from 15 surface sets).
  * Settings is not a tab: the gear in the HUD opens it.
  */
 import type { TreeId } from '@facet/content';
@@ -31,7 +32,7 @@ export type CollectionSegment = (typeof COLLECTION_SEGMENTS)[number];
 export type UpgradesSegment = TreeId;
 
 /** Segments of the Goals tab. */
-export const GOALS_SEGMENTS = ['goals', 'prisms'] as const;
+export const GOALS_SEGMENTS = ['goals', 'prisms', 'realms'] as const;
 export type GoalsSegment = (typeof GOALS_SEGMENTS)[number];
 
 /** A place a link or a Next-up goal can jump to. */

@@ -66,7 +66,7 @@ describe('Glint spawn', () => {
     expect(counts.frenzy / n).toBeCloseTo(0.45, 1);
     expect(counts.strike / n).toBeCloseTo(0.35, 1);
     expect(counts.pack / n).toBeCloseTo(0.2, 1);
-  }, 20_000); // Heavy loop: the 5 s default times out on CI runners (main 1b1fcd4).
+  }, 60_000); // Heavy loop (200k store ticks): 4 s alone, 22 s on CI under coverage once realm systems landed.
 
   it('an uncaught Glint expires after 8 s and resets only the streak', () => {
     const store = makeStore(

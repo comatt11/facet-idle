@@ -9,6 +9,7 @@ import type { GameState, IncomeBreakdown, IncomeFactorId } from '@facet/engine';
 import { ECONOMY, formatDuration, formatNumber, nextSeamAt, seamMultiplier } from '@facet/engine';
 import { BoosterStrip } from '../boosters/BoosterStrip';
 import { Panel } from '../components/Panel';
+import { RealmPowerRows } from '../realms/RealmPowerRows';
 import type { NavTarget } from '../screens';
 
 /** Multipliers keep one decimal while small: x2.1, x4.4, x19.4, then x86, x1.2K. */
@@ -227,6 +228,7 @@ export function PowerPanel({
           );
         })}
       </ul>
+      <RealmPowerRows {...(onNavigate ? { onNavigate } : {})} />
       {children}
       <dl class="kv power__foot">
         <div>
