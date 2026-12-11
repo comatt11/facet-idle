@@ -1,30 +1,33 @@
 /**
- * Canvas renderer for the hardpoint ring: plates, the six turret types at 3x
- * pixel size, Resonator links, each type's fire, and the placement moments
- * (drop-in and bolt-down, lift-off, a hardpoint opening).
+ * Canvas renderer for the hardpoint ring: plates and plinths, the six
+ * hardpoint types at 3x pixel size, their live motion, and the placement
+ * moments (drop-in and bolt-down, lift-off, a hardpoint opening, a Mark-up).
  *
- * Armory (T7): each type draws at its Mark (sprites.ts markLook); a Mark
- * bought replays the bolt-down on every placed copy with a "MK III" tag; Mark V
- * copies carry a gold glint. Under each Gatling plate a ramp bar fills with the
- * live spin-up, under each Prism Lance plate one pip per 5 stacks.
+ * Hardpoint redesign (H2). Live motion follows the engine view
+ * (EmplacementView via `live`): the Gatling's barrels spin faster as
+ * gatlingMult climbs from x2 to x4 and the tips run red-hot at full spin;
+ * the Railgun's coils fill as railgunInS counts down and each slug (railgunInS
+ * wrapping) fires a white tracer to the lode with a recoil slide; the
+ * Orbital's sky beam marker blinks and lights up in a boss fight; the
+ * Smelter's furnace glows and throws ingots on every lode break; the Beacon
+ * pulses toward the slots it boosts; the Tesla Coil's orb crackles and arcs
+ * to the nearest turrets, more arcs with more turrets. A ready ult wraps its
+ * plinth in a charged glow in the type's colour.
  *
- * One canvas over the Mine stage, origin at the gem centre. Everything is a
- * handful of drawImage / fillRect / stroke calls per frame (six turrets at
- * most), effects live in small capped pools. Under reduced motion it draws one
- * still frame per update and never starts a frame loop.
+ * Layers: the static ring (plates, plinths, sprites) and the idle motion draw
+ * on this ring's own canvas (z 1, under the turret battery); shots, tracers,
+ * arcs, beams and particles draw on the turret renderer's fx canvas (on top of
+ * everything). Under reduced motion it draws one still frame per update and
+ * never starts a frame loop.
  */
 import { HARDPOINT_COUNT, type EmplacementTypeId } from '@facet/content';
-
-/** Per-slot buffers hold the largest ring (Seventh Hardpoint). */
-const MAX_SLOTS = HARDPOINT_COUNT + 1;
 import { VETERANCY, type HardpointView } from '@facet/engine';
 import { stageOverlay } from '../mine/shatter';
-import { STAGE } from '../turrets/layout';
+import { STAGE, layoutTurrets } from '../turrets/layout';
 import {
   HP_PIXEL,
   PLATE,
   linkCurve,
-  lobPoint,
   mountFor,
   onCurve,
   slotPlaces,
@@ -50,19 +53,21 @@ import {
   spriteSize,
 } from './sprites';
 
+/** Per-slot buffers hold the largest ring (Seventh Hardpoint). */
+const MAX_SLOTS = HARDPOINT_COUNT + 1;
 const DPR_CAP = 1.5;
-const MAX_CHIPS = 120;
+const MAX_CHIPS = 140;
 const MAX_RINGS = 24;
 const MAX_TRACERS = 48;
+const MAX_INGOTS = 24;
 
-/** Seconds per shot cycle and the visible part of each shot. */
+/** Live motion timings (s). */
 export const TIMING = {
-  railgun: { period: 2.4, charge: 0.55, beam: 0.2 },
-  gatling: { interval: 0.1, minInterval: 0.04, speed: 520 },
-  orbital: { period: 1.9, flight: 0.85 },
-  smelter: { period: 3.2, ping: 0.7 },
+  gatling: { minInterval: 0.035, perMult: 0.12, speed: 560 },
+  railgun: { slug: 0.22, recoil: 0.3, charge: 0.6, fallbackPeriod: 4 },
+  orbital: { strike: 1.5, fall: 0.25 },
   beacon: { period: 1.6 },
-  prismLance: { period: 1.7, beam: 0.16, maxStacks: 25 },
+  tesla: { reroll: 0.11 },
 } as const;
 
 /** Placement animation lengths (s). */
@@ -78,17 +83,31 @@ const CHEV = { px: 2, step: 5, dx: 31, bottom: 26 } as const;
 const CHEV_ROWS = ['..##..', '.####.', '##..##'] as const;
 /** Mark V glint: one sweep along the gold trim every `period` s. */
 const GLINT = { period: 2.6, sweep: 0.5 } as const;
-/** Meters under the plate: Gatling ramp bar, Prism Lance pips (one per `perPip` stacks). */
-export const METER = { w: 34, h: 4, y: 33, pip: 4, gap: 1, perPip: 5 } as const;
+
+/** The type numbers the live motion reads against (Mark-scaled, from content). */
+export interface LiveCaps {
+  /** Gatling multiplier at rest and at full spin (x2 and x4 at Mark I). */
+  gatMult: number;
+  gatSpinMax: number;
+  /** Seconds between Railgun slugs. */
+  railPeriodS: number;
+}
+
+/** Live battery numbers read each frame (they change too often to push through update). */
+export interface RingLive {
+  gatlingMult: number;
+  railgunInS: number | null;
+  /** Turrets in the battery (Tesla Coil arcs). */
+  mines: number;
+  /** A boss fight runs (the Orbital's beam lights). */
+  boss: boolean;
+}
 
 export interface RingInput {
   hardpoints: readonly HardpointView[];
-  gatlingBonus: number;
-  lanceStacks: number;
   /** Armory Mark per type (1 when absent). */
   marks?: Readonly<Partial<Record<EmplacementTypeId, number>>>;
-  /** What the meters fill against (defaults: Mark I numbers). */
-  caps?: { rampCap: number; maxStacks: number };
+  caps?: LiveCaps;
 }
 
 export interface RingCallbacks {
@@ -98,10 +117,7 @@ export interface RingCallbacks {
   onLand?: (slot: number) => void;
   /** A shot left a muzzle (fire sounds). gain follows the copy's strength. */
   onShot?: (type: EmplacementTypeId, info: { ramp: number; stacks: number; gain: number }) => void;
-  /** A Mortar shell landed. */
-  onShellLand?: () => void;
-  /** Live battery numbers read each frame (they change too often to push through update). */
-  live?: () => { gatlingBonus: number; lanceStacks: number };
+  live?: () => RingLive;
 }
 
 interface Anim {
@@ -139,7 +155,24 @@ interface Tracer {
   dx: number;
   dy: number;
   left: number;
-  slot: number;
+  hot: boolean;
+}
+interface Ingot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  floor: number;
+  life: number;
+  spin: number;
+}
+interface Slug {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  life: number;
+  power: number;
 }
 
 interface Sprites {
@@ -153,11 +186,52 @@ interface Sprites {
 
 export interface RingRenderer {
   update(input: RingInput, still: boolean): void;
+  /** A lode broke: Smelters throw ingots. */
+  lodeBreak(): void;
   destroy(): void;
 }
 
-/** Per-slot phase offset so the ring never fires in unison. */
+/** Per-slot phase offset so the ring never moves in unison. */
 export const slotPhase = (slot: number): number => (slot * 0.381966) % 1;
+
+/** Gatling spin 0..1 and the per-copy multiplier (x2 at rest .. x4 at full) from the live view. */
+export function gatlingSpin(
+  gatlingMult: number,
+  strength: number,
+  caps: LiveCaps,
+): { spin: number; mult: number } {
+  if (!(strength > 0)) return { spin: 0, mult: caps.gatMult };
+  const mult = 1 + Math.max(0, gatlingMult - 1) / strength;
+  const span = caps.gatSpinMax - caps.gatMult;
+  const spin = span > 0 ? Math.max(0, Math.min(1, (mult - caps.gatMult) / span)) : 1;
+  return { spin, mult };
+}
+
+/** Railgun coil fill 0..1 (1 = the slug is about to fire). */
+export const railFill = (inS: number | null, periodS: number): number =>
+  inS === null || !(periodS > 0) ? 0 : Math.max(0, Math.min(1, 1 - inS / periodS));
+
+/** Tesla Coil arcs per copy: one, plus one per doubling of the battery past 10 turrets (max 5). */
+export const teslaArcs = (mines: number): number =>
+  Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(1 + Math.max(0, mines) / 10))));
+
+const DEFAULT_CAPS: LiveCaps = { gatMult: 2, gatSpinMax: 4, railPeriodS: 4 };
+
+/** Head rows (relative to the pivot) that hold lit barrels (G at the barrel column). */
+function barrelRows(rows: readonly string[], pivotY: number, col: number, ch = 'G'): number[] {
+  const out: number[] = [];
+  rows.forEach((r, y) => {
+    if (r[col] === ch) out.push(y + 0.5 - pivotY);
+  });
+  return out;
+}
+/** Head columns of the Railgun coils (c in the channel row). */
+function coilCols(rows: readonly string[], pivotY: number): number[] {
+  const r = rows[Math.floor(pivotY)] ?? '';
+  const out: number[] = [];
+  for (let x = 0; x < r.length; x++) if (r[x] === 'c') out.push(x);
+  return out;
+}
 
 export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks): RingRenderer {
   const own = canvas.getContext('2d');
@@ -199,18 +273,30 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   let input: RingInput | null = null;
   let still = false;
   let clock = 0;
-  const live = () => cb.live?.() ?? input ?? { gatlingBonus: 0, lanceStacks: 0 };
+  const NO_LIVE: RingLive = { gatlingMult: 1, railgunInS: null, mines: 0, boss: false };
+  let liveNow: RingLive = NO_LIVE;
   const markOf = (t: EmplacementTypeId): number => input?.marks?.[t] ?? 1;
-  const caps = () => input?.caps ?? { rampCap: 1, maxStacks: TIMING.prismLance.maxStacks };
+  const caps = (): LiveCaps => input?.caps ?? DEFAULT_CAPS;
   const anims: (Anim | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
-  const lastCycle: number[] = [];
-  const gatAcc: number[] = Array.from({ length: MAX_SLOTS }, () => 0);
-  const gatCount: number[] = Array.from({ length: MAX_SLOTS }, () => 0);
   /** Clock time a slot last earned a chevron (null = no animation). */
   const chevAnims: (number | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
+  const gatAcc: number[] = Array.from({ length: MAX_SLOTS }, () => 0);
+  /** Barrel rotation phase (in barrel steps), advanced per frame by the spin speed. */
+  let gatPhase = 0;
+  /** Railgun: last railgunInS seen (a rise = a slug fired), the local cycle when the view has none, recoil start. */
+  let railLast: number | null = null;
+  let railLocal = 0;
+  let railFired = -10;
+  let orbitalNext = 0;
+  let teslaNext = 0;
+  /** Tesla arcs as polylines (stage px), re-rolled every TIMING.tesla.reroll s. */
+  let arcs: number[][] = [];
+  let turretSpots: { mines: number; pts: [number, number][] } = { mines: -1, pts: [] };
   let chips: Chip[] = [];
   let rings: Ring[] = [];
   let tracers: Tracer[] = [];
+  let ingots: Ingot[] = [];
+  let slugs: Slug[] = [];
 
   const chip = (c: Chip) => {
     if (chips.length < MAX_CHIPS) chips.push(c);
@@ -232,6 +318,23 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         size: 2 + (i % 2),
       });
     }
+  };
+
+  /** Total strength standing as `type` (the engine's live numbers are per type). */
+  const strengthOf = (type: EmplacementTypeId): number =>
+    input?.hardpoints.reduce((a, x) => a + (x.open && x.type === type ? x.strength : 0), 0) ?? 0;
+  const spinNow = () => gatlingSpin(liveNow.gatlingMult, strengthOf('gatling'), caps());
+  const railInS = (): number => liveNow.railgunInS ?? railLocal;
+  /** Head-space drawing: translate to the head pivot and rotate with it; units are screen px. */
+  const withHead = (m: Mount, dx: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const ctx = active;
+    if (!ctx) return;
+    ctx.save();
+    ctx.translate(m.px, m.py);
+    ctx.rotate(m.aim);
+    ctx.translate(dx, 0);
+    draw(ctx);
+    ctx.restore();
   };
 
   // --- drawing helpers ----------------------------------------------------------
@@ -331,7 +434,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     squash: number,
     alpha: number,
     mark = markOf(type),
-    orb = true,
+    head = true,
+    recoil = 0,
   ) => {
     const ctx = active;
     if (!ctx) return;
@@ -349,30 +453,19 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       ctx.drawImage(sp.base, Math.round(m.bx), Math.round(footY - h), w, h);
     }
     const hy = m.py + dy + (1 - squash) * b.h * px;
-    if (look.head && sp.head) {
+    if (head && look.head && sp.head) {
       const hs = spriteSize(look.head);
       ctx.save();
       ctx.translate(m.px, hy);
       ctx.rotate(m.aim);
       ctx.drawImage(
         sp.head,
-        -look.head.pivot.x * px,
+        Math.round(-look.head.pivot.x * px - recoil),
         -look.head.pivot.y * px,
         hs.w * px,
         hs.h * px,
       );
       ctx.restore();
-    }
-    if (type === 'beacon' && orb) {
-      // The orb between the prongs.
-      ctx.fillStyle = look.accent;
-      ctx.beginPath();
-      ctx.arc(m.px, hy, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = look.glow;
-      ctx.beginPath();
-      ctx.arc(m.px, hy, 4, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.globalAlpha = 1;
   };
@@ -451,30 +544,13 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     }
   };
 
-  const beam = (m: Mount, color: string, core: string, width: number, k: number) => {
-    const ctx = active;
-    if (!ctx) return;
-    ctx.globalAlpha = 1 - k;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width * (1 - k * 0.6);
-    ctx.beginPath();
-    ctx.moveTo(m.mx, m.my);
-    ctx.lineTo(m.hx, m.hy);
-    ctx.stroke();
-    ctx.strokeStyle = core;
-    ctx.lineWidth = Math.max(1, width * 0.35 * (1 - k));
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  };
-
+  /** Beacon links: a faint line along each boost (pulses travel it per frame). */
   const links = (hp: readonly HardpointView[]) => {
     const ctx = active;
     if (!ctx) return;
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = 0.3;
     ctx.strokeStyle = LOOKS.beacon.accent;
     ctx.lineWidth = 2;
-    ctx.setLineDash([4, 5]);
     for (const h of hp) {
       for (const from of h.boostedBy) {
         const c = linkCurve(places[from]!, places[h.slot]!);
@@ -484,24 +560,44 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         ctx.stroke();
       }
     }
-    ctx.setLineDash([]);
     ctx.globalAlpha = 1;
   };
 
-  /** Motes travel each link from the Resonator to the turret it boosts. */
-  const linkMotes = (hp: readonly HardpointView[], t: number) => {
+  /** Pulses race each link from the Beacon to the slot it boosts; a ring blooms on arrival. */
+  const linkPulses = (hp: readonly HardpointView[], t: number) => {
     const ctx = active;
     if (!ctx) return;
-    ctx.fillStyle = LOOKS.beacon.glow;
+    const look = LOOKS.beacon;
+    const period = TIMING.beacon.period;
     for (const h of hp) {
       for (const from of h.boostedBy) {
         const c = linkCurve(places[from]!, places[h.slot]!);
-        for (let k = 0; k < 2; k++) {
-          const u = (t * 0.6 + from * 0.17 + k * 0.5) % 1;
+        for (let k = 0; k < 3; k++) {
+          const u = ((t / period + slotPhase(from) + k / 3) % 1) * 1;
           const [mx, my] = onCurve(c, u);
-          ctx.globalAlpha = 0.9 * Math.sin(u * Math.PI);
-          ctx.fillRect(mx - 2, my - 2, 4, 4);
+          const a = Math.sin(u * Math.PI);
+          ctx.globalAlpha = 0.35 * a;
+          ctx.fillStyle = look.accent;
+          ctx.fillRect(Math.round(mx - 5), Math.round(my - 5), 10, 10);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = look.glow;
+          // A small diamond.
+          ctx.fillRect(Math.round(mx - 1), Math.round(my - 3), 2, 6);
+          ctx.fillRect(Math.round(mx - 3), Math.round(my - 1), 6, 2);
         }
+        // Arrival bloom at the boosted plate, once per period.
+        const v = (t / period + slotPhase(from)) % 1;
+        const p = places[h.slot]!;
+        ctx.globalAlpha = 0.6 * (1 - v);
+        ctx.strokeStyle = look.accent;
+        ctx.lineWidth = 2;
+        ctx.save();
+        ctx.translate(p.x, p.y + 6);
+        ctx.scale(1, 0.45);
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 + v * 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     }
     ctx.globalAlpha = 1;
@@ -509,11 +605,14 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
 
   // --- frame ---------------------------------------------------------------------
 
-  /** Settled turrets that shoot, from the last static draw. */
+  /** Settled turrets that move, from the last static draw. */
   let shooters: { h: HardpointView; m: Mount }[] = [];
 
+  /** Types whose head moves (drawn by the idle layer, not cached). */
+  const liveHead = (type: EmplacementTypeId) => type === 'railgun';
+
   /**
-   * Static layer (our own canvas, above the battery): plates, links, turrets.
+   * Static layer (our own canvas, under the battery): plates, links, turrets.
    * Redrawn only when the ring changes or while a placement animation runs.
    */
   const drawStatic = () => {
@@ -524,6 +623,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
 
     for (const h of hp) plate(places[h.slot]!, h, t);
     links(hp);
+    // Reduced motion: a still ult-ready glow under the turret.
+    if (still)
+      for (const h of hp) if (h.open && h.type && h.ultReady) charged(places[h.slot]!, h, 0);
 
     // Opening flash.
     for (let i = 0; i < places.length; i++) {
@@ -586,7 +688,6 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             ctx.globalCompositeOperation = 'source-over';
           }
           markTag(p, a.mark ?? markOf(h.type), k);
-          if (h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
           continue;
         }
       }
@@ -609,65 +710,14 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           settled = true;
         } else boltDown(p, k);
       }
-      // Settled Resonators draw their orb per frame (it bobs) unless motion is reduced.
-      turret(p, h.type, dy, squash, alpha, markOf(h.type), still || !settled || h.strength <= 0);
+      const moving = settled && !still && h.strength > 0;
+      // A settled live head (the Railgun's recoil) draws per idle step instead.
+      turret(p, h.type, dy, squash, alpha, markOf(h.type), !(moving && liveHead(h.type)));
       markGem(p, h.type);
       chevrons(p, h);
-      if (settled && h.strength > 0) ready.push({ h, m: mountOf(p, h.type) });
+      if (moving) ready.push({ h, m: mountOf(p, h.type) });
     }
     shooters = ready;
-    // Reduced motion: the meters as of this update (live ones draw per frame).
-    if (still) for (const h of hp) if (h.open && h.type) meters(places[h.slot]!, h);
-  };
-
-  /** The Gatling ramp bar or the Prism Lance pips under one plate. */
-  const meters = (p: SlotPlace, h: HardpointView) => {
-    const ctx = active;
-    if (!ctx || !input || h.strength <= 0) return;
-    const y = Math.round(p.y + METER.y);
-    if (h.type === 'gatling') {
-      const gat = input.hardpoints.reduce(
-        (a, x) => a + (x.open && x.type === 'gatling' ? x.strength : 0),
-        0,
-      );
-      const f =
-        gat > 0 ? Math.max(0, Math.min(1, live().gatlingBonus / (gat * caps().rampCap))) : 0;
-      const x = Math.round(p.x - METER.w / 2);
-      ctx.fillStyle = '#1a1428';
-      ctx.fillRect(x - 1, y - 1, METER.w + 2, METER.h + 2);
-      ctx.fillStyle = '#3a3150';
-      ctx.fillRect(x, y, METER.w, METER.h);
-      const fw = Math.round(METER.w * f);
-      if (fw > 0) {
-        ctx.fillStyle = LOOKS.gatling.shade;
-        ctx.fillRect(x, y, fw, METER.h);
-        ctx.fillStyle = LOOKS.gatling.accent;
-        ctx.fillRect(x, y, fw, METER.h - 2);
-        // Hot tip; the whole bar runs white-hot at the cap.
-        ctx.fillStyle = f >= 0.999 ? LOOKS.gatling.glow : '#ffffff';
-        if (f >= 0.999) ctx.fillRect(x, y, fw, 1);
-        ctx.fillRect(x + fw - 2, y, 2, METER.h);
-      }
-    } else if (h.type === 'tesla') {
-      const max = caps().maxStacks;
-      const n = Math.ceil(max / METER.perPip);
-      const stacks = Math.max(0, Math.min(max, live().lanceStacks));
-      const step = METER.pip + METER.gap;
-      const x0 = Math.round(p.x - (n * step - METER.gap) / 2);
-      const look = LOOKS['tesla'];
-      ctx.fillStyle = '#1a1428';
-      ctx.fillRect(x0 - 1, y - 1, n * step - METER.gap + 2, METER.pip + 2);
-      for (let i = 0; i < n; i++) {
-        const fill = Math.max(0, Math.min(1, (stacks - i * METER.perPip) / METER.perPip));
-        const x = x0 + i * step;
-        ctx.fillStyle = fill >= 1 ? '#ffffff' : fill > 0 ? look.accent : '#3a3150';
-        ctx.fillRect(x, y, METER.pip, METER.pip);
-        if (fill >= 1) {
-          ctx.fillStyle = look.accent;
-          ctx.fillRect(x, y + METER.pip - 1, METER.pip, 1);
-        }
-      }
-    }
   };
 
   /** Mark V: a gold glint runs along the trim, once per period, staggered by slot. */
@@ -690,41 +740,55 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     ctx.globalAlpha = 1;
   };
 
-  /** A point on a turret head, in head sprite px from its pivot, rotated with the head. */
-  const onHead = (m: Mount, ux: number, uy: number): [number, number] => {
-    const c = Math.cos(m.aim);
-    const sn = Math.sin(m.aim);
-    const px = HP_PIXEL;
-    return [m.px + (ux * c - uy * sn) * px, m.py + (ux * sn + uy * c) * px];
-  };
-  /** Head rows (relative to the pivot) that hold barrels or rails. */
-  const barrelRows = (type: EmplacementTypeId): number[] => {
-    const head = markLook(type, markOf(type)).head;
-    if (!head) return [];
-    const out: number[] = [];
-    head.rows.forEach((r, y) => {
-      if (/[Gg]{4}/.test(r)) out.push(y + 0.5 - head.pivot.y);
-    });
-    return out;
-  };
   const dot = (x: number, y: number, size: number, color: string, alpha: number) => {
     const ctx = active!;
     ctx.globalAlpha = alpha;
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
   };
-  const gatRamp = (): number => {
-    if (!input) return 0;
-    const gat = input.hardpoints.reduce(
-      (a, x) => a + (x.open && x.type === 'gatling' ? x.strength : 0),
-      0,
-    );
-    return gat > 0 ? Math.max(0, Math.min(1, live().gatlingBonus / (gat * caps().rampCap))) : 0;
+
+  /**
+   * Ult ready: the plinth sits in a charged ring of the type's colour that
+   * breathes, with sparks rising off it. t = 0 draws the still frame.
+   */
+  const charged = (p: SlotPlace, h: HardpointView, t: number) => {
+    const ctx = active;
+    if (!ctx || !h.type) return;
+    const look = LOOKS[h.type];
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5 + slotPhase(h.slot) * 6.283);
+    ctx.save();
+    ctx.translate(p.x, p.y + 10);
+    ctx.scale(1, 0.42);
+    const g = ctx.createRadialGradient(0, 0, 20, 0, 0, 46 + 4 * pulse);
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(0.7, look.accent);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = 0.45 + 0.3 * pulse;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 50, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.7 + 0.3 * pulse;
+    ctx.strokeStyle = look.glow;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 36 + 3 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Sparks rising off the ring (pixel squares).
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.9 + i / 4 + slotPhase(h.slot)) % 1;
+      const a = i * 1.7 + slotPhase(h.slot) * 6.283;
+      const x = p.x + Math.cos(a) * 30;
+      const y = p.y + 10 + Math.sin(a) * 12 - u * 34;
+      dot(x, y, 3, i % 2 ? look.glow : '#ffffff', t === 0 ? 0.8 : Math.sin(u * Math.PI));
+    }
+    ctx.globalAlpha = 1;
   };
 
   /**
-   * Idle life for one settled turret: Mark lights and gem, plus each type's
-   * own motion. A handful of rects per turret, six turrets at most.
+   * Idle life for one settled hardpoint on the ring's own canvas: Mark lights
+   * and gem, the ult-ready glow, and each type's own motion.
    */
   const idle = (p: SlotPlace, h: HardpointView, m: Mount, t: number) => {
     const ctx = active;
@@ -737,6 +801,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const o = plinthOrigin(px);
     const ox = p.x + o.dx;
     const oy = p.y + o.dy;
+    if (h.ultReady) charged(p, h, t);
     // Mark II+: the running lights breathe.
     if (mark >= 2) {
       const a = 0.5 + 0.5 * Math.sin(t * 3.2 + ph * 6.283);
@@ -770,97 +835,192 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
       }
     }
+    const L = markLook(type, mark);
     switch (type) {
-      case 'railgun': {
-        // Capacitor lights fill along both rails as the shot charges.
-        const charge = chargeOf('railgun', h.slot, t, 0);
-        const rows = barrelRows('railgun');
-        for (let i = 0; i < 3; i++) {
-          const lit = charge > (i + 1) / 4;
-          if (!lit) continue;
-          for (const uy of rows) {
-            const [x, y] = onHead(m, 4 + i * 3.5, uy);
-            dot(x, y, 3, i === 2 ? '#ffffff' : look.glow, 0.95);
+      case 'gatling': {
+        // Barrels turn: the light band steps from barrel to barrel; tips heat with the spin.
+        const head = L.head!;
+        const rows = barrelRows(head.rows, head.pivot.y, 9);
+        const gaps = barrelRows(head.rows, head.pivot.y, 9, 'd');
+        const { spin } = spinNow();
+        const step = Math.floor(gatPhase + ph * 3);
+        const x0 = (8 - head.pivot.x) * px;
+        const x1 = (head.rows[0]!.length - 1 - head.pivot.x) * px;
+        withHead(m, 0, (c) => {
+          rows.forEach((uy, i) => {
+            const lit = (step + i) % 3 === 0;
+            c.fillStyle = lit ? '#ffffff' : '#9aa5bd';
+            c.globalAlpha = lit ? 0.85 : 0.5;
+            c.fillRect(x0, Math.round(uy * px - px / 2), x1 - x0, 1);
+          });
+          gaps.forEach((uy, i) => {
+            c.globalAlpha = (step + i) % 3 === 1 ? 0.5 : 0;
+            c.fillStyle = '#7f8aa3';
+            c.fillRect(x0, Math.round(uy * px - 1), x1 - x0, 2);
+          });
+          if (spin > 0.05) {
+            // Red at half spin, orange, white-hot at full.
+            const col = spin >= 0.999 ? '#fff1b0' : spin > 0.6 ? '#ffb347' : '#ff4a2a';
+            for (const uy of rows) {
+              c.globalAlpha = 0.35 + 0.65 * spin;
+              c.fillStyle = col;
+              c.fillRect(x1 - px * 2, Math.round(uy * px - px / 2), px * 2, px);
+              if (spin >= 0.999) {
+                c.globalAlpha = 0.35;
+                c.fillStyle = '#ff6a3a';
+                c.fillRect(x1 - px * 3, Math.round(uy * px - px), px * 4, px * 2);
+              }
+            }
           }
-        }
+        });
         break;
       }
-      case 'gatling': {
-        // Barrel tips heat from orange to white with the spin-up.
-        const ramp = gatRamp();
-        if (ramp <= 0.05) break;
-        const head = markLook('gatling', mark).head!;
-        const tip = look.muzzleX - 2.5 - head.pivot.x;
-        const col = ramp >= 0.999 ? '#fff1b0' : ramp > 0.6 ? '#ffb347' : '#ff7a2a';
-        for (const uy of barrelRows('gatling')) {
-          const [x, y] = onHead(m, tip, uy);
-          dot(x, y, 4, col, 0.35 + 0.6 * ramp);
-        }
+      case 'railgun': {
+        // The head (with its recoil slide), then the coils filling toward the shot.
+        const since = clock - railFired;
+        const recoil =
+          since < TIMING.railgun.recoil ? 4 * px * (1 - since / TIMING.railgun.recoil) ** 2 : 0;
+        turret(p, type, 0, 1, 1, mark, true, Math.round(recoil));
+        // Only the head was needed; the base is already in the cache (drawn again, same pixels).
+        const head = L.head!;
+        const cols = coilCols(head.rows, head.pivot.y);
+        const fill = railFill(railInS(), caps().railPeriodS);
+        const lit = Math.floor(fill * (cols.length + 0.999));
+        withHead(m, -Math.round(recoil), (c) => {
+          cols.forEach((cx, i) => {
+            if (i >= lit) return;
+            const full = fill > 0.92;
+            c.globalAlpha = 1;
+            c.fillStyle = full ? '#ffffff' : look.accent;
+            c.fillRect((cx - head.pivot.x) * px, -px, px, px * 2);
+            c.globalAlpha = 0.35;
+            c.fillStyle = look.glow;
+            c.fillRect((cx - head.pivot.x) * px - 2, -px - 2, px + 4, px * 2 + 4);
+          });
+        });
         break;
       }
       case 'orbital': {
-        // Vents puff steam for a moment after each launch.
-        const period = TIMING.orbital.period;
-        const since = ((t / period + ph) % 1) * period - (period - TIMING.orbital.flight);
-        if (since < 0 || since > 0.7) break;
-        const k = since / 0.7;
-        for (const side of [-1, 1]) {
-          const x = p.x + side * (20 + k * 6);
-          const y = m.by + 5 * px - k * 22;
-          ctx.globalAlpha = 0.55 * (1 - k);
-          ctx.fillStyle = '#d9d2ea';
-          ctx.beginPath();
-          ctx.arc(x, y, 3 + k * 5, 0, Math.PI * 2);
-          ctx.fill();
+        // The feed tip blinks, and a dotted marker climbs from it into the sky.
+        const u = (t * 0.8 + ph) % 1;
+        dot(m.px, m.py, 9, look.accent, 0.35 * (1 - u));
+        dot(m.px, m.py, 3, '#ffffff', u < 0.15 ? 1 : 0.5);
+        for (let i = 0; i < 4; i++) {
+          const k = (u + i / 4) % 1;
+          dot(m.px, m.py - 8 - k * 30, 2, look.glow, 0.7 * (1 - k));
         }
         break;
       }
       case 'smelter': {
-        // A beacon blinks on the dish rim.
-        const u = (t * 1.1 + ph) % 1;
-        if (u > 0.22) break;
-        const head = markLook('smelter', mark).head!;
-        const [x, y] = onHead(m, 7 - head.pivot.x, 1.5 - head.pivot.y);
-        dot(x, y, 11, look.accent, 0.3);
-        dot(x, y, 4, '#ffffff', 1);
+        // Furnace mouth flickers, molten bubbles on the crucible, smoke from the chimney.
+        const f = 0.55 + 0.45 * Math.sin(t * 9 + ph * 6.283) * Math.sin(t * 5.3);
+        ctx.globalAlpha = 0.3 + 0.5 * f;
+        ctx.fillStyle = look.glow;
+        ctx.fillRect(m.bx + 5 * px, m.by + 7 * px, 4 * px, 3 * px);
+        ctx.globalAlpha = 0.25 * f;
+        ctx.fillStyle = look.accent;
+        ctx.fillRect(m.bx + 3 * px, m.by + 6.5 * px, 8 * px, 4 * px);
+        const bub = (t * 1.7 + ph) % 1;
+        dot(
+          m.bx + (3 + Math.floor(bub * 4)) * px + 1,
+          m.by + 3 * px - bub * 6,
+          3,
+          '#ffffff',
+          1 - bub,
+        );
+        for (let i = 0; i < 2; i++) {
+          const k = (t * 0.45 + i / 2 + ph) % 1;
+          ctx.globalAlpha = 0.45 * (1 - k);
+          ctx.fillStyle = '#b8afc9';
+          ctx.beginPath();
+          ctx.arc(m.bx + 11.5 * px + k * 6, m.by - k * 26, 3 + k * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         break;
       }
       case 'beacon': {
-        // The orb bobs and breathes between the prongs.
-        const bob = Math.sin(t * 2.4 + ph * 6.283) * 2.5;
-        const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + ph * 6.283);
-        const y = m.py + bob;
-        ctx.globalAlpha = 0.2 + 0.15 * pulse;
+        // The crystal breathes; light runs up the spire.
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3.4 + ph * 6.283);
+        ctx.globalAlpha = 0.18 + 0.18 * pulse;
         ctx.fillStyle = look.glow;
         ctx.beginPath();
-        ctx.arc(m.px, y, 10 + 2 * pulse + (mark - 1) * 0.6, 0, Math.PI * 2);
+        ctx.arc(m.px, m.py + 3 * px, 12 + 3 * pulse + (mark - 1), 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = look.accent;
-        ctx.beginPath();
-        ctx.arc(m.px, y, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = look.glow;
-        ctx.beginPath();
-        ctx.arc(m.px, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(m.px - 3), Math.round(y - 3), 2, 2);
+        const u = (t / 1.6 + ph) % 1;
+        const y = m.by + (8 - u * 7) * px;
+        dot(m.bx + 6.5 * px, y, 3, '#ffffff', Math.sin(u * Math.PI));
+        dot(m.px, m.py - 2, 4 + 2 * pulse, '#ffffff', 0.6 + 0.4 * pulse);
         break;
       }
       case 'tesla': {
-        // Light runs up the crystal now and then.
-        const u = (t / 2.4 + ph) % 1;
-        if (u > 0.22) break;
-        const k = u / 0.22;
-        const x = m.bx + (4 + k * 4) * px;
-        const y = m.by + (3.5 - k * 2.5) * px;
-        dot(x, y, 6, look.glow, 0.5 * Math.sin(k * Math.PI));
-        dot(x, y, 3, '#ffffff', Math.sin(k * Math.PI));
+        // The orb glows and crackles with tiny arcs.
+        const pulse = 0.5 + 0.5 * Math.sin(t * 7 + ph * 6.283);
+        ctx.globalAlpha = 0.25 + 0.25 * pulse;
+        ctx.fillStyle = look.accent;
+        ctx.beginPath();
+        ctx.arc(m.px, m.py, 9 + 3 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < 2 + (mark >= 3 ? 1 : 0); i++) {
+          const a = Math.random() * Math.PI * 2;
+          let x = m.px + Math.cos(a) * 5;
+          let y = m.py + Math.sin(a) * 5;
+          ctx.moveTo(x, y);
+          for (let k = 0; k < 3; k++) {
+            x += Math.cos(a) * 4 + (Math.random() - 0.5) * 6;
+            y += Math.sin(a) * 4 + (Math.random() - 0.5) * 6;
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
         break;
       }
     }
     ctx.globalAlpha = 1;
+  };
+
+  /** Turret battery spots near a point (Tesla arc targets), nearest first. */
+  const nearestTurrets = (x: number, y: number, n: number): [number, number][] => {
+    const mines = Math.max(0, Math.floor(liveNow.mines));
+    if (turretSpots.mines !== mines) {
+      const lay = mines > 0 ? layoutTurrets(Math.min(mines, 400)) : null;
+      turretSpots = {
+        mines,
+        pts: lay ? lay.places.map((q): [number, number] => [q.px, q.py]) : [],
+      };
+    }
+    if (!turretSpots.pts.length) return [];
+    return turretSpots.pts
+      .map((q) => [q, (q[0] - x) ** 2 + (q[1] - y) ** 2] as const)
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, n)
+      .map((e) => e[0]);
+  };
+
+  /** A jagged lightning path from (x0, y0) to (x1, y1). */
+  const bolt = (x0: number, y0: number, x1: number, y1: number, jag: number): number[] => {
+    const pts = [x0, y0];
+    const n = 6;
+    const nx = -(y1 - y0);
+    const ny = x1 - x0;
+    const nl = Math.hypot(nx, ny) || 1;
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      const off = (Math.random() - 0.5) * jag;
+      pts.push(x0 + (x1 - x0) * k + (nx / nl) * off, y0 + (y1 - y0) * k + (ny / nl) * off);
+    }
+    pts.push(x1, y1);
+    return pts;
+  };
+  const strokePath = (pts: readonly number[]) => {
+    const ctx = active!;
+    ctx.beginPath();
+    ctx.moveTo(pts[0]!, pts[1]!);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!);
+    ctx.stroke();
   };
 
   /** Per-frame layer (the turret renderer's fx canvas, above the turrets and this ring): shots and particles. */
@@ -868,47 +1028,89 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const ctx = active;
     if (!ctx || !input) return;
     const t = clock;
-    linkMotes(input.hardpoints, t);
+    linkPulses(input.hardpoints, t);
+    // Railgun slug: one wrap of railgunInS fires every Railgun at once.
+    const inS = railInS();
+    const slugNow = railLast !== null && inS > railLast + 0.05;
+    railLast = inS;
+    if (slugNow) railFired = clock;
+    const boss = liveNow.boss;
+    const orbitalStrike = boss && clock >= orbitalNext;
+    if (orbitalStrike) orbitalNext = clock + TIMING.orbital.strike;
+    const teslaRoll = clock >= teslaNext;
+    if (teslaRoll) {
+      teslaNext = clock + TIMING.tesla.reroll;
+      arcs = [];
+    }
     for (const f of shooters) {
-      const p = places[f.h.slot]!;
-      meters(p, f.h);
-      glint(p, f.h, t);
-      const charge = chargeOf(f.h.type!, f.h.slot, t, live().lanceStacks);
-      if (charge > 0) {
-        const look = LOOKS[f.h.type!];
-        ctx.fillStyle = look.glow;
-        ctx.globalAlpha = Math.min(1, charge);
-        ctx.beginPath();
-        ctx.arc(f.m.mx, f.m.my, 2 + charge * 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      fire(f.h, f.m, t, dt);
+      glint(places[f.h.slot]!, f.h, t);
+      fire(f.h, f.m, t, dt, { slugNow, orbitalStrike, teslaRoll });
     }
 
-    // Tracers: an amber streak with a hot core.
+    // Tesla arcs (built this frame or kept from the last re-roll).
+    if (arcs.length) {
+      const look = LOOKS.tesla;
+      const k = (teslaNext - clock) / TIMING.tesla.reroll;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = 0.45 * k + 0.2;
+      ctx.strokeStyle = look.accent;
+      ctx.lineWidth = 5;
+      for (const a of arcs) strokePath(a);
+      ctx.globalAlpha = 0.6 + 0.4 * k;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      for (const a of arcs) strokePath(a);
+      ctx.globalAlpha = 1;
+    }
+
+    // Railgun slugs: a white tracer with a blue sheath, fading fast.
+    if (slugs.length) {
+      slugs = slugs.filter((sl) => {
+        sl.life -= dt;
+        if (sl.life <= 0) return false;
+        const k = 1 - sl.life / TIMING.railgun.slug;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.strokeStyle = LOOKS.railgun.accent;
+        ctx.lineWidth = 12 * sl.power * (1 - k * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(sl.x0, sl.y0);
+        ctx.lineTo(sl.x1, sl.y1);
+        ctx.stroke();
+        ctx.globalAlpha = 1 - k;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, 4 * sl.power * (1 - k));
+        ctx.stroke();
+        return true;
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Gatling tracers: a red streak with a hot core (white-hot at full spin).
     if (tracers.length) {
       const outer = new Path2D();
       const inner = new Path2D();
       const step = TIMING.gatling.speed * dt;
+      let hot = false;
       tracers = tracers.filter((tr) => {
         tr.left -= step;
         tr.x += tr.dx * step;
         tr.y += tr.dy * step;
         if (tr.left <= 0) {
-          gatCount[tr.slot] = (gatCount[tr.slot] ?? 0) + 1;
-          if (gatCount[tr.slot]! % 3 === 0) cb.onBolt?.(tr.x, tr.y);
+          if (Math.random() < 0.34) cb.onBolt?.(tr.x, tr.y);
           chip({
             x: tr.x,
             y: tr.y,
             vx: -tr.dx * 80 + (Math.random() - 0.5) * 80,
             vy: -tr.dy * 80 - 40,
             life: 0.25,
-            color: LOOKS.gatling.accent,
+            color: LOOKS.gatling.glow,
             size: 2,
           });
           return false;
         }
+        hot ||= tr.hot;
         outer.moveTo(tr.x - tr.dx * 14, tr.y - tr.dy * 14);
         outer.lineTo(tr.x, tr.y);
         inner.moveTo(tr.x - tr.dx * 7, tr.y - tr.dy * 7);
@@ -917,12 +1119,43 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       });
       const gm = markOf('gatling');
       ctx.lineCap = 'butt';
-      ctx.strokeStyle = LOOKS.gatling.accent;
+      ctx.strokeStyle = hot ? '#ff7a2a' : LOOKS.gatling.accent;
       ctx.lineWidth = 4 + (gm >= 3 ? 1 : 0) + (gm >= 5 ? 1 : 0);
       ctx.stroke(outer);
-      ctx.strokeStyle = gm >= 5 ? '#fff1b0' : '#ffffff';
+      ctx.strokeStyle = hot || gm >= 5 ? '#fff1b0' : '#ffffff';
       ctx.lineWidth = 2;
       ctx.stroke(inner);
+    }
+
+    // Smelter ingots: gold bars that pop out, bounce once and fade.
+    if (ingots.length) {
+      ingots = ingots.filter((g) => {
+        g.life -= dt;
+        if (g.life <= 0) return false;
+        g.vy += 520 * dt;
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        if (g.y > g.floor && g.vy > 0) {
+          g.y = g.floor;
+          g.vy *= -0.35;
+          g.vx *= 0.5;
+          g.spin = 0;
+        }
+        ctx.globalAlpha = Math.min(1, g.life * 3);
+        const x = Math.round(g.x);
+        const y = Math.round(g.y);
+        const tilt = g.spin > 0 && Math.floor(g.life * 12) % 2 === 0;
+        ctx.fillStyle = '#1a1428';
+        ctx.fillRect(x - 6, y - 4, 12, 7);
+        ctx.fillStyle = '#b8862b';
+        ctx.fillRect(x - 5, y - 3, 10, 5);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(x - (tilt ? 5 : 3), y - 3, tilt ? 8 : 6, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - 2, y - 3, 2, 1);
+        return true;
+      });
+      ctx.globalAlpha = 1;
     }
 
     // Rings.
@@ -942,7 +1175,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       ctx.globalAlpha = 1;
     }
 
-    // Chips and puffs.
+    // Chips, casings and puffs.
     if (chips.length) {
       chips = chips.filter((c) => {
         c.life -= dt;
@@ -959,23 +1192,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     }
   };
 
-  const shot = (type: EmplacementTypeId, h: HardpointView) =>
+  const shot = (type: EmplacementTypeId, h: HardpointView, ramp = 0) =>
     cb.onShot?.(type, {
-      ramp: Math.min(1, Math.max(0, live().gatlingBonus)),
-      stacks: live().lanceStacks,
+      ramp,
+      stacks: 0,
       gain: Math.min(1, 0.5 + 0.5 * h.strength),
     });
-
-  const chargeOf = (type: EmplacementTypeId, slot: number, t: number, stacks: number): number => {
-    if (still) return 0;
-    if (type === 'railgun') {
-      const u = ((t / TIMING.railgun.period + slotPhase(slot)) % 1) * TIMING.railgun.period;
-      const left = TIMING.railgun.period - u;
-      return left < TIMING.railgun.charge ? 1 - left / TIMING.railgun.charge : 0;
-    }
-    if (type === 'tesla') return 0.35 + 0.65 * Math.min(1, stacks / caps().maxStacks);
-    return 0;
-  };
 
   const boltDown = (p: SlotPlace, k: number) => {
     const ctx = active;
@@ -1000,74 +1222,31 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     });
   };
 
-  /** Shots for one settled turret. Damage types call onBolt where the shot lands. */
-  const fire = (h: HardpointView, m: Mount, t: number, dt: number) => {
+  /** Shots and live effects for one settled hardpoint. Damage types call onBolt where the shot lands. */
+  const fire = (
+    h: HardpointView,
+    m: Mount,
+    t: number,
+    dt: number,
+    ev: { slugNow: boolean; orbitalStrike: boolean; teslaRoll: boolean },
+  ) => {
     const ctx = active;
     if (!ctx || !h.type) return;
     const look = LOOKS[h.type];
-    // Shots grow with the Armory Mark; Mark IV+ adds a second layer per type.
+    // Shots grow with the Armory Mark.
     const mk = markOf(h.type);
     const power = Math.min(1.4, 0.55 + 0.45 * h.strength) * (1 + 0.12 * (mk - 1));
     const slot = h.slot;
-    const cycleOf = (period: number) => t / period + slotPhase(slot);
-    const crossed = (period: number): { c: number; u: number; hit: boolean } => {
-      const c = cycleOf(period);
-      const cyc = Math.floor(c);
-      const prev = lastCycle[slot];
-      lastCycle[slot] = cyc;
-      return { c, u: c - cyc, hit: prev !== undefined && cyc > prev };
-    };
     switch (h.type) {
-      case 'railgun': {
-        const { u, hit } = crossed(TIMING.railgun.period);
-        const since = u * TIMING.railgun.period;
-        if (hit) {
-          shot('railgun', h);
-          cb.onBolt?.(m.hx, m.hy);
-          ring({
-            x: m.hx,
-            y: m.hy,
-            r0: 4,
-            r1: 30 * power,
-            life: 0.3,
-            max: 0.3,
-            color: look.glow,
-            width: 4,
-          });
-          spray(m.hx, m.hy, 8, look.accent, 160);
-        }
-        if (since < TIMING.railgun.beam) {
-          const k = since / TIMING.railgun.beam;
-          if (mk >= 4) {
-            ctx.globalAlpha = 0.35 * (1 - k);
-            ctx.lineCap = 'round';
-            ctx.strokeStyle = look.glow;
-            ctx.lineWidth = 22 * power * (1 - k * 0.5);
-            ctx.beginPath();
-            ctx.moveTo(m.mx, m.my);
-            ctx.lineTo(m.hx, m.hy);
-            ctx.stroke();
-          }
-          beam(m, look.accent, '#ffffff', 10 * power, k);
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 1 - k;
-          ctx.beginPath();
-          ctx.arc(m.hx, m.hy, 10 * power * (1 - k) + 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        break;
-      }
       case 'gatling': {
-        const interval = Math.max(
-          TIMING.gatling.minInterval,
-          TIMING.gatling.interval / (1 + Math.max(0, live().gatlingBonus)),
-        );
+        const { spin, mult } = spinNow();
+        const interval = Math.max(TIMING.gatling.minInterval, TIMING.gatling.perMult / mult);
         gatAcc[slot] = (gatAcc[slot] ?? 0) + dt;
+        let n = 0;
         while (gatAcc[slot] >= interval) {
           gatAcc[slot] -= interval;
           if (tracers.length >= MAX_TRACERS) continue;
-          shot('gatling', h);
+          n++;
           const j = (Math.random() - 0.5) * 8;
           const ex = m.hx + (-m.hy / 30) * j;
           const ey = m.hy + (m.hx / 30) * j;
@@ -1078,22 +1257,88 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             dx: (ex - m.mx) / len,
             dy: (ey - m.my) / len,
             left: len,
-            slot,
+            hot: spin >= 0.999,
           });
+          // A brass casing flicks out of the side.
+          if (Math.random() < 0.5) {
+            const side = Math.cos(m.aim) >= 0 ? -1 : 1;
+            chip({
+              x: m.px,
+              y: m.py,
+              vx: side * (40 + Math.random() * 50),
+              vy: -90 - Math.random() * 60,
+              life: 0.5,
+              color: Math.random() < 0.5 ? '#ffcf4a' : '#b5832a',
+              size: 2,
+            });
+          }
         }
-        // Muzzle flicker.
+        if (n > 0) shot('gatling', h, spin);
+        // Muzzle flash.
         if (Math.random() < 0.6) {
+          ctx.fillStyle = spin >= 0.999 ? '#fff1b0' : look.glow;
+          const r = 3 + Math.round(spin * 2);
+          ctx.fillRect(m.mx - r, m.my - r, r * 2, r * 2);
+        }
+        break;
+      }
+      case 'railgun': {
+        const fill = railFill(railInS(), caps().railPeriodS);
+        const left = (1 - fill) * caps().railPeriodS;
+        if (left < TIMING.railgun.charge && !ev.slugNow) {
+          // Charge glow building at the muzzle.
+          const k = 1 - left / TIMING.railgun.charge;
+          ctx.globalAlpha = k;
           ctx.fillStyle = look.glow;
-          ctx.fillRect(m.mx - 3, m.my - 3, 6, 6);
+          ctx.beginPath();
+          ctx.arc(m.mx, m.my, 2 + k * 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        if (ev.slugNow) {
+          shot('railgun', h);
+          cb.onBolt?.(m.hx, m.hy);
+          slugs.push({ x0: m.mx, y0: m.my, x1: m.hx, y1: m.hy, life: TIMING.railgun.slug, power });
+          ring({
+            x: m.hx,
+            y: m.hy,
+            r0: 4,
+            r1: 30 * power,
+            life: 0.3,
+            max: 0.3,
+            color: look.glow,
+            width: 4,
+          });
+          ring({
+            x: m.mx,
+            y: m.my,
+            r0: 2,
+            r1: 12,
+            life: 0.2,
+            max: 0.2,
+            color: '#ffffff',
+            width: 2,
+          });
+          spray(m.hx, m.hy, 8, look.accent, 160);
         }
         break;
       }
       case 'orbital': {
-        const { u, hit } = crossed(TIMING.orbital.period);
-        const since = u * TIMING.orbital.period;
-        const lift = Math.abs(m.px) < 8 ? 24 : 70;
-        if (hit) {
-          cb.onShellLand?.();
+        if (!liveNow.boss) break;
+        // Boss fight: the sky beam is lit from the dish up off the stage, and gold strikes fall on the lode.
+        const k = 0.75 + 0.25 * Math.sin(t * 14);
+        const top = -STAGE.h / 2;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.35 * k;
+        ctx.fillStyle = look.accent;
+        ctx.fillRect(Math.round(m.px - 5), top, 10, Math.round(m.py - top));
+        ctx.globalAlpha = 0.9 * k;
+        ctx.fillStyle = look.glow;
+        ctx.fillRect(Math.round(m.px - 2), top, 4, Math.round(m.py - top));
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        const since = (TIMING.orbital.strike - (orbitalNext - clock)) % TIMING.orbital.strike;
+        if (ev.orbitalStrike) {
           cb.onBolt?.(m.hx, m.hy);
           ring({
             x: m.hx,
@@ -1105,179 +1350,40 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
             color: look.accent,
             width: 5,
           });
-          ring({
-            x: m.hx,
-            y: m.hy,
-            r0: 2,
-            r1: 22 * power,
-            life: 0.25,
-            max: 0.25,
-            color: '#ffffff',
-            width: 3,
-          });
-          if (mk >= 4)
-            ring({
-              x: m.hx,
-              y: m.hy,
-              r0: 10,
-              r1: 56 * power,
-              life: 0.55,
-              max: 0.55,
-              color: mk >= 5 ? '#ffd166' : look.glow,
-              width: 2,
-            });
-          spray(m.hx, m.hy, 12 + (mk - 1) * 2, look.glow, 200, 90);
+          spray(m.hx, m.hy, 10, look.glow, 180, 80);
         }
-        // The flight ends exactly as the cycle rolls over (the hit above).
-        const flightStart = TIMING.orbital.period - TIMING.orbital.flight;
-        const prevSince = since - dt;
-        if (since >= flightStart && prevSince < flightStart) shot('orbital', h);
-        // Launch puff at the muzzle.
-        const fromLaunch = since - flightStart;
-        if (fromLaunch >= 0 && fromLaunch < 0.12) {
-          ctx.globalAlpha = 1 - fromLaunch / 0.12;
-          ctx.fillStyle = '#e6e0f0';
-          ctx.beginPath();
-          ctx.arc(m.mx, m.my, 5 + fromLaunch * 60, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        if (since >= flightStart) {
-          const k = (since - flightStart) / TIMING.orbital.flight;
-          ctx.fillStyle = look.glow;
-          for (let i = 1; i <= 3; i++) {
-            const [tx, ty] = lobPoint(m, Math.max(0, k - i * 0.05), lift);
-            ctx.globalAlpha = 0.5 - i * 0.13;
-            ctx.fillRect(tx - 1.5, ty - 1.5, 3, 3);
-          }
-          ctx.globalAlpha = 1;
-          const [sx, sy] = lobPoint(m, k, lift);
-          ctx.fillStyle = '#1a1428';
-          ctx.fillRect(sx - 4, sy - 4, 8, 8);
+        if (since < TIMING.orbital.fall) {
+          // The strike column: a gold bar from the top of the stage onto the lode.
+          const u = since / TIMING.orbital.fall;
+          ctx.globalAlpha = 1 - u;
           ctx.fillStyle = look.accent;
-          ctx.fillRect(sx - 3, sy - 3, 6, 6);
+          ctx.fillRect(
+            Math.round(m.hx - 6 * power),
+            top,
+            Math.round(12 * power),
+            Math.round(m.hy - top),
+          );
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(sx - 2, sy - 3, 2, 2);
-        }
-        break;
-      }
-      case 'smelter': {
-        const { u, hit } = crossed(TIMING.smelter.period);
-        const since = u * TIMING.smelter.period;
-        if (hit) {
-          shot('smelter', h);
-          // Survey sparkle on the gem (no damage).
-          for (let i = 0; i < 4; i++)
-            chip({
-              x: m.hx + (Math.random() - 0.5) * 30,
-              y: m.hy + (Math.random() - 0.5) * 30,
-              vx: 0,
-              vy: -30,
-              life: 0.5,
-              color: look.glow,
-              size: 3,
-            });
-        }
-        if (since < TIMING.smelter.ping) {
-          const k = since / TIMING.smelter.ping;
-          const a = Math.atan2(m.hy - m.my, m.hx - m.mx);
-          const len = Math.hypot(m.hx - m.mx, m.hy - m.my) * Math.min(1, k * 2);
-          const wedge = 0.22 + 0.04 * (mk - 1);
-          ctx.globalAlpha = 0.35 * (1 - k);
-          ctx.fillStyle = look.accent;
-          ctx.beginPath();
-          ctx.moveTo(m.mx, m.my);
-          ctx.arc(m.mx, m.my, len, a - wedge, a + wedge);
-          ctx.closePath();
-          ctx.fill();
-          ctx.globalAlpha = 0.9 * (1 - k);
-          ctx.strokeStyle = look.glow;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(m.mx, m.my, len, a - wedge, a + wedge);
-          ctx.stroke();
+          ctx.fillRect(Math.round(m.hx - 2), top, 4, Math.round(m.hy - top));
           ctx.globalAlpha = 1;
-        }
-        break;
-      }
-      case 'beacon': {
-        const { hit } = crossed(TIMING.beacon.period);
-        if (hit) {
-          const p = places[slot]!;
-          const top = mountOf(p, 'beacon');
-          ring({
-            x: top.px,
-            y: top.py,
-            r0: 6,
-            r1: 34,
-            life: 0.9,
-            max: 0.9,
-            color: look.accent,
-            width: 2,
-          });
-          if (mk >= 3)
-            ring({
-              x: top.px,
-              y: top.py,
-              r0: 2,
-              r1: 20 + mk * 4,
-              life: 0.6,
-              max: 0.6,
-              color: look.glow,
-              width: 1 + (mk >= 5 ? 1 : 0),
-            });
         }
         break;
       }
       case 'tesla': {
-        const stacks = live().lanceStacks;
-        const period = TIMING.prismLance.period / (1 + Math.min(1, stacks / caps().maxStacks));
-        const { u, hit } = crossed(period);
-        const since = u * period;
-        if (hit) {
-          shot('tesla', h);
-          cb.onBolt?.(m.hx, m.hy);
-          spray(m.hx, m.hy, 6, '#ffffff', 140);
-        }
-        if (since < TIMING.prismLance.beam) {
-          const k = since / TIMING.prismLance.beam;
-          // White beam that fans into three colours and meets on the gem.
-          const sx = m.mx + (m.hx - m.mx) * 0.4;
-          const sy = m.my + (m.hy - m.my) * 0.4;
-          const nx = -(m.hy - m.my);
-          const ny = m.hx - m.mx;
-          const nl = Math.hypot(nx, ny) || 1;
-          ctx.globalAlpha = 1 - k;
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 5 * power;
-          ctx.beginPath();
-          ctx.moveTo(m.mx, m.my);
-          ctx.lineTo(sx, sy);
-          ctx.stroke();
-          const cols =
-            mk >= 4
-              ? ['#ff4d6d', '#ffd84d', '#4dffb5', '#4d8bff', '#c44dff']
-              : ['#ff4d6d', '#4dffb5', '#4d8bff'];
-          const mid = (cols.length - 1) / 2;
-          cols.forEach((col, i) => {
-            const off = (i - mid) * (mk >= 4 ? 6 : 9);
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 3 * power;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.quadraticCurveTo(
-              (sx + m.hx) / 2 + (nx / nl) * off,
-              (sy + m.hy) / 2 + (ny / nl) * off,
-              m.hx,
-              m.hy,
-            );
-            ctx.stroke();
-          });
-          ctx.globalAlpha = 1;
+        if (!ev.teslaRoll) break;
+        // New arcs from the orb to the nearest turrets (or into the air before there are any).
+        const n = teslaArcs(liveNow.mines);
+        const targets = nearestTurrets(m.px, m.py, n + 2);
+        for (let i = 0; i < n; i++) {
+          const q = targets.length
+            ? targets[Math.floor(Math.random() * targets.length)]!
+            : ([m.px + m.hx * 0.5, m.py + m.hy * 0.5] as [number, number]);
+          if (Math.random() < 0.25) continue;
+          arcs.push(bolt(m.px, m.py, q[0], q[1], 14));
         }
         break;
       }
+      // Smelter ingots come from lodeBreak; Beacon pulses come from linkPulses.
     }
   };
 
@@ -1365,6 +1471,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const paint = (fxCtx: CanvasRenderingContext2D, dt: number) => {
     lastPaint = performance.now();
     clock += dt;
+    liveNow = cb.live?.() ?? NO_LIVE;
+    if (liveNow.railgunInS === null) {
+      railLocal -= dt;
+      if (railLocal <= 0) railLocal += caps().railPeriodS;
+    }
+    gatPhase += dt * 3 * spinNow().mult;
     const redrew = dirty || anyAnim();
     if (redrew) redrawStatic();
     drawIdle(clock, redrew);
@@ -1375,7 +1487,14 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     fxCtx.restore();
     active = own;
     // Nothing left to animate (no shooters, no particles): stop costing the turret frame.
-    if (!needsFx() && !chips.length && !rings.length && !tracers.length)
+    if (
+      !needsFx() &&
+      !chips.length &&
+      !rings.length &&
+      !tracers.length &&
+      !ingots.length &&
+      !slugs.length
+    )
       stageOverlay.layers.delete(paint);
   };
   // No turret frames (no battery drawn): finish any placement animation at once.
@@ -1426,11 +1545,45 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         chips = [];
         rings = [];
         tracers = [];
+        ingots = [];
+        slugs = [];
+        arcs = [];
       }
       still = nextStill;
       redrawStatic();
-      if (still || false) stageOverlay.layers.delete(paint);
+      if (still) stageOverlay.layers.delete(paint);
       else stageOverlay.layers.add(paint);
+    },
+    lodeBreak() {
+      if (still || !input) return;
+      for (const f of shooters) {
+        if (f.h.type !== 'smelter') continue;
+        const n = 1 + Math.min(2, Math.floor(f.h.strength + 0.5));
+        for (let i = 0; i < n && ingots.length < MAX_INGOTS; i++) {
+          const out = f.m.px < 0 ? -1 : 1;
+          ingots.push({
+            x: f.m.px,
+            y: f.m.py,
+            vx: (i - (n - 1) / 2) * 50 + out * 25,
+            vy: -170 - Math.random() * 60,
+            floor: places[f.h.slot]!.y + 16,
+            life: 1.1,
+            spin: 1,
+          });
+        }
+        spray(f.m.px, f.m.py, 6, LOOKS.smelter.glow, 110, 60);
+        ring({
+          x: f.m.px,
+          y: f.m.py,
+          r0: 3,
+          r1: 20,
+          life: 0.3,
+          max: 0.3,
+          color: LOOKS.smelter.accent,
+          width: 3,
+        });
+      }
+      if (!stageOverlay.layers.has(paint)) stageOverlay.layers.add(paint);
     },
     destroy() {
       stageOverlay.layers.delete(paint);
@@ -1501,6 +1654,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   }
 }
 
+/** Four bolt heads inset in the plate's corners. */
 /** Four bolt heads inset in the plate's corners. */
 function boltSpots(x: number, y: number, w: number, h: number): [number, number][] {
   return [

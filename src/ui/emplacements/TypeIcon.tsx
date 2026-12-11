@@ -94,16 +94,6 @@ export function TypeIcon({
           ))}
         </g>
       )}
-      {type === 'beacon' && (
-        <circle
-          cx={look.base.pivot.x}
-          cy={look.base.pivot.y}
-          r={2}
-          fill={look.glow}
-          stroke={look.accent}
-          stroke-width={1}
-        />
-      )}
     </svg>
   );
 }

@@ -57,13 +57,17 @@ describe('ring layout', () => {
     }
   });
 
-  it('aimed heads point at the gem; mortars on the sides tilt up to lob', () => {
-    const railgun = mountFor(places[1]!, 'railgun');
-    const toGem = Math.atan2(-railgun.py, -railgun.px);
-    expect(railgun.aim).toBeCloseTo(toGem, 5);
-    const orbital = mountFor(places[1]!, 'orbital');
-    expect(Math.sin(orbital.aim)).toBeLessThan(0);
-    expect(Math.cos(orbital.aim)).toBeLessThan(0);
+  it('aimed heads point at the gem; fixed types keep aim 0 but still hit the gem', () => {
+    for (const t of ['railgun', 'gatling'] as const) {
+      const m = mountFor(places[1]!, t);
+      expect(m.aim).toBeCloseTo(Math.atan2(-m.py, -m.px), 5);
+    }
+    for (const t of ['orbital', 'smelter', 'beacon', 'tesla'] as const) {
+      const m = mountFor(places[1]!, t);
+      expect(m.aim).toBe(0);
+      expect(LOOKS[t].head).toBeNull();
+      expect(Math.hypot(m.hx, m.hy)).toBeCloseTo(HIT_RADIUS, 5);
+    }
   });
 });
 

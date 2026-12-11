@@ -1,27 +1,29 @@
 /**
- * Hardpoint turret sprites (3x pixel scale on the Mine stage). Each type has
- * its own base and head so the six read apart by silhouette alone:
- * Lancer = twin-rail railgun, Gatling = triple-barrel drum, Mortar = squat
- * bunker with a fat tube lobbing upward, Prospector = tripod with a dish,
- * Resonator = tuning-fork pylon (no head: an orb floats between the prongs),
- * Prism Lance = crystal emitter.
+ * Hardpoint turret sprites (3x pixel scale on the Mine stage), hardpoint
+ * redesign (H2). Six designs that read apart by silhouette alone:
+ * Gatling = six-barrel rotary on a brass ammo box, Railgun = long twin-rail
+ * cannon with coils in the breech, Orbital = squat uplink dish on gold panels,
+ * Smelter = crucible on a brick furnace with a chimney, Beacon = crystal
+ * spire with side shards, Tesla Coil = copper coil under a crackling orb.
+ * Only the Gatling and the Railgun have heads that turn toward the lode; the
+ * other four are fixed and their motion is drawn live by ring-render.ts.
  *
  * Grid letters: K outline, G/g metal light/shade, d dark metal, R/r rock,
  * A/a type accent and its shade, L accent glow, W white-hot core, Y/y gold
- * trim and its shade. '.' is transparent.
+ * trim and its shade (Mark V only). Each type may add its own letters
+ * (TypeLook.extra): B/b brass, c unlit coil, C/c copper, O molten metal.
+ * '.' is transparent.
  *
- * Armory Marks (T7): markLook(type, mark) layers the Mark art on the Mark I
- * sprites, cumulatively: a stripe at II, a heavier barrel at III (a wider
- * prong pair on the Resonator), a lit core at IV, gold trim at V (the ring
- * adds V's idle glint). Mark I is LOOKS itself, so an all-Mark-I ring is
- * pixel-identical to the Phase 2 ring. Heavy heads keep the Mark I width and
- * pivot x, so mounts, muzzles and impacts never move.
+ * Armory Marks: markLook(type, mark) layers the Mark art on the Mark I
+ * sprites, cumulatively: a stripe at II, a heavier head (or a bigger base
+ * feature on the fixed types) at III, a lit core at IV, gold trim at V. Heavy
+ * heads keep the Mark I width and pivot x, so mounts and muzzles never move.
  */
 import type { EmplacementTypeId } from '@facet/content';
 
 export interface Sprite {
   rows: readonly string[];
-  /** Pivot in sprite pixels (base: where the head mounts; head: rotation point). */
+  /** Pivot in sprite pixels (base: where the head mounts or the live effect sits; head: rotation point). */
   pivot: { x: number; y: number };
 }
 
@@ -31,12 +33,14 @@ export interface TypeLook {
   head: Sprite | null;
   /** Head muzzle x in head pixels (shots leave here). */
   muzzleX: number;
-  /** Aim mode: at the gem, lobbed upward (mortar), or fixed (pylon). */
-  aim: 'gem' | 'lob' | 'none';
+  /** Aim mode: at the gem, or fixed. */
+  aim: 'gem' | 'none';
   accent: string;
   shade: string;
   glow: string;
-  /** Short label for the strip and the picker. */
+  /** Extra palette letters for this type. */
+  extra?: Record<string, string>;
+  /** Short label. */
   short: string;
 }
 
@@ -52,34 +56,17 @@ const SHARED: Record<string, string> = {
   r: '#3a3150',
 };
 
-// --- Bases (14 wide) --------------------------------------------------------
+// --- Mark I sprites ------------------------------------------------------------
 
-const PEDESTAL: Sprite = {
+const GATLING_BASE: Sprite = {
   rows: [
-    '.....KKKK.....',
-    '....KgGGgK....',
-    '....KGLLGK....',
-    '...KKgGGgKK...',
-    '..KaAKggKAaK..',
-    '.KaAAKddKAAaK.',
-    '.KaAKKddKKAaK.',
-    '..KKKddddKKK..',
+    '...KKKKKKKK...',
+    '..KgGGGGGGgK..',
+    '..KGdLLLLdGK..',
     '.KKKKKKKKKKKK.',
-    'rRRRRRRRRRRRRr',
-    '.rrrrrrrrrrrr.',
-  ],
-  pivot: { x: 7, y: 2.5 },
-};
-
-const BOX: Sprite = {
-  rows: [
-    '..KKKKKKKKKK..',
-    '.KgGGGGGGGGgK.',
-    '.KgGdLLLLdGgK.',
-    '.KgGGGGGGGGgK.',
-    'KKKKKKKKKKKKKK',
-    'KAaKAaKAaKAaKK',
-    'KaAKaAKaAKaAdK',
+    'KAAaKBbBbBKaAK',
+    'KAaaKbBbBbKaaK',
+    'KAAaKBbBbBKaAK',
     'KKKKKKKKKKKKKK',
     '.KddddddddddK.',
     'rRRRRRRRRRRRRr',
@@ -88,220 +75,210 @@ const BOX: Sprite = {
   pivot: { x: 7, y: 2.5 },
 };
 
-const BUNKER: Sprite = {
+/** Motor housing, then six barrels seen side on: three lit rows (G), shadow between (d), two brass clamps (B/b). */
+const GATLING_HEAD: Sprite = {
+  rows: [
+    '......KK....KK...',
+    'KKKKKKBbKKKKBbKKK',
+    'KAAWAKBbGGGGBbGGK',
+    'KAaaAKBbddddBbddK',
+    'KALLAKBbGGGGBbGGK',
+    'KAaaAKBbddddBbddK',
+    'KAAAAKBbGGGGBbGGK',
+    'KKKKKKBbKKKKBbKKK',
+    '......KK....KK...',
+  ],
+  pivot: { x: 2.5, y: 4.5 },
+};
+
+const RAILGUN_BASE: Sprite = {
   rows: [
     '....KKKKKK....',
-    '...KgGLLGgK...',
+    '...KgGGGGgK...',
+    '...KGdLLdGK...',
     '..KKKKKKKKKK..',
-    '.KAaAaAaAaAaK.',
-    'KAaKKKKKKKKaAK',
-    'KaAKddddddKAaK',
-    'KAaKKKKKKKKaAK',
+    '.KaAAKggKAAaK.',
+    'KaAAAKddKAAAaK',
+    'KaAAKKddKKAAaK',
+    '.KKKKddddKKKK.',
     '.KKKKKKKKKKKK.',
+    'rRRRRRRRRRRRRr',
+    '.rrrrrrrrrrrr.',
+  ],
+  pivot: { x: 7, y: 2.5 },
+};
+
+/** Two long rails with an open channel between them; coils (c) in the breech light up as the slug charges. */
+const RAILGUN_HEAD: Sprite = {
+  rows: [
+    '..KKKKKKKKKKKKKKKK',
+    '.KGGGGGGGGGGGGGGAK',
+    'KgaKKKKKKKKKKKKKKK',
+    'KaacKcKcKcK.......',
+    'KaacKcKcKcK.......',
+    'KgaKKKKKKKKKKKKKKK',
+    '.KGGGGGGGGGGGGGGAK',
+    '..KKKKKKKKKKKKKKKK',
+  ],
+  pivot: { x: 2.5, y: 4 },
+};
+
+/** Uplink dish on a gold-panelled bunker; the feed tip (pivot) sends the sky beam. */
+const ORBITAL_BASE: Sprite = {
+  rows: [
+    '.......KK.......',
+    '......KLLK......',
+    '.......KK.......',
+    '.KKKK..KK..KKKK.',
+    '.KGGGKKKKKKGGGK.',
+    '..KGGGGddGGGGK..',
+    '..KgGGGddGGGgK..',
+    '...KggGGGGggK...',
+    '....KKKddKKK....',
+    '.KKKKKKddKKKKKK.',
+    'KAaAaAKddKAaAaAK',
+    'KaAaAaKddKaAaAaK',
+    'KKKKKKKKKKKKKKKK',
+    'rRRRRRRRRRRRRRRr',
+    '.rrrrrrrrrrrrrr.',
+  ],
+  pivot: { x: 8, y: 1.5 },
+};
+
+/** Crucible of molten metal (O) on a brick furnace with a glowing mouth; chimney at the back. */
+const SMELTER_BASE: Sprite = {
+  rows: [
+    '..........KKK.',
+    '..........KdK.',
+    '..KKKKKK..KdK.',
+    '.KLOLLOLK.KdK.',
+    '.KaAAAAaK.KdK.',
+    '..KaAAaK..KdK.',
+    'KKKKKKKKKKKKKK',
+    'KRrRKOOOOKRrRK',
+    'KrRrKOLLOKrRrK',
+    'KRrRKOOOOKRrRK',
+    'KKKKKKKKKKKKKK',
+    'rRRRRRRRRRRRRr',
+    '.rrrrrrrrrrrr.',
+  ],
+  pivot: { x: 4.5, y: 3 },
+};
+
+/** Crystal spire with two side shards; the tip (pivot) sends the link pulses. */
+const BEACON_BASE: Sprite = {
+  rows: [
+    '......KK......',
+    '.....KLAK.....',
+    '.....KLAK.....',
+    '....KLAAaK....',
+    '....KLAAaK....',
+    '.K.KLAAAaaK.K.',
+    'KLKKLAAAaaKKaK',
+    'KLaKKAAAaKKaaK',
+    '.KKgKKaaKKgKK.',
+    '..KGGgKKgGGK..',
+    '.KKKKKKKKKKKK.',
+    '.KgGGGGGGGGgK.',
+    'KKKKKKKKKKKKKK',
     'rRRRRRRRRRRRRr',
     '.rrrrrrrrrrrr.',
   ],
   pivot: { x: 7, y: 1.5 },
 };
 
-const TRIPOD: Sprite = {
+/** Copper coil (C/c bands) under a torus, an orb on top (pivot) that crackles. */
+const TESLA_BASE: Sprite = {
   rows: [
-    '.....KKKK.....',
-    '....KgLLgK....',
-    '....KGAAGK....',
-    '.....KggK.....',
-    '....KKddKK....',
-    '...KaK..KaK...',
-    '..KaK.KK.KaK..',
-    '..KAK.KK.KAK..',
-    '.KaK..Ka..KaK.',
-    'KKK..KKKK..KKK',
-    'rRRRRRRRRRRRRr',
-    '.rrrrrrrrrrrr.',
-  ],
-  pivot: { x: 7, y: 2 },
-};
-
-const PYLON: Sprite = {
-  rows: [
-    '..KK......KK..',
-    '.KAaK....KaAK.',
-    '.KLaK....KaLK.',
-    '.KAaK....KaAK.',
-    '.KAaK....KaAK.',
-    '.KAaKK..KKaAK.',
-    '..KAaaKKaaAK..',
-    '...KKAAAAKK...',
-    '.....KggK.....',
-    '....KgGGgK....',
-    '...KgGddGgK...',
-    '..KKKKKKKKKK..',
-    'rRRRRRRRRRRRRr',
-    '.rrrrrrrrrrrr.',
-  ],
-  // The orb floats between the prongs.
-  pivot: { x: 7, y: 3.5 },
-};
-
-const CRYSTAL: Sprite = {
-  rows: [
-    '......KK......',
-    '.....KLAK.....',
-    '....KLAAaK....',
+    '....KKKKKK....',
+    '...KWLLAAaK...',
     '...KLAAAaaK...',
-    '...KgGLLGgK...',
+    '....KKaaKK....',
     '..KKgGGGGgKK..',
-    '.KaAKKddKKAaK.',
-    '.KAaKddddKaAK.',
-    '..KKKKKKKKKK..',
+    '.KgGGLLLLGGgK.',
+    '..KKggggggKK..',
+    '....KCCCCK....',
+    '....KccccK....',
+    '....KCCCCK....',
+    '...KAaAAaAK...',
+    '.KKKKKKKKKKKK.',
+    '.KaAAaKKaAAaK.',
+    'KKKKKKKKKKKKKK',
     'rRRRRRRRRRRRRr',
     '.rrrrrrrrrrrr.',
   ],
-  pivot: { x: 7, y: 3.5 },
-};
-
-// --- Heads (pointing right) -------------------------------------------------
-
-const RAILS: Sprite = {
-  rows: [
-    '...KKKKKKKKKKKKK',
-    '..KGGGGGGGGGGGAK',
-    '.KgKKKKKKKKKKKKK',
-    'KgaaLK..........',
-    'KgaaLK..........',
-    '.KgKKKKKKKKKKKKK',
-    '..KGGGGGGGGGGGAK',
-    '...KKKKKKKKKKKKK',
-  ],
-  pivot: { x: 2, y: 4 },
-};
-
-const TRIPLE: Sprite = {
-  rows: [
-    '.KKKKKK.......',
-    'KgAAAAgKKKKKKK',
-    'KAaAAaAGGGGGGK',
-    'KAAAAAAKKKKKKK',
-    'KAaLLaAggggggK',
-    'KAAAAAAKKKKKKK',
-    'KAaAAaAGGGGGGK',
-    'KgAAAAgKKKKKKK',
-    '.KKKKKK.......',
-  ],
-  pivot: { x: 3, y: 4.5 },
-};
-
-const TUBE: Sprite = {
-  rows: [
-    '.......KKK',
-    '.KKKKKKKGK',
-    'KgGGGGGGGK',
-    'KaAAaAAadK',
-    'KaAAaAAadK',
-    'KgGGGGGGGK',
-    '.KKKKKKKGK',
-    '.......KKK',
-  ],
-  pivot: { x: 1.5, y: 4 },
-};
-
-const DISH: Sprite = {
-  rows: [
-    '.......KK',
-    '......KLK',
-    '.....KaLK',
-    'KK..KAaLK',
-    'KgKKKKaLK',
-    'KgGGGGLLK',
-    'KgKKKKaLK',
-    'KK..KAaLK',
-    '.....KaLK',
-    '......KLK',
-    '.......KK',
-  ],
-  pivot: { x: 1, y: 5.5 },
-};
-
-const PRISM: Sprite = {
-  rows: [
-    '..KK.........',
-    '.KLAK........',
-    'KLAAaKKKKKKK.',
-    'KLAAAaGGGGGLK',
-    'KLAAAaddddGLK',
-    'KLAAAaGGGGGLK',
-    'KLAAaKKKKKKK.',
-    '.KLAK........',
-    '..KK.........',
-  ],
-  pivot: { x: 2.5, y: 4.5 },
+  pivot: { x: 7, y: 1.5 },
 };
 
 export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
-  railgun: {
-    base: PEDESTAL,
-    head: RAILS,
-    muzzleX: 16,
-    aim: 'gem',
-    accent: '#ff5a3c',
-    shade: '#b52a1e',
-    glow: '#ffd0a0',
-    short: 'LNC',
-  },
   gatling: {
-    base: BOX,
-    head: TRIPLE,
-    muzzleX: 14,
+    base: GATLING_BASE,
+    head: GATLING_HEAD,
+    muzzleX: 17,
     aim: 'gem',
-    accent: '#ffc83d',
-    shade: '#c4861a',
-    glow: '#fff1b0',
+    accent: '#ff3b4e',
+    shade: '#b01e35',
+    glow: '#ffd0b0',
+    extra: { B: '#ffcf4a', b: '#b5832a' },
     short: 'GAT',
   },
-  orbital: {
-    base: BUNKER,
-    head: TUBE,
-    muzzleX: 10,
-    aim: 'lob',
-    accent: '#6fcf5a',
-    shade: '#3d8a35',
-    glow: '#d8ffb0',
-    short: 'MRT',
-  },
-  smelter: {
-    base: TRIPOD,
-    head: DISH,
-    muzzleX: 9,
+  railgun: {
+    base: RAILGUN_BASE,
+    head: RAILGUN_HEAD,
+    muzzleX: 18,
     aim: 'gem',
-    accent: '#2fd3c7',
-    shade: '#1a8a8a',
-    glow: '#c4fff9',
-    short: 'PRO',
+    accent: '#3d8bff',
+    shade: '#1f4fb5',
+    glow: '#bfe4ff',
+    extra: { c: '#26305e' },
+    short: 'RLG',
   },
-  beacon: {
-    base: PYLON,
+  orbital: {
+    base: ORBITAL_BASE,
     head: null,
     muzzleX: 0,
     aim: 'none',
-    accent: '#ff5ad1',
-    shade: '#a8288a',
-    glow: '#ffd0f4',
-    short: 'RES',
+    accent: '#ffcc33',
+    shade: '#c48a12',
+    glow: '#fff3b0',
+    short: 'ORB',
+  },
+  smelter: {
+    base: SMELTER_BASE,
+    head: null,
+    muzzleX: 0,
+    aim: 'none',
+    accent: '#ff8a1f',
+    shade: '#b8480f',
+    glow: '#ffe08a',
+    extra: { O: '#ff4d1a' },
+    short: 'SML',
+  },
+  beacon: {
+    base: BEACON_BASE,
+    head: null,
+    muzzleX: 0,
+    aim: 'none',
+    accent: '#3ee07a',
+    shade: '#1e8f4a',
+    glow: '#c8ffd8',
+    short: 'BCN',
   },
   tesla: {
-    base: CRYSTAL,
-    head: PRISM,
-    muzzleX: 13,
-    aim: 'gem',
-    accent: '#9b6bff',
-    shade: '#5a3ab8',
-    glow: '#ffffff',
-    short: 'PRL',
+    base: TESLA_BASE,
+    head: null,
+    muzzleX: 0,
+    aim: 'none',
+    accent: '#a66bff',
+    shade: '#6a3ad1',
+    glow: '#f0e4ff',
+    extra: { C: '#ff9a5a', c: '#b5532a' },
+    short: 'TSL',
   },
 };
 
 export function paletteFor(look: TypeLook): Record<string, string> {
-  return { ...SHARED, A: look.accent, a: look.shade, L: look.glow };
+  return { ...SHARED, ...look.extra, A: look.accent, a: look.shade, L: look.glow };
 }
 
 export const spriteSize = (s: Sprite) => ({ w: s.rows[0]?.length ?? 0, h: s.rows.length });
@@ -357,7 +334,7 @@ type RowPatch = Readonly<Record<number, string>>;
 interface MarkArt {
   /** Mark II: an accent stripe on the base. */
   stripe: RowPatch;
-  /** Mark III: a heavier head (same width and pivot x), or a base overlay for the Resonator. */
+  /** Mark III: a heavier head (same width and pivot x), or a base overlay for the fixed types. */
   heavy: Sprite | RowPatch;
   /** Mark IV: a lit core on the base, and on the heavy head. */
   core: RowPatch;
@@ -369,150 +346,99 @@ interface MarkArt {
 }
 
 const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
-  railgun: {
-    stripe: { 7: '..KaAAAAAAaK..' },
-    heavy: {
-      rows: [
-        '...KKKKKKKKKKKKK',
-        '..KGGGGGGGGGGGAK',
-        '..KgggggggggggaK',
-        '.KgKKKKKKKKKKKKK',
-        'KgaaLK..........',
-        'KgaaLK..........',
-        '.KgKKKKKKKKKKKKK',
-        '..KgggggggggggaK',
-        '..KGGGGGGGGGGGAK',
-        '...KKKKKKKKKKKKK',
-      ],
-      pivot: { x: 2, y: 5 },
-    },
-    core: { 5: '.KaAAKWLKAAaK.', 6: '.KaAKKLWKKAaK.' },
-    headCore: { 4: 'KgWWLK          ', 5: 'KgWWLK          ' },
-    trim: {
-      base: { 3: '...KYgGGgYK...', 4: '..YaAKggKAaY..', 8: '.KYyYYyYYyYYK.' },
-      head: { 0: '...KYYYYYYYYYYYK', 9: '...KYYYYYYYYYYYK' },
-    },
-    glintRow: 8,
-  },
   gatling: {
     stripe: { 8: '.KAdAdAdAdAdK.' },
     heavy: {
       rows: [
-        '.KKKKKK.......',
-        'KgAAAAgKKKKKKK',
-        'KAaAAaAGGGGGdK',
-        'KAaAAaAggggKdK',
-        'KAAAAAAKKKKKKK',
-        'KAaLLaAGGGGGGK',
-        'KAAAAAAKKKKKKK',
-        'KAaAAaAggggKdK',
-        'KAaAAaAGGGGGdK',
-        'KgAAAAgKKKKKKK',
-        '.KKKKKK.......',
-      ],
-      pivot: { x: 3, y: 5.5 },
-    },
-    core: { 2: '.KgGLWWWWLGgK.' },
-    headCore: { 5: '   WW         ' },
-    trim: {
-      base: { 0: '..KYYYYYYYYK..', 4: 'KYyYyYyYyYyYyK' },
-      head: { 0: '.YYYYYY.......', 10: '.YYYYYY.......' },
-    },
-    glintRow: 4,
-  },
-  orbital: {
-    stripe: { 7: '.KAAAAAAAAAAK.' },
-    heavy: {
-      rows: [
-        '.......KKK',
-        '.KKKKKKKGK',
-        'KgGGKGGGGK',
-        'KaAAKAAadK',
-        'KaAAKAAadK',
-        'KaAAKAAadK',
-        'KaAAKAAadK',
-        'KgGGKGGGGK',
-        '.KKKKKKKGK',
-        '.......KKK',
-      ],
-      pivot: { x: 1.5, y: 5 },
-    },
-    core: { 5: 'KaAKdLWWLdKAaK' },
-    headCore: { 3: '        L ', 4: '        W ', 5: '        W ', 6: '        L ' },
-    trim: {
-      base: { 2: '..KYYYYYYYYK..', 4: 'YAaKKKKKKKKaAY', 6: 'YAaKKKKKKKKaAY' },
-      head: { 1: '.KYYYYYYGK', 8: '.KYYYYYYGK' },
-    },
-    glintRow: 2,
-  },
-  smelter: {
-    stripe: { 4: '....KAAAAK....', 8: '.KAK..KA..KAK.' },
-    heavy: {
-      rows: [
-        '.......KK',
-        '......KLK',
-        '.....KaLK',
-        '....KAaLK',
-        'KK.KAAaLK',
-        'KgKKKKaLK',
-        'KgGGGGLLK',
-        'KgKKKKaLK',
-        'KK.KAAaLK',
-        '....KAaLK',
-        '.....KaLK',
-        '......KLK',
-        '.......KK',
-      ],
-      pivot: { x: 1, y: 6.5 },
-    },
-    core: { 1: '....KLWWLK....', 7: '..KAK.WL.KAK..' },
-    headCore: { 6: '      WW ' },
-    trim: {
-      base: { 0: '.....YYYY.....', 9: 'YYY..YyyY..YYY' },
-      head: { 0: '.......YY', 12: '.......YY' },
-    },
-    glintRow: 9,
-  },
-  beacon: {
-    stripe: { 9: '....KAAAAK....' },
-    heavy: {
-      0: '.KKK......KKK.',
-      1: 'KAAaK....KaAAK',
-      2: 'KALaK....KaLAK',
-      3: 'KAAaK....KaAAK',
-      4: 'KAAaK....KaAAK',
-      5: 'KAAaKK..KKaAAK',
-      6: '.KAAaaKKaaAAK.',
-    },
-    core: { 10: '...KgWLLWgK...' },
-    trim: { base: { 0: '.YYY......YYY.', 11: '..KYyYYYYyYK..' } },
-    glintRow: 11,
-  },
-  tesla: {
-    stripe: { 5: '..KKAAAAAAKK..' },
-    heavy: {
-      rows: [
-        '..KK.........',
-        '.KLAK........',
-        'KLAAaKKKKKKK.',
-        'KLAAAaGGGGGLK',
-        'KLAAAagggggLK',
-        'KLAAAaddddGLK',
-        'KLAAAagggggLK',
-        'KLAAAaGGGGGLK',
-        'KLAAaKKKKKKK.',
-        '.KLAK........',
-        '..KK.........',
+        '......KK....KK...',
+        'KKKKKKBbKKKKBbKKK',
+        'KAAWAKBbGGGGBbGGK',
+        'KAaaAKBbddddBbddK',
+        'KAAAAKBbGGGGBbGGK',
+        'KALLAKBbddddBbddK',
+        'KAAAAKBbGGGGBbGGK',
+        'KAaaAKBbddddBbddK',
+        'KAAAAKBbGGGGBbGGK',
+        'KKKKKKBbKKKKBbKKK',
+        '......KK....KK...',
       ],
       pivot: { x: 2.5, y: 5.5 },
     },
-    core: { 7: '.KAaKLWWLKaAK.' },
-    headCore: { 5: '      LWWL   ' },
+    core: { 2: '..KGWLLLLWGK..' },
+    headCore: { 5: '  WW' },
     trim: {
-      base: { 0: '......YY......', 8: '..KYYyYYyYYK..' },
-      head: { 2: 'KLAAaYYYYYYY.', 8: 'KLAAaYYYYYYY.' },
+      base: { 0: '...YYYYYYYY...', 3: '.KYyYyYyYyYyK.' },
+      head: { 0: '......YY....YY...', 10: '......YY....YY...' },
+    },
+    glintRow: 3,
+  },
+  railgun: {
+    stripe: { 8: '.KaAAAAAAAAaK.' },
+    heavy: {
+      rows: [
+        '..KKKKKKKKKKKKKKKK',
+        '.KGGGGGGGGGGGGGGAK',
+        '.KgggggggggggggaaK',
+        'KgaKKKKKKKKKKKKKKK',
+        'KaacKcKcKcKcK.....',
+        'KaacKcKcKcKcK.....',
+        'KgaKKKKKKKKKKKKKKK',
+        '.KgggggggggggggaaK',
+        '.KGGGGGGGGGGGGGGAK',
+        '..KKKKKKKKKKKKKKKK',
+      ],
+      pivot: { x: 2.5, y: 5 },
+    },
+    core: { 5: '      WL', 6: '      LW' },
+    headCore: { 4: '  W', 5: '  W' },
+    trim: {
+      base: { 3: '..KYYYYYYYYK..', 8: '.KYyYyYyYyYyK.' },
+      head: { 0: '..KYYYYYYYYYYYYYYK', 9: '..KYYYYYYYYYYYYYYK' },
     },
     glintRow: 8,
+  },
+  orbital: {
+    stripe: { 12: 'KaAAAAAAAAAAAAaK' },
+    heavy: {
+      2: '.KK....KK....KK.',
+      3: 'KGGKK..KK..KKGGK',
+      4: 'KgGGGKKKKKKGGGgK',
+    },
+    core: { 8: '       LL', 10: '       WL', 11: '       LW' },
+    trim: { base: { 12: 'KYyYyYyYyYyYyYyK', 6: '  Y          Y' } },
+    glintRow: 12,
+  },
+  smelter: {
+    stripe: { 10: 'KaAAAAAAAAAAaK' },
+    heavy: {
+      0: '.........KKKKK',
+      2: '.KKKKKKKK.KdK.',
+      4: 'KKaAAAAaKKKdK.',
+    },
+    core: { 8: '      WW', 3: '   W  W' },
+    trim: { base: { 6: 'KYyYyYyYyYyYyK', 0: '         YYYYY' } },
+    glintRow: 6,
+  },
+  beacon: {
+    stripe: { 11: '.KAAAAAAAAAAK.' },
+    heavy: {
+      3: '.K..KLAAaK..K.',
+      4: 'KLK.KLAAaK.KaK',
+      5: 'KLKKLAAAaaKKaK',
+    },
+    core: { 9: '     LWWL' },
+    trim: { base: { 12: 'KYyYyYyYyYyYyK', 0: '......YY' } },
+    glintRow: 12,
+  },
+  tesla: {
+    stripe: { 13: 'KaAAAAAAAAAAaK' },
+    heavy: {
+      7: '...KCCCCCCK...',
+      9: '...KCCCCCCK...',
+    },
+    core: { 12: '      WL', 5: '     WWWW' },
+    trim: { base: { 11: '.KYyYyYyYyYyK.', 4: '  YY      YY' } },
+    glintRow: 11,
   },
 };
 

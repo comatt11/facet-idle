@@ -9,7 +9,8 @@
  *
  * Lab: ?debug&lab=emplacements (ring=boss|rush|farm|mixed|empty|a,b,-,c
  * open=0..6 unlocked=all|start|a,b depth=N prisms=N marks=1..5|railgun:3,..
- * shards=N gallery=1), or add ring=... to
+ * shards=N gallery=1 vet=N|grow ult=ready|0..1 boss=1 mines=N; the lab breaks a
+ * lode every 3 s for the Smelter's ingots), or add ring=... to
  * ?debug&lab=mine for a live lode underneath. The lab never touches the save.
  */
 import { createPortal } from 'preact/compat';
@@ -24,11 +25,16 @@ import { shake } from '../fx';
 import { useStore } from '../store-context';
 import { ArmoryGallery, ArmorySheet } from './ArmorySheet';
 import { HardpointPicker, pct } from './HardpointPicker';
-import { createRingRenderer, type RingCallbacks, type RingRenderer } from './ring-render';
+import {
+  createRingRenderer,
+  type RingCallbacks,
+  type RingLive,
+  type RingRenderer,
+} from './ring-render';
 import {
   createMockEmplacements,
   emplacementLabParams,
-  meterCaps,
+  liveCaps,
   storeEmplacementSource,
   type EmplacementSource,
   type MockEmplacementSource,
@@ -88,7 +94,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
     [shownMarksKey],
   );
   // Re-render (and re-draw the static ring) only when the ring itself changes;
-  // the Gatling ramp and Lance stacks are read per frame and by BatteryLine.
+  // the Gatling spin and Railgun countdown are read per frame and by BatteryLine.
   const ringKey = useComputed(() => ringSignature(source.view.value)).value;
   const view = useMemo(() => source.view.peek(), [ringKey, source]);
 
@@ -105,7 +111,6 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         gain: i.gain,
         boss: t === 'railgun' && store.state.peek().run.lode.boss !== null,
       }),
-    onShellLand: () => fireSound.impact('orbital'),
   };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<RingRenderer | null>(null);
@@ -116,20 +121,25 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
       onBolt: (x, y) => cbs.current.onBolt?.(x, y),
       onLand: (s) => cbs.current.onLand?.(s),
       onShot: (t, i) => cbs.current.onShot?.(t, i),
-      onShellLand: () => cbs.current.onShellLand?.(),
-      live: () => liveOf(source.view.peek()),
+      live: () => liveOf(source.view.peek(), source.state.peek(), lab?.boss),
     });
     renderer.current = r;
+    // Smelters throw ingots on every lode break (the lab breaks one every 3 s).
+    const off =
+      'step' in source
+        ? (() => {
+            const id = setInterval(() => r.lodeBreak(), 3000);
+            return () => clearInterval(id);
+          })()
+        : store.events.on('lode.break', () => r.lodeBreak());
     return () => {
+      off();
       r.destroy();
       renderer.current = null;
     };
-  }, [host, source]);
+  }, [host, source, store, lab]);
   useEffect(() => {
-    renderer.current?.update(
-      { ...view, ...liveOf(view), marks, caps: meterCaps(source.content, marks) },
-      still,
-    );
+    renderer.current?.update({ ...view, marks, caps: liveCaps(source.content, marks) }, still);
   }, [view, marks, still, host, source]);
 
   const defs = source.content.emplacements;
@@ -182,7 +192,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
             const label = !h.open
               ? `Hardpoint ${h.slot + 1}, opens at depth ${h.opensAt}`
               : h.type
-                ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Resonator' : ''}${h.chevrons ? `, ${h.chevrons} chevron${h.chevrons > 1 ? 's' : ''}` : ''}`
+                ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Beacon' : ''}${h.ultReady ? ', ult ready' : ''}${h.chevrons ? `, ${h.chevrons} chevron${h.chevrons > 1 ? 's' : ''}` : ''}`
                 : `Hardpoint ${h.slot + 1}: empty, choose a turret`;
             return (
               <button
@@ -255,18 +265,21 @@ export const ringSignature = (v: EmplacementView): string =>
   v.hardpoints
     .map(
       (h) =>
-        `${h.open ? 1 : 0}${h.type ?? '-'}${h.strength.toFixed(3)}${h.boostedBy.join('')}c${h.chevrons}`,
+        `${h.open ? 1 : 0}${h.type ?? '-'}${h.strength.toFixed(3)}${h.boostedBy.join('')}c${h.chevrons}${h.ultReady ? 'u' : ''}`,
     )
     .join('|') +
   `#${v.unlocked.join(',')}#${v.locked.map((l) => `${l.progress.toFixed(2)}${l.buyable ? 1 : 0}`).join(',')}`;
 
-/**
- * The ring renderer's live meters from the view (hardpoint redesign bridge until
- * the new art lands): Gatling spin bonus; no stacks any more.
- */
-const liveOf = (v: EmplacementView): { gatlingBonus: number; lanceStacks: number } => ({
-  gatlingBonus: Math.max(0, v.gatlingMult - 1),
-  lanceStacks: 0,
+/** The ring renderer's live numbers, read each frame. */
+const liveOf = (
+  v: EmplacementView,
+  s: { run: { mines: number; lode: { boss: unknown } } },
+  labBoss?: boolean,
+): RingLive => ({
+  gatlingMult: v.gatlingMult,
+  railgunInS: v.railgunInS,
+  mines: s.run.mines,
+  boss: labBoss ?? s.run.lode.boss !== null,
 });
 
 /** Live Gatling multiplier (changes every tick, so it renders alone). */
