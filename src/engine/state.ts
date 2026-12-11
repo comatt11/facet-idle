@@ -29,9 +29,8 @@ import { SCHEMA_VERSION } from './types';
 export function freshLode(): LodeState {
   return {
     depth: 1,
-    // lodeBaseHp(1): the first lode of a layer is layerHpShare of the depth curve.
-    hp: LODE_TUNING.baseHp * LODE_TUNING.layerHpShare,
-    maxHp: LODE_TUNING.baseHp * LODE_TUNING.layerHpShare,
+    hp: LODE_TUNING.baseHp,
+    maxHp: LODE_TUNING.baseHp,
     trait: 'plain',
     upcoming: Array.from({ length: LODE_TUNING.previewCount }, () => 'plain' as const),
     skin: null,
