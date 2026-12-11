@@ -61,7 +61,12 @@ test('Phase 1 systems work together in one session', async ({ page }) => {
       const f = window.__facet!;
       for (let i = 0; i < 400 && !f.state.value.glint.active; i++) f.actions.debug.warp(1);
     });
-    await page.getByTestId('glint').dispatchEvent('click');
+    // A Glint that flew off before the click leaves nothing to dispatch on: don't
+    // wait out the whole test timeout for it, try the next one.
+    await page
+      .getByTestId('glint')
+      .dispatchEvent('click', undefined, { timeout: 5_000 })
+      .catch(() => {});
     if (await page.evaluate(() => window.__facet!.state.value.stats.glintsCaught > 0)) break;
   }
   const caught = await page.evaluate(() => window.__facet!.state.value.stats.glintsCaught);
