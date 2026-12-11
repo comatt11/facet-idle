@@ -225,6 +225,16 @@ describe('unlock flag and Sigils', () => {
     });
     expect(st.derived.realm.value.rules.temper).toBe(1);
   });
+
+  it('no Sigil for a realm never visited, even with its family complete', () => {
+    const s = ready();
+    for (const g of RC.gems)
+      if (g.family === 'blaze')
+        s.collection[g.id] = { stars: 0, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    const st = store(s);
+    st.actions.tick(0.1);
+    expect(st.state.value.realm.sigils).toEqual([]);
+  });
 });
 
 describe('Atlas and boss duration', () => {

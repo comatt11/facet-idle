@@ -210,7 +210,9 @@ function settleRealm(s: GameState, ctx: SystemContext): void {
   }
   if (s.realm.sigils.length >= content.realms.length) return;
   for (const [realm, setId] of sigilSetIds(content)) {
-    if (s.realm.sigils.includes(realm) || !mods.sets.has(setId)) continue;
+    // Only a visited realm: its gems drop only while attuned (debug or seeded saves may own them earlier).
+    if (s.realm.sigils.includes(realm) || !s.realm.visited.includes(realm) || !mods.sets.has(setId))
+      continue;
     const pay = !s.realm.sigilsPaid.includes(realm);
     const essence = pay ? ESSENCE_PER_FIRST_SIGIL : 0;
     s.realm = {
