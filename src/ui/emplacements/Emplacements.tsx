@@ -153,7 +153,9 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         title="Hardpoints"
         aside={
           <span class="hp-aside">
-            <span class="muted">{view.openCount}/6 open</span>
+            <span class="muted">
+              {view.openCount}/{view.hardpoints.length} open
+            </span>
             <button
               type="button"
               class="btn btn--ghost btn--sm hp-armory-btn"

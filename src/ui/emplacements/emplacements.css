@@ -13,15 +13,16 @@
   height: 100%;
   image-rendering: pixelated;
 }
-/* The six-slot strip under the stage. */
+/* The slot strip under the stage (6 slots, 7 with Seventh Hardpoint). */
 .hp-strip {
   display: grid;
   grid-template-columns: repeat(var(--hp-count, 6), minmax(0, 1fr));
   gap: 6px;
 }
-/* Seventh Hardpoint: 7 slots keep >= 44 px each at 360 px. */
+/* Seventh Hardpoint: 7 slots; bleed into the panel padding to keep them wide. */
 .hp-strip[data-count='7'] {
-  gap: 4px;
+  gap: 3px;
+  margin-inline: -8px;
 }
 .hp-slot {
   appearance: none;
