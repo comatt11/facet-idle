@@ -14,6 +14,9 @@
  * still frame per update and never starts a frame loop.
  */
 import { HARDPOINT_COUNT, type EmplacementTypeId } from '@facet/content';
+
+/** Per-slot buffers hold the largest ring (Seventh Hardpoint). */
+const MAX_SLOTS = HARDPOINT_COUNT + 1;
 import { VETERANCY, type HardpointView } from '@facet/engine';
 import { stageOverlay } from '../mine/shatter';
 import { STAGE } from '../turrets/layout';
@@ -163,7 +166,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const dpr = Math.min(DPR_CAP, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
   canvas.width = Math.round(STAGE.w * dpr);
   canvas.height = Math.round(STAGE.h * dpr);
-  const places = slotPlaces();
+  /** Slot places for the ring size in the last input (6, or 7 with Seventh Hardpoint). */
+  let places = slotPlaces();
   const sprites = new Map<string, Sprites>();
   const spritesOf = (t: EmplacementTypeId, mark: number): Sprites => {
     const k = `${t}:${mark}`;
@@ -198,12 +202,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const live = () => cb.live?.() ?? input ?? { gatlingBonus: 0, lanceStacks: 0 };
   const markOf = (t: EmplacementTypeId): number => input?.marks?.[t] ?? 1;
   const caps = () => input?.caps ?? { rampCap: 1, maxStacks: TIMING.prismLance.maxStacks };
-  const anims: (Anim | null)[] = Array.from({ length: HARDPOINT_COUNT }, () => null);
+  const anims: (Anim | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
   const lastCycle: number[] = [];
-  const gatAcc: number[] = Array.from({ length: HARDPOINT_COUNT }, () => 0);
-  const gatCount: number[] = Array.from({ length: HARDPOINT_COUNT }, () => 0);
+  const gatAcc: number[] = Array.from({ length: MAX_SLOTS }, () => 0);
+  const gatCount: number[] = Array.from({ length: MAX_SLOTS }, () => 0);
   /** Clock time a slot last earned a chevron (null = no animation). */
-  const chevAnims: (number | null)[] = Array.from({ length: HARDPOINT_COUNT }, () => null);
+  const chevAnims: (number | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
   let chips: Chip[] = [];
   let rings: Ring[] = [];
   let tracers: Tracer[] = [];
@@ -522,7 +526,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     links(hp);
 
     // Opening flash.
-    for (let i = 0; i < HARDPOINT_COUNT; i++) {
+    for (let i = 0; i < places.length; i++) {
       const a = anims[i];
       if (a?.kind !== 'open') continue;
       const k = (t - a.start) / OPEN_S;
@@ -1388,6 +1392,11 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     update(next, nextStill) {
       const prev = input;
       input = next;
+      if (next.hardpoints.length !== places.length) {
+        // The ring grew (Seventh Hardpoint): re-space the slots and re-seat every mount.
+        places = slotPlaces(next.hardpoints.length);
+        mounts.clear();
+      }
       if (prev && !nextStill) {
         for (const h of next.hardpoints) {
           const was = prev.hardpoints[h.slot];

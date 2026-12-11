@@ -27,7 +27,7 @@ export function strengthWhy(
   const rank = hardpoints.filter((h) => h.open && h.slot < slot && h.type === type).length;
   if (rank > 0) parts.push(`${ordinal(rank + 1)} ${name}`);
   if (type !== 'resonator') {
-    const res = neighbours(slot).filter(
+    const res = neighbours(slot, hardpoints.length).filter(
       (i) => hardpoints[i]?.open && hardpoints[i]?.type === 'resonator',
     ).length;
     if (res > 0) parts.push(res > 1 ? 'two Resonators' : 'Resonator next door');
@@ -56,7 +56,7 @@ export function HardpointPicker({
   const defs = source.content.emplacements;
   const nameOf = (t: EmplacementTypeId | null) =>
     t ? (defs.find((d) => d.id === t)?.name ?? t) : 'empty';
-  const [left, right] = neighbours(slot);
+  const [left, right] = neighbours(slot, view.hardpoints.length);
   const nb = (i: number) => {
     const h = view.hardpoints[i]!;
     return h.open ? nameOf(h.type) : 'closed';

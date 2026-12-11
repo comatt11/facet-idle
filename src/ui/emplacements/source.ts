@@ -17,6 +17,7 @@ import {
   hardpointStrengths,
   minesForOpenHardpoints,
   openHardpoints,
+  hardpointCount,
   phase2FixtureState,
 } from '@facet/engine';
 import { dispatch } from '../dispatch';
@@ -130,7 +131,7 @@ const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
 /**
  * ?debug&lab=emplacements, or ?debug&ring=... on top of another lab (e.g.
  * lab=mine for a live lode): ring=boss|rush|farm|mixed|empty|a,b,-,c,
- * open=0..6, unlocked=all|start|a,b, depth=N (best depth), prisms=N,
+ * open=0..6 (0..7 with slots=7, the Seventh Hardpoint perk), unlocked=all|start|a,b, depth=N (best depth), prisms=N,
  * marks=1..5 or lancer:3,gatling:5 (Armory Marks), shards=N (for the Armory),
  * vet=N (veterancy lodes per manned slot) or vet=grow (climbs over time).
  */
@@ -146,12 +147,14 @@ export function emplacementLabParams(search: string): EmplacementLabParams | nul
     loadout = ring
       .split(',')
       .map((t) => (isType(t) ? t : null))
-      .slice(0, HARDPOINT_COUNT);
-  while (loadout.length < HARDPOINT_COUNT) loadout.push(null);
+      .slice(0, HARDPOINT_COUNT + 1);
+  // slots=7 (or a 7-entry ring) previews the Seventh Hardpoint perk.
+  const slots = q.get('slots') === '7' || loadout.length > HARDPOINT_COUNT ? 7 : HARDPOINT_COUNT;
+  while (loadout.length < slots) loadout.push(null);
   const filled = loadout.reduce((n, t, i) => (t ? i + 1 : n), 0);
   const openRaw = Number(q.get('open'));
   const open =
-    q.has('open') && Number.isFinite(openRaw) ? clamp(openRaw, 0, 6) : Math.max(4, filled);
+    q.has('open') && Number.isFinite(openRaw) ? clamp(openRaw, 0, slots) : Math.max(4, filled);
   const u = q.get('unlocked');
   const unlocked =
     u === null
@@ -279,7 +282,7 @@ export function createMockEmplacements(
     openNext() {
       const s = state.peek();
       const open = openHardpoints(s);
-      if (open >= HARDPOINT_COUNT) return;
+      if (open >= hardpointCount(s)) return;
       state.value = { ...s, run: { ...s.run, mines: minesForOpenHardpoints(open + 1) } };
     },
     place(slot, type) {

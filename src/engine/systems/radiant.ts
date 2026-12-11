@@ -8,7 +8,7 @@
  */
 import type { Content, GemDef, GemId, Rarity } from '@facet/content';
 import { GEM_INCOME_BONUS, MAX_STARS, STAR_BONUS_FRACTION } from '@facet/content';
-import { gemById } from '../economy';
+import { gemById, starCapOf } from '../economy';
 import { ActionError } from '../errors';
 import { ECONOMY } from '../tuning';
 import type { CollectionEntry, GameState } from '../types';
@@ -47,19 +47,24 @@ export interface RadiantView {
   cost: number;
 }
 
-export function radiantView(gem: GemDef, entry: CollectionEntry | undefined): RadiantView {
+export function radiantView(
+  gem: GemDef,
+  entry: CollectionEntry | undefined,
+  starCap: number = MAX_STARS,
+): RadiantView {
   const cost = RADIANT_DUPES[gem.rarity];
   if (!entry || gem.family === null) return { status: 'locked', have: 0, cost };
   if (entry.radiant) return { status: 'radiant', have: cost, cost };
-  if (entry.stars < MAX_STARS) return { status: 'locked', have: 0, cost };
+  if (entry.stars < starCap) return { status: 'locked', have: 0, cost };
   const have = Math.min(entry.overflow, cost);
   return { status: entry.overflow >= cost ? 'ready' : 'charging', have, cost };
 }
 
 /** Gems that makeRadiant would accept right now. */
 export function radiantReadyIds(s: Readonly<GameState>, content: Content): GemId[] {
+  const cap = starCapOf(s, content);
   return content.gems
-    .filter((g) => radiantView(g, s.collection[g.id]).status === 'ready')
+    .filter((g) => radiantView(g, s.collection[g.id], cap).status === 'ready')
     .map((g) => g.id);
 }
 
@@ -112,15 +117,16 @@ export function makeRadiant(s: GameState, id: GemId, ctx: SystemContext): void {
   if (!gem) throw new ActionError('invalid', `unknown gem ${id}`);
   if (gem.family === null) throw new ActionError('invalid', 'relics cannot be Radiant');
   const entry = s.collection[id];
-  const view = radiantView(gem, entry);
+  const cap = ctx.mods.starCap;
+  const view = radiantView(gem, entry, cap);
   if (!entry || view.status === 'locked')
-    throw new ActionError('locked', `${gem.name} needs ${MAX_STARS} stars`);
+    throw new ActionError('locked', `${gem.name} needs ${cap} stars`);
   if (view.status === 'radiant')
     throw new ActionError('max-level', `${gem.name} is already Radiant`);
   if (view.status !== 'ready')
     throw new ActionError(
       'insufficient-funds',
-      `Needs ${view.cost} duplicates past ${MAX_STARS} stars (${entry.overflow}/${view.cost})`,
+      `Needs ${view.cost} duplicates past ${cap} stars (${entry.overflow}/${view.cost})`,
     );
   s.collection[id] = { ...entry, overflow: entry.overflow - view.cost, radiant: true };
   ctx.events.emit('gem.radiant', { gemId: id });

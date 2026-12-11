@@ -2,7 +2,7 @@
  * The hardpoint ring (Phase 2, Y2). Mounted once on the Mine screen, right
  * after the tap target: the ring itself is portalled into the Mine stage so it
  * shares the gem's coordinates and only draws (taps on it mine, like the rest of
- * the stage). A strip of six slot buttons in the Hardpoints panel is where
+ * the stage). A strip of slot buttons (six, seven with Seventh Hardpoint) in the Hardpoints panel is where
  * hardpoints are placed: tapping one opens the picker sheet. The Armory button (panel header, or the picker)
  * opens the Armory sheet; a Mark bought there plays on the ring when the sheet
  * closes, so the bolt-down is seen rather than hidden behind the sheet.
@@ -153,7 +153,9 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         title="Hardpoints"
         aside={
           <span class="hp-aside">
-            <span class="muted">{view.openCount}/6 open</span>
+            <span class="muted">
+              {view.openCount}/{view.hardpoints.length} open
+            </span>
             <button
               type="button"
               class="btn btn--ghost btn--sm hp-armory-btn"
@@ -166,7 +168,13 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         }
         testId="hp-strip-panel"
       >
-        <div class="hp-strip" role="group" aria-label="Hardpoints">
+        <div
+          class="hp-strip"
+          role="group"
+          aria-label="Hardpoints"
+          data-count={view.hardpoints.length}
+          style={{ '--hp-count': String(view.hardpoints.length) }}
+        >
           {view.hardpoints.map((h) => {
             const label = !h.open
               ? `Hardpoint ${h.slot + 1}, opens at ${h.opensAt} turrets`
