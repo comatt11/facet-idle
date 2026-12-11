@@ -775,6 +775,12 @@ export function guaranteedMinRarity(
   if (pack.id === 'royal' && hasSetEffect(SET_EFFECTS.rainbowRoyalLegendary, mods, content)) {
     if (!min || RARITY_RANK[min] < RARITY_RANK.legendary) min = 'legendary';
   }
+  if (
+    pack.id === 'elemental' &&
+    hasSetEffect(SET_EFFECTS.concordElementalLegendary, mods, content) &&
+    (!min || RARITY_RANK[min] < RARITY_RANK.legendary)
+  )
+    min = 'legendary';
   return min;
 }
 

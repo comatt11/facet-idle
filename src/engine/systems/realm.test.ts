@@ -16,6 +16,7 @@ import {
   computeBaseMods,
   cyclePrismsForScore,
   collectionScore,
+  guaranteedMinRarity,
   refinePrisms,
   tiersMeetingUnlock,
 } from '../economy';
@@ -300,6 +301,20 @@ describe('packs while attuned', () => {
     const s = realmFixtureState(RC, { state: 'sand' });
     for (const slots of roll(s, 'elemental', 30))
       for (const sl of slots) expect(sl.gem.family).toBe('mirage');
+  });
+
+  it('Concord: Elemental packs guarantee a Legendary', () => {
+    const s = realmFixtureState(RC, { state: 'sand' });
+    const m = computeBaseMods(s, RC);
+    const pack = RC.packs.find((p) => p.id === 'elemental')!;
+    const royal = RC.packs.find((p) => p.id === 'royal')!;
+    const before = guaranteedMinRarity(pack, m, RC);
+    m.sets = new Set([...m.sets, 'concord']);
+    expect(guaranteedMinRarity(pack, m, RC)).toBe('legendary');
+    expect(before).not.toBe('legendary');
+    expect(guaranteedMinRarity(royal, m, RC)).toBe(
+      guaranteedMinRarity(royal, computeBaseMods(s, RC), RC),
+    );
   });
 
   it('a Family seal wins over the realm slot', () => {

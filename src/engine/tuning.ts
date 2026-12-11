@@ -108,6 +108,8 @@ export const SET_EFFECTS = {
   lumenPrisms20: 'lumen-prism-gain-plus-20',
   /** Rainbow: Royal packs guarantee a Legendary. */
   rainbowRoyalLegendary: 'royal-guarantee-legendary',
+  /** Concord (Elemental Realms): Elemental packs guarantee a Legendary. */
+  concordElementalLegendary: 'concord',
   /** Museum: Relic packs unlock without a Refine and Mythic pity drops to 40. */
   museum: 'museum',
 } as const;
