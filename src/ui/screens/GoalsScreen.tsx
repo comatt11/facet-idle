@@ -5,26 +5,31 @@ import { goalsSegment } from '../nav';
 import type { GoalsSegment } from '../screens';
 import { GOALS_SEGMENTS } from '../screens';
 import { useStore } from '../store-context';
+import { RealmsPanel, useRealmSource } from '../realms';
 import { TrophiesPanel } from '../trophies';
 import { RefineScreen } from './RefineScreen';
 
 const SEGMENT_LABELS: Record<GoalsSegment, string> = {
   goals: 'Goals',
   prisms: 'Prisms',
+  realms: 'Realms',
 };
 
 /**
- * Goals tab, two segments: Goals (today's Commissions, Trophies and Renown,
- * lifetime numbers) and Prisms (Refine, Prism perks, automation).
+ * Goals tab: Goals (today's Commissions, Trophies and Renown, lifetime numbers),
+ * Prisms (Refine, Prism perks, automation) and Realms (Attune; from 15 sets).
  */
 export function GoalsScreen() {
   const store = useStore();
-  const seg = goalsSegment.value;
+  const realm = useRealmSource().view.value;
+  // Realms shows from REALMS_SEGMENT_FROM_SETS surface sets (or once unlocked).
+  const segments = GOALS_SEGMENTS.filter((id) => id !== 'realms' || realm.segmentVisible);
+  const seg = segments.includes(goalsSegment.value) ? goalsSegment.value : 'goals';
   const refineReady = store.derived.canRefine.value && store.derived.refinePreview.value >= 1;
   return (
     <div class="stack" data-testid="screen-goals">
       <div class="segmented" role="tablist" aria-label="Goals">
-        {GOALS_SEGMENTS.map((id) => (
+        {segments.map((id) => (
           <button
             key={id}
             type="button"
@@ -42,6 +47,13 @@ export function GoalsScreen() {
                 aria-label="Refine ready"
               />
             )}
+            {id === 'realms' && realm.unlocked && realm.current === null && (
+              <span
+                class="segmented__count segmented__count--dot"
+                data-testid="realms-ready"
+                aria-label="Attune ready"
+              />
+            )}
           </button>
         ))}
       </div>
@@ -53,6 +65,7 @@ export function GoalsScreen() {
         </>
       )}
       {seg === 'prisms' && <RefineScreen />}
+      {seg === 'realms' && <RealmsPanel />}
     </div>
   );
 }

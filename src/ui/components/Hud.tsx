@@ -1,5 +1,6 @@
 import { formatNumber } from '@facet/engine';
 import { TweenNumber } from '../fx';
+import { RealmHudBadge } from '../realms/RealmHudBadge';
 import { useStore } from '../store-context';
 
 /** Currency glyphs used on price buttons across the game; the HUD labels teach them. */
@@ -38,6 +39,7 @@ export function Hud({ onSettings }: { onSettings?: () => void } = {}) {
       </div>
       <div class="hud__income" data-testid="hud-income">
         {formatNumber(income)} Dust/s
+        <RealmHudBadge />
       </div>
       {onSettings && (
         <button

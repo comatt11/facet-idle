@@ -35,8 +35,9 @@ export function goalLocation(screen: GoalScreen): NavTarget {
     case 'prisms':
       return { screen: 'goals', segment: 'prisms' };
     case 'goals':
-    case 'realms': // Elemental Realms: E5 adds the Goals > Realms segment.
       return { screen: 'goals', segment: 'goals' };
+    case 'realms':
+      return { screen: 'goals', segment: 'realms' };
     default:
       return { screen };
   }
