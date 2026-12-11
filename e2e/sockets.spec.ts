@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { FOCUS_SOCKET_UNLOCKS } from '../src/content/types';
 import { skipBoosterReveals } from './boosters-helper';
+
+const unlock3 = FOCUS_SOCKET_UNLOCKS[2]!;
+const socket3Depth = unlock3.kind === 'depthRecord' ? unlock3.depth : Infinity;
 
 // T6 Gem Socket strip on the lab mock (?debug&lab=sockets): set a gem, swap
 // it, the first-family Family pack, a socket opening, 44 px targets.
@@ -89,14 +93,18 @@ test('store sockets: set and swap through setSocket, saved across a reload', asy
   const slot = page.getByTestId('socket-slot-0');
   await slot.scrollIntoViewIfNeeded();
   await expect(slot).toHaveAttribute('data-state', 'empty');
-  // Socket 3 opens at depth record 100. The save's complete sets are booster cards
-  // (x10 turrets each), so time away can push the record past 100.
+  // Socket 3 opens at a depth record. The save's complete sets are booster cards
+  // (x2 turrets each), so time away can push the record past it.
   const record = await page.evaluate(() => window.__facet!.state.value.records.bestDepth);
   await expect(page.getByTestId('socket-slot-2')).toHaveAttribute(
     'data-state',
-    record >= 100 ? 'empty' : 'locked',
+    record >= socket3Depth ? 'empty' : 'locked',
   );
-  const queued = () => page.evaluate(() => window.__facet!.state.value.packQueue.length);
+  // Socket packs only: lodes keep breaking (and dropping packs) while the test runs.
+  const queued = () =>
+    page.evaluate(
+      () => window.__facet!.state.value.packQueue.filter((q) => q.source === 'socket').length,
+    );
   const before = await queued();
 
   await slot.tap();

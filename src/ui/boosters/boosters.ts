@@ -1,5 +1,5 @@
 /**
- * Booster cards (Dallas, 2026-12-11): one card per completed set, each x10 to
+ * Booster cards (Dallas, 2026-12-11): one card per completed set, each x2 to
  * every turret's output forever. The engine derives the multiplier from the
  * collection (Mods.turretBoost), so cards exist the moment a set is complete,
  * in a loaded save too. The UI only remembers which cards the player has seen

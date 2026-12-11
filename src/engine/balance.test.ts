@@ -18,7 +18,7 @@ const withBoost = <T>(per: number, fn: () => T): T => {
 // hardpoint ring, follows the Prism plan and uses the Fusion Press.
 // Full table: `npm run balance` (`--phase1` = the Phase 1 player).
 // These guards measure the economy under the booster cards (`--boost 1`): the
-// cards (x10 turret output per completed set, Dallas 2026-12-11) are meant to
+// cards (x2 turret output per completed set, Dallas 2026-12-11) are meant to
 // break these targets once sets land, and are covered by their own block below.
 describe('first-run pacing (seed 1, human-paced player with emplacements)', () => {
   const r = withBoost(1, () => runBalance(CONTENT, 1, 1.6));

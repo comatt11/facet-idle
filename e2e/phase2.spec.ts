@@ -72,7 +72,7 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
     const f = window.__facet!;
     const s = structuredClone(f.state.value);
     // Leave out the first gem of each family and rarity so no set completes: booster
-    // cards (x10 turrets per set) would fell the Colossus before the checks below.
+    // cards (x2 turrets per set) would fell the Colossus before the checks below.
     const skip = new Set<string>();
     s.collection = {};
     for (const g of f.content.gems) {
@@ -142,7 +142,7 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
     f.actions.openPacks(10);
     const fused = f.state.value.stats.fusions;
     // Put the collection back: new gems could complete a set, and a booster card
-    // (x10 turrets) would fell the Colossus before the kill check below.
+    // (x2 turrets) would fell the Colossus before the kill check below.
     const after = structuredClone(f.state.value);
     after.collection = s.collection;
     (f.state as unknown as { value: typeof after }).value = after;
