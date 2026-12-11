@@ -22,7 +22,8 @@ export function mineLabParams(search: string): {
   fail: boolean;
 } | null {
   const q = new URLSearchParams(search);
-  if (!q.has('debug') || q.get('lab') !== 'mine') return null;
+  // The ult lab (?debug&lab=ults) fights a lab lode too.
+  if (!q.has('debug') || (q.get('lab') !== 'mine' && q.get('lab') !== 'ults')) return null;
   const num = (k: string, d: number) => {
     const v = Number(q.get(k));
     return q.has(k) && Number.isFinite(v) && v > 0 ? v : d;

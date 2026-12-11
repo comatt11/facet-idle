@@ -1,0 +1,330 @@
+/* Hardpoint ults (H3): the ult bar under the Mine and the full-screen moments. */
+
+/* The bar: a row under the Mine. Seven 48 px buttons fit at 360 px by using the screen's side padding. */
+.ult-bar {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(1px, calc((100% - 7 * 48px) / 6), 10px);
+  margin: -4px -12px 0;
+  padding: 0 0 8px;
+}
+
+.ult-btn {
+  --ult: var(--accent);
+  --ult-hot: #fff;
+  --ult-deep: #1a1030;
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #2c2348 0%, #120e1f 78%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ult-btn:focus-visible {
+  outline: 2px solid var(--ult);
+  outline-offset: 2px;
+}
+.ult-btn__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ult-btn__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 4;
+}
+.ult-btn__fill {
+  fill: none;
+  stroke: var(--ult);
+  stroke-width: 4;
+  stroke-linecap: round;
+  /* An Overdrive fill sweeps up instead of jumping. */
+  transition: stroke-dashoffset 0.45s ease-out;
+}
+.ult-btn__icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 6px;
+  opacity: 0.75;
+  image-rendering: pixelated;
+}
+.ult-btn__icon svg {
+  width: 26px;
+  height: 26px;
+}
+.ult-btn__in {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  line-height: 1;
+}
+
+.ult-btn--ready {
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--ult-hot) 0%,
+    var(--ult) 42%,
+    var(--ult-deep) 100%
+  );
+  box-shadow:
+    0 0 0 2px var(--ult),
+    0 0 14px var(--ult);
+}
+/* The ready pulse: a halo that breathes (opacity and scale only, so the button itself stays put). */
+.ult-btn--ready::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--ult-hot);
+  box-shadow: 0 0 12px var(--ult);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: ult-ready 1.2s ease-out infinite;
+}
+.ult-btn--ready .ult-btn__icon {
+  opacity: 1;
+}
+.ult-btn--ready .ult-btn__in {
+  color: #fff;
+  text-shadow:
+    0 1px 0 var(--ult-deep),
+    0 0 4px var(--ult-deep);
+}
+.ult-btn--ready .ult-btn__fill {
+  stroke: var(--ult-hot);
+}
+.ult-btn--firing {
+  box-shadow: 0 0 12px var(--ult);
+}
+.ult-btn--firing .ult-btn__fill {
+  /* Steps once a second, in time with the seconds label. */
+  transition: none;
+}
+.ult-btn--firing .ult-btn__in {
+  color: var(--ult-hot);
+}
+.ult-btn--jump {
+  animation: ult-jump 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes ult-ready {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes ult-jump {
+  30% {
+    transform: translateY(-12px) scale(1.12);
+  }
+}
+
+.ult-bar__timers {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 1px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.ult-bar__timers i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ult);
+  box-shadow: 0 0 6px var(--ult);
+  transform-origin: left center;
+  /* Set once a second to where it will be a second later: one compositor glide per second. */
+  transition: transform 1s linear;
+  will-change: transform;
+}
+
+/* The moments' layer: click-through, under the shared particle canvas (z 1200). */
+.ult-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1150;
+  overflow: hidden;
+}
+.ult-stage > * {
+  position: absolute;
+  inset: 0;
+}
+.ult-stage__canvas {
+  will-change: transform;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.ult-stage__flash {
+  opacity: 0;
+}
+.ult-stage__tint {
+  opacity: 0;
+  background: rgba(4, 6, 20, 0.6);
+}
+.ult-stage__tint--orbital {
+  background: linear-gradient(
+    180deg,
+    rgba(8, 4, 30, 0.85) 0%,
+    rgba(20, 8, 40, 0.55) 45%,
+    rgba(0, 0, 0, 0.15) 100%
+  );
+}
+.ult-stage__tint--railgun {
+  background: radial-gradient(circle at 50% 40%, rgba(0, 10, 40, 0.3) 0%, rgba(0, 4, 20, 0.7) 70%);
+}
+/* Sustain layers, on while their timed ult runs. */
+.ult-stage__edge,
+.ult-stage__violet,
+.ult-stage__heat {
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  /* Own layers: painted once, then only faded. */
+  will-change: opacity;
+}
+.ult-stage__edge {
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 176, 46, 0.85),
+    inset 0 0 36px 10px rgba(255, 140, 20, 0.6);
+}
+.ult-stage--on-smelter .ult-stage__edge {
+  opacity: 1;
+  animation: ult-molten 1.6s ease-in-out infinite;
+}
+.ult-stage__violet {
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(120, 60, 255, 0.05) 0%,
+    rgba(70, 20, 160, 0.32) 80%
+  );
+}
+.ult-stage--on-tesla .ult-stage__violet {
+  opacity: 1;
+}
+.ult-stage__heat {
+  box-shadow: inset 0 0 40px 6px rgba(255, 110, 40, 0.35);
+}
+.ult-stage--on-gatling .ult-stage__heat {
+  opacity: 1;
+}
+@keyframes ult-molten {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Callout: the ult's name slams in over the gem. */
+.ult-callout {
+  inset: auto;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  white-space: nowrap;
+  animation: ult-callout 1.7s ease-out both;
+}
+.ult-callout b {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  -webkit-text-stroke: 1px rgba(0, 0, 0, 0.4);
+  text-shadow:
+    0 3px 0 var(--ult),
+    0 5px 0 rgba(0, 0, 0, 0.55),
+    0 0 18px var(--ult);
+}
+.ult-callout small {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px var(--ult);
+}
+@keyframes ult-callout {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  20% {
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  28%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -62%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ult-btn--ready::before,
+  .ult-btn--jump,
+  .ult-stage--on-smelter .ult-stage__edge {
+    animation: none;
+  }
+  .ult-callout {
+    animation: ult-callout-still 1.7s linear both;
+  }
+}
+.ult-bar--still .ult-btn,
+.ult-bar--still .ult-btn::before {
+  animation: none !important;
+}
+.ult-stage--still .ult-callout {
+  animation: ult-callout-still 1.7s linear both;
+}
+.ult-stage--still .ult-stage__edge {
+  animation: none;
+}
+@keyframes ult-callout-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+}
