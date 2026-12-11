@@ -18,8 +18,9 @@ import type { ClipId } from './clips';
 import { CLIPS, EVENT_CLIPS, EVENT_THROTTLE_MS, MUSIC_LOOP } from './clips';
 import type { ClipSpec } from './synth';
 import { renderClip, renderClipSteps } from './synth';
-import { clipsForEvent } from './event-variants';
+import { clipsForEvent, storeEventContext } from './event-variants';
 import { tensionLevel, watchBossTimer } from './tension';
+import { RULE_CUE_CLIPS, watchRealmCues } from './realm-cues';
 
 /** The slice of AudioContext this module uses. Tests pass a fake. */
 export interface AudioContextLike {
@@ -112,6 +113,7 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
   let disposed = false;
   const buffers = new Map<ClipId | 'music', AudioBuffer>();
   const lastPlayed = new Map<GameEventName, number>();
+  const eventCtx = storeEventContext(store);
 
   const settings = () => store.state.value.settings.audio;
 
@@ -238,7 +240,9 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
     }
     if (!ctx || ctx.state !== 'running') return false;
     const plays =
-      payload === undefined ? [{ clip: EVENT_CLIPS[event] }] : clipsForEvent(event, payload);
+      payload === undefined
+        ? [{ clip: EVENT_CLIPS[event] }]
+        : clipsForEvent(event, payload, eventCtx);
     let played = false;
     for (const p of plays) if (playClip(p.clip, p)) played = true;
     return played;
@@ -251,6 +255,11 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
       if (left % 2 === 0) playClip('bossTick', { gain: 0.6 });
     } else if (level === 1) playClip('bossTick', { rate: 1.12 });
     else playClip('bossTickUrgent', { rate: level === 3 ? 1.12 : 1 });
+  });
+
+  /** Realm rule cues (E8): Burn flares, Flow carry, Freeze lock/thaw, Erosion shed, Temper chevrons. */
+  const stopRealmCues = watchRealmCues(store, (cue) => {
+    if (ctx?.state === 'running') playClip(RULE_CUE_CLIPS[cue]);
   });
 
   const onGesture = () => void unlock();
@@ -288,6 +297,7 @@ export function createAudio(store: GameStore, opts: AudioOptions = {}): AudioEng
       unsubscribe.forEach((off) => off());
       stopEffect();
       stopTension();
+      stopRealmCues();
       try {
         musicSource?.stop();
       } catch {
