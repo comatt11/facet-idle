@@ -210,6 +210,9 @@ button.card:active {
 .pack-frame--relic {
   --tc: var(--tier-relic);
 }
+.pack-frame--elemental {
+  --tc: var(--tier-elemental, #3fa38f);
+}
 .pack-frame .pack {
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
 }
