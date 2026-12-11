@@ -10,6 +10,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* Above the hardpoint ring (z-index 1): its fx canvas carries every bolt, ring shots included. */
+  z-index: 2;
 }
 .turrets__canvas {
   position: absolute;
