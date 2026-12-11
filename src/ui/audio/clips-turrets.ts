@@ -15,7 +15,7 @@
  *   player can tell Ember from Lumen with the screen off.
  * - Marks are bolts torqued down, the plate stamped; Mark III and V add brass.
  */
-import type { Family } from '@facet/content';
+import type { Family, SurfaceFamily } from '@facet/content';
 import type { ClipSpec, Voice } from './synth';
 import { burst, chord, echo, impact, note, strike, twinkle } from './voices';
 
@@ -35,7 +35,7 @@ const bolt = (at: number, freq = 140, gain = 1): Voice[] => [
 ];
 
 /** Element tails for a socket click, one per family. Each starts at `at`. */
-const ELEMENT: Record<Family, (at: number) => Voice[]> = {
+const ELEMENT: Record<SurfaceFamily, (at: number) => Voice[]> = {
   // Ember: a crackle and a warm swell.
   ember: (at) => [
     ...[0, 0.03, 0.07, 0.12, 0.16].map((d, i) => burst(at + d, 0.015, 0.7, 0.5 - i * 0.06)),
@@ -107,7 +107,7 @@ const ELEMENT: Record<Family, (at: number) => Voice[]> = {
   ],
 };
 
-const socket = (family: Family): ClipSpec => ({
+const socket = (family: SurfaceFamily): ClipSpec => ({
   level: 0.6,
   voices: [...click(0), ...click(0.05, 2400, 0.6), ...ELEMENT[family](0.06)],
 });
@@ -263,4 +263,11 @@ export const SOCKET_CLIPS: Record<Family, TurretClipId> = {
   storm: 'socketStorm',
   umbra: 'socketUmbra',
   lumen: 'socketLumen',
+  // Elemental Realms: the paired surface family's click until E8 adds realm clips.
+  blaze: 'socketEmber',
+  torrent: 'socketTide',
+  rime: 'socketLumen',
+  bloom: 'socketVerdant',
+  mirage: 'socketUmbra',
+  alloy: 'socketStorm',
 };

@@ -9,11 +9,43 @@
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const;
 export type Rarity = (typeof RARITIES)[number];
 
-export const FAMILIES = ['ember', 'tide', 'verdant', 'storm', 'umbra', 'lumen'] as const;
-export type Family = (typeof FAMILIES)[number];
+/** The six launch families. Rainbow, Museum, the Mine's layer cycle and the Colossus use only these. */
+export const SURFACE_FAMILIES = ['ember', 'tide', 'verdant', 'storm', 'umbra', 'lumen'] as const;
+export type SurfaceFamily = (typeof SURFACE_FAMILIES)[number];
 
-export const PACK_TIERS = ['rough', 'polished', 'brilliant', 'royal', 'relic'] as const;
+/**
+ * Elemental Realms (schema 5, E0): one family per realm, in REALMS order. Their
+ * gems drop only while attuned to that realm (realm switch, Dallas 2026-12-11).
+ */
+export const ELEMENTAL_FAMILIES = ['blaze', 'torrent', 'rime', 'bloom', 'mirage', 'alloy'] as const;
+export type ElementalFamily = (typeof ELEMENTAL_FAMILIES)[number];
+
+/** Every family: the six surface families, then the six elemental ones. */
+export const FAMILIES = [...SURFACE_FAMILIES, ...ELEMENTAL_FAMILIES] as const;
+export type Family = SurfaceFamily | ElementalFamily;
+
+export const isSurfaceFamily = (f: string | null | undefined): f is SurfaceFamily =>
+  (SURFACE_FAMILIES as readonly string[]).includes(f ?? '');
+export const isElementalFamily = (f: string | null | undefined): f is ElementalFamily =>
+  (ELEMENTAL_FAMILIES as readonly string[]).includes(f ?? '');
+
+/**
+ * Pack tiers. 'elemental' (E0) is the realm tier: Dust-priced, every card from
+ * the attuned realm's family, unlocked by the first realm boss. It is never
+ * unlocked before an Attune, so tier-order logic (best unlocked tier) is unchanged
+ * on the surface. Use SURFACE_PACK_TIERS for the five launch tiers.
+ */
+export const PACK_TIERS = [
+  'rough',
+  'polished',
+  'brilliant',
+  'royal',
+  'relic',
+  'elemental',
+] as const;
 export type PackTier = (typeof PACK_TIERS)[number];
+export const SURFACE_PACK_TIERS = ['rough', 'polished', 'brilliant', 'royal', 'relic'] as const;
+export const REALM_PACK_TIER = 'elemental' satisfies PackTier;
 
 /** The 8 SVG cut silhouettes WP7 renders. */
 export const CUTS = [
@@ -25,8 +57,14 @@ export const CUTS = [
   'cushion',
   'trillion',
   'heart',
+  // Elemental Realms (E0): used by elemental gems only. Drawn by E4.
+  'droplet',
+  'spire',
+  'ingot',
 ] as const;
 export type Cut = (typeof CUTS)[number];
+/** The 8 launch cuts (surface gems). */
+export const SURFACE_CUTS = CUTS.slice(0, 8) as readonly Cut[];
 
 export const CURRENCIES = ['dust', 'shards', 'prisms', 'keys'] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -114,7 +152,9 @@ export interface GemDef {
 export type PackUnlock =
   | { kind: 'start' }
   | { kind: 'opened'; tier: PackTier; count: number }
-  | { kind: 'refine'; count: number };
+  | { kind: 'refine'; count: number }
+  /** Elemental Realms: the first realm boss beaten (any realm). E2 evaluates it. */
+  | { kind: 'realmBoss' };
 
 export interface PackTierDef {
   id: PackTier;
@@ -217,8 +257,14 @@ export interface PrismPerkDef {
 export type SetCondition =
   | { kind: 'familyRarity'; family: Family; rarity: Rarity }
   | { kind: 'family'; family: Family }
+  /** One Mythic of each surface family. */
   | { kind: 'rainbow' }
-  | { kind: 'museum' };
+  /** Every surface family gem. */
+  | { kind: 'museum' }
+  /** Elemental Realms: one Mythic of each elemental family. */
+  | { kind: 'concord' }
+  /** Elemental Realms: every elemental gem. */
+  | { kind: 'atlas' };
 
 export interface SetBonusDef {
   id: SetBonusId;
@@ -253,6 +299,9 @@ export const TROPHY_TRACKS = [
   'relics',
   'sealedPacks',
   'dustEarned',
+  // Elemental Realms (E0). Counters: realm.visited / sigils (realms), elemental gems owned.
+  'realms',
+  'elementalGems',
 ] as const;
 export type TrophyTrack = (typeof TROPHY_TRACKS)[number];
 
@@ -327,6 +376,10 @@ export const COMMISSION_KINDS = [
   'craftGems',
   'openSealed',
   'buyUpgrades',
+  // Elemental Realms (E0). Drawn only while attuned (CommissionDef.realm).
+  'breakRealmLodes',
+  'openElemental',
+  'catchSeeds',
 ] as const;
 export type CommissionKind = (typeof COMMISSION_KINDS)[number];
 export type CommissionId = string;
@@ -340,6 +393,9 @@ export interface CommissionDef {
   goal: number;
   /** For findRarity: this rarity or better counts. */
   rarity?: Rarity;
+  /** Elemental Realms: a realm job, drawn only while attuned; with `realms`, only in those realms. */
+  realm?: boolean;
+  realms?: readonly RealmId[];
 }
 
 // ---------------------------------------------------------------------------
@@ -458,7 +514,20 @@ export type FocusEffect =
   /** Boss timer +perPoint seconds per point. Mods.damage.bossTimeS. */
   | { kind: 'bossTime'; perPoint: number }
   /** Lode damage during a Volley +perPoint per point. Mods.damage.volleyMult. */
-  | { kind: 'volleyDamage'; perPoint: number };
+  | { kind: 'volleyDamage'; perPoint: number }
+  // Elemental Realms (E0). Each boosts one realm rule; E3 applies them (Mods.realm.ruleBoost).
+  /** Kindle (Blaze): Burn damage +perPoint per point. */
+  | { kind: 'burnDamage'; perPoint: number }
+  /** Surge (Torrent): carried (Flow) damage +perPoint per point. */
+  | { kind: 'carryDamage'; perPoint: number }
+  /** Chill (Rime): boss HP -perPoint per point. */
+  | { kind: 'bossHp'; perPoint: number }
+  /** Thorn (Bloom): Seed chance +perPoint per point. */
+  | { kind: 'seedChance'; perPoint: number }
+  /** Grit (Mirage): Erosion rate +perPoint per point. */
+  | { kind: 'erosionRate'; perPoint: number }
+  /** Anneal (Alloy): chevron damage +perPoint per point. */
+  | { kind: 'chevronDamage'; perPoint: number };
 
 /** One family's socket element. One row per family. */
 export interface FocusElementDef {
@@ -484,6 +553,94 @@ export interface EmplacementMarksDef {
   v: string;
 }
 
+// ---------------------------------------------------------------------------
+// Elemental Realms (schema 5, E0): Attune, realms, Essence, Sigils
+// ---------------------------------------------------------------------------
+
+/** Realms, in the balance player's order. One elemental family each (ELEMENTAL_FAMILIES, same order). */
+export const REALMS = ['fire', 'water', 'ice', 'nature', 'sand', 'metal'] as const;
+export type RealmId = (typeof REALMS)[number];
+
+/** A realm's family. Fixed: the realm and its family are one thing. */
+export const REALM_FAMILY: Readonly<Record<RealmId, ElementalFamily>> = {
+  fire: 'blaze',
+  water: 'torrent',
+  ice: 'rime',
+  nature: 'bloom',
+  sand: 'mirage',
+  metal: 'alloy',
+};
+
+export const realmOfFamily = (f: Family | null | undefined): RealmId | null =>
+  REALMS.find((r) => REALM_FAMILY[r] === f) ?? null;
+
+/** Realm rules, one per realm (same order as REALMS). E3 implements them. */
+export const REALM_RULES = ['burn', 'flow', 'freeze', 'growth', 'erosion', 'temper'] as const;
+export type RealmRuleId = (typeof REALM_RULES)[number];
+
+/**
+ * One realm. E1 fills content/realms.ts. Names follow docs/glossary.md:
+ * realm Fire, family Blaze, rule Burn, socket element Kindle.
+ */
+export interface RealmDef {
+  id: RealmId;
+  /** "Fire". */
+  name: string;
+  family: ElementalFamily;
+  /** Surface family whose mastery adds PAIRED_MASTERY_DAMAGE in this realm's layers. */
+  pairedFamily: SurfaceFamily;
+  rule: RealmRuleId;
+  /** "Burn". */
+  ruleName: string;
+  /** One line for the gate card and Power panel. */
+  ruleDescription: string;
+  /** One line of flavour for the gate. */
+  flavor: string;
+}
+
+export type EssencePerkId = string;
+
+/** What an Essence perk does. One-time purchases; never reset. E2 applies them. */
+export type EssencePerkEffect =
+  /** Automation Prism perks (Foreman, Quartermaster, Auto-Challenge, Deep Start) survive Attune. */
+  | { kind: 'standingOrders' }
+  /** Seal chance x mult. */
+  | { kind: 'sealChanceMult'; mult: number }
+  /** Refine automatically at a chosen Prism gain (Settings.automation.autoRefineAt). */
+  | { kind: 'autoRefine' }
+  /** One more hardpoint in the ring (HARDPOINT_COUNT + slots). */
+  | { kind: 'extraHardpoint'; slots: number }
+  /** Star cap +stars for every gem (Radiant moves up with it). */
+  | { kind: 'starCap'; stars: number }
+  /** The first Attune into each realm grants that family's commons. */
+  | { kind: 'headOfTheLine' };
+
+export interface EssencePerkDef {
+  id: EssencePerkId;
+  name: string;
+  description: string;
+  /** Essence. */
+  cost: number;
+  effect: EssencePerkEffect;
+}
+
+/** Attune unlocks the first time every surface set is complete (sets with a surface condition). */
+export const ATTUNE_UNLOCK_SETS = 20;
+/** Goals shows the Realms segment from this many complete surface sets. */
+export const REALMS_SEGMENT_FROM_SETS = 15;
+/** A rule's strength in other realms once its Sigil is earned (the realm's Complete set). */
+export const SIGIL_STRENGTH = 0.25;
+/** Elemental gems score and pay income at this multiple of the surface rarity weights. */
+export const ELEMENTAL_WEIGHT_MULT = 5;
+/** Damage in a realm layer: x(1 + masteryDamage x realm mastery + PAIRED_MASTERY_DAMAGE x paired mastery). */
+export const PAIRED_MASTERY_DAMAGE = 1;
+/** Essence on Attune = floor(sqrt(Prisms earned this cycle / ESSENCE_PRISM_DIVISOR)). */
+export const ESSENCE_PRISM_DIVISOR = 12;
+/** Essence for the first completion of each realm family (its Sigil). */
+export const ESSENCE_PER_FIRST_SIGIL = 1;
+/** Elemental pack: cards from the realm family; first card of other packs is a realm card while attuned. */
+export const REALM_CARD_SLOTS = 1;
+
 /** Everything the engine needs. One object, validated once at startup. */
 export interface Content {
   gems: readonly GemDef[];
@@ -503,4 +660,8 @@ export interface Content {
   emplacements: readonly EmplacementDef[];
   /** Turret expansion. Empty is valid (sockets hold gems but do nothing). */
   focusElements: readonly FocusElementDef[];
+  /** Elemental Realms. Empty is valid (Attune never unlocks). */
+  realms: readonly RealmDef[];
+  /** Elemental Realms. Empty is valid. */
+  essencePerks: readonly EssencePerkDef[];
 }

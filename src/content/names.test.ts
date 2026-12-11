@@ -60,6 +60,13 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   armory: [],
   // Booster cards (one per completed set).
   booster: [],
+  // Elemental Realms (second prestige). Essence perks join the checked kinds in E1.
+  attune: [],
+  essence: [],
+  sigil: [],
+  realm: ['achievements'],
+  concord: ['sets'],
+  atlas: ['sets'],
 };
 
 /** Names that use a reserved word on purpose, with the reason. */

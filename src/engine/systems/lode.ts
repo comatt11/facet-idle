@@ -29,10 +29,11 @@ import type {
 import {
   BOSS_DROPS,
   BOSS_FIRST_CLEAR,
-  FAMILIES,
   LODE_TUNING,
   PACK_TIERS,
   RARITIES,
+  SURFACE_FAMILIES,
+  isElementalFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import { gemById, incomePerSecond, volleyActive } from '../economy';
@@ -50,12 +51,14 @@ export const isBossDepth = (depth: number): boolean =>
 
 /**
  * Family whose layer a depth belongs to: depths 1-10 are the first family,
- * 11-20 the second, and so on through FAMILIES, then around again. A boss
- * depth is the last depth of its layer.
+ * 11-20 the second, and so on through SURFACE_FAMILIES, then around again. A boss
+ * depth is the last depth of its layer. E2 adds the realm's layer to the cycle
+ * while attuned (7 layers, realm first).
  */
 export const layerFamily = (depth: number): Family =>
-  FAMILIES[
-    Math.floor((Math.max(1, Math.floor(depth)) - 1) / LODE_TUNING.bossEvery) % FAMILIES.length
+  SURFACE_FAMILIES[
+    Math.floor((Math.max(1, Math.floor(depth)) - 1) / LODE_TUNING.bossEvery) %
+      SURFACE_FAMILIES.length
   ]!;
 
 /** Damage multiplier from the collection against a family's lodes: 1 + masteryDamage x mastery. */
@@ -226,7 +229,7 @@ export function geodePack(s: Readonly<GameState>, content: Content, m: Mods): Qu
   const seal = sealFromRoll(content, roll(s, SALT_GEODE_SEAL, n * 2));
   const family =
     seal === 'family'
-      ? FAMILIES[Math.floor(roll(s, SALT_GEODE_SEAL, n * 2 + 1) * FAMILIES.length)]!
+      ? SURFACE_FAMILIES[Math.floor(roll(s, SALT_GEODE_SEAL, n * 2 + 1) * SURFACE_FAMILIES.length)]!
       : null;
   return { tier, seal, family, source: 'geode' };
 }
@@ -349,7 +352,9 @@ function startFight(s: GameState, ctx: SystemContext): void {
   const lode = s.run.lode;
   lode.farming = false;
   lode.trait = bossTrait(ctx.content, lode.depth);
-  lode.maxHp = bossHp(lode.depth) * traitDef(ctx.content, lode.trait).hpMult;
+  // Elemental Realms: Mods.damage.bossHpMult (Freeze, Temper, Chill); 1 = unchanged.
+  lode.maxHp =
+    bossHp(lode.depth) * traitDef(ctx.content, lode.trait).hpMult * ctx.mods.damage.bossHpMult;
   lode.hp = lode.maxHp;
   lode.skin = rollSkin(s, ctx.content, true);
   // Turret expansion: Mods.damage.bossTimeS (Umbra socket) lengthens every fight.
@@ -416,7 +421,13 @@ interface BreakPayout {
  * core only: income keeps flowing while a boss waits, but farming earns no
  * Shards or packs, so skipping a boss never beats fighting it.
  */
-function payBreak(s: GameState, ctx: SystemContext, emit: boolean, coreDiv = 1): BreakPayout {
+function payBreak(
+  s: GameState,
+  ctx: SystemContext,
+  emit: boolean,
+  coreDiv = 1,
+  overkill = 0,
+): BreakPayout {
   const lode = s.run.lode;
   const trait = traitDef(ctx.content, lode.trait);
   const depth = lodeDepth(lode);
@@ -430,13 +441,27 @@ function payBreak(s: GameState, ctx: SystemContext, emit: boolean, coreDiv = 1):
   if (emit) {
     ctx.events.emit('lode.break', { depth, trait: lode.trait, boss: false, dust, shards, packs });
     ctx.grantPacks(s, packs);
+    ctx.lodeBroken?.(s, {
+      depth,
+      trait: lode.trait,
+      boss: false,
+      farming: lode.farming,
+      realmLayer: isElementalFamily(lodeFamily(lode)),
+      overkill,
+    });
   }
   return { dust, shards, packs };
 }
 
 /** Break the current lode (normal or farm) and bring in the next one. */
-function breakLode(s: GameState, ctx: SystemContext, online = true, coreDiv = 1): BreakPayout {
-  const out = payBreak(s, ctx, online, coreDiv);
+function breakLode(
+  s: GameState,
+  ctx: SystemContext,
+  online = true,
+  coreDiv = 1,
+  overkill = 0,
+): BreakPayout {
+  const out = payBreak(s, ctx, online, coreDiv, overkill);
   const lode = s.run.lode;
   if (lode.farming) spawnLode(s, ctx.content, { boss: false });
   else arrive(s, ctx, lode.depth + 1, online);
@@ -455,7 +480,7 @@ function chipNext(s: GameState, ctx: SystemContext): void {
   lode.hp = lode.maxHp * (1 - chip);
 }
 
-function winBoss(s: GameState, ctx: SystemContext): void {
+function winBoss(s: GameState, ctx: SystemContext, overkill = 0): void {
   const lode = s.run.lode;
   const depth = lode.depth;
   const trait = traitDef(ctx.content, lode.trait);
@@ -487,6 +512,14 @@ function winBoss(s: GameState, ctx: SystemContext): void {
     }
   }
   ctx.events.emit('boss.win', { depth, packs, firstClear });
+  ctx.lodeBroken?.(s, {
+    depth,
+    trait: lode.trait,
+    boss: true,
+    farming: false,
+    realmLayer: isElementalFamily(layerFamily(depth)),
+    overkill,
+  });
   arrive(s, ctx, depth + 1, true);
   chipNext(s, ctx);
 }
@@ -511,6 +544,15 @@ const crackStageOf = (hp: number, maxHp: number): number => {
  * next lodes, scaled by each lode's trait, up to LODE_TUNING.offlineMaxBreaks.
  */
 function damage(s: GameState, amount: number, ctx: SystemContext): void {
+  damageLode(s, amount, ctx);
+}
+
+/**
+ * Deal `amount` damage (already multiplied by the lode's factor, as lodeDps is)
+ * to the current lode, with breaks, boss wins and overkill carry. Exported for
+ * the realm rules (E3: Burn, Erosion).
+ */
+export function damageLode(s: GameState, amount: number, ctx: SystemContext): void {
   if (!(amount > 0)) return;
   for (let breaks = 0; amount > 0 && breaks < LODE_TUNING.offlineMaxBreaks; breaks++) {
     const lode = s.run.lode;
@@ -525,8 +567,8 @@ function damage(s: GameState, amount: number, ctx: SystemContext): void {
       if (after > before) ctx.events.emit('lode.crack', { depth: lode.depth, stage: after });
       return;
     }
-    if (lode.boss) winBoss(s, ctx);
-    else breakLode(s, ctx);
+    if (lode.boss) winBoss(s, ctx, Math.max(0, over));
+    else breakLode(s, ctx, true, 1, Math.max(0, over));
     if (!ctx.mods.damage.overkillCarry || !(from > 0)) return;
     // Carry the raw overkill: undo this lode's factor, apply the next one's.
     amount = (over / from) * currentDamageFactor(s, ctx.content, ctx.mods);
@@ -553,8 +595,14 @@ export function damageModsFactor(lode: Readonly<LodeState>, m: Mods, volley = fa
 /** Trait and damage-mod multiplier on the current lode. */
 function currentDamageFactor(s: Readonly<GameState>, content: Content, m: Mods): number {
   const lode = s.run.lode;
+  // Elemental Realms (Erosion): past armorShedS into a fight the boss's trait no longer counts.
+  const fight = lode.boss;
+  const shed =
+    fight !== null &&
+    m.damage.armorShedS > 0 &&
+    fight.durationS - fight.timeLeftS >= m.damage.armorShedS;
   return (
-    traitDamageMult(traitDef(content, lode.trait), m) *
+    (shed ? 1 : traitDamageMult(traitDef(content, lode.trait), m)) *
     damageModsFactor(lode, m, volleyActive(s, m))
   );
 }
@@ -581,7 +629,7 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
     critBonusFactor(m) *
     masteryMult(m, layerFamily(lode.depth));
   if (!(dps > 0)) return Infinity;
-  const need = bossHp(lode.depth) * traitDef(content, trait).hpMult;
+  const need = bossHp(lode.depth) * traitDef(content, trait).hpMult * m.damage.bossHpMult;
   const deal = dps * (LODE_TUNING.bossDurationS + Math.max(0, m.damage.bossTimeS));
   return deal >= need ? 0 : (need - deal) / dps;
 }
@@ -605,10 +653,16 @@ export const lodeSystem: EngineSystem = {
       }
     }
     damage(s, lodeDps(s, ctx.content, ctx.mods) * dtS, ctx);
+    // Elemental Realms (Erosion): the lode loses erosionPerS of its max HP per second.
+    const erosion = ctx.mods.damage.erosionPerS;
+    if (erosion > 0) damage(s, s.run.lode.maxHp * erosion * dtS, ctx);
     // Timer runs out after this tick's damage: a last-second kill still wins.
     const still = s.run.lode.boss;
     if (still) {
-      still.timeLeftS -= dtS;
+      // Elemental Realms (Freeze): a weak-point tap paused the timer for pausedS.
+      const paused = Math.min(dtS, Math.max(0, still.pausedS ?? 0));
+      if (paused > 0) still.pausedS = (still.pausedS ?? 0) - paused;
+      still.timeLeftS -= dtS - paused;
       if (still.timeLeftS <= 0) failBoss(s, ctx);
     }
   },
@@ -633,6 +687,9 @@ export const lodeSystem: EngineSystem = {
       if (a.weak && fight && fight.weakPointLeftS > 0) {
         fight.weakPointLeftS = 0;
         dmg *= LODE_TUNING.weakPointDamageS / LODE_TUNING.tapDamageS;
+        // Elemental Realms (Freeze): the tap pauses the boss timer.
+        const pause = ctx.mods.damage.weakTapPauseS;
+        if (pause > 0) fight.pausedS = Math.max(fight.pausedS ?? 0, pause);
       }
       // Turret expansion: Mods.damage.tapMult (Ember socket).
       damage(s, dmg * ctx.mods.damage.tapMult, ctx);
@@ -698,6 +755,7 @@ export function lodeView(s: GameState, content: Content, m: Mods): LodeView {
   return {
     depth: lode.depth,
     family,
+    realmLayer: isElementalFamily(family),
     mastery: m.damage.mastery[family] ?? 0,
     masteryMult: masteryMult(m, family),
     hpFraction,

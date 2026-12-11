@@ -9,7 +9,7 @@
  * - Drops (bosses, Glints, Hauls, Commissions) call `sealDrops` with their own odds.
  */
 import type { Content, Family, SealId } from '@facet/content';
-import { FAMILIES, SEAL_TUNING } from '@facet/content';
+import { SURFACE_FAMILIES, SEAL_TUNING } from '@facet/content';
 import type { Rng } from '../rng';
 import type { GameState, QueuedPack } from '../types';
 import type { EngineSystem, SystemContext } from './types';
@@ -30,7 +30,8 @@ export function maybeSeal(pack: QueuedPack, chance: number, content: Content, rn
   if (rng.next() >= chance) return;
   const seal = rollSealId(content, rng);
   pack.seal = seal;
-  pack.family = seal === 'family' ? (FAMILIES[rng.int(FAMILIES.length)] as Family) : null;
+  pack.family =
+    seal === 'family' ? (SURFACE_FAMILIES[rng.int(SURFACE_FAMILIES.length)] as Family) : null;
 }
 
 /**

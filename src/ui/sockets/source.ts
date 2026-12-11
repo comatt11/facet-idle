@@ -151,6 +151,19 @@ export function effectText(effect: FocusEffect, points: number): string {
       return `+${Math.round(v * 10) / 10} s boss timer`;
     case 'volleyDamage':
       return `+${pctText(v)} Volley damage`;
+    // Elemental Realms (E3 may reword).
+    case 'burnDamage':
+      return `+${pctText(v)} Burn damage`;
+    case 'carryDamage':
+      return `+${pctText(v)} carried damage`;
+    case 'bossHp':
+      return `-${pctText(v)} boss HP`;
+    case 'seedChance':
+      return `+${pctText(v)} Seed chance`;
+    case 'erosionRate':
+      return `+${pctText(v)} Erosion`;
+    case 'chevronDamage':
+      return `+${pctText(v)} chevron damage`;
   }
 }
 

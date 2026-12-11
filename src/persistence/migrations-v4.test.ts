@@ -42,12 +42,32 @@ describe('migration 3 -> 4 (turret expansion)', () => {
     ] as const)
       expect(s[k], k).toEqual(v3[k]);
     const { vein, ...run3 } = v3.run as Record<string, unknown>;
-    expect(s.run).toEqual({ ...run3, volley: { ...(vein as object), charges: 0 } });
+    expect(s.run).toEqual({
+      ...run3,
+      volley: { ...(vein as object), charges: 0 },
+      // Schema 5 (Elemental Realms) additions.
+      packsOpened: { ...(run3.packsOpened as object), elemental: 0 },
+      rules: { burnStacks: 0, burnDps: 0, carry: 0 },
+    });
     expect(s.settings).toEqual({
       ...(v3.settings as object),
-      automation: { foreman: true, quartermaster: true, autoChallenge: true, volley: true },
+      automation: {
+        foreman: true,
+        quartermaster: true,
+        autoChallenge: true,
+        volley: true,
+        autoRefine: true,
+        autoRefineAt: 5,
+      },
     });
-    expect(s.stats).toEqual({ ...(v3.stats as object), volleysFired: 0, marksBought: 0 });
+    expect(s.stats).toEqual({
+      ...(v3.stats as object),
+      volleysFired: 0,
+      marksBought: 0,
+      realmLodesBroken: 0,
+      elementalPacksOpened: 0,
+      seedsCollected: 0,
+    });
   });
 
   it('keeps a save mid-Overcharge mid-Volley', () => {

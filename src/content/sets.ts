@@ -1,7 +1,7 @@
-import type { Family, SetBonusDef } from './types';
-import { FAMILIES } from './types';
+import type { SetBonusDef, SurfaceFamily } from './types';
+import { SURFACE_FAMILIES } from './types';
 
-const FAMILY_NAMES: Readonly<Record<Family, string>> = {
+const FAMILY_NAMES: Readonly<Record<SurfaceFamily, string>> = {
   ember: 'Ember',
   tide: 'Tide',
   verdant: 'Verdant',
@@ -11,7 +11,7 @@ const FAMILY_NAMES: Readonly<Record<Family, string>> = {
 };
 
 /** Family-complete perks. The effect id is what the engine switches on. */
-const FAMILY_PERK: Readonly<Record<Family, { effect: string; text: string }>> = {
+const FAMILY_PERK: Readonly<Record<SurfaceFamily, { effect: string; text: string }>> = {
   ember: { effect: 'ember-tap-burst-x5', text: 'tap bursts x5' },
   tide: { effect: 'tide-offline-cap-plus-4h', text: 'offline cap +4 h' },
   verdant: { effect: 'verdant-shard-yield-plus-50', text: 'Shard yield +50%' },
@@ -20,7 +20,7 @@ const FAMILY_PERK: Readonly<Record<Family, { effect: string; text: string }>> = 
   lumen: { effect: 'lumen-prism-gain-plus-20', text: 'Prism gain +20%' },
 };
 
-function familySets(family: Family): SetBonusDef[] {
+function familySets(family: SurfaceFamily): SetBonusDef[] {
   const n = FAMILY_NAMES[family];
   return [
     {
@@ -49,7 +49,7 @@ function familySets(family: Family): SetBonusDef[] {
 
 /** 18 family sets + Rainbow + Museum = 20. */
 export const SETS: readonly SetBonusDef[] = [
-  ...FAMILIES.flatMap(familySets),
+  ...SURFACE_FAMILIES.flatMap(familySets),
   {
     id: 'rainbow',
     name: 'Rainbow',
@@ -70,7 +70,7 @@ export const SETS: readonly SetBonusDef[] = [
 export const SET_EFFECT_IDS: readonly string[] = [
   'family-shards-x2',
   'next-tier-bonus-gem-once',
-  ...FAMILIES.map((f) => FAMILY_PERK[f].effect),
+  ...SURFACE_FAMILIES.map((f) => FAMILY_PERK[f].effect),
   'royal-guarantee-legendary',
   'museum',
 ];

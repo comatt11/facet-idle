@@ -65,11 +65,12 @@ export function ringChevrons(s: Readonly<GameState>): number {
 }
 
 /** Count lodes broken since the last tick into every open, manned slot. */
-export function tickVeterancy(s: GameState): void {
+export function tickVeterancy(s: GameState, rateMult = 1): void {
   const b = s.run.battery;
   const broken = s.stats.lodesBroken;
   const prevBroken = typeof b.vetBroken === 'number' ? b.vetBroken : broken;
-  const delta = Math.max(0, broken - prevBroken);
+  // Elemental Realms (Temper): Mods.damage.chevronRateMult counts each lode more than once.
+  const delta = Math.max(0, broken - prevBroken) * rateMult;
   const open = openHardpoints(s);
   const lodes: number[] = [];
   const types: (EmplacementTypeId | null)[] = [];
@@ -268,7 +269,7 @@ export function applyEmplacementMods(s: Readonly<GameState>, content: Content, m
     }
   }
   const chevrons = ringChevrons(s);
-  if (chevrons > 0) d.mult *= 1 + VETERANCY.damagePerChevron * chevrons;
+  if (chevrons > 0) d.mult *= 1 + VETERANCY.damagePerChevron * d.chevronDamageMult * chevrons;
 }
 
 // ---------------------------------------------------------------------------
@@ -466,7 +467,7 @@ export const emplacementsSystem: EngineSystem = {
   mods: applyEmplacementMods,
   tick(s, dtS, ctx) {
     tickBattery(s, dtS, ctx);
-    tickVeterancy(s);
+    tickVeterancy(s, ctx.mods.damage.chevronRateMult);
     settleUnlocks(s, ctx);
   },
   refine(s, ctx) {

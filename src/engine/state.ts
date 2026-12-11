@@ -19,7 +19,9 @@ import type {
   GlintState,
   LodeState,
   QueuedPack,
+  RealmState,
   Records,
+  RuleRunState,
   SocketsState,
   VolleyState,
 } from './types';
@@ -82,7 +84,29 @@ export const defaultAutomation = (): AutomationSettings => ({
   quartermaster: true,
   autoChallenge: true,
   volley: true,
+  autoRefine: true,
+  autoRefineAt: 5,
 });
+
+/** Elemental Realms: on the surface, nothing unlocked. */
+export const freshRealm = (): RealmState => ({
+  current: null,
+  attunes: 0,
+  essence: 0,
+  essenceEarned: 0,
+  perks: [],
+  sigils: [],
+  sigilsPaid: [],
+  visited: [],
+  cycleScoreBase: 0,
+  cyclePrisms: 0,
+  cycleRefines: 0,
+  unlocked: false,
+  seeds: [],
+});
+
+/** Elemental Realms: per-run rule state (E3). */
+export const freshRules = (): RuleRunState => ({ burnStacks: 0, burnDps: 0, carry: 0 });
 
 /** Turret expansion: no sockets open, nothing socketed. */
 export const freshSockets = (): SocketsState => ({
@@ -137,6 +161,7 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
     colossus: freshColossus(),
     sockets: freshSockets(),
     armory: freshArmory(),
+    realm: freshRealm(),
     run: {
       elapsedS: 0,
       mines: 1,
@@ -147,6 +172,7 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       volley: freshVolley(),
       lode: freshLode(),
       battery: freshBattery(),
+      rules: freshRules(),
     },
     settings: {
       audio: { muted: false, music: 0.6, effects: 0.8 },
@@ -171,6 +197,9 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
       autoPacks: 0,
       volleysFired: 0,
       marksBought: 0,
+      realmLodesBroken: 0,
+      elementalPacksOpened: 0,
+      seedsCollected: 0,
     },
   };
 }

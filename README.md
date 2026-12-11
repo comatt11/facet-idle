@@ -180,6 +180,35 @@ when Y1, Y3, Y4 and Y5 have merged.
 | Y6  | Audio and haptics for the 9 Phase 2 events plus per-type fire sounds                                                | `src/ui/audio/` (new `clips-phase2.ts`), `src/ui/opening/useHaptics.ts`                                                      |
 | Y7  | Integration and balance: simulator / balance player use all four features, guardrails on 3 seeds, phase2 e2e        | `src/engine/balance.ts`, `simulator.ts`, tuning, cross-package cleanup                                                       |
 
+### Elemental Realms work packages (schema 5, E0)
+
+E0 (this contract) set `SCHEMA_VERSION` to 5 and added: six elemental families (`ELEMENTAL_FAMILIES`), the
+`elemental` pack tier, cuts droplet/spire/ingot, set conditions `concord`/`atlas`, `REALMS`, `REALM_RULES`,
+`RealmDef`, `EssencePerkDef`, `GameState.realm`, `RunState.rules`, `Mods.realm`, the rule fields on
+`DamageMods` (`bossHpMult`, `weakTapPauseS`, `armorShedS`, `erosionPerS`, `chevronRateMult`,
+`chevronDamageMult`, all neutral), actions `attune`/`buyEssencePerk`/`collectSeeds`, events
+`attune.start`/`attune.done`/`sigil.earned`/`seed.planted`/`seed.ripe`/`essence.perk`, and hooks
+`lodeBroken`/`attune`. Every `Record<Family, …>` has a placeholder row. With no elemental gems in
+`CONTENT`, the simulator and balance output are byte-identical to schema 4. A real v4 save
+(`src/persistence/fixtures/save-v4.json`, 20/20 sets) loads through migration 4 to 5.
+Fixtures: `fixtureRealmContent(CONTENT)` (120 placeholder gems, 20 sets), `realmFixtureState(content, { state })`
+with `state` in `REALM_FIXTURE_STATES` (locked, near, ready, or a realm id).
+
+| WP  | Deliverable                                                                                   | Owns                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| E1  | Content: 120 elemental gems, 20 sets, realm and Essence perk text, elemental pack table       | `src/content/realms.ts`, new `src/content/gems-elemental.ts`, `sets.ts`, `packs.ts` (elemental row)     |
+| E2  | Realm engine: `planAttune`, `buyEssencePerk`, Essence and cycle Prisms, realm boss, pack pool | `systems/realm.ts`, `economy.ts` (Prism functions), `systems/packs.ts`, sole owner of `systems/lode.ts` |
+| E3  | Realm rules: Burn, Flow, Freeze, Growth (Seeds), Erosion, Temper, Sigils at 25%               | `systems/realm-rules.ts` (fills `Mods.damage` rule fields, `lodeBroken`, `collectSeeds`)                |
+| E4  | Gem art for 6 families and 3 cuts, elemental pack art                                         | `src/ui/art/`                                                                                           |
+| E5  | Realms screen: gates, Attune confirm, Essence perks, Sigils                                   | new `src/ui/realms/`, `nav.ts` (`realms` screen)                                                        |
+| E6  | Mine visuals per realm: tint, rule FX, Seeds                                                  | new `src/ui/mine/realm/`, one mount in `MineScreen.tsx`                                                 |
+| E7  | Attune sequence (the transition between `attune.start` and `attune.done`)                     | new `src/ui/attune/`                                                                                    |
+| E8  | Audio and haptics for the 6 new events and rule sounds                                        | `src/ui/audio/`                                                                                         |
+| E9  | Integration and balance (starts when E1, E2, E3 merge)                                        | `balance.ts`, `simulator.ts`, tuning, cleanup                                                           |
+
+Stubs throw `NotImplementedError` naming the owner (`'E2 realm engine'`, `'E3 realm rules'`). Only E0 edits contract files;
+E1–E8 report needed contract changes to E9.
+
 ## Mobile rules
 
 - Portrait only. The shell hides itself and shows a rotate hint in short landscape viewports.

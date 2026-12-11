@@ -69,6 +69,24 @@ fails the build when two content items share a name or when a system word is use
 | Renown     | +1% Dust per claimed trophy.               | `renown`       |
 | Commission | One of 3 daily jobs.                       | `commissions`  |
 
+## Elemental Realms (schema 5; names fixed by E0, text owned by E1)
+
+| Word                                       | Meaning                                                                                      | In code                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------- |
+| Attune                                     | The second prestige: pick a realm; resets the run, Prisms and Prism perks. Collection stays. | `attune`, `realm.attunes`       |
+| realm                                      | One of six elements you Attune into: Fire, Water, Ice, Nature, Sand, Metal.                  | `RealmId`, `REALMS`             |
+| Essence                                    | The Attune currency; buys Essence perks. Never resets.                                       | `realm.essence`                 |
+| Sigil                                      | Earned by completing a realm; keeps that realm's rule on at 25% everywhere.                  | `realm.sigils`                  |
+| rule                                       | A realm's Mine rule: Burn, Flow, Freeze, Growth, Erosion, Temper.                            | `REALM_RULES`                   |
+| Seed                                       | Growth (Nature) pickup that ripens and pays when collected.                                  | `realm.seeds`, `seedsCollected` |
+| Elemental pack                             | The realm's pack tier, unlocked by its realm boss.                                           | tier `elemental`                |
+| Concord                                    | The set of the Mythic of each elemental family.                                              | set condition `concord`         |
+| Atlas                                      | The set of all 120 elemental gems.                                                           | set condition `atlas`           |
+| Blaze, Torrent, Rime, Bloom, Mirage, Alloy | Elemental gem families of Fire, Water, Ice, Nature, Sand, Metal.                             | `ELEMENTAL_FAMILIES`            |
+| Droplet, Spire, Ingot                      | Cuts added for elemental gems.                                                               | `CUTS`                          |
+
+Taken, do not reuse: Frost, Glacier (gem names), Crown (gems, relic), Dune, Desert (trophies), Forge (gem), Deep Star (too close to Deep Start).
+
 ## Renamed on 2026-12-10 (ids unchanged)
 
 | Old name                         | New name            | Id                          |

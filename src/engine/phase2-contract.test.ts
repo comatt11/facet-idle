@@ -81,7 +81,27 @@ describe('Mods.damage (applied by the lode system)', () => {
       geodeBestTier: false,
       geodeSealed: false,
       colossusBossMult: false,
-      mastery: { ember: 0, tide: 0, verdant: 0, storm: 0, umbra: 0, lumen: 0 },
+      mastery: {
+        ember: 0,
+        tide: 0,
+        verdant: 0,
+        storm: 0,
+        umbra: 0,
+        lumen: 0,
+        blaze: 0,
+        torrent: 0,
+        rime: 0,
+        bloom: 0,
+        mirage: 0,
+        alloy: 0,
+      },
+      // Elemental Realms (schema 5) fields, neutral.
+      bossHpMult: 1,
+      weakTapPauseS: 0,
+      armorShedS: 0,
+      erosionPerS: 0,
+      chevronRateMult: 1,
+      chevronDamageMult: 1,
     });
     expect(m.fusion).toBeNull();
   });

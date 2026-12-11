@@ -150,6 +150,45 @@ const OUTLINES: Readonly<Record<Cut, { points: Polygon }>> = {
       [40, 11],
     ],
   },
+  // Elemental Realms (E0 placeholders; E4 draws the real droplet, spire and ingot cuts).
+  droplet: {
+    points: [
+      [50, 3],
+      [60, 22],
+      [72, 42],
+      [78, 62],
+      [72, 82],
+      [50, 96],
+      [28, 82],
+      [22, 62],
+      [28, 42],
+      [40, 22],
+    ],
+  },
+  spire: {
+    points: [
+      [50, 2],
+      [66, 24],
+      [70, 60],
+      [60, 92],
+      [50, 96],
+      [40, 92],
+      [30, 60],
+      [34, 24],
+    ],
+  },
+  ingot: {
+    points: [
+      [26, 22],
+      [74, 22],
+      [90, 40],
+      [90, 70],
+      [80, 80],
+      [20, 80],
+      [10, 70],
+      [10, 40],
+    ],
+  },
 };
 
 function centroidOf(poly: Polygon): Point {

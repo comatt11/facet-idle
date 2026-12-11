@@ -41,6 +41,8 @@ export function unlockText(def: PackTierDef, state: GameState, tierName: (t: str
     }
     case 'refine':
       return `Refine ${u.count} time${u.count === 1 ? '' : 's'}`;
+    case 'realmBoss':
+      return 'Beat a realm boss';
     default:
       return 'Locked';
   }
@@ -212,6 +214,8 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
         )}
       </Panel>
       {store.content.packs.map((def) => {
+        // Elemental Realms: the Elemental tier is hidden on the surface (E5 styles it in a realm).
+        if (def.id === 'elemental' && state.realm.current === null) return null;
         const isUnlocked = unlocked.has(def.id);
         const price = prices[def.id];
         const currency = def.price.currency;

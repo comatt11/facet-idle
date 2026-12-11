@@ -24,7 +24,7 @@ import type {
   EmplacementTypeId,
   SealId,
 } from '@facet/content';
-import { EMPLACEMENT_TYPES, FAMILIES, MARK_COSTS, MARK_MAX } from '@facet/content';
+import { EMPLACEMENT_TYPES, SURFACE_FAMILIES, MARK_COSTS, MARK_MAX } from '@facet/content';
 import { ActionError } from '../errors';
 import type { ArmoryView, GameState, QueuedPack } from '../types';
 import { bestDustTier } from './lode';
@@ -178,7 +178,7 @@ export function markPack(s: GameState, ctx: SystemContext): QueuedPack {
   const tier = bestDustTier(s, ctx.content);
   return ctx.withRng(s, (rng) => {
     const seal = pickSeal(ctx.content, rng.next());
-    const family = seal === 'family' ? FAMILIES[rng.int(FAMILIES.length)]! : null;
+    const family = seal === 'family' ? SURFACE_FAMILIES[rng.int(SURFACE_FAMILIES.length)]! : null;
     return { tier, seal, family, source: 'armory' as const };
   });
 }

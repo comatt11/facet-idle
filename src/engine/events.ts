@@ -11,9 +11,11 @@ import type {
   LodeTraitId,
   PackTier,
   Rarity,
+  RealmId,
   SealId,
 } from '@facet/content';
 import type {
+  AttuneResult,
   ChoiceOffer,
   GlintPrize,
   OpenResult,
@@ -125,6 +127,19 @@ export interface GameEvents {
   'volley.end': Record<string, never>;
   /** A turret purchase struck a Seam: the battery's plating rank is now `rank`. */
   'seam.struck': { rank: number; turrets: number };
+  // Elemental Realms ------------------------------------------------------
+  /** Attune confirmed; the run is about to reset. The Attune sequence starts on this. */
+  'attune.start': { realm: RealmId; from: RealmId | null };
+  /** Attune applied: the new realm is current. */
+  'attune.done': AttuneResult;
+  /** A realm family's Complete set was made: its Sigil. */
+  'sigil.earned': { realm: RealmId; essence: number };
+  /** A broken lode dropped a Seed (Growth). */
+  'seed.planted': { seeds: number };
+  /** Seeds were collected: their packs went to the queue. */
+  'seed.ripe': { packs: QueuedPack[] };
+  /** An Essence perk was bought. */
+  'essence.perk': { id: string };
 }
 
 export type GameEventName = keyof GameEvents;
@@ -190,6 +205,12 @@ export const EVENT_NAMES = [
   'volley.fire',
   'volley.end',
   'seam.struck',
+  'attune.start',
+  'attune.done',
+  'sigil.earned',
+  'seed.planted',
+  'seed.ripe',
+  'essence.perk',
 ] as const satisfies readonly GameEventName[];
 
 export const revealEventFor = (rarity: Rarity): GameEventName => `card.reveal.${rarity}`;

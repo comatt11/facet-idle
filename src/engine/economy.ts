@@ -5,16 +5,20 @@
  */
 import type {
   Content,
+  EssencePerkId,
   Family,
   LodeTraitId,
   GemDef,
   PackTier,
   PackTierDef,
   Rarity,
+  RealmId,
+  RealmRuleId,
   SetBonusDef,
 } from '@facet/content';
 import {
   CRAFT_COST_MULTIPLIER,
+  ELEMENTAL_FAMILIES,
   FAMILIES,
   GEM_INCOME_BONUS,
   LUCK_POINT_CAP,
@@ -24,8 +28,13 @@ import {
   RARITIES,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
+  REALM_RULES,
   SHATTER_SHARDS,
+  SIGIL_STRENGTH,
   STAR_BONUS_FRACTION,
+  SURFACE_FAMILIES,
+  isElementalFamily,
+  isSurfaceFamily,
 } from '@facet/content';
 import {
   BASE_MINE_DUST_PER_S,
@@ -113,7 +122,44 @@ export interface Mods {
   turretBoost: number;
   /** Phase 2: Fusion Press, null until owned. The Crucible relic raises topRarity. */
   fusion: { minBatch: number; topRarity: Rarity } | null;
+  /** Elemental Realms: realm, rule strengths, socket boosts, Essence perks. */
+  realm: RealmMods;
 }
+
+/**
+ * Elemental Realms modifiers. computeBaseMods fills current, rules and
+ * essencePerks from state; the realm-rules system (E3) adds ruleBoost from
+ * sockets and turns rule strengths into DamageMods fields in its mods hook.
+ */
+export interface RealmMods {
+  current: RealmId | null;
+  /** Strength 0..1 of each rule now: 1 in its realm, SIGIL_STRENGTH with its Sigil elsewhere, else 0. */
+  rules: Record<RealmRuleId, number>;
+  /** Socket element boosts per rule (Kindle, Surge, Chill, Thorn, Grit, Anneal), as a fraction. 0 = none. */
+  ruleBoost: Record<RealmRuleId, number>;
+  essencePerks: ReadonlySet<EssencePerkId>;
+}
+
+const zeroRules = (): Record<RealmRuleId, number> =>
+  Object.fromEntries(REALM_RULES.map((r) => [r, 0])) as Record<RealmRuleId, number>;
+
+/** Rule strengths from the attuned realm and the Sigils (content.realms maps realm to rule). */
+export function ruleStrengths(state: GameState, content: Content): Record<RealmRuleId, number> {
+  const out = zeroRules();
+  const realm = state.realm;
+  for (const def of content.realms) {
+    if (def.id === realm.current) out[def.rule] = 1;
+    else if (realm.sigils.includes(def.id)) out[def.rule] = Math.max(out[def.rule], SIGIL_STRENGTH);
+  }
+  return out;
+}
+
+export const neutralRealmMods = (): RealmMods => ({
+  current: null,
+  rules: zeroRules(),
+  ruleBoost: zeroRules(),
+  essencePerks: new Set(),
+});
 
 /**
  * Lode damage modifiers (Phase 2). The emplacements system fills them in its
@@ -161,6 +207,19 @@ export interface DamageMods {
    * x(1 + LODE_TUNING.masteryDamage x mastery). Filled by computeBaseMods.
    */
   mastery: Record<Family, number>;
+  // Elemental Realms (E0). Filled by the realm-rules system (E3); neutral values change nothing.
+  /** Multiplier on boss HP (Freeze 1.5, Temper 1.25, Chill below 1). */
+  bossHpMult: number;
+  /** Seconds a weak-point tap pauses the boss timer (Freeze). 0 = off. */
+  weakTapPauseS: number;
+  /** Seconds into a fight after which an Armored boss fights as Plain (Erosion). 0 = off. */
+  armorShedS: number;
+  /** Share of a lode's max HP it loses per second on its own (Erosion 0.01). 0 = off. */
+  erosionPerS: number;
+  /** Multiplier on lodes counted toward veterancy chevrons (Temper 2). */
+  chevronRateMult: number;
+  /** Multiplier on chevron damage (Temper 2, Anneal adds). */
+  chevronDamageMult: number;
 }
 
 const noMastery = (): Record<Family, number> =>
@@ -185,6 +244,12 @@ export const neutralDamageMods = (): DamageMods => ({
   geodeSealed: false,
   colossusBossMult: false,
   mastery: noMastery(),
+  bossHpMult: 1,
+  weakTapPauseS: 0,
+  armorShedS: 0,
+  erosionPerS: 0,
+  chevronRateMult: 1,
+  chevronDamageMult: 1,
 });
 
 /** Mastery points one gem can hold: owned, MAX_STARS stars, Radiant. */
@@ -254,10 +319,20 @@ function groupsFor(set: SetBonusDef, content: Content): readonly (readonly GemDe
       g = content.gems.filter((x) => x.family === c.family).map((x) => [x]);
       break;
     case 'rainbow':
-      g = FAMILIES.map((f) => content.gems.filter((x) => x.family === f && x.rarity === 'mythic'));
+      g = SURFACE_FAMILIES.map((f) =>
+        content.gems.filter((x) => x.family === f && x.rarity === 'mythic'),
+      );
       break;
     case 'museum':
-      g = content.gems.filter((x) => x.family !== null).map((x) => [x]);
+      g = content.gems.filter((x) => isSurfaceFamily(x.family)).map((x) => [x]);
+      break;
+    case 'concord':
+      g = ELEMENTAL_FAMILIES.map((f) =>
+        content.gems.filter((x) => x.family === f && x.rarity === 'mythic'),
+      );
+      break;
+    case 'atlas':
+      g = content.gems.filter((x) => isElementalFamily(x.family)).map((x) => [x]);
       break;
   }
   setMembers.set(set, g);
@@ -346,6 +421,12 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     boosters: sets.size,
     turretBoost: ECONOMY.turretBoostPerSet ** sets.size,
     fusion: null,
+    realm: {
+      ...neutralRealmMods(),
+      current: state.realm.current,
+      rules: ruleStrengths(state, content),
+      essencePerks: new Set(state.realm.perks),
+    },
   };
 
   const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
@@ -702,6 +783,8 @@ export function tiersMeetingUnlock(state: GameState, content: Content, mods: Mod
           return state.run.packsOpened[u.tier] >= u.count;
         case 'refine':
           return state.refines >= u.count || (museum && p.id === 'relic');
+        case 'realmBoss':
+          return false; // E2: the first realm boss beaten
       }
     })
     .map((p) => p.id);

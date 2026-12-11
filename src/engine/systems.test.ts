@@ -27,7 +27,17 @@ function makeStore(patch: (s: GameState) => void = () => {}) {
 const hooks = (sys: EngineSystem, h: Partial<EngineSystem>) => Object.assign(sys, h);
 
 // Real hooks, restored after each test so a test's stand-in hooks never leak.
-const HOOK_KEYS = ['mods', 'tick', 'packOpened', 'refine', 'action', 'bulkOpened'] as const;
+const HOOK_KEYS = [
+  'mods',
+  'preTick',
+  'tick',
+  'packOpened',
+  'refine',
+  'action',
+  'bulkOpened',
+  'lodeBroken',
+  'attune',
+] as const;
 const REAL_SYSTEMS: Partial<EngineSystem>[] = SYSTEMS.map((sys) => ({ ...sys }));
 
 afterEach(() => {
@@ -44,6 +54,8 @@ describe('systems registry', () => {
       'volley',
       'sockets',
       'armory',
+      'realm',
+      'realm-rules',
       'emplacements',
       'lode',
       'seals',

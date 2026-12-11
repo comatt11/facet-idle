@@ -6,13 +6,16 @@
 import type {
   AchievementId,
   EmplacementTypeId,
+  EssencePerkId,
   GemId,
   PackTier,
   PrismPerkId,
   Rarity,
+  RealmId,
   UpgradeId,
 } from '@facet/content';
 import type {
+  AttuneResult,
   BulkOpen,
   GameState,
   OfflineResult,
@@ -96,6 +99,17 @@ export interface GameActions {
   buyMark(type: EmplacementTypeId): void;
   /** Fire one banked Volley charge by hand (Auto-Volley off). (T3) */
   fireVolley(): void;
+  // Elemental Realms ---------------------------------------------------------
+  /**
+   * Second prestige: reset the run, Prisms and Prism perks, grant Essence, move to
+   * `realm` (any realm, the current one included). Throws 'locked' before Attune
+   * unlocks, 'not-available' when it would grant no Essence (except the first). (E2)
+   */
+  attune(realm: RealmId): AttuneResult;
+  /** Buy an Essence perk (one-time). (E2) */
+  buyEssencePerk(id: EssencePerkId): void;
+  /** Collect every ripe Seed (Growth): each becomes a Bloom-sealed pack. (E3) */
+  collectSeeds(): void;
   /** Compute and apply offline earnings for the gap up to `nowMs`. Returns what was granted. */
   collectOffline(nowMs: number): OfflineResult;
   /** Clear the NEW badge. */

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GemDef, PackTier, PackTierDef } from './index';
 import {
   CONTENT,
-  CUTS,
-  FAMILIES,
+  SURFACE_CUTS,
+  SURFACE_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
   PACK_TIERS,
   RARITIES,
@@ -29,7 +29,7 @@ describe('content schema', () => {
   });
 
   it('every family has 6/5/4/3/1/1', () => {
-    for (const family of FAMILIES) {
+    for (const family of SURFACE_FAMILIES) {
       for (const rarity of RARITIES) {
         const n = CONTENT.gems.filter((g) => g.family === family && g.rarity === rarity).length;
         expect(n, `${family}.${rarity}`).toBe(GEMS_PER_FAMILY_BY_RARITY[rarity]);
@@ -44,9 +44,9 @@ describe('content schema', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('uses all 8 cuts', () => {
+  it('uses all 8 surface cuts (elemental cuts arrive with E1)', () => {
     const used = new Set(CONTENT.gems.map((g) => g.cut));
-    for (const cut of CUTS) expect(used.has(cut), cut).toBe(true);
+    for (const cut of SURFACE_CUTS) expect(used.has(cut), cut).toBe(true);
   });
 
   it('every relic is mythic with a unique known effect', () => {
@@ -90,7 +90,8 @@ describe('packs', () => {
   });
 
   it('prices and gem counts rise with tier', () => {
-    const dust = CONTENT.packs.filter((p) => p.price.currency === 'dust');
+    // The five surface tiers; the Elemental tier is priced against realm income (E9).
+    const dust = CONTENT.packs.filter((p) => p.price.currency === 'dust' && p.id !== 'elemental');
     for (let i = 1; i < dust.length; i++) {
       const cur = dust[i]!;
       const prev = dust[i - 1]!;
@@ -147,8 +148,8 @@ describe('upgrades and perks', () => {
 
 describe('sets', () => {
   it('has 3 sets per family plus Rainbow and Museum', () => {
-    expect(CONTENT.sets).toHaveLength(FAMILIES.length * 3 + 2);
-    for (const family of FAMILIES) {
+    expect(CONTENT.sets).toHaveLength(SURFACE_FAMILIES.length * 3 + 2);
+    for (const family of SURFACE_FAMILIES) {
       expect(CONTENT.sets.some((s) => s.id === `${family}-commons`)).toBe(true);
       expect(CONTENT.sets.some((s) => s.id === `${family}-rares`)).toBe(true);
       expect(CONTENT.sets.some((s) => s.id === `${family}-complete`)).toBe(true);

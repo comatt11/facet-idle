@@ -8,7 +8,9 @@ import type {
   AchievementId,
   CommissionId,
   Currency,
+  ElementalFamily,
   EmplacementTypeId,
+  EssencePerkId,
   Family,
   FocusSocketUnlock,
   GemId,
@@ -16,6 +18,8 @@ import type {
   PackTier,
   PrismPerkId,
   Rarity,
+  RealmId,
+  RealmRuleId,
   SealId,
   UpgradeId,
 } from '@facet/content';
@@ -24,9 +28,10 @@ import type {
  * 2: Phase 1 (lodes, seals, glints, trophies, commissions, Radiant).
  * 3: Phase 2 (emplacements, battery, Colossus, automation settings, bestRunDust).
  * 4: Turret expansion (sockets, armory, run.vein -> run.volley, Auto-Volley setting).
+ * 5: Elemental Realms (realm, run.rules, 'elemental' pack tier, Auto-Refine settings, 3 Stats counters).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -63,6 +68,10 @@ export interface AutomationSettings {
   autoChallenge: boolean;
   /** Auto-Volley: fire a Volley as soon as a charge is ready (today's Overcharge cycle). Default on. */
   volley: boolean;
+  /** Elemental Realms: Auto-Refine (Essence perk) switch. Default on; runs only when owned. */
+  autoRefine: boolean;
+  /** Auto-Refine fires when a Refine would grant at least this many Prisms. Default 5. */
+  autoRefineAt: number;
 }
 
 export interface Stats {
@@ -93,6 +102,13 @@ export interface Stats {
   volleysFired: number;
   /** Lifetime Armory Marks bought. */
   marksBought: number;
+  // Elemental Realms
+  /** Lifetime lodes broken in realm layers (bosses included). */
+  realmLodesBroken: number;
+  /** Lifetime Elemental packs opened. */
+  elementalPacksOpened: number;
+  /** Lifetime Seeds collected (Growth). */
+  seedsCollected: number;
 }
 
 /** Where a queued pack came from. Everything except 'bought' is a free pack. */
@@ -111,6 +127,10 @@ export const PACK_SOURCES = [
   'socket',
   /** Turret expansion (T2): Armory Mark III reward. */
   'armory',
+  /** Elemental Realms: the scripted first Elemental pack of an Attune. */
+  'attune',
+  /** Elemental Realms: a ripe Seed (Growth). */
+  'seed',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
@@ -134,6 +154,11 @@ export interface BossFight {
   weakPointInS: number;
   /** Seconds the current weak point stays tappable; 0 = none showing. */
   weakPointLeftS: number;
+  /**
+   * Elemental Realms (Freeze): seconds the timer stays paused. Absent or 0 = running.
+   * Set by a weak-point tap when Mods.damage.weakTapPauseS > 0.
+   */
+  pausedS?: number;
 }
 
 /** The breakable Mine gem. Resets on Refine. */
@@ -246,6 +271,59 @@ export interface VolleyState {
   charges: number;
 }
 
+// ---------------------------------------------------------------------------
+// Elemental Realms (schema 5, E0)
+// ---------------------------------------------------------------------------
+
+/** A Seed (Growth): ripens into a Bloom-sealed pack. Survives Refine; cleared by Attune. */
+export interface SeedState {
+  /** Seconds until it is ripe; 0 = ripe, waiting to be collected. */
+  ripensInS: number;
+}
+
+/**
+ * The second prestige. Persists through Refine. Attune resets the run, Prisms
+ * and Prism perks (see the plan's "What resets") and sets the realm.
+ */
+export interface RealmState {
+  /** Realm attuned now; null on the surface (before the first Attune). */
+  current: RealmId | null;
+  /** Lifetime Attunes. */
+  attunes: number;
+  /** Unspent Essence. Never reset. */
+  essence: number;
+  /** Lifetime Essence earned. */
+  essenceEarned: number;
+  /** Essence perks owned (one-time). Never reset. */
+  perks: EssencePerkId[];
+  /** Realms whose Complete set has been made: the Sigil (rule at SIGIL_STRENGTH elsewhere). Earn order. */
+  sigils: RealmId[];
+  /** Sigils whose first-completion Essence has been paid (ESSENCE_PER_FIRST_SIGIL). */
+  sigilsPaid: RealmId[];
+  /** Realms ever attuned, in first-visit order. */
+  visited: RealmId[];
+  /** Collection score at the last Attune; cycle score = score - this. 0 before the first Attune. */
+  cycleScoreBase: number;
+  /** Prisms granted from cycle score since the last Attune (prismsEarnedFromScore's role in a realm). */
+  cyclePrisms: number;
+  /** Refines since the last Attune (state.refines stays lifetime). */
+  cycleRefines: number;
+  /** Attune unlocked (all surface sets complete once). Permanent. */
+  unlocked: boolean;
+  /** Seeds growing or ripe (Growth). */
+  seeds: SeedState[];
+}
+
+/** Per-run realm rule state (E3). Resets on Refine and Attune. */
+export interface RuleRunState {
+  /** Burn: stacks on the current lode. */
+  burnStacks: number;
+  /** Burn: damage per second the stacks deal. */
+  burnDps: number;
+  /** Flow: damage carried into the next lode, not yet dealt. */
+  carry: number;
+}
+
 export const GLINT_PRIZES = ['frenzy', 'strike', 'pack'] as const;
 export type GlintPrize = (typeof GLINT_PRIZES)[number];
 
@@ -308,6 +386,8 @@ export interface RunState {
   lode: LodeState;
   /** Gatling ramp and Prism Lance stacks (Phase 2). */
   battery: BatteryState;
+  /** Realm rule state (Elemental Realms, E3). */
+  rules: RuleRunState;
 }
 
 export interface GameState {
@@ -349,6 +429,8 @@ export interface GameState {
   // Turret expansion
   sockets: SocketsState;
   armory: ArmoryState;
+  // Elemental Realms
+  realm: RealmState;
   run: RunState;
   settings: Settings;
   stats: Stats;
@@ -405,11 +487,29 @@ export interface RefineResult {
   scoreBefore: number;
 }
 
+/** What attune(realm) returns (and attune.done carries). */
+export interface AttuneResult {
+  /** Realm entered. */
+  realm: RealmId;
+  /** Realm left, or null from the surface. */
+  from: RealmId | null;
+  /** Essence granted: formula part plus first-Sigil bonuses not yet paid. */
+  essence: number;
+  /** Prisms (held) that the Attune cleared. */
+  prismsReset: number;
+  /** Packs granted on arrival (the scripted first Elemental pack; Head of the Line commons). */
+  packs: QueuedPack[];
+  /** First time in this realm. */
+  firstVisit: boolean;
+}
+
 /** Derived.lode: what the Mine screen draws. */
 export interface LodeView {
   depth: number;
-  /** Family of the layer the lode sits in (10 depths per family, in FAMILIES order). */
+  /** Family of the layer the lode sits in (10 depths per layer: surface families in order; a realm's family leads the cycle while attuned). */
   family: Family;
+  /** The layer is the attuned realm's layer (its family is elemental). */
+  realmLayer: boolean;
   /** That family's mastery from the collection, 0..1. */
   mastery: number;
   /** Damage multiplier the mastery gives in this layer (1 + masteryDamage x mastery). */
@@ -440,7 +540,16 @@ export interface LodeView {
  * Collection segments; prisms is the Goals segment with Refine and Prism perks).
  */
 export type GoalScreen =
-  'mine' | 'packs' | 'collection' | 'sets' | 'workshop' | 'upgrades' | 'prisms' | 'goals';
+  | 'mine'
+  | 'packs'
+  | 'collection'
+  | 'sets'
+  | 'workshop'
+  | 'upgrades'
+  | 'prisms'
+  | 'goals'
+  /** Elemental Realms: the Goals > Realms segment. */
+  | 'realms';
 
 export const GOAL_KINDS = [
   'seam',
@@ -458,6 +567,9 @@ export const GOAL_KINDS = [
   // Turret expansion
   'socket',
   'mark',
+  // Elemental Realms
+  'attune',
+  'seed',
 ] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 
@@ -642,4 +754,49 @@ export interface ArmoryView {
   types: ArmoryTypeView[];
   /** Marks bought across all types (0 at all Mark I). */
   totalMarks: number;
+}
+
+// ---------------------------------------------------------------------------
+// Elemental Realms views (E0)
+// ---------------------------------------------------------------------------
+
+/** One realm gate on the Realms screen. */
+export interface RealmGateView {
+  id: RealmId;
+  family: ElementalFamily;
+  rule: RealmRuleId;
+  /** Attuned there now. */
+  current: boolean;
+  visited: boolean;
+  /** Its Sigil is earned (Complete set made). */
+  sigil: boolean;
+  /** Unique gems of its family owned, of the family's total in content. */
+  owned: number;
+  total: number;
+}
+
+/** Derived.realm: Goals > Realms, the HUD badge, the Attune sheet, Power panel rows. */
+export interface RealmView {
+  current: RealmId | null;
+  /** Attune ever unlocked (all surface sets complete once). */
+  unlocked: boolean;
+  /** Surface sets complete now, toward ATTUNE_UNLOCK_SETS. */
+  surfaceSets: number;
+  surfaceSetsNeeded: number;
+  /** Goals shows the Realms segment (REALMS_SEGMENT_FROM_SETS reached, or unlocked). */
+  segmentVisible: boolean;
+  /** attune() would succeed now. */
+  canAttune: boolean;
+  /** Essence an Attune would grant now. */
+  essenceGain: number;
+  essence: number;
+  /** Rule strength 0..1 per rule now (1 attuned there, SIGIL_STRENGTH with its Sigil, else 0). */
+  rules: Record<RealmRuleId, number>;
+  /** Score gained since the last Attune (Prisms in a realm come from this). */
+  cycleScore: number;
+  attunes: number;
+  gates: RealmGateView[];
+  perks: { id: EssencePerkId; owned: boolean; affordable: boolean }[];
+  seedsGrowing: number;
+  seedsRipe: number;
 }

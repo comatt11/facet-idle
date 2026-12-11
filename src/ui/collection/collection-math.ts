@@ -5,7 +5,15 @@
  * from fixtures before WP2 lands.
  */
 import type { Content, GemDef, GemId, SetBonusDef } from '@facet/content';
-import { FAMILIES, GEM_INCOME_BONUS, SCORE_WEIGHT, STAR_BONUS_FRACTION } from '@facet/content';
+import {
+  ELEMENTAL_FAMILIES,
+  GEM_INCOME_BONUS,
+  SCORE_WEIGHT,
+  STAR_BONUS_FRACTION,
+  SURFACE_FAMILIES,
+  isElementalFamily,
+  isSurfaceFamily,
+} from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
 
 export type Collection = Readonly<Record<GemId, CollectionEntry>>;
@@ -46,11 +54,17 @@ export function gemsForSet(content: Content, set: SetBonusDef): GemId[] {
     case 'family':
       return content.gems.filter((g) => g.family === c.family).map((g) => g.id);
     case 'rainbow':
-      return FAMILIES.flatMap((f) =>
+      return SURFACE_FAMILIES.flatMap((f) =>
         content.gems.filter((g) => g.family === f && g.rarity === 'mythic').map((g) => g.id),
       );
     case 'museum':
-      return content.gems.filter((g) => g.family !== null).map((g) => g.id);
+      return content.gems.filter((g) => isSurfaceFamily(g.family)).map((g) => g.id);
+    case 'concord':
+      return ELEMENTAL_FAMILIES.flatMap((f) =>
+        content.gems.filter((g) => g.family === f && g.rarity === 'mythic').map((g) => g.id),
+      );
+    case 'atlas':
+      return content.gems.filter((g) => isElementalFamily(g.family)).map((g) => g.id);
   }
 }
 

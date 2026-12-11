@@ -19,6 +19,7 @@ import {
   MAX_STARS,
   PACK_TIERS,
   RARITIES,
+  REALMS,
 } from '@facet/content';
 import type { GameActions } from './actions';
 import type { Mods, TurretFire } from './economy';
@@ -50,7 +51,7 @@ import { createEmitter } from './events';
 import type { PackRoll } from './packs';
 import { bestRarity, rollPack } from './packs';
 import { createRng } from './rng';
-import { createInitialState, freshBattery, freshLode, freshVolley } from './state';
+import { createInitialState, freshBattery, freshLode, freshRules, freshVolley } from './state';
 import { batteryView } from './battery';
 import { computeMods } from './mods';
 import {
@@ -62,6 +63,7 @@ import {
 } from './tuning';
 import type {
   ArmoryView,
+  AttuneResult,
   BatteryView,
   BulkOpen,
   ColossusView,
@@ -72,6 +74,7 @@ import type {
   OfflineResult,
   OpenResult,
   QueuedPack,
+  RealmView,
   RefineResult,
   RevealedCard,
   RunState,
@@ -91,6 +94,8 @@ import { claimMilestone, claimTrophy, renown } from './systems/trophies';
 import { armoryView, buyMark } from './systems/armory';
 import { setSocket } from './systems/sockets';
 import { fireVolley } from './systems/volley';
+import { buyEssencePerk, planAttune, realmView } from './systems/realm';
+import { collectSeeds } from './systems/realm-rules';
 
 export interface Derived {
   /** Dust per second after every multiplier. */
@@ -125,6 +130,8 @@ export interface Derived {
   battery: ReadonlySignal<BatteryView>;
   /** Turret expansion: Armory Marks per hardpoint type. */
   armory: ReadonlySignal<ArmoryView>;
+  /** Elemental Realms: unlock progress, gates, Essence, perks, rule strengths, Seeds. */
+  realm: ReadonlySignal<RealmView>;
 }
 
 export interface GameStore {
@@ -170,6 +177,14 @@ function draft(s: GameState): GameState {
       rewarded: [...s.sockets.rewarded],
     },
     armory: { marks: { ...s.armory.marks } },
+    realm: {
+      ...s.realm,
+      perks: [...s.realm.perks],
+      sigils: [...s.realm.sigils],
+      sigilsPaid: [...s.realm.sigilsPaid],
+      visited: [...s.realm.visited],
+      seeds: s.realm.seeds.map((x) => ({ ...x })),
+    },
     run: {
       ...s.run,
       packsOpened: { ...s.run.packsOpened },
@@ -183,6 +198,7 @@ function draft(s: GameState): GameState {
         boss: s.run.lode.boss && { ...s.run.lode.boss },
       },
       battery: { ...s.run.battery },
+      rules: { ...s.run.rules },
     },
     settings: {
       ...s.settings,
@@ -240,6 +256,10 @@ export function createStore(opts: StoreOptions): GameStore {
       settleSets(s, setsBefore);
       unlockTiers(s, computeMods(s, content));
       return card;
+    },
+    lodeBroken: (s, info) => {
+      const ctx = makeCtx(m);
+      for (const sys of SYSTEMS) sys.lodeBroken?.(s, info, ctx);
     },
   });
 
@@ -391,6 +411,7 @@ export function createStore(opts: StoreOptions): GameStore {
     if (pack.pity) s.pity[tier] = roll.pityHit ? 0 : s.pity[tier] + 1;
     s.run.packsOpened[tier] += 1;
     s.stats.totalPacksOpened += 1;
+    if (queued.tier === 'elemental') s.stats.elementalPacksOpened += 1;
     if (queued.seal) s.stats.sealedPacksOpened += 1;
     if (roll.keysDropped > 0) {
       s.currencies.keys += roll.keysDropped;
@@ -524,6 +545,7 @@ export function createStore(opts: StoreOptions): GameStore {
       volley: freshVolley(),
       lode: freshLode(),
       battery: freshBattery(),
+      rules: freshRules(),
     };
   };
 
@@ -565,6 +587,7 @@ export function createStore(opts: StoreOptions): GameStore {
     colossus: computed(() => colossusView(state.value, content, mods.value)),
     battery: computed(() => batteryView(state.value, content, mods.value)),
     armory: computed(() => armoryView(state.value, content)),
+    realm: computed(() => realmView(state.value, content, mods.value)),
   };
 
   const actions: GameActions = {
@@ -824,6 +847,64 @@ export function createStore(opts: StoreOptions): GameStore {
 
     fireVolley() {
       edit((s, m) => fireVolley(s, makeCtx(m)));
+    },
+
+    attune(realm) {
+      if (!(REALMS as readonly string[]).includes(realm))
+        throw new ActionError('invalid', `unknown realm ${String(realm)}`);
+      return edit((s, m) => {
+        // E2 decides whether it is allowed and what it grants; the reset is generic.
+        const plan = planAttune(s, realm, makeCtx(m));
+        const from = s.realm.current;
+        events.emit('attune.start', { realm, from });
+        const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
+        s.records.bestRunDust = Math.max(s.records.bestRunDust, runDust);
+        s.colossus.runDustStart = s.stats.totalDustEarned;
+        const prismsReset = s.currencies.prisms;
+        s.currencies.dust = 0;
+        s.currencies.shards = 0;
+        s.currencies.prisms = 0;
+        s.prismPerks = { ...plan.keepPrismPerks };
+        const firstVisit = !s.realm.visited.includes(realm);
+        s.realm = {
+          ...s.realm,
+          current: realm,
+          attunes: s.realm.attunes + 1,
+          essence: s.realm.essence + plan.essence,
+          essenceEarned: s.realm.essenceEarned + plan.essence,
+          visited: firstVisit ? [...s.realm.visited, realm] : s.realm.visited,
+          cycleScoreBase: collectionScore(s, content),
+          cyclePrisms: 0,
+          cycleRefines: 0,
+          seeds: [],
+        };
+        const m2 = computeMods(s, content);
+        s.run = freshRun(s, m2);
+        s.packQueue = s.packQueue.filter((q) => packById.get(q.tier)?.price.currency === 'keys');
+        autoAcc = 0;
+        lastOpen = null;
+        unlockTiers(s, m2);
+        const result: AttuneResult = {
+          realm,
+          from,
+          essence: plan.essence,
+          prismsReset,
+          packs: [],
+          firstVisit,
+        };
+        const ctx = makeCtx(m2);
+        for (const sys of SYSTEMS) sys.attune?.(s, result, ctx);
+        events.emit('attune.done', result);
+        return result;
+      });
+    },
+
+    buyEssencePerk(id) {
+      edit((s, m) => buyEssencePerk(s, id, makeCtx(m)));
+    },
+
+    collectSeeds() {
+      edit((s, m) => collectSeeds(s, makeCtx(m)));
     },
 
     markSeen(id) {

@@ -33,7 +33,8 @@ const own = (s: ReturnType<typeof createInitialState>, n: number) => {
 describe('trophy catalog', () => {
   it('has 60 trophies: 12 tracks of 5 tiers with rising goals', () => {
     expect(CONTENT.achievements).toHaveLength(60);
-    for (const track of TROPHY_TRACKS) {
+    // Elemental Realms tracks stay empty until E1 adds their 10 trophies.
+    for (const track of TROPHY_TRACKS.filter((t) => t !== 'realms' && t !== 'elementalGems')) {
       const tiers = CONTENT.achievements.filter((a) => a.track === track);
       expect(
         tiers.map((a) => a.tier),

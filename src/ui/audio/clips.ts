@@ -347,6 +347,13 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'volley.end': 'volleyEnd',
   // The only Seam sound: the Mine's buy button and the Foreman both reach it through the event.
   'seam.struck': 'seamRankUp',
+  // Elemental Realms: stand-ins until E8 adds the realm clips.
+  'attune.start': 'refineStart',
+  'attune.done': 'refineDone',
+  'sigil.earned': 'setComplete',
+  'seed.planted': 'packDrop',
+  'seed.ripe': 'packDrop',
+  'essence.perk': 'upgradeBuy',
 };
 
 /** Minimum gap between two plays of the same event, ms. Spammy HUD events are throttled. */

@@ -38,7 +38,7 @@ test('a schema 2 save loads, migrates to Phase 2 and plays', async ({ page }) =>
     };
   });
   const old = JSON.parse(v2) as { refines: number; records: { bestDepth: number } };
-  expect(s.v).toBe(4);
+  expect(s.v).toBe(5);
   expect(s.refines).toBe(old.refines);
   expect(s.depth).toBe(old.records.bestDepth);
   expect(s.loadout).toEqual([null, null, null, null, null, null]);
@@ -48,6 +48,8 @@ test('a schema 2 save loads, migrates to Phase 2 and plays', async ({ page }) =>
     quartermaster: true,
     autoChallenge: true,
     volley: true,
+    autoRefine: true,
+    autoRefineAt: 5,
   });
   // Time away since the save: the welcome-back modal comes first.
   await page.getByRole('button', { name: 'Collect', exact: true }).tap();

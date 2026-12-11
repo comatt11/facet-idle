@@ -1,5 +1,5 @@
 import type { Content, ValidationIssue } from './index';
-import { CUTS, FAMILIES, PACK_TIERS, TREES } from './types';
+import { CUTS, FAMILIES, PACK_TIERS, SURFACE_CUTS, TREES, isElementalFamily } from './types';
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
@@ -32,8 +32,12 @@ export function checkCatalog(content: Content): ValidationIssue[] {
     if (g.family === null && !g.id.startsWith('relic-'))
       push(`gems.${g.id}`, 'relic id must start with relic-');
   }
-  for (const cut of CUTS) if (!cutsUsed.has(cut)) push('gems', `cut ${cut} is never used`);
+  // Elemental cuts and families are checked once E1 adds elemental gems.
+  const hasElemental = content.gems.some((g) => isElementalFamily(g.family));
+  for (const cut of hasElemental ? CUTS : SURFACE_CUTS)
+    if (!cutsUsed.has(cut)) push('gems', `cut ${cut} is never used`);
   for (const family of FAMILIES) {
+    if (isElementalFamily(family) && !content.gems.some((g) => g.family === family)) continue;
     const used = new Set(content.gems.filter((g) => g.family === family).map((g) => g.cut));
     if (used.size < 6) push(`gems.${family}`, `only ${used.size} cuts used, want >= 6`);
   }

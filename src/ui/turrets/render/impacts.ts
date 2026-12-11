@@ -25,6 +25,13 @@ export const IMPACT_KINDS: readonly ImpactKind[] = [
   'storm',
   'umbra',
   'lumen',
+  // Elemental Realms: drawn as a plain flash in their colour until E6 adds shapes.
+  'blaze',
+  'torrent',
+  'rime',
+  'bloom',
+  'mirage',
+  'alloy',
 ];
 
 /** How each impact is drawn: fill or stroke, colour. */
@@ -42,6 +49,12 @@ const STYLE: Record<ImpactKind, { mode: 'fill' | 'stroke'; color: string }> = {
   umbra: { mode: 'fill', color: '#b06bff' },
   /** Flare: a cross of light rays. */
   lumen: { mode: 'stroke', color: '#fff3b3' },
+  blaze: { mode: 'fill', color: '#ffd27a' },
+  torrent: { mode: 'fill', color: '#9be7ff' },
+  rime: { mode: 'fill', color: '#f0fbff' },
+  bloom: { mode: 'fill', color: '#f2d14a' },
+  mirage: { mode: 'fill', color: '#f5dfb0' },
+  alloy: { mode: 'fill', color: '#e2b36b' },
 };
 
 export interface ImpactBatch {
