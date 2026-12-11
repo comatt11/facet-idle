@@ -28,6 +28,7 @@ import {
   PRISM_FIRST_SCORE,
   PRISM_SCORE_PER_E,
   RARITIES,
+  REALM_FAMILY,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
   REALM_RULES,
@@ -568,7 +569,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
  * the surface rarity weights.
  */
 const gemWeightMaps = new WeakMap<Content, Map<string, { income: number; score: number }>>();
-function gemWeights(content: Content): Map<string, { income: number; score: number }> {
+export function gemWeights(content: Content): Map<string, { income: number; score: number }> {
   let m = gemWeightMaps.get(content);
   if (!m) {
     m = new Map(
@@ -611,6 +612,29 @@ export function collectionScore(state: GameState, content: Content): number {
   }
   return score;
 }
+
+/** Score of one family's gems (stars and Radiant included, as in collectionScore). */
+export function familyScore(state: Readonly<GameState>, content: Content, family: Family): number {
+  const weights = gemWeights(content);
+  const gems = gemById(content);
+  let score = 0;
+  for (const [id, entry] of Object.entries(state.collection)) {
+    if (gems.get(id)?.family !== family) continue;
+    const w = weights.get(id);
+    if (!w) continue;
+    const stars = entry.stars + (entry.radiant ? 1 : 0);
+    score += w.score * (1 + stars * STAR_BONUS_FRACTION);
+  }
+  return score;
+}
+
+/**
+ * The score a realm cycle counts: the attuned realm family's score (0 on the
+ * surface). Cycle score = this minus realm.cycleScoreBase, so surface stars,
+ * Radiants and Sixth Star never feed realm Prisms.
+ */
+export const realmFamilyScore = (state: Readonly<GameState>, content: Content): number =>
+  state.realm.current === null ? 0 : familyScore(state, content, REALM_FAMILY[state.realm.current]);
 
 export const totalMines = (state: GameState, mods: Mods): number =>
   state.run.mines + mods.extraMines;
@@ -762,10 +786,16 @@ export function cyclePrismsForScore(cycleScore: number, gainMult = 1): number {
  * already granted. In a realm (after an Attune): Prisms come from cycle score,
  * minus the cycle Prisms already granted (realm.cyclePrisms).
  */
-export function refinePrisms(state: GameState, score: number, mods: Mods): number {
+export function refinePrisms(
+  state: GameState,
+  score: number,
+  mods: Mods,
+  content: Content,
+): number {
   const r = state.realm;
   if (r.current !== null) {
-    const total = cyclePrismsForScore(score - r.cycleScoreBase, mods.prismGainMult);
+    const cycle = realmFamilyScore(state, content) - r.cycleScoreBase;
+    const total = cyclePrismsForScore(cycle, mods.prismGainMult);
     return Math.max(0, total - r.cyclePrisms);
   }
   return Math.max(0, prismsForScore(score, mods.prismGainMult) - state.prismsEarnedFromScore);

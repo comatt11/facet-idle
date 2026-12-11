@@ -381,6 +381,26 @@ Still outside 25%: income at 2 / 10 / 25 / 60 min (the early curve is steeper th
 
 Tuning levers, in the order to pull them if pacing is off: pack prices and per-pack growth, turret cost growth and seam multiplier (ECONOMY in src/engine/tuning.ts), Prism price power, Prism formula, Shard yield per rarity, Refine threshold. Rarity tables are the last lever, since changing them changes how the game feels and not only how fast it runs.
 End of planned content is 12 Refines. Beyond that the game keeps running (Prism Light has no hard cap in practice) but there is nothing new to find. A second catalog of 60 gems is the obvious content expansion and the data format should make adding one a content change only.
+## Elemental Realms balance (E9)
+Plan: https://claude.ai/artifact/E4uikcHwLB2cAUrU5djLLR. Measured with `npm run balance -- --realms` (balance player Attunes at 20/20 sets, takes Fire, Water, Ice, Nature, Sand, Metal in order, moves on at the Sigil or after 6 h without a new realm gem, buys Essence perks in table order, collects Seeds). Boosters at x2 per set, not counter-tuned.
+
+Where realm cards come from (E9 changes): open pack slots draw surface families only; the realm slot fires on 1% of packs (`REALM_TUNING.realmSlotChance`); a realm boss pays an Elemental pack on 4% of wins (`bossElementalChance`), never for bosses Deep Start skips; Elemental packs cost x10,000 more per pack bought in a run (`PACK_PRICE_GROWTH.elemental`); geodes, Marks, Glints, Seeds and Quartermaster never use the Elemental tier; realm cards pick an unowned gem of their rarity half the time (`newGemBias`). Elemental pack weights 30/25/20/14/8/3. Cycle score counts only the attuned realm's family (surface stars and Radiants no longer feed realm Prisms); cycle Prisms = exp((score - 700) / 305). Attune stays open once the attuned realm has its Sigil, even at 0 Essence gain.
+
+Results (seeds 1-3, 60 h, main after the hardpoint redesign):
+
+| Measure | Target | Measured |
+| --- | --- | --- |
+| Pre-Attune sim | unchanged | unchanged (seed 1, 10 h) |
+| Attune unlocks | 6-8 h | 0.7-1.0 h (x2 boosters; not tuned) |
+| First Refine in a realm | 15-30 min | 3-4 min |
+| Realm complete (time attuned there) | ~4 h | 1.4-11 h, mean ~5.9 h; the last Commons come last |
+| New-gem share of cards | >= 10% | ~0% (about 1,000 packs opened per hour) |
+| Prisms at a realm Sigil | ~60 | 52-64 (109-111 in the last realm, Essence perks owned) |
+| Essence, first cycle | 2-3 | 2 |
+| All six Sigils | 35-45 h | 32.4 / 26.0 / 49.8 h (mean 36.1) |
+| Atlas (all 120) | ~50 h | same as six Sigils (Atlas is every family complete) |
+| Depth per realm run | within 30 of the first realm | 300 -> 440 (elemental booster cards) |
+
 ## Offline progress, save/load and versioning
 Offline. On load, elapsed = now minus lastSeen, clamped to the offline cap (8 h base, up to 24 h with Long Shift). Dust earned = elapsed x income at the moment of leaving x offline rate (50% base, up to 100% with Night Crew or the Hourglass Shard relic). Income is sampled at save time, not recomputed, so a player cannot buy upgrades, close, and reopen for a retroactive gain. Offline packs are only opened if Auto-Opener Mk II is owned, and the results are shown as a sorted grid in the welcome-back modal, which also shows the Dust earned, time away and a Collect button. The modal is the only place offline earnings land, so the moment is a small reward in itself.
 Tick model. The engine runs a fixed 100 ms tick driven by requestAnimationFrame with accumulator catch-up, and a 1 s fallback timer when the tab is hidden so the Dust counter is correct on return. Catch-up is capped at 60 s per frame; longer gaps go through the offline path.

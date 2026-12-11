@@ -66,7 +66,8 @@ export const PACKS: readonly PackTierDef[] = [
     gemsPerPack: 5,
     relicSlots: 0,
     unlock: { kind: 'realmBoss' },
-    weights: { common: 0, uncommon: 0.1, rare: 0.3, epic: 0.35, legendary: 0.18, mythic: 0.07 },
+    // E9: commons and uncommons in the mix so a realm's low tiers fill first; Mythic 3% paces the Sigil.
+    weights: { common: 0.3, uncommon: 0.25, rare: 0.2, epic: 0.14, legendary: 0.08, mythic: 0.03 },
   },
 ];
 

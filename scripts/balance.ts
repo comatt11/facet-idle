@@ -8,6 +8,7 @@ import type { FocusSocketUnlock } from '@facet/content';
 import { CONTENT, FOCUS_SOCKET_UNLOCKS, LODE_TUNING, MARK_COSTS } from '@facet/content';
 import { ECONOMY, formatNumber } from '@facet/engine';
 import { REFINE_TARGETS, RUN_TARGETS, runBalance } from '../src/engine/balance';
+import { printRealmReport } from './balance-realms';
 
 const { values } = parseArgs({
   options: {
@@ -32,6 +33,14 @@ const { values } = parseArgs({
     'boss-hp': { type: 'string' },
     // Booster cards: --boost 1 turns them off (ECONOMY.turretBoostPerSet, default 10).
     boost: { type: 'string' },
+    // Elemental Realms (E9): the realm-taking player for 60 h, realm pacing rows only.
+    realms: { type: 'boolean', default: false },
+    // Realm levers: --realm-hp 1 (REALM_TUNING.lodeHpMult)  --elemental-price 1e9
+    'realm-hp': { type: 'string' },
+    'elemental-price': { type: 'string' },
+    'elemental-growth': { type: 'string' },
+    slot: { type: 'string' },
+    'boss-elemental': { type: 'string' },
   },
 });
 if (values.boost) ECONOMY.turretBoostPerSet = Number(values.boost);
@@ -80,6 +89,18 @@ const seeds = Array.from(
   { length: Number(values.seeds) },
   (_, i) => i + Number(values['first-seed']),
 );
+if (values.realms) {
+  printRealmReport(content, seeds, values.hours === '26' ? 60 : Number(values.hours), {
+    realmHp: values['realm-hp'] ? Number(values['realm-hp']) : undefined,
+    elementalPrice: values['elemental-price'] ? Number(values['elemental-price']) : undefined,
+    elementalGrowth: values['elemental-growth'] ? Number(values['elemental-growth']) : undefined,
+    slot: values.slot ? Number(values.slot) : undefined,
+    bossElemental: values['boss-elemental'] ? Number(values['boss-elemental']) : undefined,
+    tapsPerS: Number(values.taps),
+    opensPerS: Number(values.opens),
+  });
+  process.exit(0);
+}
 const reports = seeds.map((s) =>
   runBalance(content, s, Number(values.hours), {
     tapsPerS: Number(values.taps),

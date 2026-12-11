@@ -45,7 +45,7 @@ function bestDustTier(s: GameState): PackTier {
   let best = 0;
   for (const t of s.run.unlockedTiers) {
     const i = PACK_TIERS.indexOf(t);
-    if (t !== 'relic' && i > best) best = i;
+    if (t !== 'relic' && t !== 'elemental' && i > best) best = i;
   }
   return PACK_TIERS[best]!;
 }
