@@ -11,6 +11,7 @@ import { rewardText } from '../components/Banners';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { pop } from '../fx';
+import { trackInScope } from '../realms/scope';
 import { useStore } from '../store-context';
 import { flyReward } from './fly';
 import './trophies.css';
@@ -36,7 +37,9 @@ export function TrophiesPanel() {
   const { content } = store;
   const unlocked = new Set(state.achievements);
   const paid = new Set(state.trophiesClaimed);
-  const trophies = content.achievements.filter((a) => a.track !== undefined);
+  const trophies = content.achievements.filter(
+    (a) => a.track !== undefined && trackInScope(a.track, state),
+  );
   const ready = claimableTrophies(state, content);
   const claimedCount = trophies.filter((a) => paid.has(a.id)).length;
   const renown = store.derived.renown.value;

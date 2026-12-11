@@ -180,6 +180,8 @@ describe('Sigil moment', () => {
 describe('Attune pack ribbon (opening hook)', () => {
   afterEach(cleanup);
   const content = fixtureRealmContent(CONTENT);
+  // A Rime gem id from whichever catalogue is loaded (E1's real one or the fixture).
+  const rime = content.gems.find((g) => g.family === 'rime')!.id;
   const open = (source: PackSource, gemId: string): OpenResult => ({
     tier: 'elemental',
     source,
@@ -192,9 +194,9 @@ describe('Attune pack ribbon (opening hook)', () => {
   });
 
   it('names the realm from the cards, only for the Attune pack', () => {
-    expect(attunePackRealm(content, open('attune', 'rime-common-1'), null)).toBe('ice');
+    expect(attunePackRealm(content, open('attune', rime), null)).toBe('ice');
     expect(attunePackRealm(content, open('attune', 'nope'), 'sand')).toBe('sand');
-    expect(attunePackRealm(content, open('bought', 'rime-common-1'), 'ice')).toBeNull();
+    expect(attunePackRealm(content, open('bought', rime), 'ice')).toBeNull();
     expect(attunePackRealm(content, null, 'ice')).toBeNull();
   });
 
