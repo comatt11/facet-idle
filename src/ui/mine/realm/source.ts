@@ -42,26 +42,39 @@ export const NO_RULES: Readonly<Record<RealmRuleId, number>> = Object.fromEntrie
   REALM_RULES.map((r) => [r, 0]),
 ) as Record<RealmRuleId, number>;
 
+const NO_CHEVRONS: readonly number[] = [];
+
 /** True when anything realm-shaped should draw (attuned, or any Sigil rule in play). */
 export const realmActive = (f: RealmMineFrame): boolean =>
   f.realm !== null || REALM_RULES.some((r) => (f.strengths[r] ?? 0) > 0);
 
 export function storeRealmSource(store: GameStore, lode: LodeSource): RealmMineSource {
+  // On the surface with no Sigil nothing draws: skip Derived.realm and the ring
+  // (both walk the save) so the Mine costs nothing extra before the first Attune.
+  const inPlay = computed(() => {
+    const r = store.state.value.realm;
+    return r.current !== null || r.sigils.length > 0;
+  });
+  const strengths = computed(() => (inPlay.value ? store.derived.realm.value.rules : NO_RULES));
+  const chevrons = computed<readonly number[]>(() =>
+    (strengths.value.temper ?? 0) > 0
+      ? store.derived.emplacements.value.hardpoints.map((h) => (h.open ? h.chevrons : 0))
+      : NO_CHEVRONS,
+  );
   const frame = computed<RealmMineFrame>(() => {
     const s = store.state.value;
-    const r = store.derived.realm.value;
     const l = lode.lode.value;
     return {
       realm: s.realm.current,
       realmLayer: lode.view.value.realmLayer,
-      strengths: r.rules,
+      strengths: strengths.value,
       burnStacks: s.run.rules?.burnStacks ?? 0,
       carry: s.run.rules?.carry ?? 0,
       maxHp: l.maxHp,
       seeds: s.realm.seeds,
       frozenS: l.boss?.pausedS ?? 0,
       bossFighting: l.boss !== null,
-      chevrons: store.derived.emplacements.value.hardpoints.map((h) => (h.open ? h.chevrons : 0)),
+      chevrons: chevrons.value,
     };
   });
   return {

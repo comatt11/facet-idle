@@ -214,8 +214,15 @@ describe('store realm source', () => {
     expect(f.strengths.erosion).toBe(1);
     expect(f.strengths.burn).toBe(SIGIL_STRENGTH);
     expect(f.seeds).toHaveLength(2);
-    expect(f.chevrons).toHaveLength(6);
+    // No Temper in play: the ring is not read.
+    expect(f.chevrons).toEqual([]);
     expect(realmActive(f)).toBe(true);
+    const metal = createStore({
+      content,
+      initial: realmFixtureState(content, { state: 'metal' }),
+      now: () => 0,
+    });
+    expect(storeRealmSource(metal, storeLodeSource(metal)).frame.value.chevrons).toHaveLength(6);
   });
   it('a fresh save draws nothing', () => {
     const store = createStore({
