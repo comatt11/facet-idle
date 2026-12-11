@@ -1,0 +1,685 @@
+/* Attune sequence, Sigil moment, Attune pack ribbon. Transforms and opacity only. */
+
+/* ---------- Attune sequence ---------- */
+
+.attune {
+  position: fixed;
+  inset: 0;
+  z-index: 1300; /* above booster cards (1250) and the fx layer */
+  overflow: hidden;
+  background: #07060d;
+  color: #fff;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: attune-fade 260ms ease-out both;
+}
+
+.attune__surface,
+.attune__shaft,
+.attune__flood,
+.attune__rays {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The surface: the game's night-violet, fading as the camera drops. */
+.attune__surface {
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(140, 96, 255, 0.32), transparent 55%),
+    linear-gradient(#141026, #07060d);
+  transition: opacity 1100ms ease-in;
+}
+.attune:is(.attune--drop, .attune--shift, .attune--land, .attune--ready) .attune__surface {
+  opacity: 0;
+}
+
+/* The shaft: strata rush up past the camera, streaks sell the speed. */
+.attune__shaft {
+  inset: 0;
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+.attune--drop .attune__shaft {
+  opacity: 1;
+}
+.attune__strata {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 0;
+  height: 600%;
+  display: flex;
+  flex-direction: column;
+}
+.attune__stratum {
+  flex: 1;
+  /* Surface stone at the top, the realm's colours at the bottom. */
+  background: linear-gradient(
+    color-mix(in srgb, var(--realm-body) calc(var(--i) * 3.6%), #241c33),
+    color-mix(in srgb, var(--realm-deep) calc(var(--i) * 4%), #120e1c)
+  );
+  border-top: 2px solid
+    color-mix(in srgb, var(--realm-light) calc(var(--i) * 3%), rgba(255, 255, 255, 0.1));
+}
+.attune--drop .attune__strata {
+  animation: attune-fall 1500ms cubic-bezier(0.55, 0, 0.85, 0.5) both;
+}
+.attune__streak {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: 2px;
+  height: 140px;
+  border-radius: 1px;
+  background: linear-gradient(transparent, var(--realm-light));
+  opacity: 0;
+}
+.attune--drop .attune__streak {
+  animation: attune-streak 420ms linear var(--d) infinite;
+}
+
+/* The realm's colour floods out from the focal point. */
+.attune__flood {
+  left: 50%;
+  top: 48%;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--realm-body) 70%, #fff) 0%,
+    var(--realm-body) 22%,
+    var(--realm-deep) 70%
+  );
+  transform: scale(0);
+}
+.attune:is(.attune--shift, .attune--land, .attune--ready) .attune__flood {
+  transform: scale(4.4);
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.attune__rays {
+  left: 50%;
+  top: 48%;
+  width: 1000px;
+  height: 1000px;
+  margin: -500px 0 0 -500px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--realm-light) 22%, transparent) 0deg 6deg,
+    transparent 6deg 20deg
+  );
+  mask-image: radial-gradient(circle, #000 8%, transparent 55%);
+  -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 55%);
+  opacity: 0;
+  transition: opacity 700ms ease-out 200ms;
+}
+.attune:is(.attune--shift, .attune--land, .attune--ready) .attune__rays {
+  opacity: 1;
+  animation: attune-spin 30s linear infinite;
+}
+
+/* The swirl: the surface collection spins up and collapses into a point. */
+.attune__swirl {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.attune:is(.attune--shift, .attune--land, .attune--ready) .attune__swirl {
+  visibility: hidden;
+}
+.attune__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.attune--gather .attune__ring {
+  animation: attune-spin 1500ms cubic-bezier(0.5, 0, 0.9, 1) both;
+}
+.attune--drop .attune__ring {
+  animation: attune-spin 500ms linear infinite;
+}
+.attune__orbit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: rotate(var(--a)) translateX(70px);
+}
+.attune--gather .attune__orbit {
+  animation: attune-gather 1500ms cubic-bezier(0.3, 0, 0.6, 1) both;
+}
+.attune--drop .attune__orbit {
+  animation: attune-collapse 1300ms cubic-bezier(0.6, 0, 0.9, 0.6) both;
+}
+.attune__gem {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+}
+.attune--gather .attune__orbit .attune__gem {
+  animation: attune-pop 360ms cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--i) * 45ms) both;
+}
+.attune__core {
+  position: absolute;
+  left: -40px;
+  top: -40px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--realm-light) 35%, transparent 70%);
+  transform: scale(0);
+  opacity: 0;
+}
+.attune--gather .attune__core {
+  animation: attune-core-in 1500ms ease-in both;
+}
+.attune--drop .attune__core {
+  animation: attune-core-burst 1500ms cubic-bezier(0.6, 0, 1, 0.6) both;
+}
+
+/* Title, rule and the realm bloom land after the flood. */
+.attune__head {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: calc(var(--safe-top, 0px) + 9%);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+}
+.attune:is(.attune--shift, .attune--land, .attune--ready) .attune__head {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 420ms ease-out 260ms,
+    transform 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 260ms;
+}
+.attune__kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--realm-light);
+}
+.attune__title {
+  margin: 4px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 0 18px var(--realm-body),
+    0 2px 0 var(--realm-deep);
+}
+.attune__glyph {
+  display: inline-flex;
+  color: var(--realm-light);
+  filter: drop-shadow(0 0 10px var(--realm-body));
+}
+.attune__rule {
+  margin: 10px auto 0;
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--realm-light) 35%, #fff);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.attune__rule b {
+  color: var(--realm-light);
+}
+
+.attune__bloom {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.attune:is(.attune--land, .attune--ready) .attune__bloom {
+  animation: attune-spin 40s linear infinite;
+}
+.attune__petal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: rotate(var(--a)) translateX(0) scale(0);
+}
+.attune:is(.attune--shift, .attune--land, .attune--ready) .attune__petal {
+  transform: rotate(var(--a)) translateX(112px) scale(1);
+  transition: transform 640ms cubic-bezier(0.2, 1.5, 0.4, 1) calc(320ms + var(--i) * 60ms);
+}
+.attune__petal .attune__gem {
+  filter: drop-shadow(0 0 8px var(--realm-body));
+}
+
+/* The first Elemental pack drops onto the stage. */
+.attune__stage {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.attune__pack {
+  position: absolute;
+  left: -52px;
+  top: -69px;
+  opacity: 0;
+  filter: drop-shadow(0 6px 18px var(--realm-body));
+}
+.attune__pack .pack {
+  width: 104px;
+  height: 139px;
+}
+.attune--land .attune__pack {
+  animation: attune-pack-land 720ms cubic-bezier(0.25, 1.35, 0.45, 1) both;
+}
+.attune--ready .attune__pack {
+  opacity: 1;
+  animation: attune-bob 2.4s ease-in-out infinite;
+}
+
+.attune__lines {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: calc(48% + 150px);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+.attune:is(.attune--land, .attune--ready) .attune__lines {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 360ms ease-out 380ms,
+    transform 360ms ease-out 380ms;
+}
+.attune__essence {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--realm-light);
+  text-shadow: 0 0 12px var(--realm-body);
+}
+.attune__note {
+  margin: 6px auto 0;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.attune__actions {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--safe-bottom, 0px) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  max-width: 340px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+.attune__actions--on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 260ms ease-out,
+    transform 260ms ease-out;
+}
+.attune__actions .btn {
+  min-height: 48px;
+}
+.attune__open {
+  background: linear-gradient(var(--realm-body), color-mix(in srgb, var(--realm-body) 60%, #000));
+  border-color: var(--realm-light);
+  color: #fff;
+  font-weight: 800;
+}
+
+.attune__skip {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 10px);
+  right: 10px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 22px;
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Reduced motion: one cross-fade, everything already in place. */
+.attune--still,
+.attune--still * {
+  animation: none !important;
+  transition: none !important;
+}
+.attune--still {
+  animation: attune-fade 400ms ease-out both !important;
+}
+.attune--still .attune__pack {
+  opacity: 1;
+}
+
+@keyframes attune-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes attune-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes attune-fall {
+  to {
+    transform: translateY(-83%);
+  }
+}
+@keyframes attune-streak {
+  0% {
+    opacity: 0;
+    transform: translateY(110vh);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160px);
+  }
+}
+@keyframes attune-gather {
+  from {
+    transform: rotate(var(--a)) translateX(160px);
+  }
+  to {
+    transform: rotate(var(--a)) translateX(70px);
+  }
+}
+@keyframes attune-collapse {
+  from {
+    transform: rotate(var(--a)) translateX(70px) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(0) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes attune-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+}
+@keyframes attune-core-in {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+}
+@keyframes attune-core-burst {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(5);
+  }
+}
+@keyframes attune-pack-land {
+  from {
+    opacity: 0;
+    transform: translateY(-60vh) rotate(-14deg) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes attune-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- Sigil moment ---------- */
+
+.sigil-moment {
+  position: fixed;
+  inset: 0;
+  z-index: 1280;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(var(--safe-top, 0px) + 24px) 24px calc(var(--safe-bottom, 0px) + 24px);
+  overflow: hidden;
+  color: #fff;
+  text-align: center;
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--realm-body) 34%, transparent),
+      transparent 62%
+    ),
+    rgba(6, 5, 12, 0.92);
+  animation: attune-fade 220ms ease-out both;
+}
+.sigil-moment__medal {
+  position: relative;
+  filter: drop-shadow(0 0 22px var(--realm-body));
+}
+.sigil-moment--drop .sigil-moment__medal {
+  animation: sigil-drop 700ms cubic-bezier(0.6, 0, 0.9, 0.5) both;
+}
+.sigil-moment--slam .sigil-moment__medal {
+  animation: sigil-slam 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sigil-moment__shock {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 200px;
+  height: 200px;
+  margin: -100px 0 0 -100px;
+  border-radius: 50%;
+  border: 6px solid var(--realm-light);
+  opacity: 0;
+  pointer-events: none;
+}
+.sigil-moment--slam .sigil-moment__shock {
+  animation: sigil-shock 700ms ease-out both;
+}
+.sigil-moment__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 14px var(--realm-body);
+  opacity: 0;
+}
+.sigil-moment:is(.sigil-moment--slam, .sigil-moment--ready) .sigil-moment__title {
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+}
+.sigil-moment__line {
+  margin: 0;
+  max-width: 300px;
+  min-height: 2.8em;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.88);
+}
+.sigil-moment__line b {
+  color: var(--realm-light);
+}
+.sigil-moment__essence {
+  margin: 0;
+  min-height: 1.3em;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--realm-light);
+}
+.sigil-moment__collect {
+  min-width: 180px;
+  min-height: 48px;
+}
+.sigil-moment__collect:not(.sigil-moment__collect--on) {
+  visibility: hidden;
+}
+.sigil-moment__collect--on {
+  animation: attune-fade 240ms ease-out both;
+}
+.sigil-moment--still,
+.sigil-moment--still * {
+  animation: none !important;
+  transition: none !important;
+}
+.sigil-moment--still {
+  animation: attune-fade 400ms ease-out both !important;
+}
+
+@keyframes sigil-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-45vh) rotate(-35deg) scale(1.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1.15);
+  }
+}
+@keyframes sigil-slam {
+  from {
+    transform: scale(1.15);
+  }
+  35% {
+    transform: scale(0.88);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes sigil-shock {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* ---------- Opening hook: the first Elemental pack of an Attune ---------- */
+
+.attune-pack-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--realm-body) 45%, transparent),
+    transparent 60%
+  );
+}
+.attune-pack-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--realm-light);
+  background: linear-gradient(
+    90deg,
+    var(--realm-deep),
+    color-mix(in srgb, var(--realm-body) 70%, #000),
+    var(--realm-deep)
+  );
+  color: var(--realm-light);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: attune-ribbon 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes attune-ribbon {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.85);
+  }
+}
+
+.attune-lab-replay {
+  position: fixed;
+  left: 12px;
+  bottom: calc(var(--safe-bottom, 0px) + 84px);
+  z-index: 1200;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(20, 16, 38, 0.9);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .attune-pack-banner {
+    animation: none;
+  }
+}

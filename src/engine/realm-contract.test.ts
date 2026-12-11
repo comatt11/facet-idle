@@ -18,7 +18,6 @@ import {
 } from '@facet/content';
 import type { DamageMods } from './economy';
 import { completedSets, computeBaseMods } from './economy';
-import { NotImplementedError } from './errors';
 import {
   ActionError,
   createInitialState,
@@ -29,6 +28,7 @@ import {
   inPlayFamilies,
   REALM_FIXTURE_STATES,
   realmFixtureState,
+  isSurfaceSet,
   SCHEMA_VERSION,
 } from './index';
 import { createRng } from './rng';
@@ -74,10 +74,8 @@ describe('schema 5 state and stubs', () => {
     expect(s.settings.automation).toMatchObject({ autoRefine: true, autoRefineAt: 5 });
   });
 
-  it('collectSeeds is a stub naming its package (attune and buyEssencePerk: E2, realm.test.ts)', () => {
+  it('attune rejects an unknown realm (attune and buyEssencePerk: E2, systems/realm.test.ts)', () => {
     const st = store(realmFixtureState(RC, { state: 'ready' }), RC);
-    expect(() => st.actions.collectSeeds()).toThrow(NotImplementedError);
-    expect(() => st.actions.collectSeeds()).toThrow(/E3 realm rules/);
     expect(() => st.actions.attune('lava' as RealmId)).toThrow(ActionError);
   });
 
@@ -108,13 +106,15 @@ describe('content', () => {
     expect(new Set(CONTENT.realms.map((r) => r.rule)).size).toBe(6);
   });
 
-  it('the launch catalog has no elemental gems yet (E1 adds them)', () => {
-    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toEqual([]);
+  it('the launch catalog has the 120 elemental gems and 20 elemental sets (E1)', () => {
+    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
+    expect(CONTENT.sets.filter((s) => !isSurfaceSet(s))).toHaveLength(20);
   });
 
-  it('the fixture content adds 120 elemental gems and 20 sets', () => {
+  it('the fixture content keeps the real catalog once E1 has landed', () => {
     expect(RC.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
-    expect(RC.sets).toHaveLength(CONTENT.sets.length + 20);
+    expect(RC.gems).toHaveLength(CONTENT.gems.length);
+    expect(RC.sets).toHaveLength(CONTENT.sets.length);
   });
 });
 

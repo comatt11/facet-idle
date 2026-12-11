@@ -5,13 +5,20 @@
  * so one gradient each is fine.
  */
 import { useId } from 'preact/hooks';
-import type { PackTier } from '@facet/content';
+import type { Cut, ElementalFamily, PackTier, RealmId } from '@facet/content';
+import { REALM_FAMILY } from '@facet/content';
 import { Gem } from './Gem';
 
 export interface PackProps {
   tier: PackTier;
   /** Pixel width. Height is width * 4/3. Omit to let CSS size it. */
   width?: number | undefined;
+  /**
+   * Elemental tier only: the realm whose pack this is (the attuned realm). Each
+   * realm has its own colours, motif and emblem on the shared Elemental frame.
+   * Omit for the neutral Elemental pack (all six elements).
+   */
+  realm?: RealmId | undefined;
   class?: string | undefined;
 }
 
@@ -20,7 +27,8 @@ interface TierArt {
   dark: string;
   light: string;
   gem: readonly [string, string];
-  emblem: 'round' | 'oval' | 'cushion' | 'pear' | 'marquise';
+  emblem: Cut;
+  element?: ElementalFamily;
 }
 
 const TIER_ART: Readonly<Record<PackTier, TierArt>> = {
@@ -59,13 +67,59 @@ const TIER_ART: Readonly<Record<PackTier, TierArt>> = {
     gem: ['#ff1f9a', '#ffb3e0'],
     emblem: 'marquise',
   },
-  // Elemental Realms: E0 placeholder; E4 draws per-realm Elemental pack art.
+  // Elemental Realms: the neutral Elemental pack. REALM_PACK_ART holds each realm's.
   elemental: {
     base: '#3fa38f',
     dark: '#14463d',
     light: '#9fead8',
     gem: ['#20c9a6', '#c8fff1'],
-    emblem: 'round',
+    emblem: 'cushion',
+  },
+};
+
+/** Elemental pack art per realm (E4): one shared frame, realm colours, motif and emblem. */
+export const REALM_PACK_ART: Readonly<Record<RealmId, TierArt>> = {
+  fire: {
+    base: '#e2461b',
+    dark: '#5c1004',
+    light: '#ffc36b',
+    gem: ['#ff4a12', '#ffe08a'],
+    emblem: 'spire',
+  },
+  water: {
+    base: '#1f7fd6',
+    dark: '#0a2c5c',
+    light: '#8fe3ff',
+    gem: ['#1592ff', '#a8f0ff'],
+    emblem: 'droplet',
+  },
+  ice: {
+    base: '#7fc8e6',
+    dark: '#24577a',
+    light: '#f0fbff',
+    gem: ['#8fdcf5', '#f4feff'],
+    emblem: 'spire',
+  },
+  nature: {
+    base: '#3c9c3a',
+    dark: '#123d12',
+    light: '#e8d860',
+    gem: ['#2fa83a', '#f5dc4a'],
+    emblem: 'pear',
+  },
+  sand: {
+    base: '#cf9a52',
+    dark: '#5e3a12',
+    light: '#ffe3a8',
+    gem: ['#d9a24e', '#ffd98a'],
+    emblem: 'cushion',
+  },
+  metal: {
+    base: '#8b97a6',
+    dark: '#2c333d',
+    light: '#ffd27a',
+    gem: ['#a3afbd', '#f2c46e'],
+    emblem: 'ingot',
   },
 };
 
@@ -80,9 +134,10 @@ function crimp(y: number, depth: number): string {
   return d;
 }
 
-export function Pack({ tier, width, class: cls }: PackProps) {
+export function Pack({ tier, width, realm, class: cls }: PackProps) {
   const id = useId();
-  const a = TIER_ART[tier];
+  const r = tier === 'elemental' && realm ? realm : undefined;
+  const a = r ? { ...REALM_PACK_ART[r], element: REALM_FAMILY[r] } : TIER_ART[tier];
   const gid = `pk-${id}`;
   const body = `${crimp(10, 6)} L110,150 L10,150 Z`;
   return (
@@ -90,8 +145,9 @@ export function Pack({ tier, width, class: cls }: PackProps) {
       viewBox="0 0 120 160"
       width={width}
       height={width !== undefined ? (width * 4) / 3 : undefined}
-      class={`pack pack--${tier}${cls ? ` ${cls}` : ''}`}
+      class={`pack pack--${tier}${r ? ` pack--${r}` : ''}${cls ? ` ${cls}` : ''}`}
       data-tier={tier}
+      data-realm={r}
       aria-hidden="true"
     >
       <defs>
@@ -108,7 +164,11 @@ export function Pack({ tier, width, class: cls }: PackProps) {
       {/* Crimp seams top and bottom */}
       <path d={crimp(10, 6)} fill="none" stroke={a.dark} stroke-width="1.2" />
       <rect x="10" y="140" width="100" height="10" fill={a.dark} fill-opacity="0.45" />
-      <TierDecor tier={tier} art={a} />
+      {tier === 'elemental' ? (
+        <ElementalDecor realm={r} art={a} />
+      ) : (
+        <TierDecor tier={tier} art={a} />
+      )}
       {/* Emblem window */}
       <circle cx="60" cy="78" r="30" fill="#000" fill-opacity="0.32" />
       <circle
@@ -124,7 +184,8 @@ export function Pack({ tier, width, class: cls }: PackProps) {
         <Gem
           cut={a.emblem}
           colors={a.gem}
-          rarity={tier === 'relic' ? 'mythic' : undefined}
+          rarity={tier === 'relic' || tier === 'elemental' ? 'mythic' : undefined}
+          element={a.element}
           size={100}
           class="pack__emblem"
         />
@@ -139,6 +200,204 @@ export function Pack({ tier, width, class: cls }: PackProps) {
         stroke-linejoin="round"
       />
     </svg>
+  );
+}
+
+/**
+ * The shared Elemental frame: a cut-corner border with six element pips, plus
+ * the realm's motif top and bottom. Neutral (no realm): all six pips lit.
+ */
+function ElementalDecor({ realm, art }: { realm: RealmId | undefined; art: TierArt }) {
+  return (
+    <g>
+      <path
+        d="M22,20 L98,20 L106,28 L106,134 L98,142 L22,142 L14,134 L14,28 Z"
+        fill="none"
+        stroke={art.light}
+        stroke-width="1.8"
+        stroke-opacity="0.85"
+      />
+      <path
+        d="M24,24 L96,24 L102,30 L102,132 L96,138 L24,138 L18,132 L18,30 Z"
+        fill="none"
+        stroke={art.dark}
+        stroke-width="1"
+        stroke-opacity="0.8"
+      />
+      {PIP_X.map((x, i) => (
+        <path
+          key={i}
+          d={`M${x},113 l3,4 l-3,4 l-3,-4 Z`}
+          fill={realm ? (REALMS_ORDER[i] === realm ? art.light : art.dark) : PIP_COLORS[i]}
+          stroke={art.dark}
+          stroke-width="0.6"
+        />
+      ))}
+      {realm ? <RealmMotif realm={realm} art={art} /> : <NeutralMotif art={art} />}
+    </g>
+  );
+}
+
+const REALMS_ORDER: readonly RealmId[] = ['fire', 'water', 'ice', 'nature', 'sand', 'metal'];
+const PIP_X = [40, 48, 56, 64, 72, 80];
+const PIP_COLORS = ['#ff6a2a', '#3aa8ff', '#c8f4ff', '#59d05a', '#e8b25e', '#c8d0da'];
+
+function NeutralMotif({ art }: { art: TierArt }) {
+  return (
+    <g fill={art.light}>
+      <Spark x={60} y={34} s={1.1} />
+      <Spark x={30} y={38} s={0.6} />
+      <Spark x={90} y={38} s={0.6} />
+      <path d="M36,128 L84,128" stroke={art.light} stroke-width="1.2" stroke-opacity="0.7" />
+    </g>
+  );
+}
+
+function RealmMotif({ realm, art }: { realm: RealmId; art: TierArt }) {
+  switch (realm) {
+    case 'fire':
+      // A row of flame tongues along the foot, sparks above.
+      return (
+        <g>
+          <path
+            d="M18,134 C22,126 24,122 26,116 C28,124 32,124 34,118 C36,124 40,126 42,120 C44,126 48,126 50,116 C52,124 56,126 58,120 C60,126 64,126 66,114 C68,124 72,126 74,120 C76,126 80,124 82,118 C84,124 88,124 90,116 C92,122 96,126 102,134 Z"
+            fill={art.light}
+            fill-opacity="0.55"
+          />
+          <g fill={art.light}>
+            <circle cx="30" cy="36" r="1.6" />
+            <circle cx="88" cy="32" r="1.2" />
+            <circle cx="78" cy="42" r="1" />
+            <circle cx="40" cy="44" r="1" />
+          </g>
+        </g>
+      );
+    case 'water':
+      return (
+        <g fill="none" stroke={art.light} stroke-linecap="round">
+          <path
+            d="M22,36 q8,-6 16,0 t16,0 t16,0 t16,0 t12,0"
+            stroke-width="1.6"
+            stroke-opacity="0.8"
+          />
+          <path
+            d="M22,128 q8,-6 16,0 t16,0 t16,0 t16,0 t12,0"
+            stroke-width="1.6"
+            stroke-opacity="0.8"
+          />
+          <path d="M28,133 q8,-5 16,0 t16,0 t16,0 t16,0" stroke-width="1.1" stroke-opacity="0.5" />
+          <circle cx="92" cy="44" r="2.4" stroke-width="1" />
+          <circle cx="28" cy="46" r="1.6" stroke-width="1" />
+        </g>
+      );
+    case 'ice':
+      return (
+        <g>
+          {/* Icicles hanging from the top frame. */}
+          <path
+            d="M24,24 L28,38 L32,24 L36,32 L40,24 L44,42 L48,24 L72,24 L76,34 L80,24 L84,44 L88,24 L92,32 L96,24 Z"
+            fill={art.light}
+            fill-opacity="0.85"
+          />
+          <Flake x={30} y={128} s={5} color={art.light} />
+          <Flake x={90} y={128} s={5} color={art.light} />
+        </g>
+      );
+    case 'nature':
+      return (
+        <g>
+          <path
+            d="M18,132 C36,120 50,136 64,126 C76,118 90,128 102,120"
+            fill="none"
+            stroke={art.light}
+            stroke-width="1.6"
+          />
+          {[
+            [30, 125, -30],
+            [50, 130, 20],
+            [72, 122, -20],
+            [92, 123, 30],
+          ].map(([x, y, rot], i) => (
+            <path
+              key={i}
+              d="M0,0 C4,-6 10,-6 12,0 C10,6 4,6 0,0 Z"
+              transform={`translate(${x} ${y}) rotate(${rot})`}
+              fill={art.light}
+              fill-opacity="0.85"
+            />
+          ))}
+          <path
+            d="M30,32 C40,26 50,38 60,32 C70,26 80,38 90,32"
+            fill="none"
+            stroke={art.light}
+            stroke-width="1.2"
+            stroke-opacity="0.6"
+          />
+        </g>
+      );
+    case 'sand':
+      return (
+        <g>
+          <path
+            d="M18,134 C34,120 50,122 66,130 C80,124 92,122 102,126 L102,134 Z"
+            fill={art.light}
+            fill-opacity="0.5"
+          />
+          <path
+            d="M18,134 C40,126 60,128 102,132"
+            fill="none"
+            stroke={art.dark}
+            stroke-width="0.8"
+            stroke-opacity="0.6"
+          />
+          <g fill={art.light} fill-opacity="0.75">
+            <circle cx="28" cy="34" r="1" />
+            <circle cx="36" cy="40" r="0.8" />
+            <circle cx="84" cy="32" r="1" />
+            <circle cx="92" cy="40" r="0.8" />
+            <circle cx="62" cy="30" r="0.8" />
+          </g>
+          <path
+            d="M34,44 q6,-3 12,0 t12,0 M62,44 q6,-3 12,0 t12,0"
+            fill="none"
+            stroke={art.light}
+            stroke-width="1"
+            stroke-opacity="0.6"
+          />
+        </g>
+      );
+    case 'metal':
+      return (
+        <g>
+          <rect x="18" y="30" width="84" height="6" fill={art.dark} fill-opacity="0.55" />
+          <rect x="18" y="31.5" width="84" height="1.4" fill={art.light} fill-opacity="0.8" />
+          <rect x="18" y="124" width="84" height="6" fill={art.dark} fill-opacity="0.55" />
+          <rect x="18" y="125.5" width="84" height="1.4" fill="#d9804a" fill-opacity="0.9" />
+          {[24, 96].flatMap((x) =>
+            [26, 136].map((y) => (
+              <circle
+                key={`${x}-${y}`}
+                cx={x}
+                cy={y}
+                r="2"
+                fill={art.light}
+                stroke={art.dark}
+                stroke-width="0.8"
+              />
+            )),
+          )}
+        </g>
+      );
+  }
+}
+
+function Flake({ x, y, s, color }: { x: number; y: number; s: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} stroke={color} stroke-width="1.1" stroke-linecap="round">
+      {[0, 60, 120].map((d) => (
+        <path key={d} d={`M0,${-s} L0,${s}`} transform={`rotate(${d})`} />
+      ))}
+    </g>
   );
 }
 
