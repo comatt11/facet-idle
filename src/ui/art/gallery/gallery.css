@@ -59,7 +59,7 @@
 }
 .gallery__packs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
   gap: 4px;
 }
 .gallery__pack .pack-frame {
@@ -76,4 +76,11 @@
   display: flex;
   gap: 8px;
   margin: 8px 0;
+}
+/* The opening screen styles .pack globally (192x256); gallery packs use their width attribute. */
+.gallery svg.pack {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
 }
