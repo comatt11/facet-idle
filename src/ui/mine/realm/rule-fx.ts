@@ -18,7 +18,7 @@ import type { RealmMineFrame } from './source';
 import { REALM_LOOKS, RULE_REALM } from './look';
 
 /** Pool size: the whole budget for every rule at once. */
-export const POOL = 140;
+export const POOL = 110;
 /** Gem radius on the stage, px (136 px art; bosses draw at 1.4x). */
 const GEM_R = 58;
 /** Boss timer ring radius on the stage (250 px svg, r 112 of 120). */
@@ -42,15 +42,18 @@ type Kind = (typeof Kind)[keyof typeof Kind];
 
 /** Spawn rates per second at strength 1. */
 export const RATES = {
-  emberBase: 10,
-  emberPerLogStack: 7,
-  emberMax: 36,
+  emberBase: 8,
+  emberPerLogStack: 5,
+  emberMax: 26,
   bubble: 4,
   snow: 7,
   pollen: 5,
-  sand: 20,
-  sparkPerSlot: 1.6,
+  sand: 16,
+  sparkPerSlot: 1,
 } as const;
+
+/** Load shedding: frame-time EMA from `fromS` to `toS` cuts spawns by up to `minDensity`. */
+export const LOAD = { fromS: 0.018, toS: 0.026, minDensity: 0.7 } as const;
 
 export interface RuleFx {
   /** The stageOverlay drawer. */
@@ -84,6 +87,7 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
   let frame: RealmMineFrame | null = null;
   const acc: Record<string, number> = {};
   let t = 0;
+  let frameEma = 1 / 60;
   const slots = slotPlaces();
   const colors: Record<RealmRuleId, readonly string[]> = Object.fromEntries(
     REALM_RULES.map((r) => [r, REALM_LOOKS[RULE_REALM[r]].fx]),
@@ -392,12 +396,18 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
     draw(ctx, dt) {
       if (!frame) return;
       t += dt;
-      emit(dt);
+      // Load shedding: when frames run long (a slow phone, hundreds of turrets),
+      // spawn fewer particles and drop the glows; the rules stay readable.
+      if (dt > 0) frameEma += (Math.min(0.1, dt) - frameEma) * 0.08;
+      const load = Math.min(1, Math.max(0, (frameEma - LOAD.fromS) / (LOAD.toS - LOAD.fromS)));
+      emit(dt * (1 - LOAD.minDensity * load));
       step(dt);
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      glows(ctx, frame);
-      ctx.globalCompositeOperation = 'source-over';
+      if (load < 0.5) {
+        ctx.globalCompositeOperation = 'lighter';
+        glows(ctx, frame);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       frost(ctx, frame);
       paint(ctx);
       ctx.restore();

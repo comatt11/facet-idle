@@ -45,7 +45,7 @@ export const NO_RULES: Readonly<Record<RealmRuleId, number>> = Object.fromEntrie
 const NO_CHEVRONS: readonly number[] = [];
 
 /** True when anything realm-shaped should draw (attuned, or any Sigil rule in play). */
-export const realmActive = (f: RealmMineFrame): boolean =>
+export const realmActive = (f: Pick<RealmMineFrame, 'realm' | 'strengths'>): boolean =>
   f.realm !== null || REALM_RULES.some((r) => (f.strengths[r] ?? 0) > 0);
 
 export function storeRealmSource(store: GameStore, lode: LodeSource): RealmMineSource {

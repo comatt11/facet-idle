@@ -160,6 +160,17 @@ describe('realm rule FX', () => {
     expect(run(SIGIL_STRENGTH)).toBeLessThan(run(1) * 0.5);
     expect(run(SIGIL_STRENGTH)).toBeGreaterThan(0);
   });
+  it('long frames shed particles', () => {
+    const run = (dt: number) => {
+      const fx = createRuleFx(mulberry(5));
+      fx.setFrame(frame({ strengths: { ...NO_RULES, erosion: 1 } }));
+      const ctx = fakeCtx();
+      for (let k = 0; k < 2 / dt; k++) fx.draw(ctx, dt);
+      return fx.live();
+    };
+    // Same 2 s of time: at 25 fps the trickle runs at well under the 60 fps density.
+    expect(run(0.04)).toBeLessThan(run(1 / 60) * 0.6);
+  });
   it('nothing in play, nothing drawn', () => {
     const fx = createRuleFx(mulberry(1));
     fx.setFrame(frame({ realm: null, strengths: NO_RULES }));

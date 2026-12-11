@@ -10,6 +10,7 @@
  * while attuned &turrets=300).
  */
 import type { RefObject } from 'preact';
+import { computed } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { REALM_RULES } from '@facet/content';
@@ -24,6 +25,7 @@ import {
   realmActive,
   storeRealmSource,
   type LabRealmSource,
+  type RealmMineFrame,
   type RealmMineSource,
 } from './source';
 import './realm.css';
@@ -34,6 +36,11 @@ interface RealmMineProps {
   lode: LodeSource;
   still: boolean;
 }
+
+type UiFrame = Pick<
+  RealmMineFrame,
+  'realm' | 'realmLayer' | 'strengths' | 'burnStacks' | 'frozenS' | 'seeds' | 'bossFighting'
+>;
 
 /** Seeds shown in the tray; more show as a count. */
 const TRAY_MAX = 4;
@@ -65,7 +72,26 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
     };
   }, [source]);
 
-  const f = source.frame.value;
+  // Render only on what the DOM shows (rounded), not on every engine tick: the
+  // frame object is new each tick, the key below changes a few times a second.
+  const uiKey = useMemo(
+    () =>
+      computed(() => {
+        const v = source.frame.value;
+        const ui: UiFrame = {
+          realm: v.realm,
+          realmLayer: v.realmLayer,
+          strengths: v.strengths,
+          burnStacks: Math.round(v.burnStacks),
+          frozenS: Math.ceil(v.frozenS * 10) / 10,
+          seeds: v.seeds.map((x) => ({ ripensInS: Math.ceil(x.ripensInS) })),
+          bossFighting: v.bossFighting,
+        };
+        return JSON.stringify(ui);
+      }),
+    [source],
+  );
+  const f = JSON.parse(uiKey.value) as UiFrame;
   const active = realmActive(f);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
