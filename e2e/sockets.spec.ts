@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { flushSave } from './save-helper';
 import { FOCUS_SOCKET_UNLOCKS } from '../src/content/types';
 import { skipBoosterReveals } from './boosters-helper';
 
@@ -132,7 +133,7 @@ test('store sockets: set and swap through setSocket, saved across a reload', asy
   expect(await queued()).toBe(before + 1);
 
   // The gem is saved.
-  await page.waitForTimeout(1500);
+  await flushSave(page);
   await page.reload();
   const collect = page.getByRole('button', { name: 'Collect', exact: true });
   if (await collect.isVisible().catch(() => false)) await collect.tap();
