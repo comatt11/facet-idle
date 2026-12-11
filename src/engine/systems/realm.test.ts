@@ -18,6 +18,7 @@ import {
   collectionScore,
   guaranteedMinRarity,
   refinePrisms,
+  ruleStrengths,
   tiersMeetingUnlock,
 } from '../economy';
 import { computeMods } from '../mods';
@@ -30,7 +31,7 @@ import { createStore } from '../store';
 import { ActionError } from '../errors';
 import { REALM_TUNING } from '../tuning';
 import type { GameState } from '../types';
-import { bossPacks, layerFamily, lodeFamily } from './lode';
+import { bossDurationS, bossPacks, layerFamily, lodeFamily } from './lode';
 import { essenceForPrisms, essenceGainNow, planAttune } from './realm';
 
 const T0 = 1_765_000_000_000;
@@ -223,6 +224,31 @@ describe('unlock flag and Sigils', () => {
       essence: 3,
     });
     expect(st.derived.realm.value.rules.temper).toBe(1);
+  });
+});
+
+describe('Atlas and boss duration', () => {
+  it('Atlas complete: every Sigil runs at 50%', () => {
+    const s = realmFixtureState(RC, { state: 'fire', sigils: ['water'] });
+    expect(ruleStrengths(s, RC).flow).toBe(0.25);
+    for (const g of RC.gems)
+      if (g.family && (ELEMENTAL_FAMILIES as readonly string[]).includes(g.family))
+        s.collection[g.id] ??= {
+          stars: 0,
+          overflow: 0,
+          firstFound: T0,
+          seen: true,
+          radiant: false,
+        };
+    expect(ruleStrengths(s, RC)).toMatchObject({ burn: 1, flow: 0.5, freeze: 0 });
+  });
+
+  it('a negative bossTimeS shortens fights, floored at minBossDurationS', () => {
+    const m = computeBaseMods(createInitialState(), RC);
+    m.damage.bossTimeS = -5;
+    expect(bossDurationS(m)).toBe(LODE_TUNING.bossDurationS - 5);
+    m.damage.bossTimeS = -1000;
+    expect(bossDurationS(m)).toBe(REALM_TUNING.minBossDurationS);
   });
 });
 

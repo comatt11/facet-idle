@@ -78,6 +78,10 @@ export const realmHpMult = (s: Readonly<GameState>): number =>
 export const masteryMult = (m: Mods, family: Family): number =>
   1 + LODE_TUNING.masteryDamage * (m.damage.mastery[family] ?? 0);
 
+/** Boss fight length: base + Mods.damage.bossTimeS (Umbra socket +, Burn -), at least REALM_TUNING.minBossDurationS. */
+export const bossDurationS = (m: Mods): number =>
+  Math.max(REALM_TUNING.minBossDurationS, LODE_TUNING.bossDurationS + m.damage.bossTimeS);
+
 /** HP of a normal lode at a depth, before trait multipliers. */
 export const lodeBaseHp = (depth: number): number =>
   LODE_TUNING.baseHp * LODE_TUNING.hpGrowth ** (depth - 1);
@@ -384,7 +388,8 @@ function startFight(s: GameState, ctx: SystemContext): void {
   lode.hp = lode.maxHp;
   lode.skin = rollSkin(s, ctx.content, true);
   // Turret expansion: Mods.damage.bossTimeS (Umbra socket) lengthens every fight.
-  const durationS = LODE_TUNING.bossDurationS + Math.max(0, ctx.mods.damage.bossTimeS);
+  // Elemental Realms: Burn makes it negative; the fight never drops under minBossDurationS.
+  const durationS = bossDurationS(ctx.mods);
   const fight: BossFight = {
     timeLeftS: durationS,
     durationS,
@@ -661,7 +666,7 @@ export function bossReadyInS(s: Readonly<GameState>, content: Content, m: Mods):
   if (!(dps > 0)) return Infinity;
   const need =
     bossHp(lode.depth) * traitDef(content, trait).hpMult * m.damage.bossHpMult * realmHpMult(s);
-  const deal = dps * (LODE_TUNING.bossDurationS + Math.max(0, m.damage.bossTimeS));
+  const deal = dps * bossDurationS(m);
   return deal >= need ? 0 : (need - deal) / dps;
 }
 

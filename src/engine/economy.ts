@@ -150,9 +150,16 @@ const zeroRules = (): Record<RealmRuleId, number> =>
 export function ruleStrengths(state: GameState, content: Content): Record<RealmRuleId, number> {
   const out = zeroRules();
   const realm = state.realm;
+  // Atlas (every elemental gem): every Sigil runs at REALM_TUNING.atlasSigilStrength.
+  const atlas =
+    realm.sigils.length > 0 &&
+    content.sets.some(
+      (set) => set.effect === REALM_TUNING.atlasEffect && isSetComplete(state, set, content),
+    );
+  const sigil = atlas ? REALM_TUNING.atlasSigilStrength : SIGIL_STRENGTH;
   for (const def of content.realms) {
     if (def.id === realm.current) out[def.rule] = 1;
-    else if (realm.sigils.includes(def.id)) out[def.rule] = Math.max(out[def.rule], SIGIL_STRENGTH);
+    else if (realm.sigils.includes(def.id)) out[def.rule] = Math.max(out[def.rule], sigil);
   }
   return out;
 }
@@ -777,7 +784,7 @@ export function guaranteedMinRarity(
   }
   if (
     pack.id === 'elemental' &&
-    hasSetEffect(SET_EFFECTS.concordElementalLegendary, mods, content) &&
+    hasSetEffect(REALM_TUNING.concordEffect, mods, content) &&
     (!min || RARITY_RANK[min] < RARITY_RANK.legendary)
   )
     min = 'legendary';

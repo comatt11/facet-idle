@@ -108,8 +108,6 @@ export const SET_EFFECTS = {
   lumenPrisms20: 'lumen-prism-gain-plus-20',
   /** Rainbow: Royal packs guarantee a Legendary. */
   rainbowRoyalLegendary: 'royal-guarantee-legendary',
-  /** Concord (Elemental Realms): Elemental packs guarantee a Legendary. */
-  concordElementalLegendary: 'concord',
   /** Museum: Relic packs unlock without a Refine and Mythic pity drops to 40. */
   museum: 'museum',
 } as const;
@@ -168,6 +166,13 @@ export const RARITY_RANK: Readonly<Record<Rarity, number>> = {
  * lodeHpMult multiplies every lode and boss HP while attuned (the booster lever).
  */
 export const REALM_TUNING = {
+  /** Set effect ids of the elemental Concord and Atlas sets (E1 content). */
+  concordEffect: 'concord',
+  atlasEffect: 'atlas',
+  /** Sigil strength once Atlas is complete ("Every Sigil runs at 50%"). */
+  atlasSigilStrength: 0.5,
+  /** Shortest boss fight when bossTimeS is negative (Burn). */
+  minBossDurationS: 5,
   cyclePrismFirstScore: 120,
   cyclePrismScorePerE: 400,
   lodeHpMult: 1,
