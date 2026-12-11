@@ -1,0 +1,204 @@
+/* Element layers (E4). Transform and opacity only. Each moving part uses
+   transform-box: fill-box so it scales about its own box, not the SVG origin.
+   Never on the positioning groups: transform-origin also moves their
+   transform attribute.
+   Dense grids (.card--sm, .gem-row) and reduced motion stay static. */
+.el-flame,
+.el-ember,
+.el-caustic,
+.el-bubble,
+.el-bud,
+.el-grains circle,
+.el-shimmer {
+  transform-box: fill-box;
+}
+@keyframes el-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  25% {
+    transform: scale(0.94, 1.08) skewX(-4deg);
+  }
+  50% {
+    transform: scale(1.04, 0.9) skewX(3deg);
+  }
+  75% {
+    transform: scale(0.97, 1.05) skewX(-2deg);
+  }
+}
+.el-flame {
+  transform-origin: 50% 100%;
+  animation: el-flicker 0.9s ease-in-out infinite;
+}
+.el-flame--b {
+  animation-duration: 0.7s;
+  animation-delay: -0.3s;
+}
+.el-flame--c {
+  animation-duration: 0.55s;
+  animation-delay: -0.1s;
+}
+@keyframes el-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+}
+.el-ember {
+  animation: el-rise 1.6s ease-out infinite;
+}
+.el-ember--b {
+  animation-delay: -0.8s;
+}
+@keyframes el-caustic {
+  0%,
+  100% {
+    transform: translateX(-6%) scaleY(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateX(6%) scaleY(0.8);
+    opacity: 1;
+  }
+}
+.el-caustic {
+  transform-origin: 50% 50%;
+  animation: el-caustic 2.6s ease-in-out infinite;
+}
+@keyframes el-bubble {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-500%);
+    opacity: 0;
+  }
+}
+.el-bubble {
+  animation: el-bubble 2.4s ease-in infinite;
+}
+.el-bubble--b {
+  animation-delay: -1.2s;
+  animation-duration: 3s;
+}
+@keyframes el-frost {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.el-frost-rim {
+  animation: el-frost 3s ease-in-out infinite;
+}
+.el-snow circle {
+  animation: gem-twinkle 2.2s ease-in-out infinite;
+}
+.el-snow circle:nth-child(2) {
+  animation-delay: -0.55s;
+}
+.el-snow circle:nth-child(3) {
+  animation-delay: -1.1s;
+}
+.el-snow circle:nth-child(4) {
+  animation-delay: -1.65s;
+}
+@keyframes el-bud {
+  0%,
+  15% {
+    transform: scale(0.35) rotate(-30deg);
+  }
+  45%,
+  80% {
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    transform: scale(0.35) rotate(-30deg);
+  }
+}
+.el-bud {
+  transform-origin: 50% 50%;
+  /* Resting state (static grids, reduced motion) is open. */
+  animation: el-bud 4.8s ease-in-out infinite;
+}
+@keyframes el-drift {
+  0% {
+    transform: translate(-120%, 0);
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(260%, 140%);
+    opacity: 0;
+  }
+}
+.el-grains circle {
+  animation: el-drift 4.4s linear infinite;
+}
+@keyframes el-shimmer {
+  0% {
+    transform: translateY(20%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+}
+.el-shimmer {
+  animation: el-shimmer 2.2s ease-out infinite;
+}
+@keyframes el-sheen {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.55;
+  }
+  18% {
+    opacity: 0;
+  }
+}
+.el-sheen polygon {
+  fill: #fff;
+  opacity: 0;
+  animation: el-sheen 3.4s linear infinite;
+}
+/* Dense grids: hold a representative frame. */
+.card--sm .gem__element *,
+.gem-row .gem__element * {
+  animation: none;
+}
+.card--sm .el-sheen polygon,
+.gem-row .el-sheen polygon {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gem__element * {
+    animation: none !important;
+  }
+  .el-sheen polygon {
+    opacity: 0;
+  }
+}

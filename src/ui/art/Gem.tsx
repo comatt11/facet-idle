@@ -3,8 +3,9 @@
  * hundreds can sit on a mid-range Android screen without a paint cost spike.
  * Rarity glow and borders live on the card (CSS), not in the SVG.
  */
-import type { Cut, Rarity } from '@facet/content';
+import type { Cut, ElementalFamily, Rarity } from '@facet/content';
 import { cutGeometry, toPoints } from './cuts';
+import { ElementLayer } from './element';
 
 export interface GemProps {
   cut: Cut;
@@ -17,6 +18,11 @@ export interface GemProps {
   silhouette?: boolean | undefined;
   /** Radiant (Workshop): facets cycle through an iridescent palette, white rim. */
   radiant?: boolean | undefined;
+  /**
+   * Elemental Realms: the element the gem is made of (flame, water, frost, leaf,
+   * sand, metal). Pass gemElement(gem). Omit for surface gems and relics.
+   */
+  element?: ElementalFamily | undefined;
   class?: string | undefined;
 }
 
@@ -37,13 +43,22 @@ function sparkleCount(rarity: Rarity | undefined): number {
   }
 }
 
-export function Gem({ cut, colors, rarity, size, silhouette, radiant, class: cls }: GemProps) {
+export function Gem({
+  cut,
+  colors,
+  rarity,
+  size,
+  silhouette,
+  radiant,
+  element,
+  class: cls,
+}: GemProps) {
   const g = cutGeometry(cut);
   const [primary, secondary] = colors;
   const outline = toPoints(g.outline);
   const common = {
     viewBox: '0 0 100 100',
-    class: `gem gem--${cut}${radiant && !silhouette ? ' gem--radiant' : ''}${cls ? ` ${cls}` : ''}`,
+    class: `gem gem--${cut}${radiant && !silhouette ? ' gem--radiant' : ''}${element && !silhouette ? ` gem--${element}` : ''}${cls ? ` ${cls}` : ''}`,
     'data-cut': cut,
     'data-rarity': rarity,
     width: size,
@@ -99,6 +114,7 @@ export function Gem({ cut, colors, rarity, size, silhouette, radiant, class: cls
         stroke-width="0.8"
         stroke-linejoin="round"
       />
+      {element && <ElementLayer element={element} geom={g} />}
       {/* Specular glint on the lit side of the peak. */}
       <polygon
         points={`${ax.toFixed(1)},${ay.toFixed(1)} ${(ax - 13).toFixed(1)},${(ay - 4).toFixed(1)} ${(ax - 7).toFixed(1)},${(ay - 12).toFixed(1)}`}
