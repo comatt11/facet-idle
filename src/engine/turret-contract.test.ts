@@ -70,6 +70,8 @@ describe('Volley timer (moved from store.ts, identical behaviour)', () => {
     const store = makeStore((s) => {
       s.run.upgrades['rich-veins'] = 1;
       s.run.volley = { nextInS: 1, activeForS: 0, charges: 0 };
+      // A lode that cannot break, so no core Dust joins the burst.
+      s.run.lode.hp = s.run.lode.maxHp = 1e30;
     });
     const fired: unknown[] = [];
     let ended = 0;

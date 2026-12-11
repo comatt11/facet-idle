@@ -7,7 +7,7 @@
 import type { CommissionDef, Content, GemId, LodeTraitId, Rarity } from '@facet/content';
 import { FAMILIES, LODE_TUNING, RARITIES, SEALS } from '@facet/content';
 import { createInitialState, freshLode, queuedPack } from './state';
-import { isBossDepth, lodeBaseHp } from './systems/lode';
+import { bossHp, isBossDepth, lodeBaseHp } from './systems/lode';
 import type {
   ChoiceOffer,
   CommissionsState,
@@ -41,9 +41,7 @@ export function fixtureLode(o: LodeFixtureOptions = {}): LodeState {
   const farming = boss && o.boss === 'farming';
   // A farm lode is a normal lode of the previous depth.
   const maxHp =
-    fighting || (boss && !farming)
-      ? lodeBaseHp(depth) * LODE_TUNING.bossHpMult
-      : lodeBaseHp(farming ? depth - 1 : depth);
+    fighting || (boss && !farming) ? bossHp(depth) : lodeBaseHp(farming ? depth - 1 : depth);
   const frac = Math.min(1, Math.max(0, o.hpFraction ?? 1));
   return {
     ...freshLode(),
