@@ -56,6 +56,10 @@ function fakeCtx(): CanvasRenderingContext2D & { fills: number } {
     fillRect() {
       ctx.fills++;
     },
+    rect() {
+      ctx.fills++;
+    },
+    fill() {},
     createRadialGradient: () => grad,
   };
   return ctx as unknown as CanvasRenderingContext2D & { fills: number };

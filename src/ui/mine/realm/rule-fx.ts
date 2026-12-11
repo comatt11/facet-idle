@@ -55,6 +55,9 @@ export const RATES = {
 /** Load shedding: frame-time EMA from `fromS` to `toS` cuts spawns by up to `minDensity`. */
 export const LOAD = { fromS: 0.018, toS: 0.026, minDensity: 0.7 } as const;
 
+/** Particle alpha is drawn in three bands (one fill each). */
+const BAND_ALPHA = [0.35, 0.65, 0.95] as const;
+
 export interface RuleFx {
   /** The stageOverlay drawer. */
   draw(ctx: CanvasRenderingContext2D, dtS: number): void;
@@ -334,62 +337,91 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
   const used = new Uint8Array(TABLE.length);
 
   /** Particles grouped by colour: one fillStyle per colour per frame, not per particle. */
+  // Per-frame geometry of every particle: rect and alpha band (scratch, no allocation).
+  const rx = new Float32Array(POOL);
+  const ry = new Float32Array(POOL);
+  const rs = new Float32Array(POOL);
+  const band = new Uint8Array(POOL);
+
+  /**
+   * One path per colour per alpha band, filled once: a handful of draw calls a
+   * frame instead of one per particle (software GL in CI and cheap phones pays
+   * per call).
+   */
   const paint = (ctx: CanvasRenderingContext2D) => {
     used.fill(0);
-    for (let i = 0; i < count; i++) used[col[i]!] = 1;
-    for (let c = 0; c < TABLE.length; c++) {
-      if (!used[c] || Math.floor(c / 3) === Kind.Seed) continue;
-      ctx.fillStyle = TABLE[c]!;
-      for (let i = 0; i < count; i++) if (col[i] === c) paintOne(ctx, i);
+    let seeds = false;
+    for (let i = 0; i < count; i++) {
+      if (kind[i] === Kind.Seed) {
+        seeds = true;
+        continue;
+      }
+      const a = place(i);
+      band[i] = a < 0.15 ? 255 : a < 0.45 ? 0 : a < 0.75 ? 1 : 2;
+      if (band[i] !== 255) used[col[i]!] = used[col[i]!]! | (1 << band[i]!);
     }
-    if (used[Kind.Seed * 3] || used[Kind.Seed * 3 + 1] || used[Kind.Seed * 3 + 2])
-      for (let i = 0; i < count; i++) if (kind[i] === Kind.Seed) paintOne(ctx, i);
-  };
-
-  const paintOne = (ctx: CanvasRenderingContext2D, i: number) => {
-    {
-      const k = kind[i]!;
-      const u = life[i]! / max[i]!;
-      const s = size[i]!;
-      switch (k) {
-        case Kind.Ember:
-        case Kind.Spark:
-        case Kind.Sand: {
-          ctx.globalAlpha = 1 - u * u;
-          const z = k === Kind.Ember ? s * (1 - 0.5 * u) : s;
-          ctx.fillRect(x[i]! - z / 2, y[i]! - z / 2, z, z);
-          break;
-        }
-        case Kind.Bubble:
-        case Kind.Snow:
-        case Kind.Pollen: {
-          ctx.globalAlpha = Math.min(1, u * 5, (1 - u) * 3) * (k === Kind.Bubble ? 0.55 : 0.8);
-          const wob = k === Kind.Snow ? Math.sin(t * 1.5 + i) * 6 : 0;
-          ctx.fillRect(x[i]! + wob - s / 2, y[i]! - s / 2, s, s);
-          break;
-        }
-        case Kind.Swirl: {
-          // Spiral from radius y at angle x into the centre, 1.4 turns.
-          const e = u * u * (3 - 2 * u);
-          const a = x[i]! + e * Math.PI * 2.8;
-          const r = y[i]! * (1 - e);
-          ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
-          ctx.fillRect(Math.cos(a) * r - s / 2, Math.sin(a) * r * 0.8 - s / 2, s, s);
-          break;
-        }
-        case Kind.Seed: {
-          // Lob from (x, y) to (tx, ty) with a 90 px arc.
-          const px = x[i]! + (tx[i]! - x[i]!) * u;
-          const py = y[i]! + (ty[i]! - y[i]!) * u - Math.sin(u * Math.PI) * 90;
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = '#7a4a1e';
-          ctx.fillRect(px - 4, py - 5, 8, 10);
-          ctx.fillStyle = '#8ee06a';
-          ctx.fillRect(px - 1, py - 9, 2, 5);
-          break;
-        }
+    for (let c = 0; c < TABLE.length; c++) {
+      const bits = used[c]!;
+      if (!bits) continue;
+      ctx.fillStyle = TABLE[c]!;
+      for (let bnd = 0; bnd < 3; bnd++) {
+        if (!(bits & (1 << bnd))) continue;
+        ctx.globalAlpha = BAND_ALPHA[bnd]!;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++)
+          if (col[i] === c && band[i] === bnd) ctx.rect(rx[i]!, ry[i]!, rs[i]!, rs[i]!);
+        ctx.fill();
       }
     }
+    if (seeds) for (let i = 0; i < count; i++) if (kind[i] === Kind.Seed) seed(ctx, i);
+  };
+
+  /** Sets rx/ry/rs for particle i (top-left and size); returns its alpha. */
+  const place = (i: number): number => {
+    const k = kind[i]!;
+    const u = life[i]! / max[i]!;
+    const s = size[i]!;
+    switch (k) {
+      case Kind.Swirl: {
+        // Spiral from radius y at angle x into the centre, 1.4 turns.
+        const e = u * u * (3 - 2 * u);
+        const a = x[i]! + e * Math.PI * 2.8;
+        const r = y[i]! * (1 - e);
+        rx[i] = Math.cos(a) * r - s / 2;
+        ry[i] = Math.sin(a) * r * 0.8 - s / 2;
+        rs[i] = s;
+        return Math.min(1, (1 - u) * 2.5);
+      }
+      case Kind.Bubble:
+      case Kind.Snow:
+      case Kind.Pollen: {
+        const wob = k === Kind.Snow ? Math.sin(t * 1.5 + i) * 6 : 0;
+        rx[i] = x[i]! + wob - s / 2;
+        ry[i] = y[i]! - s / 2;
+        rs[i] = s;
+        return Math.min(1, u * 5, (1 - u) * 3) * (k === Kind.Bubble ? 0.55 : 0.8);
+      }
+      default: {
+        // Ember, Spark, Sand: fade out; embers shrink.
+        const z = k === Kind.Ember ? s * (1 - 0.5 * u) : s;
+        rx[i] = x[i]! - z / 2;
+        ry[i] = y[i]! - z / 2;
+        rs[i] = z;
+        return 1 - u * u;
+      }
+    }
+  };
+
+  /** A Seed lobbed from (x, y) to (tx, ty) with a 90 px arc. */
+  const seed = (ctx: CanvasRenderingContext2D, i: number) => {
+    const u = life[i]! / max[i]!;
+    const px = x[i]! + (tx[i]! - x[i]!) * u;
+    const py = y[i]! + (ty[i]! - y[i]!) * u - Math.sin(u * Math.PI) * 90;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#7a4a1e';
+    ctx.fillRect(px - 4, py - 5, 8, 10);
+    ctx.fillStyle = '#8ee06a';
+    ctx.fillRect(px - 1, py - 9, 2, 5);
   };
 
   return {
