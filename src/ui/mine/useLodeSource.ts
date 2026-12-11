@@ -3,10 +3,11 @@
  * ?debug&lab=mine (&depth=30 &boss=1|wait &trait=rich &turrets=300 &break=5 &fail=1).
  */
 import { useEffect, useMemo } from 'preact/hooks';
-import { LODE_TRAITS, type LodeTraitId } from '@facet/content';
+import { LODE_TRAITS, REALM_FAMILY, type LodeTraitId } from '@facet/content';
 import type { GameStore } from '@facet/engine';
 import { createMockLode } from './mock-lode';
 import { storeLodeSource, type LodeSource } from './lode-source';
+import { realmLabParams } from './realm/look';
 
 export interface MineLab {
   turrets: number | null;
@@ -45,6 +46,8 @@ export function useLodeSource(store: GameStore): { source: LodeSource; lab: Mine
   );
   const source = useMemo<LodeSource>(() => {
     if (!params) return storeLodeSource(store);
+    // &realm=fire: every lab lode sits in that realm's layer (&layer=0 keeps surface layers).
+    const realm = realmLabParams(location.search);
     const m = createMockLode({
       depth: params.depth,
       ...(params.boss ? { boss: params.boss } : {}),
@@ -52,6 +55,7 @@ export function useLodeSource(store: GameStore): { source: LodeSource; lab: Mine
       bossFails: params.fail,
       ...(params.trait ? { trait: params.trait } : {}),
       traits: store.content.lodeTraits,
+      ...(realm?.realm && !realm.surfaceLayer ? { family: REALM_FAMILY[realm.realm] } : {}),
     });
     return m;
   }, [store, params]);

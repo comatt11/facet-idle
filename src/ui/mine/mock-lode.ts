@@ -5,8 +5,8 @@
  * is set so a normal lode breaks every `breakS` seconds whatever the depth.
  */
 import { signal, computed } from '@preact/signals';
-import type { LodeTraitDef, LodeTraitId } from '@facet/content';
-import { LODE_TUNING } from '@facet/content';
+import type { Family, LodeTraitDef, LodeTraitId } from '@facet/content';
+import { isElementalFamily, LODE_TUNING } from '@facet/content';
 import type { LodeState, LodeView, QueuedPack } from '@facet/engine';
 import {
   createEmitter,
@@ -27,6 +27,8 @@ export interface MockLodeOptions {
   breakS?: number;
   /** Boss fights lose on idle damage (to see the fail path). */
   bossFails?: boolean;
+  /** Draw every lode in this family's layer (the realm lab: an elemental family). */
+  family?: Family;
   /** Mastery of every family, 0..1, for the layer chip. Default 0. */
   mastery?: number;
   traits: readonly LodeTraitDef[];
@@ -80,8 +82,8 @@ export function createMockLode(o: MockLodeOptions): MockLode {
     const win = d * LODE_TUNING.bossDurationS >= fightHp;
     return {
       depth: l.depth,
-      family: lodeFamily(l),
-      realmLayer: false,
+      family: o.family ?? lodeFamily(l),
+      realmLayer: isElementalFamily(o.family),
       mastery: o.mastery ?? 0,
       masteryMult: 1 + LODE_TUNING.masteryDamage * (o.mastery ?? 0),
       hpFraction: f,
