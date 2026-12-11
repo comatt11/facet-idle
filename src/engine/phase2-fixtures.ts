@@ -5,10 +5,10 @@
  * builders, deterministic, no clock.
  */
 import type { Content, EmplacementTypeId, Family, GemDef, Rarity } from '@facet/content';
-import { HARDPOINT_COUNT, HARDPOINT_OPEN_AT, RARITIES, SHATTER_SHARDS } from '@facet/content';
+import { HARDPOINT_COUNT, HARDPOINT_OPEN_DEPTH, RARITIES, SHATTER_SHARDS } from '@facet/content';
 import type { Phase1FixtureOptions } from './phase1-fixtures';
 import { phase1FixtureState } from './phase1-fixtures';
-import { EXTRA_HARDPOINT_OPEN_AT } from './systems/emplacements';
+import { EXTRA_HARDPOINT_OPEN_DEPTH } from './systems/emplacements';
 import type {
   BatteryState,
   BulkOpen,
@@ -31,19 +31,19 @@ export const FIXTURE_LOADOUTS: Readonly<{
   farm: Loadout;
   mixed: Loadout;
 }> = {
-  boss: ['lancer', 'resonator', 'lancer', null, null, null],
-  rush: ['mortar', 'gatling', 'mortar', 'gatling', null, null],
-  farm: ['prospector', 'resonator', 'prospector', null, null, null],
-  mixed: ['lancer', 'gatling', 'resonator', 'mortar', 'prospector', 'prism-lance'],
+  boss: ['orbital', 'beacon', 'railgun', null, null, null],
+  rush: ['gatling', 'tesla', 'gatling', 'railgun', null, null],
+  farm: ['smelter', 'beacon', 'smelter', null, null, null],
+  mixed: ['railgun', 'gatling', 'beacon', 'orbital', 'smelter', 'tesla'],
 };
 
 export function fixtureEmplacements(
   loadout: Loadout = FIXTURE_LOADOUTS.mixed,
-  unlocked: EmplacementTypeId[] = ['lancer', 'gatling', 'mortar', 'prospector', 'resonator'],
+  unlocked: EmplacementTypeId[] = ['gatling', 'railgun', 'orbital', 'smelter', 'beacon'],
 ): EmplacementsState {
   // 6 slots, 7 when the fixture passes a seventh (Seventh Hardpoint perk).
   const n = Math.min(
-    HARDPOINT_COUNT + EXTRA_HARDPOINT_OPEN_AT.length,
+    HARDPOINT_COUNT + EXTRA_HARDPOINT_OPEN_DEPTH.length,
     Math.max(HARDPOINT_COUNT, loadout.length),
   );
   const l = loadout.slice(0, n);
@@ -52,7 +52,15 @@ export function fixtureEmplacements(
 }
 
 export function fixtureBattery(o: Partial<BatteryState> = {}): BatteryState {
-  return { gatlingRampS: 6, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0, ...o };
+  return {
+    gatlingSpinS: 6,
+    railgunInS: 2,
+    ultCharge: [],
+    ultTypes: [],
+    ultLeftS: {},
+    openSeen: 0,
+    ...o,
+  };
 }
 
 export interface ColossusFixtureOptions {
@@ -88,8 +96,10 @@ export function fixtureColossus(o: ColossusFixtureOptions = {}): ColossusState {
 }
 
 export interface Phase2FixtureOptions extends Phase1FixtureOptions {
-  /** Turrets owned this run; decides how many hardpoints are open (default 23: four). */
+  /** Turrets owned this run (default 23). */
   mines?: number;
+  /** Run lode depth, at least; decides how many hardpoints are open (default 200: four). */
+  depth?: number;
   loadout?: (EmplacementTypeId | null)[];
   unlocked?: EmplacementTypeId[];
   battery?: Partial<BatteryState>;
@@ -100,14 +110,19 @@ export interface Phase2FixtureOptions extends Phase1FixtureOptions {
 
 /**
  * A mid-game save with Phase 2 on top of phase1FixtureState: four hardpoints
- * open (23 turrets) with the mixed loadout, a Gatling mid-ramp, a Colossus at
+ * open (run depth 200) with the mixed loadout, a Gatling mid-spin, a Colossus at
  * 62% HP, a best run of 2.4B Dust, Refine 3.
  */
 export function phase2FixtureState(content: Content, o: Phase2FixtureOptions = {}): GameState {
   const s = phase1FixtureState(content, o);
   s.run.mines = o.mines ?? 23;
   s.emplacements = fixtureEmplacements(o.loadout, o.unlocked);
-  s.run.battery = fixtureBattery({ gatlingLode: s.stats.lodesBroken, ...o.battery });
+  // Four hardpoints open: the run is at depth 200 (HARDPOINT_OPEN_DEPTH[3]) unless deeper.
+  s.run.lode = {
+    ...s.run.lode,
+    depth: Math.max(s.run.lode.depth, o.depth ?? HARDPOINT_OPEN_DEPTH[3]!),
+  };
+  s.run.battery = fixtureBattery({ openSeen: 0, ...o.battery });
   s.colossus = fixtureColossus(o.colossus);
   s.records = { ...s.records, bestDepth: 72, bestRunDust: 2.4e9 };
   s.refines = 3;
@@ -116,9 +131,9 @@ export function phase2FixtureState(content: Content, o: Phase2FixtureOptions = {
   return s;
 }
 
-/** Turrets owned so exactly `open` hardpoints are open. */
-export const minesForOpenHardpoints = (open: number): number => {
-  const at = [...HARDPOINT_OPEN_AT, ...EXTRA_HARDPOINT_OPEN_AT];
+/** Run depth at which exactly `open` hardpoints are open. */
+export const depthForOpenHardpoints = (open: number): number => {
+  const at = [...HARDPOINT_OPEN_DEPTH, ...EXTRA_HARDPOINT_OPEN_DEPTH];
   return open <= 0 ? 1 : at[Math.min(open, at.length) - 1]!;
 };
 

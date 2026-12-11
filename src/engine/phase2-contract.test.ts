@@ -16,7 +16,7 @@ import {
   fixtureBulkWithFusion,
   fixtureLode,
   FIXTURE_LOADOUTS,
-  minesForOpenHardpoints,
+  depthForOpenHardpoints,
   phase2FixtureState,
   queuedPack,
 } from './index';
@@ -69,6 +69,7 @@ describe('Mods.damage (applied by the lode system)', () => {
       lowHpBelow: 0,
       overkillCarry: false,
       shardMult: 1,
+      coreDustMult: 1,
       traitWeightBonus: {},
       // Turret expansion (schema 4) fields, neutral.
       tapMult: 1,
@@ -298,33 +299,33 @@ describe('Phase 2 store contract', () => {
 });
 
 describe('ring and Colossus views', () => {
-  it('opens a hardpoint at each of the first six Seams', () => {
-    for (const [mines, open] of [
+  it('opens a hardpoint at every 50 depths of the run (schema 7)', () => {
+    for (const [depth, open] of [
       [1, 0],
-      [4, 0],
-      [5, 1],
-      [14, 2],
-      [30, 6],
+      [49, 0],
+      [50, 1],
+      [149, 2],
       [300, 6],
+      [900, 6],
     ] as const) {
-      const store = makeStore((s) => (s.run.mines = mines));
-      expect(store.derived.emplacements.value.openCount, `${mines}`).toBe(open);
+      const store = makeStore((s) => (s.run.lode.depth = depth));
+      expect(store.derived.emplacements.value.openCount, `${depth}`).toBe(open);
     }
-    expect(minesForOpenHardpoints(4)).toBe(20);
+    expect(depthForOpenHardpoints(4)).toBe(200);
   });
 
-  it('copies work at 100 / 70 / 50% and Resonators boost open neighbours', () => {
+  it('copies work at 100 / 70 / 50% and Beacons boost open neighbours', () => {
     const s = phase2FixtureState(CONTENT, {
       mines: 30,
-      loadout: ['lancer', 'lancer', 'lancer', 'lancer', null, null],
+      loadout: ['railgun', 'railgun', 'railgun', 'railgun', null, null],
     });
     expect(hardpointStrengths(s, CONTENT).strength).toEqual([1, 0.7, 0.5, 0.5, 0, 0]);
     const boss = phase2FixtureState(CONTENT, { mines: 30, loadout: FIXTURE_LOADOUTS.boss });
     const r = hardpointStrengths(boss, CONTENT);
-    expect(r.strength.slice(0, 3)).toEqual([1.5, 1, 0.7 * 1.5]);
+    expect(r.strength.slice(0, 3)).toEqual([1.5, 1, 1.5]);
     expect(r.boostedBy[0]).toEqual([1]);
     // Closed slots count for nothing, even with a type picked.
-    const closed = phase2FixtureState(CONTENT, { mines: 5, loadout: FIXTURE_LOADOUTS.boss });
+    const closed = phase2FixtureState(CONTENT, { depth: 50, loadout: FIXTURE_LOADOUTS.boss });
     expect(hardpointStrengths(closed, CONTENT).strength).toEqual([1, 0, 0, 0, 0, 0]);
   });
 
@@ -333,7 +334,7 @@ describe('ring and Colossus views', () => {
     const v = store.derived.emplacements.value;
     expect(v.openCount).toBe(4);
     expect(v.hardpoints.map((h) => h.type)).toEqual(FIXTURE_LOADOUTS.mixed);
-    expect(v.locked.map((l) => l.id)).toEqual(['prism-lance']);
+    expect(v.locked.map((l) => l.id)).toEqual(['tesla']);
     const c = store.derived.colossus.value;
     expect(c).toMatchObject({ active: true, family: 'umbra', number: 1 });
     expect(c.hpFraction).toBeCloseTo(0.62, 9);

@@ -78,7 +78,7 @@ import { SYSTEMS } from './systems';
 import { chooseGem } from './systems/choice';
 import { colossusView } from './systems/colossus';
 import { claimCommission, claimCommissionCrate, rollCommissions } from './systems/commissions';
-import { emplacementView, setHardpoint, unlockEmplacement } from './systems/emplacements';
+import { emplacementView, fireUlt, setHardpoint, unlockEmplacement } from './systems/emplacements';
 import { catchGlint } from './systems/glint';
 import { nextGoals } from './systems/goals';
 import { challengeBoss, lodeView } from './systems/lode';
@@ -843,6 +843,13 @@ export function createStore(opts: StoreOptions): GameStore {
 
     unlockEmplacement(id) {
       edit((s, m) => unlockEmplacement(s, id, makeCtx(m)));
+    },
+
+    fireUlt(slot) {
+      edit((s, m) => {
+        const emplacement = fireUlt(s, slot, makeCtx(m));
+        dispatchAction(s, m, { type: 'fireUlt', slot, emplacement });
+      });
     },
 
     setSocket(slot, gemId) {

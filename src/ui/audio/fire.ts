@@ -6,7 +6,7 @@
  *
  *   const fire = useFireSound();
  *   fire.shot('gatling', { ramp: 0.6 });   // on each drawn shot
- *   fire.impact('mortar');                  // when a mortar shell lands
+ *   fire.impact('orbital');                  // when a mortar shell lands
  *
  * Shots are throttled per type and in total, so a full ring at max fire rate
  * stays a rhythm and never a wall of noise. Each shot gets a small
@@ -26,27 +26,27 @@ import type { AudioEngine } from './audio';
 import { useAudio } from './audio-context';
 
 export const FIRE_CLIPS: Record<EmplacementTypeId, ClipId> = {
-  lancer: 'fireLancer',
+  railgun: 'fireLancer',
   gatling: 'fireGatling',
-  mortar: 'fireMortar',
-  prospector: 'fireProspector',
-  resonator: 'fireResonator',
-  'prism-lance': 'firePrismLance',
+  orbital: 'fireMortar',
+  smelter: 'fireProspector',
+  beacon: 'fireResonator',
+  tesla: 'firePrismLance',
 };
 
 /** Landing sounds for types whose shot travels. */
 export const IMPACT_CLIPS: Partial<Record<EmplacementTypeId, ClipId>> = {
-  mortar: 'mortarImpact',
+  orbital: 'mortarImpact',
 };
 
 /** Minimum gap between two shots of one type, ms. Slow, long clips get longer gaps. */
 export const FIRE_GAP_MS: Record<EmplacementTypeId, number> = {
-  lancer: 70,
+  railgun: 70,
   gatling: 45,
-  mortar: 140,
-  prospector: 260,
-  resonator: 320,
-  'prism-lance': 80,
+  orbital: 140,
+  smelter: 260,
+  beacon: 320,
+  tesla: 80,
 };
 
 /** Minimum gap between any two fire sounds, ms: at most 40 shots a second overall. */
@@ -100,8 +100,8 @@ export function firePlay(type: EmplacementTypeId, o: FireOptions = {}): ClipPlay
   let pitch = fireJitter(o.shot ?? 0);
   let gain = o.gain ?? 1;
   if (type === 'gatling') pitch += 4 * clamp(o.ramp ?? 0, 0, 1);
-  if (type === 'prism-lance') pitch += Math.floor(clamp(o.stacks ?? 0, 0, 25) / 5);
-  if (type === 'lancer' && o.boss) {
+  if (type === 'tesla') pitch += Math.floor(clamp(o.stacks ?? 0, 0, 25) / 5);
+  if (type === 'railgun' && o.boss) {
     pitch -= 3;
     gain = Math.min(1, gain * 1.25);
   }

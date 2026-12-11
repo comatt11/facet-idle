@@ -10,7 +10,7 @@ import { fixtureRealmContent, realmFixtureState } from '../realm-fixtures';
 import { createStore } from '../store';
 import type { GameState } from '../types';
 import {
-  EXTRA_HARDPOINT_OPEN_AT,
+  EXTRA_HARDPOINT_OPEN_DEPTH,
   emplacementView,
   hardpointCount,
   hardpointStrengths,
@@ -88,10 +88,10 @@ describe('Sixth Star', () => {
 });
 
 describe('Seventh Hardpoint', () => {
-  it('buying it adds an empty 7th slot that opens at 35 turrets', () => {
+  it('buying it adds an empty 7th slot that opens at depth 350', () => {
     const s = base();
     s.realm = { ...s.realm, essence: 10 };
-    s.run = { ...s.run, mines: 34 };
+    s.run = { ...s.run, lode: { ...s.run.lode, depth: 349 } };
     const st = store(s);
     expect(hardpointCount(st.state.value)).toBe(HARDPOINT_COUNT);
     st.actions.buyEssencePerk('seventh-hardpoint');
@@ -102,9 +102,9 @@ describe('Seventh Hardpoint', () => {
     expect(openHardpoints(after)).toBe(6);
     const view = emplacementView(after, RC, computeMods(after, RC));
     expect(view.hardpoints).toHaveLength(7);
-    expect(view.hardpoints[6]).toMatchObject({ slot: 6, open: false, opensAt: 35 });
-    expect(EXTRA_HARDPOINT_OPEN_AT).toEqual([35]);
-    const open35 = { ...after, run: { ...after.run, mines: 35 } };
+    expect(view.hardpoints[6]).toMatchObject({ slot: 6, open: false, opensAt: 350 });
+    expect(EXTRA_HARDPOINT_OPEN_DEPTH).toEqual([350]);
+    const open35 = { ...after, run: { ...after.run, lode: { ...after.run.lode, depth: 350 } } };
     expect(openHardpoints(open35)).toBe(7);
   });
 
@@ -118,26 +118,26 @@ describe('Seventh Hardpoint', () => {
 
   it('the 7th slot holds a type and wraps the ring for neighbours', () => {
     const s = base(['seventh-hardpoint']);
-    s.run = { ...s.run, mines: 35 };
+    s.run = { ...s.run, lode: { ...s.run.lode, depth: 350 } };
     s.emplacements = {
-      unlocked: ['lancer', 'resonator'],
+      unlocked: ['railgun', 'beacon'],
       loadout: [null, null, null, null, null, null, null],
     };
     const st = store(s);
     st.actions.tick(0.1);
-    st.actions.setHardpoint(6, 'resonator');
-    st.actions.setHardpoint(0, 'lancer');
+    st.actions.setHardpoint(6, 'beacon');
+    st.actions.setHardpoint(0, 'railgun');
     expect(neighbours(6, 7)).toEqual([5, 0]);
     expect(neighbours(0, 7)).toEqual([6, 1]);
     const { boostedBy } = hardpointStrengths(st.state.value, RC);
     expect(boostedBy[0]).toEqual([6]);
-    expect(() => st.actions.setHardpoint(7, 'lancer')).toThrow(/no hardpoint 7/);
+    expect(() => st.actions.setHardpoint(7, 'railgun')).toThrow(/no hardpoint 7/);
   });
 
   it('without the perk the ring stays six', () => {
     const s = base();
-    s.run = { ...s.run, mines: 300 };
+    s.run = { ...s.run, lode: { ...s.run.lode, depth: 900 } };
     expect(openHardpoints(s)).toBe(6);
-    expect(() => store(s).actions.setHardpoint(6, 'lancer')).toThrow(/no hardpoint 6/);
+    expect(() => store(s).actions.setHardpoint(6, 'railgun')).toThrow(/no hardpoint 6/);
   });
 });

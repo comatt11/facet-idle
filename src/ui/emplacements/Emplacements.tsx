@@ -8,7 +8,7 @@
  * closes, so the bolt-down is seen rather than hidden behind the sheet.
  *
  * Lab: ?debug&lab=emplacements (ring=boss|rush|farm|mixed|empty|a,b,-,c
- * open=0..6 unlocked=all|start|a,b depth=N prisms=N marks=1..5|lancer:3,..
+ * open=0..6 unlocked=all|start|a,b depth=N prisms=N marks=1..5|railgun:3,..
  * shards=N gallery=1), or add ring=... to
  * ?debug&lab=mine for a live lode underneath. The lab never touches the save.
  */
@@ -103,9 +103,9 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         ramp: i.ramp,
         stacks: i.stacks,
         gain: i.gain,
-        boss: t === 'lancer' && store.state.peek().run.lode.boss !== null,
+        boss: t === 'railgun' && store.state.peek().run.lode.boss !== null,
       }),
-    onShellLand: () => fireSound.impact('mortar'),
+    onShellLand: () => fireSound.impact('orbital'),
   };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<RingRenderer | null>(null);
@@ -117,7 +117,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
       onLand: (s) => cbs.current.onLand?.(s),
       onShot: (t, i) => cbs.current.onShot?.(t, i),
       onShellLand: () => cbs.current.onShellLand?.(),
-      live: () => source.view.peek(),
+      live: () => liveOf(source.view.peek()),
     });
     renderer.current = r;
     return () => {
@@ -126,7 +126,10 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
     };
   }, [host, source]);
   useEffect(() => {
-    renderer.current?.update({ ...view, marks, caps: meterCaps(source.content, marks) }, still);
+    renderer.current?.update(
+      { ...view, ...liveOf(view), marks, caps: meterCaps(source.content, marks) },
+      still,
+    );
   }, [view, marks, still, host, source]);
 
   const defs = source.content.emplacements;
@@ -177,7 +180,7 @@ export function Emplacements({ stage, still, onBolt }: EmplacementsProps) {
         >
           {view.hardpoints.map((h) => {
             const label = !h.open
-              ? `Hardpoint ${h.slot + 1}, opens at ${h.opensAt} turrets`
+              ? `Hardpoint ${h.slot + 1}, opens at depth ${h.opensAt}`
               : h.type
                 ? `Hardpoint ${h.slot + 1}: ${nameOf(h.type)} at ${pct(h.strength)}${h.boostedBy.length ? ', boosted by a Resonator' : ''}${h.chevrons ? `, ${h.chevrons} chevron${h.chevrons > 1 ? 's' : ''}` : ''}`
                 : `Hardpoint ${h.slot + 1}: empty, choose a turret`;
@@ -257,17 +260,23 @@ export const ringSignature = (v: EmplacementView): string =>
     .join('|') +
   `#${v.unlocked.join(',')}#${v.locked.map((l) => `${l.progress.toFixed(2)}${l.buyable ? 1 : 0}`).join(',')}`;
 
-/** Live Gatling spin-up and Prism Lance stacks (changes every tick, so it renders alone). */
+/**
+ * The ring renderer's live meters from the view (hardpoint redesign bridge until
+ * the new art lands): Gatling spin bonus; no stacks any more.
+ */
+const liveOf = (v: EmplacementView): { gatlingBonus: number; lanceStacks: number } => ({
+  gatlingBonus: Math.max(0, v.gatlingMult - 1),
+  lanceStacks: 0,
+});
+
+/** Live Gatling multiplier (changes every tick, so it renders alone). */
 function BatteryLine({ source }: { source: EmplacementSource }) {
   const v = source.view.value;
   const gat = v.hardpoints.some((h) => h.type === 'gatling' && h.strength > 0);
-  const lance = v.hardpoints.some((h) => h.type === 'prism-lance' && h.strength > 0);
-  if (!gat && !lance) return null;
+  if (!gat) return null;
   return (
     <p class="muted hp-battery" data-testid="hp-battery">
-      {gat && <span>Gatling spin-up +{pct(v.gatlingBonus)}</span>}
-      {gat && lance && ' · '}
-      {lance && <span>Lance stacks {formatNumber(v.lanceStacks)}</span>}
+      <span>Gatling x{formatNumber(v.gatlingMult)}</span>
     </p>
   );
 }

@@ -58,12 +58,12 @@ describe('ring layout', () => {
   });
 
   it('aimed heads point at the gem; mortars on the sides tilt up to lob', () => {
-    const lancer = mountFor(places[1]!, 'lancer');
-    const toGem = Math.atan2(-lancer.py, -lancer.px);
-    expect(lancer.aim).toBeCloseTo(toGem, 5);
-    const mortar = mountFor(places[1]!, 'mortar');
-    expect(Math.sin(mortar.aim)).toBeLessThan(0);
-    expect(Math.cos(mortar.aim)).toBeLessThan(0);
+    const railgun = mountFor(places[1]!, 'railgun');
+    const toGem = Math.atan2(-railgun.py, -railgun.px);
+    expect(railgun.aim).toBeCloseTo(toGem, 5);
+    const orbital = mountFor(places[1]!, 'orbital');
+    expect(Math.sin(orbital.aim)).toBeLessThan(0);
+    expect(Math.cos(orbital.aim)).toBeLessThan(0);
   });
 });
 
@@ -72,29 +72,29 @@ describe('lab source', () => {
     expect(emplacementLabParams('?foo')).toBeNull();
     expect(emplacementLabParams('?lab=emplacements')).toBeNull();
     const p = emplacementLabParams('?debug&lab=emplacements&ring=boss&open=3&prisms=7')!;
-    expect(p.loadout).toEqual(['lancer', 'resonator', 'lancer', null, null, null]);
+    expect(p.loadout).toEqual(['orbital', 'beacon', 'railgun', null, null, null]);
     expect(p.open).toBe(3);
     expect(p.prisms).toBe(7);
-    const q = emplacementLabParams('?debug&lab=mine&ring=gatling,-,nope,mortar&unlocked=start')!;
-    expect(q.loadout).toEqual(['gatling', null, null, 'mortar', null, null]);
-    expect(q.unlocked).toEqual(['lancer', 'gatling']);
+    const q = emplacementLabParams('?debug&lab=mine&ring=gatling,-,nope,orbital&unlocked=start')!;
+    expect(q.loadout).toEqual(['gatling', null, null, 'orbital', null, null]);
+    expect(q.unlocked).toEqual(['railgun', 'gatling']);
   });
 
   it('places only open slots and unlocked types; Prism unlock needs depth and Prisms', () => {
     const m = createMockEmplacements(CONTENT, {
       loadout: [],
       open: 2,
-      unlocked: ['lancer', 'gatling'],
-      depth: 120,
+      unlocked: ['railgun', 'gatling'],
+      depth: 150,
       prisms: 10,
     });
-    expect(m.place(0, 'lancer')).toBe(true);
-    expect(m.place(2, 'lancer')).toBe(false);
-    expect(m.place(1, 'mortar')).toBe(false);
-    expect(m.view.value.hardpoints[0]!.type).toBe('lancer');
-    expect(m.unlock('prism-lance')).toBe(true);
+    expect(m.place(0, 'railgun')).toBe(true);
+    expect(m.place(2, 'railgun')).toBe(false);
+    expect(m.place(1, 'orbital')).toBe(false);
+    expect(m.view.value.hardpoints[0]!.type).toBe('railgun');
+    expect(m.unlock('tesla')).toBe(true);
     expect(m.state.value.currencies.prisms).toBe(4);
-    expect(m.view.value.unlocked).toContain('prism-lance');
+    expect(m.view.value.unlocked).toContain('tesla');
     m.openNext();
     expect(m.view.value.openCount).toBe(3);
   });
@@ -102,13 +102,13 @@ describe('lab source', () => {
   it('previews copy strength and Resonator boosts, and explains them', () => {
     const s = phase2FixtureState(CONTENT, {
       mines: 30,
-      loadout: ['lancer', 'resonator', null, null, null, null],
+      loadout: ['railgun', 'beacon', null, null, null, null],
     });
     expect(previewStrength(s, CONTENT, 2, 'gatling')).toBeCloseTo(1.5, 5);
-    expect(previewStrength(s, CONTENT, 3, 'lancer')).toBeCloseTo(0.7, 5);
+    expect(previewStrength(s, CONTENT, 3, 'railgun')).toBeCloseTo(0.7, 5);
     const store = createStore({ content: CONTENT, initial: s, now: () => 0 });
     const hp = store.derived.emplacements.value.hardpoints;
-    expect(strengthWhy(hp, 2, 'lancer', 'Lancer')).toBe('2nd Lancer, Resonator next door');
+    expect(strengthWhy(hp, 2, 'railgun', 'Lancer')).toBe('2nd Lancer, Resonator next door');
     expect(strengthWhy(hp, 4, 'gatling', 'Gatling')).toBe('');
   });
 });
@@ -119,8 +119,8 @@ describe('<Emplacements>', () => {
   const mount = (still = false) => {
     const s = phase2FixtureState(CONTENT, {
       mines: 23,
-      loadout: ['lancer', 'gatling', null, null, null, null],
-      unlocked: ['lancer', 'gatling', 'mortar', 'prospector', 'resonator'],
+      loadout: ['railgun', 'gatling', null, null, null, null],
+      unlocked: ['railgun', 'gatling', 'orbital', 'smelter', 'beacon'],
     });
     const store = createStore({ content: CONTENT, initial: s, now: () => 0 });
     const stage = createRef<HTMLElement>();
@@ -138,24 +138,24 @@ describe('<Emplacements>', () => {
     const ring = getByTestId('hp-ring');
     expect(getByTestId('stage').contains(ring)).toBe(true);
     expect(ring.dataset.open).toBe('4');
-    expect(ring.dataset.loadout).toBe('lancer,gatling,-,-,-,-');
+    expect(ring.dataset.loadout).toBe('railgun,gatling,-,-,-,-');
     const slots = getAllByRole('button').filter((b) => b.dataset.testid?.startsWith('hp-slot-'));
     expect(slots).toHaveLength(6);
-    expect(slots[4]!.getAttribute('aria-label')).toMatch(/opens at 25 turrets/);
-    expect(getByTestId('hp-battery').textContent).toMatch(/Gatling spin-up/);
+    expect(slots[4]!.getAttribute('aria-label')).toMatch(/opens at depth 250/);
+    expect(getByTestId('hp-battery').textContent).toMatch(/Gatling x\d/);
   });
 
   it('picker places a turret through the store and shows locked Prism Lance', () => {
     const { getByTestId, queryByTestId, store } = mount();
     fireEvent.click(getByTestId('hp-slot-2'));
     expect(getByTestId('hp-picker')).toBeTruthy();
-    expect(getByTestId('hp-preview-lancer').textContent).toMatch(/70% strength/);
-    const unlock = getByTestId('hp-unlock-prism-lance') as HTMLButtonElement;
+    expect(getByTestId('hp-preview-railgun').textContent).toMatch(/70% strength/);
+    const unlock = getByTestId('hp-unlock-tesla') as HTMLButtonElement;
     expect(unlock.disabled).toBe(true);
-    fireEvent.click(getByTestId('hp-place-mortar'));
-    expect(store.state.value.emplacements.loadout[2]).toBe('mortar');
+    fireEvent.click(getByTestId('hp-place-orbital'));
+    expect(store.state.value.emplacements.loadout[2]).toBe('orbital');
     expect(queryByTestId('hp-picker')).toBeNull();
-    expect(getByTestId('hp-ring').dataset.loadout).toBe('lancer,gatling,mortar,-,-,-');
+    expect(getByTestId('hp-ring').dataset.loadout).toBe('railgun,gatling,orbital,-,-,-');
   });
 
   it('the ring on the stage has no tap spots (taps there mine); reduced motion draws still', () => {
@@ -174,6 +174,6 @@ describe('<Emplacements>', () => {
   it('ring signature ignores the live battery numbers', () => {
     const { store } = mount();
     const v = store.derived.emplacements.value;
-    expect(ringSignature({ ...v, gatlingBonus: 0.9, lanceStacks: 12 })).toBe(ringSignature(v));
+    expect(ringSignature({ ...v, gatlingMult: 3.1, railgunInS: 1.5 })).toBe(ringSignature(v));
   });
 });

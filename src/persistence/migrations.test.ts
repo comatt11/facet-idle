@@ -231,7 +231,15 @@ describe('migration 2 -> 3 (Phase 2)', () => {
     const { vein, ...run2 } = v2.run as Record<string, unknown>;
     expect(s.run).toEqual({
       ...run2,
-      battery: { gatlingRampS: 0, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0 },
+      // Schema 7: the hardpoint redesign's battery (openSeen from the run's depth).
+      battery: {
+        gatlingSpinS: 0,
+        railgunInS: 0,
+        ultCharge: [],
+        ultTypes: [],
+        ultLeftS: {},
+        openSeen: (s.run.battery as { openSeen: number }).openSeen,
+      },
       // Schema 4 renamed run.vein to run.volley (same timer, no charges).
       volley: { ...(vein as object), charges: 0 },
       // Schema 5: the Elemental tier counter and fresh realm rule state.
@@ -269,7 +277,11 @@ describe('migration 2 -> 3 (Phase 2)', () => {
     if (!r.ok) throw new Error(r.error);
     const fresh = createInitialState({ now: 1 });
     expect(r.raw.emplacements).toEqual(fresh.emplacements);
-    expect((r.raw.run as Record<string, unknown>).battery).toEqual(fresh.run.battery);
+    expect((r.raw.run as Record<string, unknown>).battery).toEqual({
+      ...fresh.run.battery,
+      // Slots open by run depth (schema 7): the save's run is already past depth 50.
+      openSeen: 1,
+    });
     expect((r.raw.settings as Record<string, unknown>).automation).toEqual(
       fresh.settings.automation,
     );
@@ -316,10 +328,10 @@ describe('migration 2 -> 3 (Phase 2)', () => {
     if (!r.ok) throw new Error(r.error);
     const bad = structuredClone(r.raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     bad.emplacements.loadout[2] = 'cannon';
-    bad.emplacements.unlocked = ['lancer', 'railgun'];
+    bad.emplacements.unlocked = ['railgun', 'lancer'];
     bad.colossus.family = 'iron';
     bad.colossus.nextAt = 'soon';
-    bad.run.battery.lanceStacks = -1;
+    bad.run.battery.gatlingSpinS = -1;
     bad.settings.automation.foreman = 'yes';
     bad.records.bestRunDust = null;
     const errors = validateState(bad);
@@ -328,7 +340,7 @@ describe('migration 2 -> 3 (Phase 2)', () => {
       'emplacements.unlocked[1]',
       'colossus.family',
       'colossus.nextAt',
-      'run.battery.lanceStacks',
+      'run.battery.gatlingSpinS',
       'settings.automation.foreman',
       'records.bestRunDust',
     ])

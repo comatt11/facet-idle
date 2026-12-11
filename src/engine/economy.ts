@@ -190,6 +190,8 @@ export interface DamageMods {
   overkillCarry: boolean;
   /** Multiplier on lode break Shards. */
   shardMult: number;
+  /** Multiplier on lode core Dust (Smelter, Gold Rush; hardpoint redesign). */
+  coreDustMult: number;
   /** Added to trait roll weights (0.05 = 5 points). */
   traitWeightBonus: Partial<Record<LodeTraitId, number>>;
   // Turret expansion (T0). Filled by the sockets (T1) and armory (T2) mods hooks.
@@ -244,6 +246,7 @@ export const neutralDamageMods = (): DamageMods => ({
   lowHpBelow: 0,
   overkillCarry: false,
   shardMult: 1,
+  coreDustMult: 1,
   traitWeightBonus: {},
   tapMult: 1,
   offlineMult: 1,

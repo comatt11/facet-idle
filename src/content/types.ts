@@ -402,24 +402,38 @@ export interface CommissionDef {
 // Phase 2: Emplacements, Fusion Press, automation, Colossus
 // ---------------------------------------------------------------------------
 
-/** Special turret types for the hardpoint ring around the gem. */
+/**
+ * Special turret types for the hardpoint ring around the gem. Schema 7
+ * (hardpoint redesign) replaced lancer/mortar/prospector/resonator/prism-lance
+ * with railgun/orbital/smelter/beacon/tesla (LEGACY_EMPLACEMENT_IDS).
+ */
 export const EMPLACEMENT_TYPES = [
-  'lancer',
   'gatling',
-  'mortar',
-  'prospector',
-  'resonator',
-  'prism-lance',
+  'railgun',
+  'orbital',
+  'smelter',
+  'beacon',
+  'tesla',
 ] as const;
 export type EmplacementTypeId = (typeof EMPLACEMENT_TYPES)[number];
 
-/** Hardpoints in the ring. Slot i neighbours slots i - 1 and i + 1 (mod 6). */
+/** Schema 6 type ids and the schema 7 type each one became (saves, Marks, unlocks). */
+export const LEGACY_EMPLACEMENT_IDS: Readonly<Record<string, EmplacementTypeId>> = {
+  lancer: 'railgun',
+  gatling: 'gatling',
+  mortar: 'orbital',
+  prospector: 'smelter',
+  resonator: 'beacon',
+  'prism-lance': 'tesla',
+};
+
+/** Hardpoints in the ring. Slot i neighbours slots i - 1 and i + 1 (mod ring size). */
 export const HARDPOINT_COUNT = 6;
-/** Turrets owned this run at which hardpoint i opens: the first six Seams. */
-export const HARDPOINT_OPEN_AT: readonly number[] = [5, 10, 15, 20, 25, 30];
+/** Run depth at which hardpoint i opens (schema 7): every 50 depths. Closes again on Refine. */
+export const HARDPOINT_OPEN_DEPTH: readonly number[] = [50, 100, 150, 200, 250, 300];
 /**
  * Strength of the 1st, 2nd and 3rd-or-later copy of one type in the ring
- * (copies are ranked by slot order). A Resonator boost multiplies this.
+ * (copies are ranked by slot order). A Beacon boost multiplies this.
  */
 export const EMPLACEMENT_COPY_STRENGTH: readonly number[] = [1, 0.7, 0.5];
 
@@ -433,26 +447,45 @@ export type EmplacementUnlock =
   | { kind: 'depthAndPrisms'; depth: number; prisms: number };
 
 /**
- * What one full-strength copy does to the whole battery. Damage effects move
- * lode damage only (Mods.damage); Dust income is unchanged.
+ * What one full-strength copy does all the time (its passive). Copies scale
+ * every bonus part by their summed strength.
  */
 export type EmplacementEffect =
-  /** +damage to every lode; x bossMult against bosses. */
-  | { kind: 'lancer'; damage: number; bossMult: number }
-  /** Damage ramps +rampPerS per second on one lode up to +rampCap; resets on break. */
-  | { kind: 'gatling'; rampPerS: number; rampCap: number }
-  /** Overkill carries into the next lode; +lowHpBonus damage at or under lowHpBelow HP. */
-  | { kind: 'mortar'; lowHpBelow: number; lowHpBonus: number }
-  /** No damage. Lode Shards x shardMult; trait roll weights + traitWeightBonus. */
-  | {
-      kind: 'prospector';
-      shardMult: number;
-      traitWeightBonus: Readonly<Partial<Record<LodeTraitId, number>>>;
-    }
-  /** No damage. Both neighbours' strength x (1 + neighbourBonus). */
-  | { kind: 'resonator'; neighbourBonus: number }
-  /** Each crit adds +critDamagePerStack crit damage for stackS seconds, up to maxStacks. */
-  | { kind: 'prismLance'; critDamagePerStack: number; stackS: number; maxStacks: number };
+  /** Lode damage x mult, spinning up to x spinMax over spinS on a lode. Spin survives breaks. */
+  | { kind: 'gatling'; mult: number; spinMax: number; spinS: number }
+  /** Every periodS a slug removes hpShare of the lode's max HP (bossHpShare on a boss). */
+  | { kind: 'railgun'; hpShare: number; bossHpShare: number; periodS: number }
+  /** Boss damage x bossMult; overkill carries into the next lode. */
+  | { kind: 'orbital'; bossMult: number }
+  /** Lode core Dust x dustMult and lode Shards x shardMult. */
+  | { kind: 'smelter'; dustMult: number; shardMult: number }
+  /** No damage. Both neighbours' strength x (1 + neighbourBonus); their ults charge x (1 + chargeBonus). */
+  | { kind: 'beacon'; neighbourBonus: number; chargeBonus: number }
+  /** Lode damage x (1 + perTurret x turrets owned this run). */
+  | { kind: 'tesla'; perTurret: number };
+
+/** A hardpoint's ult: what one fire does, at full strength (copy strength does not scale it). */
+export type UltEffect =
+  /** Lode damage x damageMult for durationS. */
+  | { kind: 'bulletStorm'; durationS: number; damageMult: number }
+  /** Breaks the lode and the next depths - 1 (drops paid); on a boss, bossHpShare of its max HP. */
+  | { kind: 'piercer'; depths: number; bossHpShare: number }
+  /** Wins a boss fight outright; a normal lode breaks with drops x dropMult; Colossus loses colossusHpShare. */
+  | { kind: 'starfall'; dropMult: number; colossusHpShare: number }
+  /** For durationS, every lode broken pays rewardMult Dust and Shards and rolls packChance for a pack. */
+  | { kind: 'goldRush'; durationS: number; rewardMult: number; packChance: number }
+  /** Fills fill (0..1) of every other manned hardpoint's ult charge. */
+  | { kind: 'overdrive'; fill: number }
+  /** For durationS the boss timer stops and lode damage is x damageMult. */
+  | { kind: 'stormCage'; durationS: number; damageMult: number };
+
+export interface UltDef {
+  name: string;
+  description: string;
+  /** Seconds of open, manned run time (offline counts) to charge one ult. */
+  chargeS: number;
+  effect: UltEffect;
+}
 
 export interface EmplacementDef {
   id: EmplacementTypeId;
@@ -460,6 +493,8 @@ export interface EmplacementDef {
   description: string;
   unlock: EmplacementUnlock;
   effect: EmplacementEffect;
+  /** Hardpoint redesign (schema 7): the ult this type channels. */
+  ult: UltDef;
   /** Turret expansion (T0): Armory Marks II to V for this type. */
   marks: EmplacementMarksDef;
 }

@@ -90,13 +90,13 @@ describe('Phase 2 variants', () => {
   });
 
   it('placing a turret clamps then test-fires that type; clearing unbolts', () => {
-    const placed = clipsForEvent('emplacement.placed', { slot: 0, type: 'mortar' });
+    const placed = clipsForEvent('emplacement.placed', { slot: 0, type: 'orbital' });
     expect(placed.map((p) => p.clip)).toEqual(['emplacementPlaced', 'fireMortar']);
     expect(placed[1]!.delay).toBeGreaterThan(0);
     expect(clipsForEvent('emplacement.placed', { slot: 0, type: null })[0]!.clip).toBe(
       'emplacementCleared',
     );
-    const unlocked = clipsForEvent('emplacement.unlocked', { id: 'prism-lance' });
+    const unlocked = clipsForEvent('emplacement.unlocked', { id: 'tesla' });
     expect(unlocked.map((p) => p.clip)).toEqual(['emplacementUnlocked', 'firePrismLance']);
   });
 
@@ -138,11 +138,8 @@ describe('fire sounds', () => {
     const base = (t: Parameters<typeof firePlay>[0], o = {}) =>
       firePlay(t, { shot: 0, ...o }).rate!;
     expect(base('gatling', { ramp: 1 }) / base('gatling')).toBeCloseTo(Math.pow(2, 4 / 12), 10);
-    expect(base('prism-lance', { stacks: 25 }) / base('prism-lance')).toBeCloseTo(
-      Math.pow(2, 5 / 12),
-      10,
-    );
-    expect(base('lancer', { boss: true })).toBeLessThan(base('lancer'));
+    expect(base('tesla', { stacks: 25 }) / base('tesla')).toBeCloseTo(Math.pow(2, 5 / 12), 10);
+    expect(base('railgun', { boss: true })).toBeLessThan(base('railgun'));
   });
 
   it('throttles per type and overall, and is silent without audio', () => {
@@ -152,15 +149,15 @@ describe('fire sounds', () => {
     expect(fire.shot('gatling')).toBe(true);
     t += FIRE_GLOBAL_GAP_MS;
     expect(fire.shot('gatling')).toBe(false); // under the Gatling gap
-    expect(fire.shot('lancer')).toBe(true); // other type, past the global gap
+    expect(fire.shot('railgun')).toBe(true); // other type, past the global gap
     t += 1;
-    expect(fire.shot('mortar')).toBe(false); // global gap
+    expect(fire.shot('orbital')).toBe(false); // global gap
     t += FIRE_GAP_MS.gatling;
     expect(fire.shot('gatling')).toBe(true);
-    expect(fire.impact('mortar')).toBe(true);
-    expect(fire.impact('lancer')).toBe(false);
+    expect(fire.impact('orbital')).toBe(true);
+    expect(fire.impact('railgun')).toBe(false);
     expect(playClip).toHaveBeenCalledWith('mortarImpact', expect.any(Object));
-    expect(createFireSound(null).shot('lancer')).toBe(false);
+    expect(createFireSound(null).shot('railgun')).toBe(false);
   });
 });
 

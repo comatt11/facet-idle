@@ -238,7 +238,7 @@ const PRISM: Sprite = {
 };
 
 export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
-  lancer: {
+  railgun: {
     base: PEDESTAL,
     head: RAILS,
     muzzleX: 16,
@@ -258,7 +258,7 @@ export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
     glow: '#fff1b0',
     short: 'GAT',
   },
-  mortar: {
+  orbital: {
     base: BUNKER,
     head: TUBE,
     muzzleX: 10,
@@ -268,7 +268,7 @@ export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
     glow: '#d8ffb0',
     short: 'MRT',
   },
-  prospector: {
+  smelter: {
     base: TRIPOD,
     head: DISH,
     muzzleX: 9,
@@ -278,7 +278,7 @@ export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
     glow: '#c4fff9',
     short: 'PRO',
   },
-  resonator: {
+  beacon: {
     base: PYLON,
     head: null,
     muzzleX: 0,
@@ -288,7 +288,7 @@ export const LOOKS: Record<EmplacementTypeId, TypeLook> = {
     glow: '#ffd0f4',
     short: 'RES',
   },
-  'prism-lance': {
+  tesla: {
     base: CRYSTAL,
     head: PRISM,
     muzzleX: 13,
@@ -369,7 +369,7 @@ interface MarkArt {
 }
 
 const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
-  lancer: {
+  railgun: {
     stripe: { 7: '..KaAAAAAAaK..' },
     heavy: {
       rows: [
@@ -420,7 +420,7 @@ const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
     },
     glintRow: 4,
   },
-  mortar: {
+  orbital: {
     stripe: { 7: '.KAAAAAAAAAAK.' },
     heavy: {
       rows: [
@@ -445,7 +445,7 @@ const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
     },
     glintRow: 2,
   },
-  prospector: {
+  smelter: {
     stripe: { 4: '....KAAAAK....', 8: '.KAK..KA..KAK.' },
     heavy: {
       rows: [
@@ -473,7 +473,7 @@ const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
     },
     glintRow: 9,
   },
-  resonator: {
+  beacon: {
     stripe: { 9: '....KAAAAK....' },
     heavy: {
       0: '.KKK......KKK.',
@@ -488,7 +488,7 @@ const MARK_ART: Record<EmplacementTypeId, MarkArt> = {
     trim: { base: { 0: '.YYY......YYY.', 11: '..KYyYYYYyYK..' } },
     glintRow: 11,
   },
-  'prism-lance': {
+  tesla: {
     stripe: { 5: '..KKAAAAAAKK..' },
     heavy: {
       rows: [

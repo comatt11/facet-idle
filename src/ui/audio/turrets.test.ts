@@ -88,13 +88,13 @@ describe('turret clips', () => {
 
   it('Marks climb per Mark; III and V add brass; rewards drop', () => {
     const at = (mark: number) =>
-      clipsForEvent('mark.bought', { type: 'lancer', mark, reward: { packs: [], keys: 0 } });
+      clipsForEvent('mark.bought', { type: 'railgun', mark, reward: { packs: [], keys: 0 } });
     expect(at(3)[0]!.rate!).toBeGreaterThan(at(2)[0]!.rate!);
     expect(at(2).map((p) => p.clip)).toEqual(['markBoltDown']);
     expect(at(3).map((p) => p.clip)).toContain('markMajor');
     expect(at(5).map((p) => p.clip)).toContain('markMajor');
     const v = clipsForEvent('mark.bought', {
-      type: 'lancer',
+      type: 'railgun',
       mark: 5,
       reward: { packs: [], keys: 1 },
     });
@@ -228,7 +228,7 @@ describe('turret haptics', () => {
     expect(hapticFor('volley.fire', { auto: false, durationS: 10, mult: 2 })).toBe('heavy');
     expect(hapticFor('volley.fire', { auto: true, durationS: 10, mult: 2 })).toBe('medium');
     const last = (mark: number) => {
-      const p = hapticFor('mark.bought', { type: 'lancer', mark, reward: { packs: [], keys: 0 } });
+      const p = hapticFor('mark.bought', { type: 'railgun', mark, reward: { packs: [], keys: 0 } });
       return typeof p === 'string' || p === null ? p : p[p.length - 1]![0];
     };
     expect(last(2)).toBe('heavy');

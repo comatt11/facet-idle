@@ -14,13 +14,12 @@ import type { GameState } from './types';
 
 const depths = (x: number) => Math.log(x) / Math.log(1.25);
 
-/** The maxed battery with the balance player's full ring, Gatling ramp and Lance stacks at cap. */
+/** The maxed battery with the balance player's full ring, Gatling at full spin. */
 function ring(marks: number): GameState {
   const s = turretFixtureState(CONTENT, { preset: 'maxed', marks, sockets: [], volley: 'none' });
   const all = [...EMPLACEMENT_TYPES] as EmplacementTypeId[];
   s.emplacements = { unlocked: all, loadout: plannedLoadout(all) };
-  s.run.battery.gatlingRampS = 1e6;
-  s.run.battery.lanceStacks = 1e3;
+  s.run.battery.gatlingSpinS = 1e6;
   return s;
 }
 

@@ -332,6 +332,10 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'gem.radiant': 'gemRadiant',
   // Phase 2 (Y6). Variants in EVENT_CLIP_VARIANTS; fire sounds in fire.ts.
   'hardpoint.open': 'hardpointOpen',
+  // Hardpoint redesign: placeholder clips until the ult audio lands (H3).
+  'ult.ready': 'volleyReady',
+  'ult.fire': 'volleySlam',
+  'ult.end': 'volleyReady',
   'emplacement.placed': 'emplacementPlaced',
   'emplacement.unlocked': 'emplacementUnlocked',
   'fusion.slam': 'fusionSlam',

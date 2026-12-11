@@ -76,16 +76,16 @@ describe('Armory text and meters', () => {
   const gat = CONTENT.emplacements.find((d) => d.id === 'gatling')!;
 
   it('next Mark text adds III and V behaviours from content', () => {
-    expect(nextMarkText(gat, 2)).toBe('+20% numbers.');
+    expect(nextMarkText(gat, 2)).toBe('+25% numbers.');
     expect(nextMarkText(gat, 3)).toContain(gat.marks.iii);
     expect(nextMarkText(gat, 5)).toContain(gat.marks.v);
     expect(markScale(gat, 5)).toBeCloseTo(1 + 4 * gat.marks.perMark, 5);
   });
 
-  it('meter caps follow the Gatling Mark and Lance Mark V', () => {
-    expect(meterCaps(CONTENT, {})).toEqual({ rampCap: 1, maxStacks: 25 });
+  it('meter caps follow the Gatling Mark (spin bonus x4 - 1 at Mark I)', () => {
+    expect(meterCaps(CONTENT, {})).toEqual({ rampCap: 3, maxStacks: 25 });
     const c = meterCaps(CONTENT, fixtureArmory(5).marks);
-    expect(c.rampCap).toBeCloseTo(1 + 4 * gat.marks.perMark, 5);
+    expect(c.rampCap).toBeCloseTo(3 * (1 + 4 * gat.marks.perMark), 5);
     expect(c.maxStacks).toBe(40);
   });
 
@@ -93,15 +93,15 @@ describe('Armory text and meters', () => {
     const q = emplacementLabParams('?debug&lab=emplacements&ring=mixed&marks=5&gallery=1')!;
     expect(q.marks).toBe(5);
     expect(q.gallery).toBe(true);
-    const per = emplacementLabParams('?debug&lab=emplacements&marks=lancer:3,nope:2')!;
-    expect(per.marks).toEqual({ lancer: 3 });
+    const per = emplacementLabParams('?debug&lab=emplacements&marks=railgun:3,nope:2')!;
+    expect(per.marks).toEqual({ railgun: 3 });
     const m = createMockEmplacements(CONTENT, { ...q, marks: 1, shards: 12_000 });
     expect(m.armory.value.types.every((t) => t.mark === 1)).toBe(true);
-    expect(m.buyMark('lancer')).toBe(true);
-    expect(m.buyMark('lancer')).toBe(true);
-    expect(m.buyMark('lancer')).toBe(false);
+    expect(m.buyMark('railgun')).toBe(true);
+    expect(m.buyMark('railgun')).toBe(true);
+    expect(m.buyMark('railgun')).toBe(false);
     expect(m.state.value.currencies.shards).toBe(12_000 - MARK_COSTS[2]! - MARK_COSTS[3]!);
-    expect(m.armory.value.types.find((t) => t.id === 'lancer')!.mark).toBe(3);
+    expect(m.armory.value.types.find((t) => t.id === 'railgun')!.mark).toBe(3);
   });
 });
 
@@ -109,26 +109,26 @@ describe('<ArmorySheet>', () => {
   afterEach(cleanup);
 
   it('lists six types with Mark, next effect, cost; buys and pops the row', () => {
-    const q = emplacementLabParams('?debug&lab=emplacements&marks=gatling:4,prism-lance:5')!;
+    const q = emplacementLabParams('?debug&lab=emplacements&marks=gatling:4,tesla:5')!;
     const src = createMockEmplacements(CONTENT, { ...q, shards: 100_000 });
     const { getByTestId } = render(<ArmorySheet source={src} onClose={() => {}} />);
     expect(getByTestId('armory-list').children).toHaveLength(6);
     expect(getByTestId('armory-mark-gatling').textContent).toBe('Mark IV');
-    expect(getByTestId('armory-next-lancer').textContent).toMatch(/^Mark II: \+20% numbers/);
-    expect(getByTestId('armory-next-gatling').textContent).toContain('Ramp builds twice as fast');
+    expect(getByTestId('armory-next-railgun').textContent).toMatch(/^Mark II: \+25% numbers/);
+    expect(getByTestId('armory-next-gatling').textContent).toContain('Bullet Storm lasts 25 s');
     const buyGat = getByTestId('armory-buy-gatling') as HTMLButtonElement;
     expect(buyGat.disabled).toBe(true); // 1M > 100k
-    fireEvent.click(getByTestId('armory-buy-lancer'));
-    const row = getByTestId('armory-row-lancer');
+    fireEvent.click(getByTestId('armory-buy-railgun'));
+    const row = getByTestId('armory-row-railgun');
     expect(row.dataset.mark).toBe('2');
     expect(row.classList.contains('armory-row--up')).toBe(true);
-    expect(getByTestId('armory-row-prism-lance').textContent).toContain('Top Mark');
+    expect(getByTestId('armory-row-tesla').textContent).toContain('Top Mark');
   });
 
   it('opens from the Hardpoints panel; the ring and strip draw each type at its Mark', () => {
     const s = phase2FixtureState(CONTENT, {
       mines: 23,
-      loadout: ['lancer', 'gatling', null, null, null, null],
+      loadout: ['railgun', 'gatling', null, null, null, null],
     });
     s.armory = fixtureArmory({ gatling: 3 });
     s.currencies = { ...s.currencies, shards: 1_000 };

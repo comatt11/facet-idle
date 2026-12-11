@@ -15,7 +15,7 @@ import {
   fixtureArmory,
   markCost,
   hardpointStrengths,
-  minesForOpenHardpoints,
+  depthForOpenHardpoints,
   openHardpoints,
   hardpointCount,
   phase2FixtureState,
@@ -100,12 +100,15 @@ export function meterCaps(
 ): MeterCaps {
   const defOf = (id: EmplacementTypeId) => content.emplacements.find((d) => d.id === id);
   const gat = defOf('gatling');
-  const lance = defOf('prism-lance');
+  const lance = defOf('tesla');
   const gm = marks.gatling ?? 1;
-  const lm = marks['prism-lance'] ?? 1;
+  const lm = marks['tesla'] ?? 1;
+  // Hardpoint redesign: the bar fills with the Gatling's spin bonus (x spinMax - 1 at full).
   const rampCap =
-    gat?.effect.kind === 'gatling' ? gat.effect.rampCap * (1 + gat.marks.perMark * (gm - 1)) : 1;
-  const base = lance?.effect.kind === 'prismLance' ? lance.effect.maxStacks : 25;
+    gat?.effect.kind === 'gatling'
+      ? (gat.effect.spinMax - 1) * (1 + gat.marks.perMark * (gm - 1))
+      : 1;
+  const base = lance ? 25 : 25;
   return { rampCap, maxStacks: lm >= 5 ? Math.max(base, LANCE_MAX_STACKS_V) : base };
 }
 
@@ -132,7 +135,7 @@ const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
  * ?debug&lab=emplacements, or ?debug&ring=... on top of another lab (e.g.
  * lab=mine for a live lode): ring=boss|rush|farm|mixed|empty|a,b,-,c,
  * open=0..6 (0..7 with slots=7, the Seventh Hardpoint perk), unlocked=all|start|a,b, depth=N (best depth), prisms=N,
- * marks=1..5 or lancer:3,gatling:5 (Armory Marks), shards=N (for the Armory),
+ * marks=1..5 or railgun:3,gatling:5 (Armory Marks), shards=N (for the Armory),
  * vet=N (veterancy lodes per manned slot) or vet=grow (climbs over time).
  */
 export function emplacementLabParams(search: string): EmplacementLabParams | null {
@@ -160,16 +163,9 @@ export function emplacementLabParams(search: string): EmplacementLabParams | nul
     u === null
       ? null
       : u === 'all'
-        ? ([
-            'lancer',
-            'gatling',
-            'mortar',
-            'prospector',
-            'resonator',
-            'prism-lance',
-          ] as EmplacementTypeId[])
+        ? (['railgun', 'gatling', 'orbital', 'smelter', 'beacon', 'tesla'] as EmplacementTypeId[])
         : u === 'start'
-          ? (['lancer', 'gatling'] as EmplacementTypeId[])
+          ? (['railgun', 'gatling'] as EmplacementTypeId[])
           : u.split(',').filter(isType);
   const depth = q.has('depth') ? Math.max(1, Math.floor(Number(q.get('depth')) || 1)) : null;
   const prisms = q.has('prisms') ? Math.max(0, Number(q.get('prisms')) || 0) : 10;
@@ -189,7 +185,7 @@ export function emplacementLabParams(search: string): EmplacementLabParams | nul
   return { loadout, open, unlocked, depth, prisms, marks, shards, gallery: q.has('gallery'), vet };
 }
 
-const TYPES = ['lancer', 'gatling', 'mortar', 'prospector', 'resonator', 'prism-lance'];
+const TYPES = ['railgun', 'gatling', 'orbital', 'smelter', 'beacon', 'tesla'];
 const isType = (t: string): t is EmplacementTypeId => TYPES.includes(t);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(v)));
 
@@ -206,12 +202,12 @@ export function createMockEmplacements(
   p: EmplacementLabParams,
 ): MockEmplacementSource {
   const s0 = phase2FixtureState(content, {
-    mines: minesForOpenHardpoints(p.open),
+    depth: depthForOpenHardpoints(p.open),
     loadout: p.loadout,
     ...(p.unlocked ? { unlocked: p.unlocked } : {}),
   });
   // Slots above `open` can hold a type in the fixture: keep them, they light up when opened.
-  if (p.open === 0) s0.run.mines = 1;
+  if (p.open === 0) s0.run.lode = { ...s0.run.lode, depth: 1 };
   s0.currencies = { ...s0.currencies, prisms: p.prisms, shards: p.shards ?? 50_000 };
   s0.armory = fixtureArmory(p.marks ?? 1);
   if (p.depth !== null) s0.records = { ...s0.records, bestDepth: p.depth };
@@ -233,12 +229,9 @@ export function createMockEmplacements(
     const gat = v.hardpoints
       .filter((h) => h.type === 'gatling')
       .reduce((a, h) => a + h.strength, 0);
-    const lance = v.hardpoints.some((h) => h.type === 'prism-lance' && h.strength > 0);
-    return {
-      ...v,
-      gatlingBonus: Math.min(caps.rampCap, ramp) * gat,
-      lanceStacks: lance ? Math.floor((t.value * 2) % (caps.maxStacks + 1)) : 0,
-    };
+    const lance = v.hardpoints.some((h) => h.type === 'tesla' && h.strength > 0);
+    void lance;
+    return { ...v, gatlingMult: 1 + Math.min(caps.rampCap, ramp) * gat };
   });
 
   const armory = computed(() => armoryView(state.value, content));
@@ -283,7 +276,8 @@ export function createMockEmplacements(
       const s = state.peek();
       const open = openHardpoints(s);
       if (open >= hardpointCount(s)) return;
-      state.value = { ...s, run: { ...s.run, mines: minesForOpenHardpoints(open + 1) } };
+      const depth = depthForOpenHardpoints(open + 1);
+      state.value = { ...s, run: { ...s.run, lode: { ...s.run.lode, depth } } };
     },
     place(slot, type) {
       const s = state.peek();

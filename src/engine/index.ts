@@ -84,7 +84,9 @@ export {
   openHardpoints,
   hardpointCount,
   hardpointOpensAt,
-  EXTRA_HARDPOINT_OPEN_AT,
+  EXTRA_HARDPOINT_OPEN_DEPTH,
+  ultOf,
+  slotCharge,
   chevronsFor,
   VETERANCY,
 } from './systems/emplacements';
@@ -96,7 +98,7 @@ export {
   fixtureBulkWithFusion,
   fixtureColossus,
   fixtureEmplacements,
-  minesForOpenHardpoints,
+  depthForOpenHardpoints,
   nextRarity,
   phase2FixtureState,
 } from './phase2-fixtures';
