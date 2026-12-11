@@ -78,6 +78,8 @@ describe('Auto-Volley off', () => {
     const store = makeStore((s) => {
       manual(s);
       s.run.volley = { nextInS: 1, activeForS: 0, charges: 0 };
+      // A lode that cannot break here, so no core Dust lands in the measured second.
+      s.run.lode.hp = s.run.lode.maxHp = 1e30;
     });
     const ready: number[] = [];
     const fired: { auto: boolean }[] = [];

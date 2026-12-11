@@ -5,12 +5,19 @@ import type { LodeTraitDef, PackTier, SealId } from './types';
  * from the plan; X1 (lodes engine) owns this file and tunes it, X9 retunes.
  */
 export const LODE_TUNING = {
-  /** HP(d) = baseHp * hpGrowth ^ (d - 1). */
+  /**
+   * Depth curve: curve(d) = baseHp * hpGrowth ^ (d - 1). Bosses sit on the curve
+   * (bossHpMult x curve). Lodes inside a layer are cheap so turrets shred them:
+   * HP(d) = curve(layer start) * layerHpShare * layerHpGrowth ^ (d - layer start).
+   * Bosses are the walls; the 9 lodes after a boss break in a second or two.
+   */
   baseHp: 40,
   hpGrowth: 1.25,
+  layerHpShare: 0.1,
+  layerHpGrowth: 1.05,
   /** Every Nth depth is a boss. */
   bossEvery: 10,
-  /** Boss HP = bossHpMult x the normal lode at that depth. */
+  /** Boss HP = bossHpMult x the depth curve at that depth. */
   bossHpMult: 6,
   bossDurationS: 30,
   /** Bosses are Armored from this depth, every armoredBossEvery depths (60, 80, ...). */
@@ -29,7 +36,7 @@ export const LODE_TUNING = {
   /** Traits previewed ahead of the current lode. */
   previewCount: 3,
   /** Offline: most lodes broken in one collect (bounds the loop when farming). */
-  offlineMaxBreaks: 2000,
+  offlineMaxBreaks: 30_000,
   /**
    * Family layers: every `bossEvery` depths is one family's layer, in FAMILIES
    * order (the boss closes it). Damage in a layer is x(1 + masteryDamage x that

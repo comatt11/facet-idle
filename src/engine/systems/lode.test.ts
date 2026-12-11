@@ -12,9 +12,11 @@ import {
   bossPacks,
   bossTrait,
   breakShards,
+  depthCurveHp,
   geodeTier,
   isBossDepth,
   layerFamily,
+  layerStart,
   lodeBaseHp,
   lodeFamily,
   masteryMult,
@@ -66,12 +68,17 @@ function placeLode(
 }
 
 describe('lode rules', () => {
-  it('HP(d) = baseHp x hpGrowth^(d-1); bosses every 10th depth at bossHpMult', () => {
-    const { baseHp, hpGrowth, bossHpMult } = LODE_TUNING;
-    expect(lodeBaseHp(1)).toBe(baseHp);
-    expect(lodeBaseHp(2)).toBeCloseTo(baseHp * hpGrowth);
-    expect(lodeBaseHp(11)).toBeCloseTo(baseHp * hpGrowth ** 10);
-    expect(bossHp(10)).toBeCloseTo(bossHpMult * lodeBaseHp(10));
+  it('bosses sit on the depth curve; lodes in a layer are a small, slowly rising share of it', () => {
+    const { baseHp, hpGrowth, bossHpMult, layerHpShare, layerHpGrowth } = LODE_TUNING;
+    expect(depthCurveHp(1)).toBe(baseHp);
+    expect(depthCurveHp(11)).toBeCloseTo(baseHp * hpGrowth ** 10);
+    expect(bossHp(10)).toBeCloseTo(bossHpMult * depthCurveHp(10));
+    expect(lodeBaseHp(1)).toBeCloseTo(baseHp * layerHpShare);
+    expect(lodeBaseHp(2)).toBeCloseTo(baseHp * layerHpShare * layerHpGrowth);
+    expect(lodeBaseHp(11)).toBeCloseTo(depthCurveHp(11) * layerHpShare);
+    expect([1, 10, 11, 19, 20, 21].map(layerStart)).toEqual([1, 1, 11, 11, 11, 21]);
+    // A lode is far cheaper than the boss that closes its layer.
+    expect(bossHp(20) / lodeBaseHp(19)).toBeGreaterThan(100);
     expect([9, 10, 11, 20, 0].map(isBossDepth)).toEqual([false, true, false, true, false]);
   });
 

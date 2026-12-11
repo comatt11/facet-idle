@@ -63,11 +63,28 @@ export const masteryMult = (m: Mods, family: Family): number =>
   1 + LODE_TUNING.masteryDamage * (m.damage.mastery[family] ?? 0);
 
 /** HP of a normal lode at a depth, before trait multipliers. */
-export const lodeBaseHp = (depth: number): number =>
+/** The depth curve bosses sit on: baseHp * hpGrowth ^ (depth - 1). */
+export const depthCurveHp = (depth: number): number =>
   LODE_TUNING.baseHp * LODE_TUNING.hpGrowth ** (depth - 1);
 
+/** First depth of the layer `depth` is in (1, 11, 21, ...): the lode right after a boss. */
+export const layerStart = (depth: number): number =>
+  Math.floor((Math.max(1, depth) - 1) / LODE_TUNING.bossEvery) * LODE_TUNING.bossEvery + 1;
+
+/**
+ * HP of a normal (or farm) lode, before trait multipliers. Flat-ish inside a
+ * layer and a small share of the curve, so turrets that beat the last boss
+ * break each lode in about a second: bosses are the walls, not the lodes.
+ */
+export const lodeBaseHp = (depth: number): number => {
+  const start = layerStart(depth);
+  return (
+    depthCurveHp(start) * LODE_TUNING.layerHpShare * LODE_TUNING.layerHpGrowth ** (depth - start)
+  );
+};
+
 /** HP of the boss at a boss depth, before trait multipliers. */
-export const bossHp = (depth: number): number => lodeBaseHp(depth) * LODE_TUNING.bossHpMult;
+export const bossHp = (depth: number): number => depthCurveHp(depth) * LODE_TUNING.bossHpMult;
 
 /** Armored from LODE_TUNING.armoredBossFrom, every armoredBossEvery depths; else Plain. */
 export function bossTrait(content: Content, depth: number): LodeTraitId {

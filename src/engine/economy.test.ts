@@ -60,7 +60,10 @@ const expectActionError = (fn: () => unknown, code: ActionError['code']) => {
 
 describe('tick', () => {
   it('adds income * dt and advances run time', () => {
-    const { store } = makeStore();
+    // A lode that cannot break, so no core Dust joins the income.
+    const { store } = makeStore((s) => {
+      s.run.lode.hp = s.run.lode.maxHp = 1e30;
+    });
     store.actions.tick(10);
     const s = store.state.value;
     expect(s.currencies.dust).toBeCloseTo(10);

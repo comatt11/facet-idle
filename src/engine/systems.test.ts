@@ -64,9 +64,10 @@ describe('systems registry', () => {
     });
     hooks(lodeSystem, { tick });
     const store = makeStore();
+    const hp0 = store.state.value.run.lode.hp;
     store.actions.tick(2);
     expect(tick).toHaveBeenCalledOnce();
-    expect(store.state.value.run.lode.hp).toBe(38);
+    expect(store.state.value.run.lode.hp).toBe(hp0 - 2);
   });
 
   it('runs packOpened for manual, bulk and auto opens', () => {
