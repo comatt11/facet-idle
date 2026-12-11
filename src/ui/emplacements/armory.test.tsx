@@ -8,7 +8,7 @@ import { ArmoryGallery, ArmorySheet, markScale, nextMarkText } from './ArmoryShe
 import { Emplacements } from './Emplacements';
 import { mountFor, slotPlaces } from './ring-layout';
 import { LOOKS, markLook, markNumeral, paletteFor, silhouette, spriteSize } from './sprites';
-import { createMockEmplacements, emplacementLabParams, meterCaps } from './source';
+import { createMockEmplacements, emplacementLabParams, liveCaps } from './source';
 
 const MARKS = [1, 2, 3, 4, 5] as const;
 
@@ -82,11 +82,12 @@ describe('Armory text and meters', () => {
     expect(markScale(gat, 5)).toBeCloseTo(1 + 4 * gat.marks.perMark, 5);
   });
 
-  it('meter caps follow the Gatling Mark (spin bonus x4 - 1 at Mark I)', () => {
-    expect(meterCaps(CONTENT, {})).toEqual({ rampCap: 3, maxStacks: 25 });
-    const c = meterCaps(CONTENT, fixtureArmory(5).marks);
-    expect(c.rampCap).toBeCloseTo(3 * (1 + 4 * gat.marks.perMark), 5);
-    expect(c.maxStacks).toBe(40);
+  it('live caps follow the Gatling Mark (x2 rest, x4 full spin at Mark I)', () => {
+    expect(liveCaps(CONTENT, {})).toEqual({ gatMult: 2, gatSpinMax: 4, railPeriodS: 4 });
+    const c = liveCaps(CONTENT, fixtureArmory(5).marks);
+    const k = 1 + 4 * gat.marks.perMark;
+    expect(c.gatMult).toBeCloseTo(1 + k, 5);
+    expect(c.gatSpinMax).toBeCloseTo(1 + 3 * k, 5);
   });
 
   it('lab marks and shards parameters; the mock buys Marks with Shards', () => {

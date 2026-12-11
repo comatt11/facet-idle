@@ -63,9 +63,8 @@ export function mountFor(p: SlotPlace, type: EmplacementTypeId, pixel = HP_PIXEL
   const px = bx + look.base.pivot.x * pixel;
   const py = by + look.base.pivot.y * pixel;
   const toGem = Math.atan2(-py, -px);
-  let aim = toGem;
-  // Mortars tilt up toward the gem's side and lob; top and bottom slots aim straight.
-  if (look.aim === 'lob' && Math.abs(px) >= 8) aim = px > 0 ? (-Math.PI * 3) / 4 : -Math.PI / 4;
+  // Fixed types (no head) keep aim 0; their effects still land at the impact point.
+  const aim = look.aim === 'gem' ? toGem : 0;
   const headLen = look.head ? (look.muzzleX - look.head.pivot.x) * pixel : 0;
   const mx = px + Math.cos(aim) * headLen;
   const my = py + Math.sin(aim) * headLen;
@@ -76,7 +75,7 @@ export function mountFor(p: SlotPlace, type: EmplacementTypeId, pixel = HP_PIXEL
 }
 
 /**
- * Resonator link between two neighbouring slots: a quadratic curve that bows
+ * Beacon link between two neighbouring slots: a quadratic curve that bows
  * outward from the gem. Returns [start, control, end].
  */
 export function linkCurve(
@@ -97,11 +96,4 @@ export function onCurve(c: readonly number[], t: number): [number, number] {
     u * u * c[0]! + 2 * u * t * c[2]! + t * t * c[4]!,
     u * u * c[1]! + 2 * u * t * c[3]! + t * t * c[5]!,
   ];
-}
-
-/** Mortar shell position along its lob, t in 0..1 (apex `lift` px above the straight line). */
-export function lobPoint(m: Mount, t: number, lift = 90): [number, number] {
-  const x = m.mx + (m.hx - m.mx) * t;
-  const y = m.my + (m.hy - m.my) * t - Math.sin(Math.PI * t) * lift;
-  return [x, y];
 }

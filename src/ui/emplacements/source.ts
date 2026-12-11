@@ -21,6 +21,7 @@ import {
   phase2FixtureState,
 } from '@facet/engine';
 import { dispatch } from '../dispatch';
+import type { LiveCaps } from './ring-render';
 
 export interface EmplacementSource {
   state: ReadonlySignal<GameState>;
@@ -79,37 +80,25 @@ export function unlockText(def: EmplacementDef): string {
 export const prismCost = (def: EmplacementDef): number =>
   def.unlock.kind === 'depthAndPrisms' ? def.unlock.prisms : 0;
 
-/** Prism Lance stack cap at Mark V ("Up to 40 stacks."). */
-export const LANCE_MAX_STACKS_V = 40;
-
-export interface MeterCaps {
-  /** Gatling ramp cap per unit of strength (Mark I: 1 = +100%). */
-  rampCap: number;
-  /** Prism Lance stack cap. */
-  maxStacks: number;
-}
-
 /**
- * Caps the ring's Gatling ramp bar and Prism Lance pips fill against: the
- * Mark I numbers, the ramp cap grown by the Mark step (+25% of Mark I per
- * Mark), and 40 stacks from Mark V.
+ * The numbers the ring's live motion reads against, at the type's Armory
+ * Mark: the Gatling multiplier at rest and at full spin (bonus parts grow by
+ * the Mark step, as in the engine's markedEffect) and the Railgun period.
  */
-export function meterCaps(
+export function liveCaps(
   content: Content,
   marks: Readonly<Partial<Record<EmplacementTypeId, number>>>,
-): MeterCaps {
+): LiveCaps {
   const defOf = (id: EmplacementTypeId) => content.emplacements.find((d) => d.id === id);
   const gat = defOf('gatling');
-  const lance = defOf('tesla');
-  const gm = marks.gatling ?? 1;
-  const lm = marks['tesla'] ?? 1;
-  // Hardpoint redesign: the bar fills with the Gatling's spin bonus (x spinMax - 1 at full).
-  const rampCap =
-    gat?.effect.kind === 'gatling'
-      ? (gat.effect.spinMax - 1) * (1 + gat.marks.perMark * (gm - 1))
-      : 1;
-  const base = lance ? 25 : 25;
-  return { rampCap, maxStacks: lm >= 5 ? Math.max(base, LANCE_MAX_STACKS_V) : base };
+  const rail = defOf('railgun');
+  const k = gat ? 1 + gat.marks.perMark * ((marks.gatling ?? 1) - 1) : 1;
+  const scale = (m: number) => 1 + (m - 1) * k;
+  return {
+    gatMult: gat?.effect.kind === 'gatling' ? scale(gat.effect.mult) : 2,
+    gatSpinMax: gat?.effect.kind === 'gatling' ? scale(gat.effect.spinMax) : 4,
+    railPeriodS: rail?.effect.kind === 'railgun' ? rail.effect.periodS : 4,
+  };
 }
 
 // --- Lab mock -----------------------------------------------------------------
@@ -127,6 +116,12 @@ export interface EmplacementLabParams {
   gallery?: boolean;
   /** Veterancy: lodes counted in every manned slot; 'grow' climbs 4 a second from 0. */
   vet?: number | 'grow';
+  /** Ults: 'ready' charges every manned slot, a number 0..1 sets the charge. */
+  ult?: 'ready' | number;
+  /** A boss fight runs (the Orbital's beam). */
+  boss?: boolean;
+  /** Turrets in the battery (Tesla Coil arcs). */
+  mines?: number;
 }
 
 const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
@@ -136,7 +131,8 @@ const LOADOUT_NAMES = ['boss', 'rush', 'farm', 'mixed'] as const;
  * lab=mine for a live lode): ring=boss|rush|farm|mixed|empty|a,b,-,c,
  * open=0..6 (0..7 with slots=7, the Seventh Hardpoint perk), unlocked=all|start|a,b, depth=N (best depth), prisms=N,
  * marks=1..5 or railgun:3,gatling:5 (Armory Marks), shards=N (for the Armory),
- * vet=N (veterancy lodes per manned slot) or vet=grow (climbs over time).
+ * vet=N (veterancy lodes per manned slot) or vet=grow (climbs over time),
+ * ult=ready|0..1 (ult charge in every manned slot), boss=1, mines=N.
  */
 export function emplacementLabParams(search: string): EmplacementLabParams | null {
   const q = new URLSearchParams(search);
@@ -182,7 +178,24 @@ export function emplacementLabParams(search: string): EmplacementLabParams | nul
   const shards = q.has('shards') ? Math.max(0, Number(q.get('shards')) || 0) : 50_000;
   const v = q.get('vet');
   const vet = v === 'grow' ? 'grow' : v !== null && Number.isFinite(Number(v)) ? Number(v) : 0;
-  return { loadout, open, unlocked, depth, prisms, marks, shards, gallery: q.has('gallery'), vet };
+  const u2 = q.get('ult');
+  const ult =
+    u2 === 'ready' ? 'ready' : u2 !== null && Number.isFinite(Number(u2)) ? Number(u2) : undefined;
+  const minesQ = q.has('mines') ? Math.max(0, Math.floor(Number(q.get('mines')) || 0)) : undefined;
+  return {
+    loadout,
+    open,
+    unlocked,
+    depth,
+    prisms,
+    marks,
+    shards,
+    gallery: q.has('gallery'),
+    vet,
+    ...(ult !== undefined ? { ult } : {}),
+    ...(q.has('boss') ? { boss: q.get('boss') !== '0' } : {}),
+    ...(minesQ !== undefined ? { mines: minesQ } : {}),
+  };
 }
 
 const TYPES = ['railgun', 'gatling', 'orbital', 'smelter', 'beacon', 'tesla'];
@@ -190,7 +203,7 @@ const isType = (t: string): t is EmplacementTypeId => TYPES.includes(t);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(v)));
 
 export interface MockEmplacementSource extends EmplacementSource {
-  /** Advance the live battery numbers (Gatling ramp, Lance stacks). */
+  /** Advance the live battery numbers (Gatling spin, Railgun countdown). */
   step(dtS: number): void;
   /** Open one more hardpoint (stands in for buying turrets up to the next Seam). */
   openNext(): void;
@@ -218,20 +231,40 @@ export function createMockEmplacements(
     vetBroken: s0.stats.lodesBroken,
   });
   s0.run = { ...s0.run, battery: vetLodes(typeof p.vet === 'number' ? p.vet : 0) };
+  if (p.mines !== undefined) s0.run = { ...s0.run, mines: p.mines };
   const state = signal<GameState>(s0);
   const t = signal(0);
 
   const view = computed<EmplacementView>(() => {
     const s = state.value;
     const v = emplacementView(s, content, computeMods(s, content));
-    const caps = meterCaps(content, s.armory.marks);
-    const ramp = (t.value % 12) * 0.1 * caps.rampCap;
+    const caps = liveCaps(content, s.armory.marks);
+    // The Gatling spins up over 12 s and drops back; the Railgun counts down its period.
+    const spin = Math.min(1, (t.value % 14) / 12);
     const gat = v.hardpoints
       .filter((h) => h.type === 'gatling')
       .reduce((a, h) => a + h.strength, 0);
-    const lance = v.hardpoints.some((h) => h.type === 'tesla' && h.strength > 0);
-    void lance;
-    return { ...v, gatlingMult: 1 + Math.min(caps.rampCap, ramp) * gat };
+    const m = caps.gatMult + (caps.gatSpinMax - caps.gatMult) * spin;
+    const rail = v.hardpoints.some((h) => h.type === 'railgun' && h.strength > 0);
+    const ult = p.ult;
+    return {
+      ...v,
+      hardpoints:
+        ult === undefined
+          ? v.hardpoints
+          : v.hardpoints.map((h) => {
+              const on = h.open && h.type !== null;
+              const c = on ? (ult === 'ready' ? 1 : Math.max(0, Math.min(1, ult))) : 0;
+              return {
+                ...h,
+                ultCharge: c,
+                ultReady: on && c >= 1,
+                ultInS: on ? (1 - c) * 900 : null,
+              };
+            }),
+      gatlingMult: gat > 0 ? 1 + (m - 1) * gat : 1,
+      railgunInS: rail ? caps.railPeriodS - (t.value % caps.railPeriodS) : null,
+    };
   });
 
   const armory = computed(() => armoryView(state.value, content));
