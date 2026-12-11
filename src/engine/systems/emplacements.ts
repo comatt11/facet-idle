@@ -1,8 +1,9 @@
 /**
  * Emplacements (Phase 2, expansion plan feature 11). Owned by Y1.
  *
- * Six hardpoints ring the gem. Slot i opens when the run owns
- * HARDPOINT_OPEN_AT[i] turrets (the first six Seams). The loadout and the
+ * Six hardpoints ring the gem (seven with the Seventh Hardpoint Essence perk).
+ * Slot i opens when the run owns hardpointOpensAt(s)[i] turrets (the first six
+ * Seams, then EXTRA_HARDPOINT_OPEN_AT). The loadout and the
  * unlocked types persist through Refine; the battery state (Gatling ramp,
  * Prism Lance stacks) resets with the run.
  *
@@ -34,6 +35,45 @@ import type { EmplacementView, GameState, HardpointView } from '../types';
 import { markBehaviours, markedEffect, markOf } from './armory';
 import type { EngineSystem, SystemContext } from './types';
 
+/** Turrets owned this run at which each extra hardpoint (Seventh Hardpoint perk) opens. */
+export const EXTRA_HARDPOINT_OPEN_AT: readonly number[] = [35];
+
+/**
+ * Hardpoints in the ring: HARDPOINT_COUNT, plus the extra slots the loadout holds
+ * (syncHardpoints pads it when an 'extraHardpoint' Essence perk is owned). Saves
+ * keep the loadout at 6 or 7 entries, so the count needs no content lookup.
+ */
+export const hardpointCount = (s: Readonly<GameState>): number =>
+  Math.min(
+    HARDPOINT_COUNT + EXTRA_HARDPOINT_OPEN_AT.length,
+    Math.max(HARDPOINT_COUNT, s.emplacements.loadout.length),
+  );
+
+/** Turrets owned at which each slot opens: one entry per hardpoint in the ring. */
+export const hardpointOpensAt = (s: Readonly<GameState>): readonly number[] => {
+  const n = hardpointCount(s);
+  return n === HARDPOINT_COUNT
+    ? HARDPOINT_OPEN_AT
+    : [...HARDPOINT_OPEN_AT, ...EXTRA_HARDPOINT_OPEN_AT].slice(0, n);
+};
+
+/** Slots the owned Essence perks give the ring. */
+export function hardpointSlotsFor(s: Readonly<GameState>, content: Content): number {
+  let n = HARDPOINT_COUNT;
+  for (const p of content.essencePerks)
+    if (p.effect.kind === 'extraHardpoint' && s.realm.perks.includes(p.id)) n += p.effect.slots;
+  return Math.min(n, HARDPOINT_COUNT + EXTRA_HARDPOINT_OPEN_AT.length);
+}
+
+/** Pad the loadout to the ring size the owned perks give (empty new slots). */
+export function syncHardpoints(s: GameState, content: Content): void {
+  const n = hardpointSlotsFor(s, content);
+  if (s.emplacements.loadout.length >= n) return;
+  const loadout = [...s.emplacements.loadout];
+  while (loadout.length < n) loadout.push(null);
+  s.emplacements = { ...s.emplacements, loadout };
+}
+
 /** Veterancy chevrons: lodes broken in the slot for each, and damage per chevron. */
 export const VETERANCY = {
   thresholds: [25, 50, 90, 140, 200] as readonly number[],
@@ -47,7 +87,7 @@ export const chevronsFor = (lodes: number): number =>
 /** Per-slot veterancy (lodes, chevrons) as of the last tick. Tolerates saves without it. */
 export function slotVeterancy(s: Readonly<GameState>): { lodes: number; chevrons: number }[] {
   const b = s.run.battery;
-  return Array.from({ length: HARDPOINT_COUNT }, (_, i) => {
+  return Array.from({ length: hardpointCount(s) }, (_, i) => {
     const type = s.emplacements.loadout[i] ?? null;
     const lodes =
       type !== null && b.vetTypes?.[i] === type ? Math.max(0, Number(b.vetLodes?.[i]) || 0) : 0;
@@ -75,7 +115,8 @@ export function tickVeterancy(s: GameState, rateMult = 1): void {
   const lodes: number[] = [];
   const types: (EmplacementTypeId | null)[] = [];
   let changed = b.vetBroken !== broken || !b.vetLodes || !b.vetTypes;
-  for (let i = 0; i < HARDPOINT_COUNT; i++) {
+  const count = hardpointCount(s);
+  for (let i = 0; i < count; i++) {
     const type = s.emplacements.loadout[i] ?? null;
     const same = type !== null && b.vetTypes?.[i] === type;
     let n = same ? Math.max(0, Number(b.vetLodes?.[i]) || 0) : 0;
@@ -92,12 +133,12 @@ export function tickVeterancy(s: GameState, rateMult = 1): void {
 
 /** Hardpoints open this run. */
 export const openHardpoints = (s: Readonly<GameState>): number =>
-  HARDPOINT_OPEN_AT.filter((at) => s.run.mines >= at).length;
+  hardpointOpensAt(s).filter((at) => s.run.mines >= at).length;
 
-/** Ring neighbours of a slot. */
-export const neighbours = (slot: number): [number, number] => [
-  (slot + HARDPOINT_COUNT - 1) % HARDPOINT_COUNT,
-  (slot + 1) % HARDPOINT_COUNT,
+/** Ring neighbours of a slot in a ring of `count` hardpoints. */
+export const neighbours = (slot: number, count: number = HARDPOINT_COUNT): [number, number] => [
+  (slot + count - 1) % count,
+  (slot + 1) % count,
 ];
 
 /**
@@ -113,10 +154,11 @@ export function hardpointStrengths(
   content: Content,
 ): { strength: number[]; boostedBy: number[][] } {
   const open = openHardpoints(s);
+  const count = hardpointCount(s);
   const loadout = s.emplacements.loadout;
   const seen = new Map<EmplacementTypeId, number>();
   const base: number[] = [];
-  for (let i = 0; i < HARDPOINT_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const type = i < open ? (loadout[i] ?? null) : null;
     if (type === null) {
       base.push(0);
@@ -134,11 +176,11 @@ export function hardpointStrengths(
     const e = markedEffect(resDef, mark);
     const bonus = e.kind === 'resonator' ? e.neighbourBonus : 0;
     const beh = markBehaviours('resonator', mark);
-    for (let i = 0; i < HARDPOINT_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       if (base[i] === 0 || loadout[i] !== 'resonator') continue;
-      const targets: [number, number][] = neighbours(i).map((j) => [j, 1]);
+      const targets: [number, number][] = neighbours(i, count).map((j) => [j, 1]);
       if (beh.resonatorFar > 0)
-        for (const j of [(i + HARDPOINT_COUNT - 2) % HARDPOINT_COUNT, (i + 2) % HARDPOINT_COUNT])
+        for (const j of [(i + count - 2) % count, (i + 2) % count])
           targets.push([j, beh.resonatorFar]);
       for (const [j, share] of targets) {
         if (base[j] === 0 || loadout[j] === 'resonator') continue;
@@ -147,7 +189,7 @@ export function hardpointStrengths(
       }
     }
     if (beh.resonatorNoCopyPenalty)
-      for (let j = 0; j < HARDPOINT_COUNT; j++) if (boostedBy[j]!.length > 0) base[j] = 1;
+      for (let j = 0; j < count; j++) if (boostedBy[j]!.length > 0) base[j] = 1;
   }
   const strength = base.map((b, i) => b * mult[i]!);
   return { strength, boostedBy };
@@ -183,7 +225,7 @@ export function typeStrengths(
 ): Partial<Record<EmplacementTypeId, number>> {
   const { strength } = hardpointStrengths(s, content);
   const out: Partial<Record<EmplacementTypeId, number>> = {};
-  for (let i = 0; i < HARDPOINT_COUNT; i++) {
+  for (let i = 0; i < strength.length; i++) {
     const t = s.emplacements.loadout[i];
     if (!t || !(strength[i]! > 0)) continue;
     out[t] = (out[t] ?? 0) + strength[i]!;
@@ -351,7 +393,7 @@ export function emplacementView(
   const open = openHardpoints(s);
   const { strength, boostedBy } = hardpointStrengths(s, content);
   const vet = slotVeterancy(s);
-  const hardpoints: HardpointView[] = HARDPOINT_OPEN_AT.map((opensAt, slot) => {
+  const hardpoints: HardpointView[] = hardpointOpensAt(s).map((opensAt, slot) => {
     const type = s.emplacements.loadout[slot] ?? null;
     const v = vet[slot]!;
     return {
@@ -390,7 +432,8 @@ export function setHardpoint(
   type: EmplacementTypeId | null,
   ctx: SystemContext,
 ): void {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= HARDPOINT_COUNT)
+  const count = hardpointCount(s);
+  if (!Number.isInteger(slot) || slot < 0 || slot >= count)
     throw new ActionError('invalid', `no hardpoint ${slot}`);
   if (type !== null) {
     if (!defOf(ctx.content, type)) throw new ActionError('invalid', `unknown emplacement ${type}`);
@@ -398,7 +441,7 @@ export function setHardpoint(
       throw new ActionError('locked', `${type} is not unlocked`);
   }
   const loadout = [...s.emplacements.loadout];
-  while (loadout.length < HARDPOINT_COUNT) loadout.push(null);
+  while (loadout.length < count) loadout.push(null);
   if (loadout[slot] === type) return;
   loadout[slot] = type;
   s.emplacements = { ...s.emplacements, loadout };
@@ -466,6 +509,7 @@ export const emplacementsSystem: EngineSystem = {
   id: 'emplacements',
   mods: applyEmplacementMods,
   tick(s, dtS, ctx) {
+    syncHardpoints(s, ctx.content);
     tickBattery(s, dtS, ctx);
     tickVeterancy(s, ctx.mods.damage.chevronRateMult);
     settleUnlocks(s, ctx);
@@ -474,8 +518,9 @@ export const emplacementsSystem: EngineSystem = {
     settleUnlocks(s, ctx);
   },
   action(s, a, ctx) {
+    syncHardpoints(s, ctx.content);
     if (a.type === 'buyMine') {
-      const slot = HARDPOINT_OPEN_AT.indexOf(s.run.mines);
+      const slot = hardpointOpensAt(s).indexOf(s.run.mines);
       if (slot >= 0) ctx.events.emit('hardpoint.open', { slot });
     }
     settleUnlocks(s, ctx);

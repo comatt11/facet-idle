@@ -92,6 +92,17 @@ describe('validateState', () => {
     expect(validateState(richState())).toEqual([]);
   });
 
+  it('accepts a 7-slot ring (Seventh Hardpoint), rejects 5 and 8', () => {
+    const ring = (n: number) => {
+      const s = richState();
+      s.emplacements = { ...s.emplacements, loadout: Array.from({ length: n }, () => null) };
+      return validateState(s);
+    };
+    expect(ring(7)).toEqual([]);
+    expect(ring(5)).toEqual([expect.stringContaining('emplacements.loadout')]);
+    expect(ring(8)).toEqual([expect.stringContaining('emplacements.loadout')]);
+  });
+
   it('rejects non-objects', () => {
     expect(validateState(null)).toEqual(['root: not an object']);
     expect(validateState('x')).toEqual(['root: not an object']);

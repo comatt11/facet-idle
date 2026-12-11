@@ -4,13 +4,13 @@
  * compose this; it has no behaviour of its own.
  */
 import type { GemDef } from '@facet/content';
-import { MAX_STARS } from '@facet/content';
 import { Gem } from './Gem';
+import { useStarCap } from '../store-context';
 import { gemElement } from './element';
 
 export interface GemCardProps {
   gem: GemDef;
-  /** 0..MAX_STARS. */
+  /** 0..star cap (MAX_STARS, 6 with Sixth Star). */
   stars?: number | undefined;
   /** Unowned: silhouette, muted. */
   silhouette?: boolean | undefined;
@@ -71,10 +71,11 @@ export function GemCard({
 }
 
 export function Stars({ n }: { n: number }) {
-  const count = Math.max(0, Math.min(MAX_STARS, n));
+  const cap = useStarCap();
+  const count = Math.max(0, Math.min(cap, n));
   return (
-    <span class="stars" aria-label={`${count} of ${MAX_STARS} stars`}>
-      {Array.from({ length: MAX_STARS }, (_, i) => (
+    <span class="stars" aria-label={`${count} of ${cap} stars`}>
+      {Array.from({ length: cap }, (_, i) => (
         <span key={i} class={i < count ? 'stars__on' : 'stars__off'}>
           ★
         </span>

@@ -1,5 +1,5 @@
 /**
- * Where the six hardpoints sit on the Mine stage. Pure: no DOM. Coordinates
+ * Where the hardpoints (six, seven with Seventh Hardpoint) sit on the Mine stage. Pure: no DOM. Coordinates
  * are CSS px relative to the gem centre (the stage centre), like the turret
  * battery (src/ui/turrets/layout.ts), so bolt hits line up with the lode.
  */
@@ -26,9 +26,9 @@ export interface SlotPlace {
 }
 
 /** Slot 0 at the top, then clockwise: neighbours are adjacent on screen. */
-export function slotPlaces(): SlotPlace[] {
-  return Array.from({ length: HARDPOINT_COUNT }, (_, slot) => {
-    const a = -Math.PI / 2 + (slot / HARDPOINT_COUNT) * Math.PI * 2;
+export function slotPlaces(count: number = HARDPOINT_COUNT): SlotPlace[] {
+  return Array.from({ length: count }, (_, slot) => {
+    const a = -Math.PI / 2 + (slot / count) * Math.PI * 2;
     const x = Math.round(Math.cos(a) * RING.rx);
     const y = Math.round(Math.sin(a) * RING.ry);
     const d = Math.hypot(x, y) || 1;

@@ -12,7 +12,7 @@ import { GemDetailSheet } from '../collection/GemDetailSheet';
 import { GemGlyph } from '../collection/GemGlyph';
 import { formatPercent } from '../collection/collection-math';
 import { Panel } from '../components/Panel';
-import { useStore } from '../store-context';
+import { useStarCap, useStore } from '../store-context';
 import type { GemEffect } from './GemFx';
 import { GemFx } from './GemFx';
 import { useGemActions } from './useGemActions';
@@ -25,6 +25,7 @@ const CHARGING_PREVIEW = 8;
 export function WorkshopScreen() {
   const store = useStore();
   const actions = useGemActions();
+  const starCap = useStarCap();
   const collection = store.state.value.collection;
   const [selected, setSelected] = useState<GemId | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -33,7 +34,7 @@ export function WorkshopScreen() {
   const [justMade, setJustMade] = useState<ReadonlySet<GemId>>(new Set());
 
   const family = store.content.gems.filter((g) => g.family !== null);
-  const views = family.map((g) => ({ gem: g, v: radiantView(g, collection[g.id]) }));
+  const views = family.map((g) => ({ gem: g, v: radiantView(g, collection[g.id], starCap) }));
   const ready = views.filter(
     (x) => x.v.status === 'ready' || (x.v.status === 'radiant' && justMade.has(x.gem.id)),
   );
@@ -118,11 +119,13 @@ export function WorkshopScreen() {
         }
       >
         <p class="workshop__intro">
-          Duplicates found past 5★ charge a gem. A Radiant gem adds +50% of its base income bonus.
-          Radiant lasts through Refine.
+          Duplicates found past {starCap}★ charge a gem. A Radiant gem adds +50% of its base income
+          bonus. Radiant lasts through Refine.
         </p>
         {fiveStar === 0 && (
-          <p class="muted">No 5★ gems yet. Star a gem up to 5★ to start charging.</p>
+          <p class="muted">
+            No {starCap}★ gems yet. Star a gem up to {starCap}★ to start charging.
+          </p>
         )}
         {ready.map(row)}
         {chargingShown.map(row)}

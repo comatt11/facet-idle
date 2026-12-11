@@ -13,14 +13,7 @@
 import type { ReadonlySignal } from '@preact/signals-core';
 import { computed, signal } from '@preact/signals-core';
 import type { Content, GemDef, PackTier, Rarity } from '@facet/content';
-import {
-  assertValidContent,
-  LUCK_POINT_CAP,
-  MAX_STARS,
-  PACK_TIERS,
-  RARITIES,
-  REALMS,
-} from '@facet/content';
+import { assertValidContent, LUCK_POINT_CAP, PACK_TIERS, RARITIES, REALMS } from '@facet/content';
 import type { GameActions } from './actions';
 import type { Mods, TurretFire } from './economy';
 import {
@@ -345,13 +338,13 @@ export function createStore(opts: StoreOptions): GameStore {
     } else if (gem.rarity === 'common' && gem.family !== null && m.commonDupesToDust) {
       card.dust = GEODE_INCOME_SECONDS * income;
       card.starsAfter = entry.stars;
-      const capped = entry.stars >= MAX_STARS;
+      const capped = entry.stars >= m.starCap;
       s.collection[gem.id] = capped
         ? { ...entry, overflow: entry.overflow + 1 }
         : { ...entry, stars: entry.stars + 1 };
       card.starsAfter = s.collection[gem.id]!.stars;
       if (!capped) starred.add(card);
-    } else if (entry.stars < MAX_STARS) {
+    } else if (entry.stars < m.starCap) {
       s.collection[gem.id] = { ...entry, stars: entry.stars + 1 };
       card.starsAfter = entry.stars + 1;
       card.shards = shatterShards(gem, false, m);

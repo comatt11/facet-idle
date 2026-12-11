@@ -135,8 +135,9 @@ export function validateState(raw: unknown): string[] {
   if (!isObj(emp)) err('emplacements', 'expected object');
   else {
     const lo = emp.loadout;
-    if (!Array.isArray(lo) || lo.length !== HARDPOINT_COUNT)
-      err('emplacements.loadout', `expected ${HARDPOINT_COUNT} entries`);
+    // 6 hardpoints, 7 with the Seventh Hardpoint Essence perk.
+    if (!Array.isArray(lo) || lo.length < HARDPOINT_COUNT || lo.length > HARDPOINT_COUNT + 1)
+      err('emplacements.loadout', `expected ${HARDPOINT_COUNT} or ${HARDPOINT_COUNT + 1} entries`);
     else
       lo.forEach((x: unknown, i) => {
         if (x !== null && (!isStr(x) || !(EMPLACEMENT_TYPES as readonly string[]).includes(x)))
