@@ -8,7 +8,8 @@ import { signal } from '@preact/signals';
 export interface DiagEntry {
   /** Epoch ms. */
   t: number;
-  kind: 'error' | 'rejection' | 'render' | 'tap-rescued' | 'tap-effects';
+  kind:
+    'error' | 'rejection' | 'render' | 'tap-rescued' | 'tap-blocked' | 'tap-lost' | 'tap-effects';
   text: string;
 }
 

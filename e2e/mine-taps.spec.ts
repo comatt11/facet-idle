@@ -127,6 +127,38 @@ test('a tap blocked by an invisible layer over the Mine still mines and is logge
   expect((await taps(page)) - before).toBe(5);
   await page.evaluate(() => document.querySelector('.ghost-layer')!.remove());
 
+  // A bare control over the Mine keeps its tap, but the log names it.
+  await page.evaluate((r) => {
+    const b = document.createElement('button');
+    b.className = 'ghost-button';
+    Object.assign(b.style, {
+      position: 'fixed',
+      left: `${r.x}px`,
+      top: `${r.y}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+      zIndex: '2000',
+      opacity: '0',
+    });
+    document.body.appendChild(b);
+  }, b);
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await page.evaluate(() => document.querySelector('.ghost-button')!.remove());
+
+  // A touch on the Mine that never becomes a pointerdown (eaten by the browser).
+  await page.waitForTimeout(300);
+  await page.evaluate(
+    ({ x, y }) => {
+      const t = new Touch({ identifier: 9, target: document.body, clientX: x, clientY: y });
+      document.dispatchEvent(new TouchEvent('touchstart', { changedTouches: [t], touches: [t] }));
+    },
+    { x: b.x + b.width / 2, y: b.y + b.height / 2 },
+  );
+  await page.waitForTimeout(400);
+
   await page.getByTestId('open-settings').tap();
-  await expect(page.getByTestId('diag-log')).toContainText('tap-rescued div.ghost-layer');
+  const log = page.getByTestId('diag-log');
+  await expect(log).toContainText('tap-rescued div.ghost-layer');
+  await expect(log).toContainText('tap-blocked button.ghost-button');
+  await expect(log).toContainText('tap-lost touch at');
 });
