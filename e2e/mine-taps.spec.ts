@@ -145,20 +145,44 @@ test('a tap blocked by an invisible layer over the Mine still mines and is logge
   await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   await page.evaluate(() => document.querySelector('.ghost-button')!.remove());
 
-  // A touch on the Mine that never becomes a pointerdown (eaten by the browser).
-  await page.waitForTimeout(300);
-  await page.evaluate(
-    ({ x, y }) => {
-      const t = new Touch({ identifier: 9, target: document.body, clientX: x, clientY: y });
-      document.dispatchEvent(new TouchEvent('touchstart', { changedTouches: [t], touches: [t] }));
-    },
-    { x: b.x + b.width / 2, y: b.y + b.height / 2 },
-  );
-  await page.waitForTimeout(400);
-
   await page.getByTestId('open-settings').tap();
   const log = page.getByTestId('diag-log');
   await expect(log).toContainText('tap-rescued div.ghost-layer');
   await expect(log).toContainText('tap-blocked button.ghost-button');
-  await expect(log).toContainText('tap-lost touch at');
+});
+
+test('touches the WebView sends without pointer events still mine, one tap per finger', async ({
+  page,
+}) => {
+  // Dallas's Galaxy S21 (Android 14 WebView, Chrome 158) logged bursts of touches on
+  // the Mine with no pointerdown at all. Touch must mine from touchstart alone.
+  await seed(page);
+  const b = (await page.getByTestId('mine-tap').boundingBox())!;
+  const before = await taps(page);
+  await page.evaluate(
+    ({ x, y, w }) => {
+      const mine = document.querySelector('[data-testid=mine-tap] .mine__stage')!;
+      const touch = (id: number, dx: number) =>
+        new Touch({ identifier: id, target: mine, clientX: x + dx, clientY: y });
+      // One finger, then a two-finger burst in one event: three taps, no pointer events.
+      const one = touch(1, 0);
+      mine.dispatchEvent(
+        new TouchEvent('touchstart', { bubbles: true, changedTouches: [one], touches: [one] }),
+      );
+      const two = [touch(2, -w / 5), touch(3, w / 5)];
+      mine.dispatchEvent(
+        new TouchEvent('touchstart', { bubbles: true, changedTouches: two, touches: two }),
+      );
+    },
+    { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width },
+  );
+  expect((await taps(page)) - before).toBe(3);
+
+  // A real tap (pointer and touch events both) still counts once.
+  const mid = await taps(page);
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  expect((await taps(page)) - mid).toBe(1);
+  // A mouse click mines through pointerdown.
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  expect((await taps(page)) - mid).toBe(2);
 });

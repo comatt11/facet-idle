@@ -176,8 +176,6 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
     }
   };
 
-  const onTap = (e: PointerEvent) => tapAt(e.clientX, e.clientY, e.currentTarget as HTMLElement);
-
   // Latest tapAt for the document listener below (it is bound once).
   const tapRef = useRef(tapAt);
   tapRef.current = tapAt;
@@ -186,34 +184,34 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       const r = mineRef.current?.getBoundingClientRect();
       return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     };
-    // Chrome sends pointerdown just before touchstart; a touch on the Mine with no
-    // pointerdown near it means the browser or WebView swallowed the tap.
-    let lastDownAt = -Infinity;
-    const onTouch = (e: TouchEvent) => {
-      const t = e.changedTouches[0];
-      if (!t || !inMine(t.clientX, t.clientY)) return;
-      const at = performance.now();
-      setTimeout(() => {
-        if (lastDownAt < at - 100) {
-          logDiag(
-            'tap-lost',
-            `touch at ${Math.round(t.clientX)},${Math.round(t.clientY)} gave no pointerdown`,
-          );
-        }
-      }, 250);
-    };
-    const onDown = (e: PointerEvent) => {
-      lastDownAt = performance.now();
+    /** One press at (x, y) whose first target is `target`: mine it, rescue it or log it. */
+    const press = (target: Element | null, x: number, y: number) => {
       const mine = mineRef.current;
-      const target = e.target instanceof Element ? e.target : null;
-      if (!mine || !target || mine.contains(target) || !inMine(e.clientX, e.clientY)) return;
-      if (shouldRescueTap(mine, target, e.clientX, e.clientY)) {
+      if (!mine || !target) return;
+      if (mine.contains(target)) {
+        tapRef.current(x, y, mine);
+      } else if (!inMine(x, y)) {
+        return;
+      } else if (shouldRescueTap(mine, target, x, y)) {
         logDiag('tap-rescued', describeElement(target));
-        tapRef.current(e.clientX, e.clientY, mine);
+        tapRef.current(x, y, mine);
       } else if (!target.closest(KNOWN_OVER_MINE)) {
         // A control or overlay took a tap on the Mine's area: harmless once, a clue if it repeats.
         logDiag('tap-blocked', describeElement(target));
       }
+    };
+    // Touch mines from touchstart, one tap per new finger. The Android WebView
+    // (Chrome 158, Galaxy S21) can deliver a burst of touches with no pointerdown
+    // at all, which left the Mine dead while the rest of the app (click based) worked.
+    const onTouch = (e: TouchEvent) => {
+      for (const t of Array.from(e.changedTouches)) {
+        press(t.target instanceof Element ? t.target : null, t.clientX, t.clientY);
+      }
+    };
+    // Mouse and pen still come through pointerdown; touch pointers are handled above.
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      press(e.target instanceof Element ? e.target : null, e.clientX, e.clientY);
     };
     document.addEventListener('touchstart', onTouch, { capture: true, passive: true });
     document.addEventListener('pointerdown', onDown, true);
@@ -404,7 +402,6 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
         type="button"
         class={`mine${fighting ? ' mine--boss' : ''}`}
         ref={mineRef}
-        onPointerDown={onTap}
         aria-label={
           fighting ? 'Tap the boss; tap the weak point for a big hit' : 'Tap the lode for Dust'
         }
