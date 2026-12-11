@@ -7,6 +7,12 @@
   height: 100%;
   overflow: visible;
 }
+/* The emblem inside the pack SVG is 100x100 user units (Pack.tsx size); .gem's
+   100% would resolve against the pack's 120x160 viewport and push it off centre. */
+svg.gem.pack__emblem {
+  width: 100px;
+  height: 100px;
+}
 .gem__silhouette {
   fill: #2a2838;
   stroke: #3b3850;
