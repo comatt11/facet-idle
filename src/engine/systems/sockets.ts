@@ -91,7 +91,7 @@ export function socketView(s: Readonly<GameState>, content: Content): SocketView
  * of this family counts LAYER_MATCH_MULT x its points.
  */
 export function currentLayerFamily(s: Readonly<GameState>): Family | null {
-  return lodeFamily(s.run.lode);
+  return lodeFamily(s.run.lode, s.realm.current);
 }
 
 /**

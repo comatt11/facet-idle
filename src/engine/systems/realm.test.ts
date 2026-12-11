@@ -1,0 +1,437 @@
+/**
+ * Realm engine (E2): Attune, Essence, Essence perks, Sigils, cycle Prisms, the
+ * realm card slot and Elemental tier, the 7-layer cycle and the realm boss.
+ */
+import { describe, expect, it } from 'vitest';
+import type { RealmId } from '@facet/content';
+import {
+  CONTENT,
+  ELEMENTAL_FAMILIES,
+  LODE_TUNING,
+  REALM_FAMILY,
+  SEAL_TUNING,
+  SURFACE_FAMILIES,
+} from '@facet/content';
+import {
+  computeBaseMods,
+  cyclePrismsForScore,
+  collectionScore,
+  guaranteedMinRarity,
+  refinePrisms,
+  ruleStrengths,
+  tiersMeetingUnlock,
+} from '../economy';
+import { computeMods } from '../mods';
+import { rollPack } from '../packs';
+import { fixtureLode } from '../phase1-fixtures';
+import { fixtureRealmContent, realmFixtureState } from '../realm-fixtures';
+import { createRng } from '../rng';
+import { createInitialState } from '../state';
+import { createStore } from '../store';
+import { ActionError } from '../errors';
+import { REALM_TUNING } from '../tuning';
+import type { GameState } from '../types';
+import { bossDurationS, bossPacks, layerFamily, lodeFamily } from './lode';
+import { essenceForPrisms, essenceGainNow, planAttune } from './realm';
+
+const T0 = 1_765_000_000_000;
+const RC = fixtureRealmContent(CONTENT);
+const store = (s: GameState, content = RC) => createStore({ content, initial: s, now: () => T0 });
+
+/** A 20/20 save that has earned 60 Prisms from score (the surface ceiling). */
+const ready = (): GameState => {
+  const s = realmFixtureState(RC, { state: 'ready' });
+  s.prismsEarnedFromScore = 60;
+  return s;
+};
+
+const ctxFor = (s: GameState) =>
+  ({ content: RC, mods: computeMods(s, RC) }) as unknown as Parameters<typeof planAttune>[2];
+
+describe('planAttune', () => {
+  it('is locked before every surface set is complete', () => {
+    const s = realmFixtureState(RC, { state: 'near' });
+    expect(() => planAttune(s, 'fire', ctxFor(s))).toThrow(ActionError);
+    expect(() => store(s).actions.attune('fire')).toThrow(/Attune unlocks at 20 sets/);
+  });
+
+  it('first Attune pays floor(sqrt(surface Prisms / 12)): 2 at 60', () => {
+    const s = ready();
+    expect(planAttune(s, 'fire', ctxFor(s)).essence).toBe(2);
+    expect(essenceForPrisms(50)).toBe(2);
+    expect(essenceForPrisms(108)).toBe(3);
+    expect(essenceForPrisms(192)).toBe(4);
+  });
+
+  it('first Attune is allowed with 0 Essence; later ones need at least 1', () => {
+    const s = ready();
+    s.prismsEarnedFromScore = 0;
+    expect(planAttune(s, 'fire', ctxFor(s)).essence).toBe(0);
+    const later = realmFixtureState(RC, { state: 'fire' });
+    later.realm.cyclePrisms = 11;
+    expect(() => planAttune(later, 'water', ctxFor(later))).toThrow(/no Essence/);
+    later.realm.cyclePrisms = 12;
+    expect(planAttune(later, 'water', ctxFor(later)).essence).toBe(1);
+    // Re-entering the same realm is allowed too.
+    expect(planAttune(later, 'fire', ctxFor(later)).essence).toBe(1);
+  });
+
+  it('unpaid Sigils add ESSENCE_PER_FIRST_SIGIL each', () => {
+    const s = realmFixtureState(RC, { state: 'fire', sigils: ['water'] });
+    s.realm.sigilsPaid = [];
+    s.realm.cyclePrisms = 0;
+    expect(essenceGainNow(s)).toBe(1);
+    expect(planAttune(s, 'ice', ctxFor(s)).essence).toBe(1);
+  });
+
+  it('Standing Orders keeps only the automation Prism perks', () => {
+    const s = ready();
+    s.prismPerks = {
+      foreman: 1,
+      quartermaster: 1,
+      'auto-challenge': 1,
+      'deep-start': 2,
+      'prism-light': 5,
+    };
+    expect(planAttune(s, 'fire', ctxFor(s)).keepPrismPerks).toEqual({});
+    s.realm.perks = ['standing-orders'];
+    expect(planAttune(s, 'fire', ctxFor(s)).keepPrismPerks).toEqual({
+      foreman: 1,
+      quartermaster: 1,
+      'auto-challenge': 1,
+      'deep-start': 2,
+    });
+  });
+});
+
+describe('attune action', () => {
+  it('resets run, Prisms and Prism perks; keeps the collection; grants Essence and an Elemental pack', () => {
+    const s = ready();
+    s.currencies.prisms = 40;
+    s.currencies.keys = 3;
+    s.prismPerks = { 'prism-light': 4 };
+    s.run.mines = 50;
+    const owned = Object.keys(s.collection).length;
+    const st = store(s);
+    const events: string[] = [];
+    st.events.on('attune.start', () => events.push('start'));
+    st.events.on('attune.done', () => events.push('done'));
+    const r = st.actions.attune('fire');
+    const after = st.state.value;
+    expect(events).toEqual(['start', 'done']);
+    expect(r).toMatchObject({
+      realm: 'fire',
+      from: null,
+      essence: 2,
+      prismsReset: 40,
+      firstVisit: true,
+    });
+    expect(after.realm).toMatchObject({
+      current: 'fire',
+      attunes: 1,
+      essence: 2,
+      essenceEarned: 2,
+      visited: ['fire'],
+      cyclePrisms: 0,
+      cycleRefines: 0,
+    });
+    expect(after.realm.cycleScoreBase).toBeCloseTo(collectionScore(after, RC), 6);
+    expect(after.currencies).toMatchObject({ prisms: 0, dust: 0, keys: 3 });
+    expect(after.prismPerks).toEqual({});
+    expect(after.run.mines).toBe(1);
+    expect(Object.keys(after.collection)).toHaveLength(owned);
+    expect(r.packs).toEqual([{ tier: 'elemental', seal: null, family: null, source: 'attune' }]);
+    expect(after.packQueue.some((q) => q.tier === 'elemental' && q.source === 'attune')).toBe(true);
+  });
+
+  it('the Elemental pack from the Attune is all realm family', () => {
+    const st = store(ready());
+    st.actions.attune('ice');
+    const i = st.state.value.packQueue.findIndex((q) => q.tier === 'elemental');
+    const res = st.actions.openPack(i);
+    expect(res.cards.length).toBeGreaterThanOrEqual(5);
+    for (const c of res.cards) expect(RC.gems.find((g) => g.id === c.gemId)!.family).toBe('rime');
+    expect(st.state.value.stats.elementalPacksOpened).toBe(1);
+  });
+
+  it('Head of the Line grants the family commons on a first visit only', () => {
+    const s = ready();
+    s.realm.perks = ['head-of-the-line'];
+    s.realm.essence = 0;
+    const st = store(s);
+    st.actions.attune('nature');
+    const commons = RC.gems.filter((g) => g.family === 'bloom' && g.rarity === 'common');
+    expect(commons).toHaveLength(6);
+    for (const g of commons) expect(st.state.value.collection[g.id]).toBeDefined();
+  });
+
+  it('a second Attune moves realms and marks unpaid Sigils paid', () => {
+    const s = realmFixtureState(RC, { state: 'fire', sigils: ['fire'] });
+    s.realm.sigilsPaid = [];
+    s.realm.cyclePrisms = 50;
+    const st = store(s);
+    const r = st.actions.attune('water');
+    expect(r).toMatchObject({ from: 'fire', realm: 'water', essence: 3, firstVisit: true });
+    expect(st.state.value.realm.sigilsPaid).toEqual(['fire']);
+    expect(st.state.value.realm.essence).toBe(2 + 3);
+  });
+});
+
+describe('buyEssencePerk', () => {
+  it('spends Essence once and emits essence.perk', () => {
+    const s = ready();
+    s.realm.essence = 3;
+    const st = store(s);
+    const seen: string[] = [];
+    st.events.on('essence.perk', (e) => seen.push(e.id));
+    st.actions.buyEssencePerk('seal-sense');
+    expect(st.state.value.realm).toMatchObject({ essence: 1, perks: ['seal-sense'] });
+    expect(seen).toEqual(['seal-sense']);
+    expect(() => st.actions.buyEssencePerk('seal-sense')).toThrow(/owned/);
+    expect(() => st.actions.buyEssencePerk('auto-refine')).toThrow(/Need 2 more Essence/);
+    expect(() => st.actions.buyEssencePerk('nope')).toThrow(ActionError);
+  });
+
+  it('Seal Sense doubles the total seal chance', () => {
+    const s = ready();
+    const before = computeMods(s, RC).sealChance;
+    expect(before).toBeGreaterThanOrEqual(SEAL_TUNING.baseChance);
+    s.realm.perks = ['seal-sense'];
+    expect(computeMods(s, RC).sealChance).toBeCloseTo(before * 2, 9);
+  });
+});
+
+describe('unlock flag and Sigils', () => {
+  it('a tick sets realm.unlocked at 20/20 surface sets', () => {
+    const s = realmFixtureState(RC, { state: 'ready' });
+    s.realm.unlocked = false;
+    const st = store(s);
+    st.actions.tick(0.1);
+    expect(st.state.value.realm.unlocked).toBe(true);
+  });
+
+  it('completing a realm family earns its Sigil and 1 Essence, once', () => {
+    const s = realmFixtureState(RC, { state: 'metal', realmOwned: 1 });
+    const st = store(s);
+    const got: { realm: RealmId; essence: number }[] = [];
+    st.events.on('sigil.earned', (e) => got.push(e));
+    st.actions.tick(0.1);
+    st.actions.tick(0.1);
+    expect(got).toEqual([{ realm: 'metal', essence: 1 }]);
+    expect(st.state.value.realm).toMatchObject({
+      sigils: ['metal'],
+      sigilsPaid: ['metal'],
+      essence: 3,
+    });
+    expect(st.derived.realm.value.rules.temper).toBe(1);
+  });
+
+  it('no Sigil for a realm never visited, even with its family complete', () => {
+    const s = ready();
+    for (const g of RC.gems)
+      if (g.family === 'blaze')
+        s.collection[g.id] = { stars: 0, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    const st = store(s);
+    st.actions.tick(0.1);
+    expect(st.state.value.realm.sigils).toEqual([]);
+  });
+});
+
+describe('Atlas and boss duration', () => {
+  it('Atlas complete: every Sigil runs at 50%', () => {
+    const s = realmFixtureState(RC, { state: 'fire', sigils: ['water'] });
+    expect(ruleStrengths(s, RC).flow).toBe(0.25);
+    for (const g of RC.gems)
+      if (g.family && (ELEMENTAL_FAMILIES as readonly string[]).includes(g.family))
+        s.collection[g.id] ??= {
+          stars: 0,
+          overflow: 0,
+          firstFound: T0,
+          seen: true,
+          radiant: false,
+        };
+    expect(ruleStrengths(s, RC)).toMatchObject({ burn: 1, flow: 0.5, freeze: 0 });
+  });
+
+  it('a negative bossTimeS shortens fights, floored at minBossDurationS', () => {
+    const m = computeBaseMods(createInitialState(), RC);
+    m.damage.bossTimeS = -5;
+    expect(bossDurationS(m)).toBe(LODE_TUNING.bossDurationS - 5);
+    m.damage.bossTimeS = -1000;
+    expect(bossDurationS(m)).toBe(REALM_TUNING.minBossDurationS);
+  });
+});
+
+describe('Prisms inside a realm', () => {
+  it('come from cycle score: ~60 for a complete family at 5 stars', () => {
+    expect(cyclePrismsForScore(0)).toBe(0);
+    expect(cyclePrismsForScore(REALM_TUNING.cyclePrismFirstScore)).toBe(1);
+    const family = 5 * (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
+    expect(cyclePrismsForScore(family)).toBeGreaterThanOrEqual(55);
+    expect(cyclePrismsForScore(family)).toBeLessThanOrEqual(65);
+  });
+
+  it('elemental gems score at 5x surface weights', () => {
+    const s = createInitialState({ now: T0 });
+    const blaze = RC.gems.find((g) => g.family === 'blaze' && g.rarity === 'mythic')!;
+    const ember = RC.gems.find((g) => g.family === 'ember' && g.rarity === 'mythic')!;
+    const entry = { stars: 0, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    s.collection = { [blaze.id]: entry };
+    const a = collectionScore(s, RC);
+    s.collection = { [ember.id]: entry };
+    expect(a).toBe(collectionScore(s, RC) * 5);
+  });
+
+  it('refine pays cycle Prisms and records the cycle total and count', () => {
+    const s = realmFixtureState(RC, { state: 'fire', realmOwned: 1 });
+    s.realm.cyclePrisms = 0;
+    s.realm.cycleRefines = 0;
+    const m = computeBaseMods(s, RC);
+    const score = collectionScore(s, RC);
+    const expected = cyclePrismsForScore(score - s.realm.cycleScoreBase, m.prismGainMult);
+    expect(refinePrisms(s, score, m)).toBe(expected);
+    expect(expected).toBeGreaterThan(0);
+    const st = store(s);
+    const r = st.actions.refine();
+    expect(r.prisms).toBe(expected);
+    expect(st.state.value.realm).toMatchObject({ cyclePrisms: expected, cycleRefines: 1 });
+    expect(st.actions.refine().prisms).toBe(0);
+    expect(st.state.value.realm.cycleRefines).toBe(2);
+  });
+
+  it('the surface formula is unchanged on the surface', () => {
+    const s = ready();
+    s.prismsEarnedFromScore = 0;
+    const m = computeBaseMods(s, RC);
+    expect(refinePrisms(s, 3924, m)).toBe(
+      Math.floor(Math.exp((3924 - 640) / 600) * m.prismGainMult),
+    );
+  });
+});
+
+describe('packs while attuned', () => {
+  const roll = (s: GameState, tier: string, n: number) => {
+    const m = computeBaseMods(s, RC);
+    const rng = createRng(s.rng);
+    const pack = RC.packs.find((p) => p.id === tier)!;
+    return Array.from({ length: n }, () => rollPack(s, RC, m, pack, rng).slots);
+  };
+
+  it('the first card of every pack is a realm card', () => {
+    const s = realmFixtureState(RC, { state: 'water' });
+    for (const slots of roll(s, 'polished', 50)) expect(slots[0]!.gem.family).toBe('torrent');
+  });
+
+  it('the realm slot draws no extra RNG: a surface roll is unchanged', () => {
+    const s = ready();
+    const a = roll(s, 'royal', 20).map((x) => x.map((y) => y.gem.id));
+    const t = structuredClone(s);
+    const b = roll(t, 'royal', 20).map((x) => x.map((y) => y.gem.id));
+    expect(a).toEqual(b);
+    for (const slots of roll(s, 'royal', 50))
+      for (const sl of slots)
+        expect(ELEMENTAL_FAMILIES as readonly string[]).not.toContain(sl.gem.family);
+  });
+
+  it('an Elemental pack is all realm family', () => {
+    const s = realmFixtureState(RC, { state: 'sand' });
+    for (const slots of roll(s, 'elemental', 30))
+      for (const sl of slots) expect(sl.gem.family).toBe('mirage');
+  });
+
+  it('Concord: Elemental packs guarantee a Legendary', () => {
+    const s = realmFixtureState(RC, { state: 'sand' });
+    const m = computeBaseMods(s, RC);
+    const pack = RC.packs.find((p) => p.id === 'elemental')!;
+    const royal = RC.packs.find((p) => p.id === 'royal')!;
+    const before = guaranteedMinRarity(pack, m, RC);
+    m.sets = new Set([...m.sets, 'concord']);
+    expect(guaranteedMinRarity(pack, m, RC)).toBe('legendary');
+    expect(before).not.toBe('legendary');
+    expect(guaranteedMinRarity(royal, m, RC)).toBe(
+      guaranteedMinRarity(royal, computeBaseMods(s, RC), RC),
+    );
+  });
+
+  it('a Family seal wins over the realm slot', () => {
+    const s = realmFixtureState(RC, { state: 'sand' });
+    const m = computeBaseMods(s, RC);
+    const rng = createRng(s.rng);
+    const pack = RC.packs.find((p) => p.id === 'polished')!;
+    const queued = {
+      tier: 'polished' as const,
+      seal: 'family' as const,
+      family: 'ember' as const,
+      source: 'bought' as const,
+    };
+    for (let i = 0; i < 20; i++)
+      for (const sl of rollPack(s, RC, m, pack, rng, { queued }).slots)
+        expect(sl.gem.family).toBe('ember');
+  });
+});
+
+describe('Mine: the 7-layer cycle', () => {
+  it('on the surface the cycle is the six surface families', () => {
+    expect([1, 10, 11, 60, 61].map((d) => layerFamily(d))).toEqual([
+      'ember',
+      'ember',
+      'tide',
+      'lumen',
+      'ember',
+    ]);
+  });
+
+  it('attuned, the realm layer leads a 7-layer cycle', () => {
+    const at = (d: number) => layerFamily(d, 'ice');
+    expect([1, 10, 11, 20, 61, 70, 71, 80, 81].map(at)).toEqual([
+      'rime',
+      'rime',
+      ...SURFACE_FAMILIES.slice(0, 1),
+      'ember',
+      'lumen',
+      'lumen',
+      'rime',
+      'rime',
+      'ember',
+    ]);
+    expect(lodeFamily(fixtureLode({ depth: 10, boss: 'farming' }), 'ice')).toBe('rime');
+  });
+
+  it('the realm boss pays an Elemental pack; surface bosses keep the family pack', () => {
+    const s = realmFixtureState(RC, { state: 'fire' });
+    const realm = bossPacks(s, RC, 10);
+    expect(realm.filter((p) => p.tier === 'elemental')).toHaveLength(1);
+    expect(realm.every((p) => p.seal !== 'family')).toBe(true);
+    const surface = bossPacks(s, RC, 20);
+    expect(surface.some((p) => p.seal === 'family' && p.family === 'ember')).toBe(true);
+    expect(surface.some((p) => p.tier === 'elemental')).toBe(false);
+  });
+
+  it('realm-layer breaks count realmLodesBroken and report realmLayer', () => {
+    const s = realmFixtureState(RC, { state: 'fire' });
+    s.run.lode = fixtureLode({ depth: 3, trait: 'plain', hpFraction: 0.0001 });
+    const st = store(s);
+    expect(st.derived.lode.value).toMatchObject({ family: 'blaze', realmLayer: true });
+    const before = st.state.value.stats.realmLodesBroken;
+    st.actions.tap();
+    // The maxed fixture's tap carries through several lodes; at least this one counts.
+    expect(st.state.value.stats.realmLodesBroken).toBeGreaterThan(before);
+  });
+
+  it('the Elemental tier unlocks past the realm boss (depth > bossEvery) while attuned', () => {
+    const s = realmFixtureState(RC, { state: 'fire' });
+    const m = computeBaseMods(s, RC);
+    s.run.lode = fixtureLode({ depth: LODE_TUNING.bossEvery });
+    expect(tiersMeetingUnlock(s, RC, m)).not.toContain('elemental');
+    s.run.lode = fixtureLode({ depth: LODE_TUNING.bossEvery + 1 });
+    expect(tiersMeetingUnlock(s, RC, m)).toContain('elemental');
+    const surface = ready();
+    surface.run.lode = fixtureLode({ depth: 500 });
+    expect(tiersMeetingUnlock(surface, RC, m)).not.toContain('elemental');
+  });
+
+  it('every realm family leads its own cycle', () => {
+    for (const [realm, fam] of Object.entries(REALM_FAMILY))
+      expect(layerFamily(1, realm as RealmId)).toBe(fam);
+  });
+});

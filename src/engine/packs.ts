@@ -3,7 +3,7 @@
  * gems came out and why. Applying the roll to the collection lives in the store.
  */
 import type { Content, Family, GemDef, PackTierDef, Rarity } from '@facet/content';
-import { RARITIES, REALM_PACK_TIER } from '@facet/content';
+import { RARITIES, REALM_CARD_SLOTS, REALM_FAMILY, REALM_PACK_TIER } from '@facet/content';
 import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
 import type { Rng } from './rng';
@@ -45,8 +45,8 @@ export const bestRarity = (slots: readonly RolledSlot[]): Rarity | null => best(
 /**
  * A family gem of `rarity` (or the next rarity down that has one), from `family`
  * or any family. Elemental Realms: only families in play (the surface six plus
- * the attuned realm's family; systems/realm.ts familyInPlay). E2 adds the realm
- * card slot and the Elemental tier on top.
+ * the attuned realm's family; systems/realm.ts familyInPlay). rollPack adds the
+ * realm card slot and the Elemental tier on top.
  */
 function pickGem(
   state: Readonly<GameState>,
@@ -116,16 +116,26 @@ export function rollPack(
   // Family seal: every family slot (main, forced, pity, bonus) comes from one family.
   const fam: Family | null = seal === 'family' ? (opts.queued?.family ?? null) : null;
   const pick = (r: Rarity) => pickGem(state, content, r, rng, fam);
+  // Elemental Realms: while attuned, the first REALM_CARD_SLOTS main slots of every
+  // pack, and every main slot of an Elemental pack, are the realm family's. A
+  // Family seal wins (a Bloom-sealed Seed pack stays Bloom). No extra RNG draws,
+  // so a surface roll is unchanged.
+  const realmFam: Family | null =
+    state.realm.current !== null ? REALM_FAMILY[state.realm.current] : null;
+  const realmSlots = pack.id === REALM_PACK_TIER ? Infinity : REALM_CARD_SLOTS;
+  const slotFam = (i: number): Family | null =>
+    fam ?? (realmFam !== null && i < realmSlots ? realmFam : null);
+  const pickAt = (i: number, r: Rarity) => pickGem(state, content, r, rng, slotFam(i));
   const slots: RolledSlot[] = [];
   const count =
     pack.gemsPerPack + mods.extraSlots + (seal === 'heavy' ? SEAL_EFFECTS.heavyExtraGems : 0);
   for (let i = 0; i < count; i++) {
-    slots.push({ gem: pick(rollRarity(weights, rng)), forced: false });
+    slots.push({ gem: pickAt(i, rollRarity(weights, rng)), forced: false });
   }
 
   // Debug override: slot 0 takes the forced rarity.
   if (opts.forceRarity && slots[0]) {
-    slots[0] = { gem: pick(opts.forceRarity), forced: true };
+    slots[0] = { gem: pickAt(0, opts.forceRarity), forced: true };
   }
 
   // Guaranteed minimum rarity.
@@ -133,7 +143,7 @@ export function rollPack(
   if (min && slots.length > 0) {
     const b = best(slots);
     if (!b || RARITY_RANK[b] < RARITY_RANK[min]) {
-      slots[0] = { gem: pick(min), forced: true };
+      slots[0] = { gem: pickAt(0, min), forced: true };
     }
   }
 
@@ -144,7 +154,7 @@ export function rollPack(
     const have = slots.some((s) => RARITY_RANK[s.gem.rarity] >= RARITY_RANK[pity.rarity]);
     if (!have && state.pity[pack.id] + 1 >= pity.packs) {
       const idx = slots.length > 1 && slots[0]!.forced ? 1 : 0;
-      slots[idx] = { gem: pick(pity.rarity), forced: true };
+      slots[idx] = { gem: pickAt(idx, pity.rarity), forced: true };
       pityForced = true;
     }
   }
@@ -155,7 +165,7 @@ export function rollPack(
     const i = rng.int(slots.length);
     const r = slots[i]!.gem.rarity;
     const up = rarityUp(r);
-    if (up !== r) slots[i] = { gem: pick(up), forced: false };
+    if (up !== r) slots[i] = { gem: pickAt(i, up), forced: false };
   } else if (seal === 'prismatic' && slots.length > 0) {
     const target: Rarity = SEAL_EFFECTS.prismaticLegendaryTiers.includes(pack.id)
       ? 'legendary'
@@ -164,7 +174,7 @@ export function rollPack(
     for (let i = 1; i < slots.length; i++)
       if (RARITY_RANK[slots[i]!.gem.rarity] > RARITY_RANK[slots[bi]!.gem.rarity]) bi = i;
     if (RARITY_RANK[slots[bi]!.gem.rarity] < RARITY_RANK[target])
-      slots[bi] = { gem: pick(target), forced: false };
+      slots[bi] = { gem: pickAt(bi, target), forced: false };
   }
   const pityHit = pity
     ? slots.some((s) => RARITY_RANK[s.gem.rarity] >= RARITY_RANK[pity.rarity])

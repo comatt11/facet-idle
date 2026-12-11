@@ -108,7 +108,7 @@ describe('nextGoals', () => {
     expect(r.reachable).toBe(true);
     expect(r.screen).toBe('prisms');
     expect(r.label).toMatch(/^Refine for \d+ Prisms?$/);
-    s.prismsEarnedFromScore = 1e9;
+    s.prismsEarnedFromScore = 1e15; // every gem incl. elemental (5x weights) is ~e^23 Prisms
     expect(kinds(goals(s))).not.toContain('refine');
   });
 
