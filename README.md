@@ -27,6 +27,7 @@ npm run test:e2e     # Playwright smoke test (CHROME_PATH=/path/to/chrome to use
 npm run balance      # score the economy against the design pacing table (3 seeds, 26 h)
 npm run balance -- --seeds 10 --hours 3   # first-hour guardrails (3 seeds are noise there)
 npm run balance -- --no-turret            # the player without Sockets, Marks and boss Volleys
+npm run balance -- --realms               # Elemental Realms pacing rows (60 h; --slot, --boss-elemental, --elemental-growth, --realm-hp)
 npm run build        # BASE_PATH=/facet-idle/ for the Pages build
 ```
 

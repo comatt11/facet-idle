@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Content, EmplacementTypeId } from '@facet/content';
 import type { GameEvents } from '@facet/engine';
 import { RING, slotPlaces } from '../emplacements/ring-layout';
+import { stageOverlay } from '../mine/shatter';
+import { STAGE } from '../turrets/layout';
 import { centerOf, collectTo, fx, shake } from '../fx';
 import {
   createMomentQueue,
@@ -58,7 +60,6 @@ let firedId = 1;
 
 /** Canvas redraw rates (Hz). */
 const MOMENT_HZ = 30;
-const SUSTAIN_HZ = 20;
 
 /** The callout's second line: what the fire did. */
 export function calloutText(content: Content, p: GameEvents['ult.fire']): Callout {
@@ -122,10 +123,7 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
     let raf = 0;
     let geo: { at: number; rect: DOMRect | null } = { at: -1, rect: null };
     let cur: Fired | null = null;
-    let lastStutter = 0;
     let lastDraw = -Infinity;
-    let goldUntil = 0;
-    const startedAt = performance.now();
     const sustainNow = () =>
       new Set(
         source.active
@@ -285,29 +283,16 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
       raf = 0;
       const now = nowMs / 1000;
       const playing = queue.at(now);
-      // Between sustain steps there is nothing to do: wait for the next frame.
-      if (
-        !playing &&
-        cur === null &&
-        queue.size === 0 &&
-        source.active.peek().length > 0 &&
-        nowMs - lastDraw < 1000 / SUSTAIN_HZ - 4
-      ) {
-        raf = requestAnimationFrame(frame);
-        return;
-      }
       if (playing?.item !== cur) {
         cur = playing?.item ?? null;
         setMoment(cur);
       }
-      const sus = sustainNow();
       const canvas = canvasRef.current;
-      // Pixel steps: moments redraw at 30 Hz, sustains at 20 Hz (like the ring's idle motion).
-      // A full-screen canvas upload every frame cost half the frame budget at 4x throttle.
-      const due = nowMs - lastDraw >= (playing ? 1000 / MOMENT_HZ : 1000 / SUSTAIN_HZ) - 4;
-      const g = !still && canvas && due ? canvas.getContext('2d') : null;
-      if (g) lastDraw = nowMs;
+      // Pixel steps: the full-screen canvas redraws at 30 Hz, and only while a moment plays.
+      const due = nowMs - lastDraw >= 1000 / MOMENT_HZ - 4;
+      const g = !still && canvas && due && playing ? canvas.getContext('2d') : null;
       if (canvas && g) {
+        lastDraw = nowMs;
         const w = Math.ceil(innerWidth / UPX);
         const h = Math.ceil(innerHeight / UPX);
         if (canvas.width !== w || canvas.height !== h) {
@@ -315,18 +300,6 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
           canvas.height = h;
         }
         g.clearRect(0, 0, w, h);
-      }
-      const base = sceneAndFrom(nowMs, 0).scene;
-      const time = (nowMs - startedAt) / 1000;
-      if (g) {
-        if (sus.has('smelter')) drawGoldRush(g, base, time);
-        if (sus.has('tesla')) drawStormCage(g, base, time);
-        if (sus.has('gatling'))
-          drawBulletStorm(g, base, time, playing?.item.payload.type === 'gatling');
-      }
-      if (sus.has('tesla') && !still && nowMs - lastStutter > 1100) {
-        lastStutter = nowMs;
-        shake(stage.current, 3, 140);
       }
       if (playing) {
         const f = playing.item;
@@ -361,8 +334,7 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
           drawMoment(g, scene, m, t);
         }
       } else if (tintRef.current) tintRef.current.style.opacity = '0';
-      if (playing || queue.size > 0 || sus.size > 0 || goldUntil > nowMs)
-        raf = requestAnimationFrame(frame);
+      if (playing || queue.size > 0) raf = requestAnimationFrame(frame);
       else if (canvas) {
         lastDraw = -Infinity;
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -403,8 +375,6 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
         size: 3,
         durationMs: 600,
       });
-      goldUntil = performance.now() + 900;
-      kick();
     });
     kick();
     return () => {
@@ -416,6 +386,40 @@ export function UltStage({ source, content, stage, still }: UltStageProps) {
       loop.current = null;
     };
   }, [source, stage, still]);
+
+  // Timed ults draw on the turret battery's own per-frame stage canvas (stageOverlay): a
+  // full-screen canvas updating over the battery capped the 300-turret Mine near 30 fps at 4x.
+  const sustainKey = sustain.join(',');
+  useEffect(() => {
+    if (still || sustain.length === 0) return;
+    const on = new Set(sustain);
+    const t0 = performance.now();
+    let lastStutter = 0;
+    const scene: Scene = {
+      w: STAGE.w / UPX,
+      h: STAGE.h / UPX,
+      c: { x: STAGE.w / UPX / 2, y: STAGE.h / UPX / 2 },
+      rx: RING.rx / UPX,
+      ry: RING.ry / UPX,
+    };
+    const paint = (g: CanvasRenderingContext2D) => {
+      const now = performance.now();
+      const time = (now - t0) / 1000;
+      g.save();
+      g.translate(-STAGE.w / 2, -STAGE.h / 2);
+      g.scale(UPX, UPX);
+      if (on.has('smelter')) drawGoldRush(g, scene, time);
+      if (on.has('tesla')) drawStormCage(g, scene, time);
+      if (on.has('gatling')) drawBulletStorm(g, scene, time, time < 1.8);
+      g.restore();
+      if (on.has('tesla') && now - lastStutter > 1100) {
+        lastStutter = now;
+        shake(stage.current, 3, 140);
+      }
+    };
+    stageOverlay.layers.add(paint);
+    return () => void stageOverlay.layers.delete(paint);
+  }, [sustainKey, still, stage]);
 
   // The callout follows the moment that is playing: shown from its hit for 1.7 s.
   useEffect(() => {

@@ -48,7 +48,9 @@ export function quartermasterTier(s: Readonly<GameState>, content: Content): Pac
   let best: PackTier | null = null;
   for (const t of PACK_TIERS) {
     const def = content.packs.find((p) => p.id === t);
-    if (def?.price.currency === 'dust' && s.run.unlockedTiers.includes(t)) best = t;
+    // Quartermaster buys surface tiers; Elemental packs stay a player's buy.
+    if (def?.price.currency === 'dust' && t !== 'elemental' && s.run.unlockedTiers.includes(t))
+      best = t;
   }
   return best;
 }

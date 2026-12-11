@@ -56,7 +56,8 @@ export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
   royal: 1.72,
   relic: 1,
   // Elemental Realms: placeholder; E9 tunes.
-  elemental: 1.5,
+  // E9: x10,000 per Elemental pack per run: a run buys a few, whatever the booster-scaled income.
+  elemental: 1e4,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;
@@ -173,7 +174,14 @@ export const REALM_TUNING = {
   atlasSigilStrength: 0.5,
   /** Shortest boss fight when bossTimeS is negative (Burn). */
   minBossDurationS: 5,
-  cyclePrismFirstScore: 120,
-  cyclePrismScorePerE: 400,
+  /** E9: cycle Prisms = exp((family score - 700) / 305): the balance player has ~60 at a realm's Sigil. */
+  cyclePrismFirstScore: 700,
+  cyclePrismScorePerE: 305,
   lodeHpMult: 1,
+  /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
+  realmSlotChance: 0.01,
+  /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */
+  bossElementalChance: 0.04,
+  /** Chance a realm card is drawn from the unowned gems of its rarity (cuts the last-Common luck tail). */
+  newGemBias: 0.5,
 };

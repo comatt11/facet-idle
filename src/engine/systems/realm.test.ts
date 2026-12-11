@@ -2,7 +2,7 @@
  * Realm engine (E2): Attune, Essence, Essence perks, Sigils, cycle Prisms, the
  * realm card slot and Elemental tier, the 7-layer cycle and the realm boss.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RealmId } from '@facet/content';
 import {
   CONTENT,
@@ -17,6 +17,7 @@ import {
   cyclePrismsForScore,
   collectionScore,
   guaranteedMinRarity,
+  realmFamilyScore,
   refinePrisms,
   ruleStrengths,
   tiersMeetingUnlock,
@@ -135,7 +136,8 @@ describe('attune action', () => {
       cyclePrisms: 0,
       cycleRefines: 0,
     });
-    expect(after.realm.cycleScoreBase).toBeCloseTo(collectionScore(after, RC), 6);
+    // Cycle score counts only the realm family: the base is its score at the Attune.
+    expect(after.realm.cycleScoreBase).toBeCloseTo(realmFamilyScore(after, RC), 6);
     expect(after.currencies).toMatchObject({ prisms: 0, dust: 0, keys: 3 });
     expect(after.prismPerks).toEqual({});
     expect(after.run.mines).toBe(1);
@@ -271,11 +273,13 @@ describe('Atlas and boss duration', () => {
 });
 
 describe('Prisms inside a realm', () => {
-  it('come from cycle score: ~60 for a complete family at 5 stars', () => {
+  it('come from cycle score: a complete family pays tens of Prisms', () => {
     expect(cyclePrismsForScore(0)).toBe(0);
     expect(cyclePrismsForScore(REALM_TUNING.cyclePrismFirstScore)).toBe(1);
     const family = 5 * (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
-    expect(cyclePrismsForScore(family)).toBeGreaterThanOrEqual(55);
+    // E9 tuning: ~33 at exactly 5 stars; the balance player has ~60 at its Sigil
+    // (Radiants and Sixth Star push past 5 stars, Prism gain x1.2).
+    expect(cyclePrismsForScore(family)).toBeGreaterThanOrEqual(25);
     expect(cyclePrismsForScore(family)).toBeLessThanOrEqual(65);
   });
 
@@ -296,8 +300,11 @@ describe('Prisms inside a realm', () => {
     s.realm.cycleRefines = 0;
     const m = computeBaseMods(s, RC);
     const score = collectionScore(s, RC);
-    const expected = cyclePrismsForScore(score - s.realm.cycleScoreBase, m.prismGainMult);
-    expect(refinePrisms(s, score, m)).toBe(expected);
+    const expected = cyclePrismsForScore(
+      realmFamilyScore(s, RC) - s.realm.cycleScoreBase,
+      m.prismGainMult,
+    );
+    expect(refinePrisms(s, score, m, RC)).toBe(expected);
     expect(expected).toBeGreaterThan(0);
     const st = store(s);
     const r = st.actions.refine();
@@ -311,13 +318,20 @@ describe('Prisms inside a realm', () => {
     const s = ready();
     s.prismsEarnedFromScore = 0;
     const m = computeBaseMods(s, RC);
-    expect(refinePrisms(s, 3924, m)).toBe(
+    expect(refinePrisms(s, 3924, m, RC)).toBe(
       Math.floor(Math.exp((3924 - 640) / 600) * m.prismGainMult),
     );
   });
 });
 
 describe('packs while attuned', () => {
+  // Mechanism tests run at slot / boss chance 1 (E9 tunes both far lower).
+  const tuned = { ...REALM_TUNING };
+  beforeEach(() => {
+    REALM_TUNING.realmSlotChance = 1;
+    REALM_TUNING.bossElementalChance = 1;
+  });
+  afterEach(() => Object.assign(REALM_TUNING, tuned));
   const roll = (s: GameState, tier: string, n: number) => {
     const m = computeBaseMods(s, RC);
     const rng = createRng(s.rng);
@@ -379,6 +393,13 @@ describe('packs while attuned', () => {
 });
 
 describe('Mine: the 7-layer cycle', () => {
+  // Mechanism tests run at slot / boss chance 1 (E9 tunes both far lower).
+  const tuned = { ...REALM_TUNING };
+  beforeEach(() => {
+    REALM_TUNING.realmSlotChance = 1;
+    REALM_TUNING.bossElementalChance = 1;
+  });
+  afterEach(() => Object.assign(REALM_TUNING, tuned));
   it('on the surface the cycle is the six surface families', () => {
     expect([1, 10, 11, 60, 61].map((d) => layerFamily(d))).toEqual([
       'ember',
@@ -475,7 +496,8 @@ describe('Auto-Refine (Essence perk)', () => {
     s.settings.automation = { ...s.settings.automation, autoRefine: on, autoRefineAt: at };
     return s;
   };
-  const gainOf = (s: GameState) => refinePrisms(s, collectionScore(s, RC), computeBaseMods(s, RC));
+  const gainOf = (s: GameState) =>
+    refinePrisms(s, collectionScore(s, RC), computeBaseMods(s, RC), RC);
 
   it('refines on the next tick once the gain reaches the threshold', () => {
     const s = owning(1);
@@ -501,5 +523,20 @@ describe('Auto-Refine (Essence perk)', () => {
       st.actions.tick(1);
       expect(st.state.value.refines).toBe(before);
     }
+  });
+});
+
+describe('cycle score counts only the realm family', () => {
+  it('surface stars and Radiants after the Attune add no realm Prisms', () => {
+    const s = realmFixtureState(RC, { state: 'fire', realmOwned: 0 });
+    s.realm.cyclePrisms = 0;
+    const m = computeBaseMods(s, RC);
+    const before = refinePrisms(s, collectionScore(s, RC), m, RC);
+    const surface = RC.gems.find((g) => g.family === 'ember')!;
+    s.collection[surface.id] = { ...s.collection[surface.id]!, stars: 5, radiant: true };
+    expect(refinePrisms(s, collectionScore(s, RC), m, RC)).toBe(before);
+    const blaze = RC.gems.find((g) => g.family === 'blaze' && g.rarity === 'mythic')!;
+    s.collection[blaze.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    expect(refinePrisms(s, collectionScore(s, RC), m, RC)).toBeGreaterThan(before);
   });
 });

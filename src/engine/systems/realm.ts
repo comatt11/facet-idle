@@ -24,6 +24,8 @@ import {
   ATTUNE_UNLOCK_SETS,
   ESSENCE_PER_FIRST_SIGIL,
   ESSENCE_PRISM_DIVISOR,
+  MAX_STARS,
+  STAR_BONUS_FRACTION,
   HARDPOINT_COUNT,
   REALM_FAMILY,
   REALM_PACK_TIER,
@@ -41,6 +43,8 @@ import {
   cyclePrismsForScore,
   refinePrisms,
   gemById,
+  gemWeights,
+  realmFamilyScore,
   isSetComplete,
   ruleStrengths,
 } from '../economy';
@@ -88,11 +92,11 @@ export function familyInPlay(s: Readonly<GameState>, family: Family | null): boo
   return cur !== null && REALM_FAMILY[cur] === family;
 }
 
-/** Score gained since the last Attune (0 on the surface). */
+/** Score the attuned realm's family gained since the last Attune (0 on the surface). */
 export function cycleScore(s: Readonly<GameState>, content: Content): number {
   return s.realm.current === null
     ? 0
-    : Math.max(0, collectionScore(s, content) - s.realm.cycleScoreBase);
+    : Math.max(0, realmFamilyScore(s, content) - s.realm.cycleScoreBase);
 }
 
 /** Essence from the Prism part of the formula: floor(sqrt(cycle Prisms / ESSENCE_PRISM_DIVISOR)). Plan numbers; E2 owns it. */
@@ -139,6 +143,16 @@ const unpaidSigils = (s: Readonly<GameState>): RealmId[] =>
 export const essenceGainNow = (s: Readonly<GameState>): number =>
   essenceForPrisms(prismsThisCycle(s)) + unpaidSigils(s).length * ESSENCE_PER_FIRST_SIGIL;
 
+/**
+ * Attune is open (once unlocked): the first Attune always; later ones when they
+ * grant Essence, or when the attuned realm's Sigil is earned. A finished realm
+ * is never a trap: re-entering one to finish it earns few cycle Prisms (E9).
+ */
+export const attuneOpen = (s: Readonly<GameState>, essenceGain: number): boolean =>
+  s.realm.attunes === 0 ||
+  essenceGain >= 1 ||
+  (s.realm.current !== null && s.realm.sigils.includes(s.realm.current));
+
 /** Attune is unlocked: the flag, or every surface set complete now. */
 export const attuneUnlocked = (s: Readonly<GameState>, content: Content): boolean =>
   s.realm.unlocked || surfaceSetsComplete(s, content) >= ATTUNE_UNLOCK_SETS;
@@ -161,7 +175,7 @@ export function planAttune(s: Readonly<GameState>, realm: RealmId, ctx: SystemCo
     );
   }
   const essence = essenceGainNow(s);
-  if (s.realm.attunes > 0 && essence < 1)
+  if (!attuneOpen(s, essence))
     throw new ActionError('not-available', 'an Attune now would grant no Essence');
   const keepPrismPerks: Record<PrismPerkId, number> = {};
   if (hasEssencePerk(s, content, 'standingOrders')) {
@@ -186,7 +200,7 @@ export function autoRefineDue(s: Readonly<GameState>, content: Content, m: Mods)
   if (!hasEssencePerk(s, content, 'autoRefine')) return false;
   const score = collectionScore(s, content);
   if (!scoreAllowsRefine(score)) return false;
-  return refinePrisms(s, score, m) >= Math.max(1, s.settings.automation.autoRefineAt);
+  return refinePrisms(s, score, m, content) >= Math.max(1, s.settings.automation.autoRefineAt);
 }
 
 /** Buy an Essence perk (one-time) with realm.essence. */
@@ -229,6 +243,13 @@ const sigilSetIds = (content: Content): Map<RealmId, string> => {
 function settleRealm(s: GameState, ctx: SystemContext): void {
   const { content, mods } = ctx;
   if (content.realms.length === 0) return;
+  // A schema 6 save attuned before E9 part 2 holds the whole collection score as
+  // its base; cycle score now counts only the realm family, so rebase it to 0.
+  if (
+    s.realm.current !== null &&
+    s.realm.cycleScoreBase > familyScoreCeiling(content, s.realm.current)
+  )
+    s.realm = { ...s.realm, cycleScoreBase: 0 };
   if (!s.realm.unlocked) {
     let n = 0;
     for (const set of content.sets) if (isSurfaceSet(set) && mods.sets.has(set.id)) n++;
@@ -252,6 +273,25 @@ function settleRealm(s: GameState, ctx: SystemContext): void {
   }
 }
 
+const ceilings = new WeakMap<Content, Map<RealmId, number>>();
+
+/** Highest score a realm family can reach (every gem, 2 stars past the cap, Radiant). */
+export function familyScoreCeiling(content: Content, realm: RealmId): number {
+  let byRealm = ceilings.get(content);
+  if (!byRealm) ceilings.set(content, (byRealm = new Map<RealmId, number>()));
+  let v = byRealm.get(realm);
+  if (v === undefined) {
+    const family = REALM_FAMILY[realm];
+    const w = gemWeights(content);
+    v = 0;
+    for (const g of content.gems)
+      if (g.family === family)
+        v += (w.get(g.id)?.score ?? 0) * (1 + (MAX_STARS + 3) * STAR_BONUS_FRACTION);
+    byRealm.set(realm, v);
+  }
+  return v;
+}
+
 /** Derived.realm. canAttune and essenceGain follow planAttune. */
 export function realmView(s: Readonly<GameState>, content: Content, m: Mods): RealmView {
   const r = s.realm;
@@ -273,7 +313,7 @@ export function realmView(s: Readonly<GameState>, content: Content, m: Mods): Re
     surfaceSets,
     surfaceSetsNeeded: ATTUNE_UNLOCK_SETS,
     segmentVisible: unlocked || surfaceSets >= REALMS_SEGMENT_FROM_SETS,
-    canAttune: unlocked && (r.attunes === 0 || essenceGain >= 1),
+    canAttune: unlocked && attuneOpen(s, essenceGain),
     essenceGain,
     essence: r.essence,
     rules: ruleStrengths(s, content),

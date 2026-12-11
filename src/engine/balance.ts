@@ -3,7 +3,7 @@
  * pacing targets, so the simulator can be scored against the table.
  * Pure: no DOM, no timers.
  */
-import type { Content, EmplacementTypeId, Family, GemId, PackTier } from '@facet/content';
+import type { Content, EmplacementTypeId, Family, GemId, PackTier, RealmId } from '@facet/content';
 import { FOCUS_SOCKET_COUNT, HARDPOINT_COUNT, PACK_TIERS } from '@facet/content';
 import { computeMods } from './mods';
 import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
@@ -15,6 +15,7 @@ import { openHardpoints, unlockBuyable } from './systems/emplacements';
 import { markCost, markOf } from './systems/armory';
 import { radiantReadyIds } from './systems/radiant';
 import { socketPoints } from './systems/sockets';
+import { prismsThisCycle } from './systems/realm';
 import type { GameState } from './types';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
 
@@ -158,7 +159,18 @@ export interface PlayerPolicyOptions {
    * wait for a boss fight, Piercer for a non-boss lode). Default true.
    */
   ults?: boolean;
+  /**
+   * Elemental Realms (E9): Attune at 20/20 sets, take realms in REALM_ORDER, Attune
+   * again at the realm's Sigil or after attuneStaleS without a new realm gem, buy
+   * Essence perks in table order, collect Seeds. Default false (the pre-realm player).
+   */
+  realms?: boolean;
+  /** Seconds without a new realm gem before the player moves on. Default 6 h. */
+  attuneStaleS?: number;
 }
+
+/** The realm order the balance player takes (plan "Sim changes"). */
+export const REALM_ORDER: readonly RealmId[] = ['fire', 'water', 'ice', 'nature', 'sand', 'metal'];
 
 /**
  * How much the balance player values one socket point of each family's element.
@@ -244,6 +256,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const useArmory = opts.armory ?? true;
   const bossVolleys = opts.bossVolleys ?? true;
   const useUlts = opts.ults ?? true;
+  const useRealms = opts.realms ?? false;
+  const attuneStaleS = opts.attuneStaleS ?? 6 * 3600;
+  let lastRealmGemS = 0;
+  let realmGems = -1;
   let glintsSeen = 0;
   let glintCaught = 0;
   let glintWasActive = false;
@@ -325,12 +341,44 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
       if (useRadiant && elapsedS % 30 === 0)
         for (const id of radiantReadyIds(s(), content)) attempt(() => actions.makeRadiant(id));
 
+      if (useRealms) {
+        const r = s().realm;
+        // Seeds: collect as they ripen.
+        if (r.seeds.some((x) => !(x.ripensInS > 0))) attempt(() => actions.collectSeeds());
+        // Essence perks in table order, saving for the next one.
+        for (const p of content.essencePerks) {
+          if (s().realm.perks.includes(p.id)) continue;
+          if (!attempt(() => actions.buyEssencePerk(p.id))) break;
+        }
+        // Track new gems of the attuned realm's family.
+        const fam = r.current ? content.realms.find((d) => d.id === r.current)?.family : null;
+        if (fam) {
+          let n = 0;
+          for (const g of content.gems) if (g.family === fam && s().collection[g.id]) n++;
+          if (n !== realmGems) {
+            realmGems = n;
+            lastRealmGemS = elapsedS;
+          }
+        }
+        const view = derived.realm.value;
+        const next = REALM_ORDER.find((id) => !r.sigils.includes(id) && id !== r.current);
+        const move =
+          r.current === null ||
+          r.sigils.includes(r.current) ||
+          elapsedS - lastRealmGemS > attuneStaleS;
+        if (view.canAttune && next && move && attempt(() => actions.attune(next))) {
+          realmGems = -1;
+          lastRealmGemS = elapsedS;
+          lastBuyS = elapsedS;
+        }
+      }
+
       const unlocked = s().run.unlockedTiers;
       // Refine once Royal is reached and the gain is worth it, or when the run has
       // stalled (no top-tier pack bought for stallS: prices outran income). A stalled
       // run is refined even for 0 Prisms: the reset and the Key beat waiting.
       const preview = derived.refinePreview.value;
-      const earned = s().prismsEarnedFromScore;
+      const earned = prismsThisCycle(s());
       const stalled = elapsedS - lastBuyS > stallS;
       if (
         allowRefine &&
@@ -616,3 +664,187 @@ export function runBalance(
 }
 
 export const tierIndex = (t: PackTier): number => PACK_TIERS.indexOf(t);
+
+/** One realm in the realm balance report (plan "Pacing targets"). Hours are time spent attuned there. */
+export interface RealmVisitReport {
+  realm: RealmId;
+  /** Total play hours at the first Attune into it. */
+  enteredH: number;
+  /** Minutes from entering to the first Refine there (first visit). */
+  firstRefineMin: number | null;
+  /** Hours attuned there until all Commons / all up to Rare / the whole family are owned. */
+  commonsH: number | null;
+  raresH: number | null;
+  completeH: number | null;
+  /** New-gem share of cards opened while attuned and the family was incomplete. */
+  newShare: number;
+  /** Cycle Prisms when the Sigil came (null: no Sigil). */
+  prismsAtSigil: number | null;
+  /** Deepest lode reached while attuned there. */
+  bestDepth: number;
+  /** Total play hours at its Sigil. */
+  sigilH: number | null;
+  /** Realm-family cards by pack tier (diagnostics), while the family was incomplete. */
+  realmCards: Record<string, number>;
+}
+
+export interface RealmBalanceReport {
+  seed: number;
+  /** Total hours when Attune unlocked (20/20 sets). */
+  unlockH: number | null;
+  attunes: { h: number; realm: RealmId; essence: number }[];
+  realms: RealmVisitReport[];
+  /** Total hours at the sixth Sigil. */
+  sixSigilsH: number | null;
+  /** Total hours when every elemental gem was owned. */
+  atlasH: number | null;
+  /** Essence paid by the Attune that left the first realm. */
+  firstCycleEssence: number | null;
+  /** Surface Refines (lifetime count at the first Attune). */
+  refinesBeforeAttune: number;
+  final: GameState;
+}
+
+/**
+ * Run the realm-taking player (PlayerPolicyOptions.realms) for `hours` and
+ * report the realm pacing rows. Samples every policy step (1 s).
+ */
+export function runRealmBalance(
+  content: Content,
+  seed: number,
+  hours: number,
+  policy: PlayerPolicyOptions = {},
+): RealmBalanceReport {
+  const base = createPlayerPolicy({ ...policy, realms: true });
+  const familyOf = new Map<RealmId, Family>(content.realms.map((d) => [d.id, d.family]));
+  const famGems = new Map<Family, { id: GemId; rank: number }[]>();
+  const RANK: Record<string, number> = {
+    common: 0,
+    uncommon: 1,
+    rare: 2,
+    epic: 3,
+    legendary: 4,
+    mythic: 5,
+  };
+  for (const g of content.gems)
+    if (g.family !== null) {
+      const list = famGems.get(g.family) ?? [];
+      list.push({ id: g.id, rank: RANK[g.rarity]! });
+      famGems.set(g.family, list);
+    }
+  const elemental = content.realms.flatMap((d) => famGems.get(d.family) ?? []);
+  const visits = new Map<
+    RealmId,
+    RealmVisitReport & { inS: number; cards: number; fresh: number }
+  >();
+  const report: Omit<RealmBalanceReport, 'realms' | 'final'> = {
+    seed,
+    unlockH: null,
+    attunes: [],
+    sixSigilsH: null,
+    atlasH: null,
+    firstCycleEssence: null,
+    refinesBeforeAttune: 0,
+  };
+  let hooked = false;
+  let current: RealmId | null = null;
+  const sim = simulate({
+    content,
+    seed,
+    durationS: hours * 3600,
+    sampleEveryS: 600,
+    policy: {
+      step(store, elapsedS) {
+        const h = elapsedS / 3600;
+        if (!hooked) {
+          hooked = true;
+          store.events.on('attune.done', (r) => {
+            const st = store.state.value;
+            if (report.attunes.length === 0) report.refinesBeforeAttune = st.refines;
+            if (report.attunes.length === 1) report.firstCycleEssence = r.essence;
+            report.attunes.push({
+              h: store.state.value.stats.playTimeS / 3600,
+              realm: r.realm,
+              essence: r.essence,
+            });
+            if (!visits.has(r.realm))
+              visits.set(r.realm, {
+                realm: r.realm,
+                enteredH: st.stats.playTimeS / 3600,
+                firstRefineMin: null,
+                commonsH: null,
+                raresH: null,
+                completeH: null,
+                newShare: 0,
+                prismsAtSigil: null,
+                bestDepth: 0,
+                sigilH: null,
+                realmCards: {},
+                inS: 0,
+                cards: 0,
+                fresh: 0,
+              });
+          });
+          store.events.on('refine.done', () => {
+            const v = current ? visits.get(current) : undefined;
+            if (v && v.firstRefineMin === null && report.attunes.at(-1)?.realm === current)
+              v.firstRefineMin = v.inS / 60;
+          });
+          store.events.on('sigil.earned', (e) => {
+            const v = visits.get(e.realm);
+            if (v) {
+              v.sigilH = store.state.value.stats.playTimeS / 3600;
+              v.prismsAtSigil =
+                store.state.value.realm.cyclePrisms + store.derived.refinePreview.value;
+            }
+            // The event fires inside the tick's edit: count Sigils from the visits.
+            const done = [...visits.values()].filter((x) => x.sigilH !== null).length;
+            if (done === content.realms.length)
+              report.sixSigilsH ??= store.state.value.stats.playTimeS / 3600;
+          });
+          store.events.on('pack.opened', (r) => {
+            const v = current ? visits.get(current) : undefined;
+            if (!v || v.completeH !== null) return;
+            const fam = familyOf.get(current!);
+            v.realmCards['ALLpacks'] = (v.realmCards['ALLpacks'] ?? 0) + 1;
+            for (const c of r.cards) {
+              v.cards++;
+              const mine = (famGems.get(fam!) ?? []).some((g) => g.id === c.gemId);
+              if (mine) {
+                const k = `${r.tier}/${r.source ?? 'bought'}`;
+                v.realmCards[k] = (v.realmCards[k] ?? 0) + 1;
+              }
+              if (c.isNew && mine) v.fresh++;
+            }
+          });
+        }
+        base.step(store, elapsedS);
+        const st = store.state.value;
+        if (report.unlockH === null && st.realm.unlocked) report.unlockH = h;
+        current = st.realm.current;
+        const v = current ? visits.get(current) : undefined;
+        if (v) {
+          v.inS += 1;
+          v.bestDepth = Math.max(v.bestDepth, st.run.lode.depth);
+          const gems = famGems.get(familyOf.get(current!)!) ?? [];
+          const owned = (max: number) =>
+            gems.filter((g) => g.rank <= max).every((g) => st.collection[g.id]);
+          if (v.commonsH === null && owned(0)) v.commonsH = v.inS / 3600;
+          if (v.raresH === null && owned(2)) v.raresH = v.inS / 3600;
+          if (v.completeH === null && owned(5)) v.completeH = v.inS / 3600;
+        }
+        if (
+          report.atlasH === null &&
+          elemental.length > 0 &&
+          elemental.every((g) => st.collection[g.id])
+        )
+          report.atlasH = h;
+      },
+    },
+  });
+  const realms = [...visits.values()].map(({ inS: _i, cards, fresh, ...v }) => ({
+    ...v,
+    newShare: cards > 0 ? fresh / cards : 0,
+  }));
+  return { ...report, realms, final: sim.finalState };
+}

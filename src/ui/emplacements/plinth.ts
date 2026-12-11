@@ -3,9 +3,10 @@
  *
  * A manned hardpoint stands on a plinth built for its type instead of the
  * shared grey plate, so the six read apart from the base up:
- * Lancer = hazard-striped gun pad, Gatling = brass ammo crate, Mortar =
- * sandbag ring, Prospector = survey pad with a ruler edge, Resonator = coil
- * stack, Prism Lance = rock outcrop with crystals breaking through.
+ * Gatling = brass ammo crate, Railgun = hazard-striped gun pad, Orbital =
+ * gold solar panels, Smelter = furnace bricks with a molten slit, Beacon =
+ * rock outcrop with emerald crystals breaking through, Tesla Coil = copper
+ * bands with insulators.
  *
  * Armory Marks build on the plinth, cumulatively: running lights at II,
  * armoured side skirts at III, lit conduits at IV, gold trim at V. A faceted
@@ -51,40 +52,32 @@ const PLINTH_COLORS: Record<string, string> = {
 type FrontPainter = (x: number, row: number) => string;
 
 const FRONT: Record<EmplacementTypeId, FrontPainter> = {
-  // Diagonal hazard stripes, the bottom row in shade.
+  // A row of brass shell casings in a dark crate.
+  gatling: (x, row) => {
+    if (row === PLINTH.front1) return 'f';
+    if (x % 2 === 1) return 'd';
+    return row === PLINTH.front0 ? 'B' : 'b';
+  },
+  // Diagonal hazard stripes in the rail blue, the bottom row in shade.
   railgun: (x, row) => {
     const on = (x + row) % 4 < 2;
     if (row === PLINTH.front1) return on ? 'a' : 'K';
     return on ? (row === PLINTH.front0 ? 'A' : 'a') : 'd';
   },
-  // A row of brass shell casings in a dark crate.
-  gatling: (x, row) => {
-    if (row === PLINTH.front1) return 'f';
-    if (x % 2 === 1) return 'd';
-    return row === PLINTH.front0 ? 'Y' : 'y';
-  },
-  // Two courses of sandbags, offset by half a bag.
+  // Gold solar panels in a dark grid.
   orbital: (x, row) => {
-    const course = row < PLINTH.front0 + 2 ? 0 : 1;
-    const u = (x + course * 2) % 4;
-    if (u === 0) return 'K';
-    return (row - PLINTH.front0) % 2 === 0 ? 'a' : 'D';
+    if (x % 4 === 3 || row === PLINTH.front1) return 'K';
+    return (x + row) % 4 === 0 ? 'A' : 'a';
   },
-  // A survey ruler: accent band, tick marks, dark face.
+  // Furnace bricks with a molten slit along the top course.
   smelter: (x, row) => {
-    if (row === PLINTH.front0) return 'A';
-    if (row === PLINTH.front0 + 1) return x % 2 === 0 ? 'G' : 'F';
-    if (row === PLINTH.front0 + 2) return x % 4 === 0 ? 'G' : 'F';
-    return 'f';
+    if (row === PLINTH.front0) return x % 5 === 2 ? 'K' : 'O';
+    const course = (row - PLINTH.front0) % 2;
+    if ((x + course * 2) % 4 === 0) return 'K';
+    return row === PLINTH.front1 ? 'r' : 'R';
   },
-  // A coil stack: alternating bands, a highlight seam every third column.
+  // Rock with emerald crystals breaking through at both ends.
   beacon: (x, row) => {
-    const band = (row - PLINTH.front0) % 2 === 0;
-    if (band && x % 3 === 0) return 'A';
-    return band ? 'a' : 'D';
-  },
-  // Rock with crystals breaking through at both ends.
-  tesla: (x, row) => {
     const left = x >= 3 && x <= 5;
     const right = x >= 12 && x <= 14;
     if (left || right) {
@@ -94,11 +87,16 @@ const FRONT: Record<EmplacementTypeId, FrontPainter> = {
     }
     return (x + row) % 5 === 0 ? 'r' : 'R';
   },
+  // Copper bands with violet insulators every fourth column.
+  tesla: (x, row) => {
+    if (x % 4 === 1) return row === PLINTH.front1 ? 'a' : 'A';
+    return (row - PLINTH.front0) % 2 === 0 ? 'C' : 'c';
+  },
 };
 
-/** Extra pixels above the top face (crystal tips, sandbag lumps), as [x, row, char]. */
+/** Extra pixels above the top face (crystal tips, a dish post), as [x, row, char]. */
 const CREST: Partial<Record<EmplacementTypeId, readonly [number, number, string][]>> = {
-  tesla: [
+  beacon: [
     [4, 5, 'K'],
     [4, 6, 'L'],
     [4, 7, 'A'],
@@ -115,6 +113,13 @@ const CREST: Partial<Record<EmplacementTypeId, readonly [number, number, string]
     [14, 5, 'K'],
     [14, 6, 'a'],
     [14, 7, 'a'],
+  ],
+  // Two exhaust stubs either side of the furnace.
+  smelter: [
+    [2, 6, 'K'],
+    [2, 7, 'd'],
+    [15, 6, 'K'],
+    [15, 7, 'd'],
   ],
 };
 

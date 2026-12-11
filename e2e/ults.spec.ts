@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { skipBoosterReveals } from './boosters-helper';
+import {
+  PERF,
+  THROTTLE,
+  expectFrameBudget,
+  measureBaseline,
+  measureFrames,
+  throttle,
+} from './frame-budget';
 
 // H3: the ult bar under the Mine, the screen moments, and their perf budget.
 const SIX = 'gatling,railgun,orbital,smelter,beacon,tesla';
@@ -87,53 +95,18 @@ test('the real store: a charged hardpoint fires its ult from the bar', async ({ 
   expect(errors).toEqual([]);
 });
 
-/** Frames and median frame time over 4 s at 4x CPU throttle. */
-async function measure(page: Page): Promise<{ frames: number; median: number; over50: number }> {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const perf = await page.evaluate(
-    () =>
-      new Promise<{ frames: number; median: number; over50: number }>((done) => {
-        const f: number[] = [];
-        let last = performance.now();
-        const t0 = last;
-        const tick = (t: number) => {
-          f.push(t - last);
-          last = t;
-          if (t - t0 < 4000) return requestAnimationFrame(tick);
-          const s = f.slice(1).sort((a, b) => a - b);
-          done({
-            frames: s.length,
-            median: s[Math.floor(s.length / 2)] ?? 0,
-            over50: s.filter((x) => x > 50).length,
-          });
-        };
-        requestAnimationFrame(tick);
-      }),
-  );
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  return perf;
-}
-
-test('300 turrets, a full ring and Bullet Storm hold the frame budget at 4x throttle', async ({
+test(`300 turrets, a full ring and Bullet Storm hold the frame budget at 4x throttle ${PERF}`, async ({
   page,
 }) => {
-  test.setTimeout(60_000);
-  const url = `/?debug&lab=ults&ring=${SIX}&open=6&turrets=300&marks=5&charge=0.5&chargeS=3000`;
-  // The same Mine without an ult, measured first: the ult must not cost more than a fifth of it.
-  await page.goto(url);
-  await expect(page.getByTestId('ult-bar')).toBeVisible();
-  await page.waitForTimeout(1500);
-  const base = await measure(page);
-  await page.goto(`${url}&fire=gatling`);
-  await expect(page.getByTestId('ult-stage')).toHaveAttribute('data-sustain', /gatling/);
-  const storm = await measure(page);
-  console.log('300 turrets + ring, 4x CPU throttle:', { base, storm });
-  // Relative to the same Mine without the ult: on a runner where the base holds 60 fps the
-  // storm must too; on a slower one it may cost at most a fifth of the frames.
-  if (base.median <= 17 && base.frames >= 220) expect(storm.median).toBeLessThanOrEqual(20);
-  expect(storm.frames).toBeGreaterThanOrEqual(base.frames * 0.8);
-  expect(storm.over50).toBeLessThanOrEqual(
-    Math.max(Math.ceil(storm.frames * 0.02), base.over50 + 3),
+  const baseline = await measureBaseline(page, 4000);
+  await page.goto(
+    `/?debug&lab=ults&ring=${SIX}&open=6&turrets=300&marks=5&chargeS=3000&fire=gatling`,
   );
+  await expect(page.getByTestId('ult-stage')).toHaveAttribute('data-sustain', /gatling/);
+  // The 15 s burst itself, once its opening moment is over.
+  await expect(page.getByTestId('ult-stage')).toHaveAttribute('data-moment', '', { timeout: 5000 });
+  await throttle(page, THROTTLE);
+  const perf = await measureFrames(page, 4000);
+  await throttle(page, 1);
+  expectFrameBudget('300 turrets + full ring + Bullet Storm, 4x CPU throttle', perf, baseline);
 });

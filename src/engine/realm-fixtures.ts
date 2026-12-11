@@ -19,7 +19,7 @@ import {
   SURFACE_CUTS,
   isElementalFamily,
 } from '@facet/content';
-import { collectionScore } from './economy';
+import { realmFamilyScore } from './economy';
 import { turretFixtureState } from './turret-fixtures';
 import type { GameState, SeedState } from './types';
 
@@ -195,7 +195,7 @@ export function realmFixtureState(content: Content, o: RealmFixtureOptions = {})
   if (attuned) {
     s.realm.current = attuned;
     s.realm.attunes = Math.max(1, s.realm.visited.length);
-    s.realm.cycleScoreBase = collectionScore(s, content);
+    s.realm.cycleScoreBase = realmFamilyScore(s, content);
     s.realm.cycleRefines = 1;
     s.realm.cyclePrisms = 3;
     s.currencies.prisms = 3;
