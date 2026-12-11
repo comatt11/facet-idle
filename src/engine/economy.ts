@@ -553,32 +553,52 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
   return m;
 }
 
-/** Elemental gems score and pay income at ELEMENTAL_WEIGHT_MULT x the surface rarity weights. */
-const weightMult = (g: GemDef): number => (isElementalFamily(g.family) ? ELEMENTAL_WEIGHT_MULT : 1);
+/**
+ * Per-gem income bonus and score weight, cached per content (these run several
+ * times per frame). Elemental gems score and pay income at ELEMENTAL_WEIGHT_MULT x
+ * the surface rarity weights.
+ */
+const gemWeightMaps = new WeakMap<Content, Map<string, { income: number; score: number }>>();
+function gemWeights(content: Content): Map<string, { income: number; score: number }> {
+  let m = gemWeightMaps.get(content);
+  if (!m) {
+    m = new Map(
+      content.gems.map((g) => {
+        const k = isElementalFamily(g.family) ? ELEMENTAL_WEIGHT_MULT : 1;
+        return [
+          g.id,
+          { income: GEM_INCOME_BONUS[g.rarity] * k, score: SCORE_WEIGHT[g.rarity] * k },
+        ];
+      }),
+    );
+    gemWeightMaps.set(content, m);
+  }
+  return m;
+}
 
 /** 1 + sum of per-gem bonuses with stars. */
 export function collectionMultiplier(state: GameState, content: Content): number {
-  const gems = gemById(content);
+  const weights = gemWeights(content);
   // (1 + summed bonus) ^ ECONOMY.collectionPower: the collection is the main income
   // engine; pack price growth per run keeps it from running away (WP9 balance).
   let bonus = 0;
   for (const [id, entry] of Object.entries(state.collection)) {
-    const g = gems.get(id);
-    if (!g) continue;
-    bonus += GEM_INCOME_BONUS[g.rarity] * weightMult(g) * (1 + entry.stars * STAR_BONUS_FRACTION);
+    const w = weights.get(id);
+    if (!w) continue;
+    bonus += w.income * (1 + entry.stars * STAR_BONUS_FRACTION);
   }
   return (1 + bonus) ** ECONOMY.collectionPower;
 }
 
 export function collectionScore(state: GameState, content: Content): number {
-  const gems = gemById(content);
+  const weights = gemWeights(content);
   let score = 0;
   for (const [id, entry] of Object.entries(state.collection)) {
-    const g = gems.get(id);
-    if (!g) continue;
+    const w = weights.get(id);
+    if (!w) continue;
     // Radiant is the 6th star for score, so Radiant progress still feeds Prisms.
     const stars = entry.stars + (entry.radiant ? 1 : 0);
-    score += SCORE_WEIGHT[g.rarity] * weightMult(g) * (1 + stars * STAR_BONUS_FRACTION);
+    score += w.score * (1 + stars * STAR_BONUS_FRACTION);
   }
   return score;
 }
