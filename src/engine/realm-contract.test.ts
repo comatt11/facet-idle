@@ -75,12 +75,11 @@ describe('schema 5 state and stubs', () => {
     expect(s.settings.automation).toMatchObject({ autoRefine: true, autoRefineAt: 5 });
   });
 
-  it('attune, buyEssencePerk and collectSeeds are stubs naming their package', () => {
+  it('attune and buyEssencePerk are stubs naming their package', () => {
     const st = store(realmFixtureState(RC, { state: 'ready' }), RC);
     expect(() => st.actions.attune('fire')).toThrow(NotImplementedError);
     expect(() => st.actions.attune('fire')).toThrow(/E2 realm engine/);
     expect(() => st.actions.buyEssencePerk('seal-sense')).toThrow(/E2 realm engine/);
-    expect(() => st.actions.collectSeeds()).toThrow(/E3 realm rules/);
     expect(() => st.actions.attune('lava' as RealmId)).toThrow(ActionError);
   });
 
