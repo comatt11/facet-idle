@@ -6,12 +6,13 @@
  */
 import { useState } from 'preact/hooks';
 import type { GemDef } from '@facet/content';
-import { CRAFT_COST_MULTIPLIER, MAX_STARS, SHATTER_SHARDS } from '@facet/content';
+import { CRAFT_COST_MULTIPLIER, SHATTER_SHARDS } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
 import { MASTERY_POINTS_PER_GEM, formatNumber, radiantBonus, radiantView } from '@facet/engine';
 import type { GemEffect } from '../workshop/GemFx';
 import { GemFx } from '../workshop/GemFx';
 import type { GemActions } from '../workshop/useGemActions';
+import { useStarCap } from '../store-context';
 import { Stars } from './GemCard';
 import { formatDate, formatPercent, gemIncomeBonus, gemScore } from './collection-math';
 
@@ -34,7 +35,8 @@ export function GemDetailSheet({
   const owned = entry !== undefined;
   const kind = gem.family ? cap(gem.family) : 'Relic';
   const isFamily = gem.family !== null;
-  const radiant = radiantView(gem, entry);
+  const starCap = useStarCap();
+  const radiant = radiantView(gem, entry, starCap);
   const play = (kind: GemEffect['kind']) => setEffect({ kind, n: (effect?.n ?? 0) + 1 });
 
   const craft = () => {
@@ -198,17 +200,18 @@ function RadiantBlock({
   cost: number;
   onMake: () => void;
 }) {
+  const starCap = useStarCap();
   if (status === 'radiant')
     return (
       <p class="sheet__hint radiant-note" data-testid="radiant-done">
-        Radiant: +{formatPercent(radiantBonus(gem))} income on top of its stars. It counts as a 6th
-        star for score and mastery.
+        Radiant: +{formatPercent(radiantBonus(gem))} income on top of its stars. It counts as one
+        more star for score and mastery.
       </p>
     );
   if (status === 'locked')
     return (
       <p class="sheet__hint" data-testid="radiant-locked">
-        Reach {MAX_STARS}★ ({entry.stars}/{MAX_STARS}), then {cost} more duplicate
+        Reach {starCap}★ ({entry.stars}/{starCap}), then {cost} more duplicate
         {cost === 1 ? '' : 's'} make it Radiant.
       </p>
     );

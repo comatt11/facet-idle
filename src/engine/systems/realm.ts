@@ -24,6 +24,7 @@ import {
   ATTUNE_UNLOCK_SETS,
   ESSENCE_PER_FIRST_SIGIL,
   ESSENCE_PRISM_DIVISOR,
+  HARDPOINT_COUNT,
   REALM_FAMILY,
   REALM_PACK_TIER,
   REALMS,
@@ -198,6 +199,13 @@ export function buyEssencePerk(s: GameState, id: EssencePerkId, ctx: SystemConte
     throw new ActionError('insufficient-funds', `Need ${short} more Essence`);
   }
   s.realm = { ...s.realm, essence: s.realm.essence - def.cost, perks: [...s.realm.perks, id] };
+  // Seventh Hardpoint: the new slot is in the ring at once (the tick hook keeps it there).
+  // (emplacements.ts syncHardpoints does the same; not imported here: import cycle).
+  if (def.effect.kind === 'extraHardpoint') {
+    const loadout = [...s.emplacements.loadout];
+    while (loadout.length < HARDPOINT_COUNT + def.effect.slots) loadout.push(null);
+    s.emplacements = { ...s.emplacements, loadout };
+  }
   ctx.events.emit('essence.perk', { id });
 }
 

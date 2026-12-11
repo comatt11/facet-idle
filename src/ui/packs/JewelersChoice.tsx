@@ -5,13 +5,12 @@
  */
 import type { ChoiceOffer } from '@facet/engine';
 import { formatNumber, passedShards } from '@facet/engine';
-import { MAX_STARS } from '@facet/content';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Gem, gemElement } from '../art';
 import { dispatch } from '../dispatch';
 import { centerOf, collectTo, cssVar } from '../fx';
 import { onBackButton } from '../platform/shell';
-import { useStore } from '../store-context';
+import { useStarCap, useStore } from '../store-context';
 import { useReducedMotion } from '../opening/motion';
 
 const SOURCE_TEXT: Record<ChoiceOffer['source'], string> = {
@@ -26,6 +25,7 @@ export const CHOICE_OUTRO_MS = 1100;
 
 export function JewelersChoice({ onClose }: { onClose: () => void }) {
   const store = useStore();
+  const starCap = useStarCap();
   const state = store.state.value;
   const reducedMotion = useReducedMotion(state.settings.reducedMotion);
   const [selected, setSelected] = useState<number | null>(null);
@@ -144,7 +144,7 @@ export function JewelersChoice({ onClose }: { onClose: () => void }) {
                 <span class="choice-card__tag choice-card__tag--new">NEW</span>
               ) : entry ? (
                 <span class="choice-card__tag">
-                  {entry.stars >= MAX_STARS ? 'Max ★' : `★ ${entry.stars} → ${entry.stars + 1}`}
+                  {entry.stars >= starCap ? 'Max ★' : `★ ${entry.stars} → ${entry.stars + 1}`}
                 </span>
               ) : null}
               {fate === 'kept' && <span class="choice-card__ribbon">KEPT</span>}

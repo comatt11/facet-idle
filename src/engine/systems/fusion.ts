@@ -37,7 +37,8 @@ interface Candidate {
 /**
  * Cards in the batch that shattered past the star cap, in open order.
  *
- * A card past the cap has starsAfter === MAX_STARS, but so does the card that
+ * A card past the cap has starsAfter === starCap (MAX_STARS, or 6 with Sixth
+ * Star), but so does the card that
  * took a gem from 4 to 5 stars. Later cards of a gem whose earlier card in the
  * batch was already at 5 are past the cap for certain. The first 5-star card of
  * a gem is resolved with the pack's starsGained (stars added by its cards) and
@@ -47,6 +48,7 @@ interface Candidate {
 export function pastCapCards(
   results: readonly OpenResult[],
   collection: GameState['collection'],
+  starCap: number = MAX_STARS,
 ): { pack: number; card: number }[] {
   const atCap = new Set<GemId>();
   /** Definitely past-cap cards per gem over the batch (for the overflow check). */
@@ -63,7 +65,7 @@ export function pastCapCards(
         // A new gem starts at 0 stars; a later copy in the batch counts from there.
         return;
       }
-      if (c.starsAfter < MAX_STARS) {
+      if (c.starsAfter < starCap) {
         stars += 1;
         return;
       }
@@ -127,7 +129,7 @@ export function fuseBulk(s: GameState, bulk: BulkOpen, ctx: SystemContext): void
   const gemsById = new Map<GemId, GemDef>(ctx.content.gems.map((g) => [g.id, g]));
   const pools = new Map<Rarity, Candidate[]>(RARITIES.map((r) => [r, []]));
 
-  for (const at of pastCapCards(bulk.results, s.collection)) {
+  for (const at of pastCapCards(bulk.results, s.collection, ctx.mods.starCap)) {
     const card = bulk.results[at.pack]!.cards[at.card]!;
     const gem = gemsById.get(card.gemId);
     if (!gem || gem.family === null) continue;
@@ -167,7 +169,7 @@ export function fuseBulk(s: GameState, bulk: BulkOpen, ctx: SystemContext): void
       }
       const gem = ctx.withRng(s, (rng) => outs[rng.int(outs.length)]!);
       const before = s.collection[gem.id];
-      const wasCapped = !!before && before.stars >= MAX_STARS;
+      const wasCapped = !!before && before.stars >= ctx.mods.starCap;
       const output: RevealedCard = ctx.applyGem(s, gem.id);
       const chain = 1 + Math.max(...inputs.map((c) => c.chain));
       const index = bulk.fusions.length;

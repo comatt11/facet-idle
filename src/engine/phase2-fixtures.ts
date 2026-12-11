@@ -8,6 +8,7 @@ import type { Content, EmplacementTypeId, Family, GemDef, Rarity } from '@facet/
 import { HARDPOINT_COUNT, HARDPOINT_OPEN_AT, RARITIES, SHATTER_SHARDS } from '@facet/content';
 import type { Phase1FixtureOptions } from './phase1-fixtures';
 import { phase1FixtureState } from './phase1-fixtures';
+import { EXTRA_HARDPOINT_OPEN_AT } from './systems/emplacements';
 import type {
   BatteryState,
   BulkOpen,
@@ -40,8 +41,13 @@ export function fixtureEmplacements(
   loadout: Loadout = FIXTURE_LOADOUTS.mixed,
   unlocked: EmplacementTypeId[] = ['lancer', 'gatling', 'mortar', 'prospector', 'resonator'],
 ): EmplacementsState {
-  const l = loadout.slice(0, HARDPOINT_COUNT);
-  while (l.length < HARDPOINT_COUNT) l.push(null);
+  // 6 slots, 7 when the fixture passes a seventh (Seventh Hardpoint perk).
+  const n = Math.min(
+    HARDPOINT_COUNT + EXTRA_HARDPOINT_OPEN_AT.length,
+    Math.max(HARDPOINT_COUNT, loadout.length),
+  );
+  const l = loadout.slice(0, n);
+  while (l.length < n) l.push(null);
   return { loadout: l, unlocked: [...unlocked] };
 }
 
@@ -111,8 +117,10 @@ export function phase2FixtureState(content: Content, o: Phase2FixtureOptions = {
 }
 
 /** Turrets owned so exactly `open` hardpoints are open. */
-export const minesForOpenHardpoints = (open: number): number =>
-  open <= 0 ? 1 : HARDPOINT_OPEN_AT[Math.min(open, HARDPOINT_OPEN_AT.length) - 1]!;
+export const minesForOpenHardpoints = (open: number): number => {
+  const at = [...HARDPOINT_OPEN_AT, ...EXTRA_HARDPOINT_OPEN_AT];
+  return open <= 0 ? 1 : at[Math.min(open, at.length) - 1]!;
+};
 
 const card = (gem: GemDef, shards: number): RevealedCard => ({
   gemId: gem.id,

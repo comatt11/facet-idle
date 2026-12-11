@@ -1,13 +1,14 @@
 import type { GemDef } from '@facet/content';
-import { MAX_STARS } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
 import { radiantView } from '@facet/engine';
+import { useStarCap } from '../store-context';
 import { GemGlyph } from './GemGlyph';
 
 export function Stars({ stars }: { stars: number }) {
+  const cap = useStarCap();
   return (
-    <span class="stars" aria-label={`${stars} of ${MAX_STARS} stars`}>
-      {Array.from({ length: MAX_STARS }, (_, i) => (
+    <span class="stars" aria-label={`${stars} of ${cap} stars`}>
+      {Array.from({ length: cap }, (_, i) => (
         <span key={i} class={`stars__star${i < stars ? ' stars__star--on' : ''}`}>
           ★
         </span>
@@ -27,7 +28,7 @@ export function GemCard({
 }) {
   const owned = entry !== undefined;
   const isNew = owned && !entry.seen;
-  const radiant = radiantView(gem, entry).status;
+  const radiant = radiantView(gem, entry, useStarCap()).status;
   return (
     <button
       type="button"

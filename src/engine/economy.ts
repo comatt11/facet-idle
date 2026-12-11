@@ -127,6 +127,8 @@ export interface Mods {
   fusion: { minBatch: number; topRarity: Rarity } | null;
   /** Elemental Realms: realm, rule strengths, socket boosts, Essence perks. */
   realm: RealmMods;
+  /** Star cap of every gem: MAX_STARS plus the Sixth Star Essence perk. Radiant needs it. */
+  starCap: number;
 }
 
 /**
@@ -262,7 +264,10 @@ export const neutralDamageMods = (): DamageMods => ({
   chevronDamageMult: 1,
 });
 
-/** Mastery points one gem can hold: owned, MAX_STARS stars, Radiant. */
+/**
+ * Mastery points one gem can hold: owned, MAX_STARS stars, Radiant. A Sixth Star
+ * counts too (family mastery is capped at 1, so it only gets there sooner).
+ */
 export const MASTERY_POINTS_PER_GEM = MAX_STARS + 2;
 
 const familySizes = new WeakMap<Content, Record<Family, number>>();
@@ -437,6 +442,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
       rules: ruleStrengths(state, content),
       essencePerks: new Set(state.realm.perks),
     },
+    starCap: starCapOf(state, content),
   };
 
   const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
@@ -857,7 +863,15 @@ export function tiersMeetingUnlock(state: GameState, content: Content, mods: Mod
     .map((p) => p.id);
 }
 
-export const starsCapped = (stars: number): boolean => stars >= MAX_STARS;
+/** Star cap of every gem: MAX_STARS plus each owned 'starCap' Essence perk (Sixth Star). */
+export function starCapOf(state: Readonly<GameState>, content: Content): number {
+  let cap = MAX_STARS;
+  for (const p of content.essencePerks)
+    if (p.effect.kind === 'starCap' && state.realm.perks.includes(p.id)) cap += p.effect.stars;
+  return cap;
+}
+
+export const starsCapped = (stars: number, cap: number = MAX_STARS): boolean => stars >= cap;
 
 /** True when any completed set carries `effect`. */
 export function hasSetEffect(effect: string, mods: Mods, content: Content): boolean {

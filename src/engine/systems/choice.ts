@@ -8,7 +8,7 @@
  * gems pay 10% of their shatter value in Shards.
  */
 import type { GemDef, Rarity } from '@facet/content';
-import { MAX_STARS, SHATTER_SHARDS } from '@facet/content';
+import { SHATTER_SHARDS } from '@facet/content';
 import { ActionError } from '../errors';
 import { shatterShards } from '../economy';
 import type { Rng } from '../rng';
@@ -119,7 +119,7 @@ export function chooseGem(s: GameState, offer: number, pick: number, ctx: System
       seen: false,
       radiant: false,
     };
-  } else if (entry.stars < MAX_STARS) {
+  } else if (entry.stars < ctx.mods.starCap) {
     s.collection[id] = { ...entry, stars: entry.stars + 1 };
     shards += shatterShards(gem, false, ctx.mods);
   } else {
