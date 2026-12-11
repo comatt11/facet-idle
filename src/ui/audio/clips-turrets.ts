@@ -16,6 +16,8 @@
  * - Marks are bolts torqued down, the plate stamped; Mark III and V add brass.
  */
 import type { Family, SurfaceFamily } from '@facet/content';
+import type { RealmClipId } from './clips-realms';
+import { ELEMENTAL_SOCKET_CLIPS } from './clips-realms';
 import type { ClipSpec, Voice } from './synth';
 import { burst, chord, echo, impact, note, strike, twinkle } from './voices';
 
@@ -256,18 +258,12 @@ export const TURRET_CLIPS = {
 export type TurretClipId = keyof typeof TURRET_CLIPS;
 
 /** The socket click for a family. */
-export const SOCKET_CLIPS: Record<Family, TurretClipId> = {
+export const SOCKET_CLIPS: Record<Family, TurretClipId | RealmClipId> = {
   ember: 'socketEmber',
   tide: 'socketTide',
   verdant: 'socketVerdant',
   storm: 'socketStorm',
   umbra: 'socketUmbra',
   lumen: 'socketLumen',
-  // Elemental Realms: the paired surface family's click until E8 adds realm clips.
-  blaze: 'socketEmber',
-  torrent: 'socketTide',
-  rime: 'socketLumen',
-  bloom: 'socketVerdant',
-  mirage: 'socketUmbra',
-  alloy: 'socketStorm',
+  ...ELEMENTAL_SOCKET_CLIPS,
 };
