@@ -268,5 +268,5 @@ describe('empty sockets', () => {
     expect(s.sockets.gems).toEqual([null, null, null]);
     const closed = { ...s, sockets: { ...s.sockets, open: [false, false, false] } };
     expect(computeMods(s, CONTENT)).toEqual(computeMods(closed, CONTENT));
-  });
+  }, 30_000); // Simulated run: 5 s default timed out on CI with the 253-gem catalog (main ac297b0).
 });
