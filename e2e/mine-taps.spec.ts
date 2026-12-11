@@ -148,11 +148,11 @@ test('a tap blocked by an invisible layer over the Mine still mines and is logge
   // A touch on the Mine that never becomes a pointerdown (eaten by the browser).
   await page.waitForTimeout(300);
   await page.evaluate(
-    ([x, y]) => {
+    ({ x, y }) => {
       const t = new Touch({ identifier: 9, target: document.body, clientX: x, clientY: y });
       document.dispatchEvent(new TouchEvent('touchstart', { changedTouches: [t], touches: [t] }));
     },
-    [b.x + b.width / 2, b.y + b.height / 2],
+    { x: b.x + b.width / 2, y: b.y + b.height / 2 },
   );
   await page.waitForTimeout(400);
 
