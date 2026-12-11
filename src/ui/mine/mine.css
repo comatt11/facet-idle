@@ -332,10 +332,13 @@
 }
 .lode-hud__layer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   font-size: 11px;
   min-height: 14px;
+}
+.lode-hud__layer b {
   white-space: nowrap;
 }
 .lode-hud__layer b {
@@ -350,8 +353,8 @@
   box-shadow: 0 0 6px var(--fam, transparent);
 }
 .lode-hud__layer-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wraps under the layer name on narrow phones instead of cutting off. */
+  min-width: 0;
 }
 .lode-hud__eta {
   white-space: nowrap;

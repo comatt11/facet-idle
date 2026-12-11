@@ -2,6 +2,9 @@ import { formatNumber } from '@facet/engine';
 import { TweenNumber } from '../fx';
 import { useStore } from '../store-context';
 
+/** Currency glyphs used on price buttons across the game; the HUD labels teach them. */
+export const CURRENCY_GLYPH = { dust: '◆', shards: '✦', keys: '⚷', prisms: '◇' } as const;
+
 const ITEMS = [
   ['dust', 'Dust'],
   ['shards', 'Shards'],
@@ -23,7 +26,12 @@ export function Hud({ onSettings }: { onSettings?: () => void } = {}) {
       <div class="hud__row">
         {ITEMS.map(([key, label]) => (
           <div key={key} class="hud__item" data-testid={`hud-${key}`}>
-            <span class="hud__label">{label}</span>
+            <span class="hud__label">
+              <span class="hud__glyph" aria-hidden="true">
+                {CURRENCY_GLYPH[key]}
+              </span>{' '}
+              {label}
+            </span>
             <TweenNumber class="hud__value" value={c[key]} target={key} />
           </div>
         ))}
