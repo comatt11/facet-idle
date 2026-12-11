@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CONTENT, SURFACE_FAMILIES } from '@facet/content';
+import { CONTENT, SURFACE_FAMILIES, isElementalFamily } from '@facet/content';
 import {
   createInitialState,
   createStore,
@@ -15,6 +15,7 @@ import { collectionRealm, filterFamilies, filterRealms } from './RealmFilter';
 import { realmPowerRows } from './RealmPowerRows';
 import { RealmsPanel } from './RealmsPanel';
 import { prismsForEssence } from './realm-text';
+import { gemInScope, realmsMet, setInScope, trackInScope } from './scope';
 import { createMockRealms, realmLabParams, realmSourceFor } from './source';
 import type { RealmLabParams } from './source';
 
@@ -173,5 +174,24 @@ describe('live wiring', () => {
     );
     expect(getByTestId('hud-realm').textContent).toContain('Sand');
     expect(getByTestId('hud-essence').textContent).toContain('4');
+  });
+});
+
+describe('scope: elemental catalogue before and after meeting a realm', () => {
+  const content = fixtureRealmContent(CONTENT);
+  const surface = content.gems.filter((g) => !isElementalFamily(g.family)).length;
+  it('counts the surface only until a realm is met', () => {
+    const ready = realmFixtureState(content, { state: 'ready' });
+    expect(realmsMet(ready, content.gems)).toEqual([]);
+    expect(content.gems.filter((g) => gemInScope(g, [])).length).toBe(surface);
+    expect(content.sets.filter((s) => setInScope(s, [])).length).toBe(20);
+    expect(trackInScope('realms', createInitialState({ now: 0, seed: 1 }))).toBe(false);
+    expect(trackInScope('realms', ready)).toBe(true);
+    const fire = realmFixtureState(content, { state: 'fire', sigils: ['metal'] });
+    const met = realmsMet(fire, content.gems);
+    expect(met.sort()).toEqual(['fire', 'metal']);
+    expect(content.gems.filter((g) => gemInScope(g, met)).length).toBe(surface + 40);
+    // 3 sets per met realm, plus Concord and Atlas.
+    expect(content.sets.filter((s) => setInScope(s, met)).length).toBe(20 + 6 + 2);
   });
 });

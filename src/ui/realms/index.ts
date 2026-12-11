@@ -9,3 +9,4 @@ export { RealmPowerRows, realmPowerRows } from './RealmPowerRows';
 export type { RealmPowerRow } from './RealmPowerRows';
 export * from './realm-text';
 export * from './source';
+export { gemInScope, realmsMet, setInScope, trackInScope } from './scope';

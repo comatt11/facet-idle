@@ -6,6 +6,7 @@
 import { allSetProgress, CollectionScreen, SetBonusPanel } from '../collection';
 import { collectionSegment } from '../nav';
 import { PacksScreen } from '../packs';
+import { realmsMet, setInScope } from '../realms/scope';
 import type { CollectionSegment } from '../screens';
 import { COLLECTION_SEGMENTS } from '../screens';
 import { useStore } from '../store-context';
@@ -26,7 +27,10 @@ export function CollectionSlot() {
   const store = useStore();
   const seg = collectionSegment.value;
   const radiantReady = useRadiantReady();
-  const sets = allSetProgress(store.content, store.state.value.collection);
+  const met = realmsMet(store.state.value, store.content.gems);
+  const sets = allSetProgress(store.content, store.state.value.collection).filter((p) =>
+    setInScope(p.set, met),
+  );
   const setsDone = sets.filter((s) => s.complete).length;
   return (
     <div class="stack" data-testid="screen-collection">

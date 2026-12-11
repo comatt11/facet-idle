@@ -9,6 +9,7 @@ import type { Content, Family, GemDef, GemId, Rarity, RealmId } from '@facet/con
 import { LODE_TUNING, RARITIES } from '@facet/content';
 import { familyMasteryOf, formatNumber } from '@facet/engine';
 import { RealmFilter, collectionRealm, filterFamilies, filterRealms } from '../realms/RealmFilter';
+import { gemInScope, realmsMet, setInScope } from '../realms/scope';
 import { useRealmSource } from '../realms/source';
 import { useStore } from '../store-context';
 import type { GemActions } from '../workshop/useGemActions';
@@ -49,8 +50,7 @@ export function CollectionScreen({ sets = true }: { sets?: boolean } = {}) {
   const fixture = fixtureFromUrl();
   const realms = useRealmSource();
   if (fixture) return <CollectionView content={fixture.content} collection={fixture.collection} />;
-  const r = realms.state.value.realm;
-  const met = [...r.visited, ...(r.current ? [r.current] : [])];
+  const met = realmsMet(realms.state.value, realms.content.gems);
   if (realms.lab)
     return (
       <CollectionView
@@ -118,14 +118,16 @@ export function CollectionView({
     }
   };
 
-  const total = content.gems.length;
-  const owned = content.gems.filter((g) => g.id in view).length;
+  // Elemental Realms: a realm's gems and sets count once the player has met it.
+  const chips = filterRealms(content, view, realms);
+  const scoped = content.gems.filter((g) => gemInScope(g, chips));
+  const total = scoped.length;
+  const owned = scoped.filter((g) => g.id in view).length;
   const score = collectionScore(content, view);
   const fresh = newCount(view);
   const relics = content.gems.filter((g) => g.family === null);
   const mastery = familyMasteryOf(view, content);
   // Elemental Realms: Surface (families + relics) or one realm's family.
-  const chips = filterRealms(content, view, realms);
   const families = filterFamilies(collectionRealm.value, chips);
   const surface = families.length > 1;
 
@@ -179,7 +181,11 @@ export function CollectionView({
         </section>
       )}
 
-      {sets && <SetBonusPanel sets={allSetProgress(content, view)} />}
+      {sets && (
+        <SetBonusPanel
+          sets={allSetProgress(content, view).filter((p) => setInScope(p.set, chips))}
+        />
+      )}
 
       {selected.value && (
         <GemDetailSheet
