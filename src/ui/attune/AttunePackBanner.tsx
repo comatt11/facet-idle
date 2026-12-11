@@ -33,7 +33,8 @@ export function AttunePackBanner({
   active: boolean;
 }) {
   const store = useOptionalStore();
-  if (!active || !store) return null;
+  // Any other pack: render nothing and read no state (no re-render per tick).
+  if (!active || !store || result?.source !== 'attune') return null;
   const realm = attunePackRealm(store.content, result, store.state.value.realm.current);
   if (!realm) return null;
   const def = realmDef(store.content, realm);
