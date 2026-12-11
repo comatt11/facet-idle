@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatNumber } from '@facet/engine';
-import { Gem, Pack } from '../art';
+import { Gem, Pack, gemElement } from '../art';
 import { openPacksRequest } from '../commissions/nav';
 import { useReducedMotion } from '../opening/motion';
 import { onBackButton } from '../platform';
@@ -141,7 +141,13 @@ export function AttuneSequence({ show }: { show: AttuneShow }) {
             style={{ '--a': `${(360 * i) / bloom.length - 90}deg`, '--i': i }}
           >
             <span class="attune__gem">
-              <Gem cut={g.cut} colors={g.colors} rarity={g.rarity} size={30} />
+              <Gem
+                cut={g.cut}
+                colors={g.colors}
+                rarity={g.rarity}
+                element={gemElement(g)}
+                size={30}
+              />
             </span>
           </span>
         ))}

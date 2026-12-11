@@ -94,7 +94,13 @@ import { claimMilestone, claimTrophy, renown } from './systems/trophies';
 import { armoryView, buyMark } from './systems/armory';
 import { setSocket } from './systems/sockets';
 import { fireVolley } from './systems/volley';
-import { buyEssencePerk, planAttune, realmView } from './systems/realm';
+import {
+  AUTO_REFINE_CHECK_S,
+  autoRefineDue,
+  buyEssencePerk,
+  planAttune,
+  realmView,
+} from './systems/realm';
 import { collectSeeds } from './systems/realm-rules';
 
 export interface Derived {
@@ -183,6 +189,7 @@ function draft(s: GameState): GameState {
       sigils: [...s.realm.sigils],
       sigilsPaid: [...s.realm.sigilsPaid],
       visited: [...s.realm.visited],
+      bossWins: [...s.realm.bossWins],
       seeds: s.realm.seeds.map((x) => ({ ...x })),
     },
     run: {
@@ -221,6 +228,8 @@ export function createStore(opts: StoreOptions): GameStore {
 
   // Store-local, not persisted: auto-opener accumulator and the last open for rerolls.
   let autoAcc = 0;
+  /** Seconds since the last Auto-Refine check. */
+  let autoRefineAcc = 0;
   let lastOpen: { result: OpenResult; roll: PackRoll } | null = null;
   /** Cards from the current apply batch that added a star. */
   const starred = new WeakSet<RevealedCard>();
@@ -594,6 +603,12 @@ export function createStore(opts: StoreOptions): GameStore {
     tick(dtS) {
       if (!(dtS > 0)) return;
       edit((s, m) => advance(s, m, dtS));
+      // Auto-Refine (Essence perk): checked once a second, after the tick settled the collection.
+      autoRefineAcc += dtS;
+      if (autoRefineAcc >= AUTO_REFINE_CHECK_S) {
+        autoRefineAcc = 0;
+        if (autoRefineDue(state.value, content, mods.peek())) actions.refine();
+      }
     },
 
     tap(opts) {

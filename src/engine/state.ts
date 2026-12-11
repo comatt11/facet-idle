@@ -98,6 +98,7 @@ export const freshRealm = (): RealmState => ({
   sigils: [],
   sigilsPaid: [],
   visited: [],
+  bossWins: [],
   cycleScoreBase: 0,
   cyclePrisms: 0,
   cycleRefines: 0,

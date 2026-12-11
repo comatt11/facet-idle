@@ -7,6 +7,7 @@ import { useComputed } from '@preact/signals';
 import { useEffect, useMemo } from 'preact/hooks';
 import type { GemId } from '@facet/content';
 import { Gem } from '../art/Gem';
+import { gemElement } from '../art/element';
 import { onBackButton } from '../platform/shell';
 import {
   effectText,
@@ -146,6 +147,7 @@ function Row({
           cut={g.gem.cut}
           colors={g.gem.colors}
           rarity={g.gem.rarity}
+          element={gemElement(g.gem)}
           radiant={g.radiant}
           size={36}
         />

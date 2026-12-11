@@ -4,11 +4,13 @@
  */
 import type { QueuedPack } from '@facet/engine';
 import { Pack as PackArt } from '../art';
+import { useOptionalStore } from '../store-context';
 import './commissions.css';
 
 const SHOWN = 6;
 
 export function HaulCart({ packs }: { packs: readonly QueuedPack[] }) {
+  const realm = useOptionalStore()?.state?.value?.realm?.current ?? undefined;
   if (packs.length === 0) return null;
   const tiers = [...new Set(packs.map((p) => p.tier))];
   const label = tiers.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' / ');
@@ -18,7 +20,7 @@ export function HaulCart({ packs }: { packs: readonly QueuedPack[] }) {
         <div class="haul__load">
           {packs.slice(0, SHOWN).map((p, i) => (
             <span key={i} class="haul__pack" style={{ '--i': i } as Record<string, number>}>
-              <PackArt tier={p.tier} width={30} class="haul__art" />
+              <PackArt tier={p.tier} realm={realm} width={30} class="haul__art" />
               {p.seal && <span class="haul__seal" title={`${p.seal} seal`} />}
             </span>
           ))}

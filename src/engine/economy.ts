@@ -845,8 +845,13 @@ export function tiersMeetingUnlock(state: GameState, content: Content, mods: Mod
         case 'refine':
           return state.refines >= u.count || (museum && p.id === 'relic');
         case 'realmBoss':
-          // The realm layer leads the cycle (depths 1 to bossEvery): past its boss this run.
-          return state.realm.current !== null && state.run.lode.depth > LODE_TUNING.bossEvery;
+          // The realm layer leads the cycle (depths 1 to bossEvery): its first boss win
+          // unlocks the tier for good (realm.bossWins); past its boss this run also counts.
+          return (
+            state.realm.current !== null &&
+            (state.realm.bossWins.includes(state.realm.current) ||
+              state.run.lode.depth > LODE_TUNING.bossEvery)
+          );
       }
     })
     .map((p) => p.id);

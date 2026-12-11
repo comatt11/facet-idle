@@ -8,7 +8,7 @@
  */
 import type { GemDef } from '@facet/content';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Gem } from '../art';
+import { Gem, gemElement } from '../art';
 import { useAudio } from '../audio';
 import { centerOf, collectTo, cssVar, fx, fxReducedMotion, pop, targetPoint } from '../fx';
 import './workshop.css';
@@ -122,6 +122,7 @@ export function GemFx({
         cut={gem.cut}
         colors={gem.colors}
         rarity={gem.rarity}
+        element={showSilhouette ? undefined : gemElement(gem)}
         size={size}
         silhouette={showSilhouette}
         radiant={radiant && !showSilhouette}
@@ -129,7 +130,13 @@ export function GemFx({
       />
       {phase === 'fill' && (
         <div class="gemfx__fill" onAnimationEnd={() => setPhase('new')}>
-          <Gem cut={gem.cut} colors={gem.colors} rarity={gem.rarity} size={size} />
+          <Gem
+            cut={gem.cut}
+            colors={gem.colors}
+            rarity={gem.rarity}
+            element={gemElement(gem)}
+            size={size}
+          />
         </div>
       )}
       {phase === 'flash' && <div class="gemfx__flash" aria-hidden="true" />}

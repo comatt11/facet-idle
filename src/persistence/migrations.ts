@@ -216,12 +216,29 @@ export const migrateV4toV5 = (raw: Raw): Raw => {
   return out;
 };
 
+/**
+ * 5 -> 6 (E9). realm.bossWins: realms whose first realm boss was beaten (the
+ * Elemental tier then unlocks every run). A save already past the attuned
+ * realm's first boss this run counts as a win there.
+ */
+export const migrateV5toV6 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  if (isObj(raw.realm) && !Array.isArray(raw.realm.bossWins)) {
+    const cur = raw.realm.current;
+    const depth = isObj(raw.run) && isObj(raw.run.lode) ? raw.run.lode.depth : 0;
+    const past = typeof cur === 'string' && typeof depth === 'number' && depth > 10;
+    out.realm = { ...raw.realm, bossWins: past ? [cur] : [] };
+  }
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
   { from: 2, to: 3, migrate: migrateV2toV3 },
   { from: 3, to: 4, migrate: migrateV3toV4 },
   { from: 4, to: 5, migrate: migrateV4toV5 },
+  { from: 5, to: 6, migrate: migrateV5toV6 },
 ];
 
 export type MigrateResult =

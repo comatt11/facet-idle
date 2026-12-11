@@ -5,6 +5,7 @@
 import type { Content } from '@facet/content';
 import type { QueuedPack } from '@facet/engine';
 import { Pack as PackArt } from '../art';
+import { useOptionalStore } from '../store-context';
 import { SealBadge, sealText } from './seals';
 
 /** Packs shown on the conveyor; the rest are counted. */
@@ -32,6 +33,7 @@ export interface QueueConveyorProps {
 }
 
 export function QueueConveyor({ queue, content, selected, onPick, compact }: QueueConveyorProps) {
+  const realm = useOptionalStore()?.state?.value?.realm?.current ?? undefined;
   if (queue.length === 0) return null;
   const shown = queue.slice(0, CONVEYOR_SIZE);
   const more = queue.length - shown.length;
@@ -58,7 +60,7 @@ export function QueueConveyor({ queue, content, selected, onPick, compact }: Que
               aria-label={label}
               onClick={() => onPick(i)}
             >
-              <PackArt tier={q.tier} width={compact ? 26 : 36} />
+              <PackArt tier={q.tier} realm={realm} width={compact ? 26 : 36} />
               {q.seal && (
                 <SealBadge
                   seal={q.seal}

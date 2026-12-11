@@ -35,8 +35,10 @@ import {
 } from '@facet/content';
 import type { Mods } from '../economy';
 import {
+  canRefine as scoreAllowsRefine,
   collectionScore,
   cyclePrismsForScore,
+  refinePrisms,
   gemById,
   isSetComplete,
   ruleStrengths,
@@ -168,6 +170,22 @@ export function planAttune(s: Readonly<GameState>, realm: RealmId, ctx: SystemCo
     }
   }
   return { essence, keepPrismPerks };
+}
+
+/** Seconds of play between Auto-Refine checks (the store's tick). */
+export const AUTO_REFINE_CHECK_S = 1;
+
+/**
+ * Auto-Refine (Essence perk): owned, switched on in settings.automation, and a
+ * Refine now would grant at least max(1, autoRefineAt) Prisms. The store's tick
+ * runs the Refine when this is true.
+ */
+export function autoRefineDue(s: Readonly<GameState>, content: Content, m: Mods): boolean {
+  if (s.realm.perks.length === 0 || !s.settings.automation.autoRefine) return false;
+  if (!hasEssencePerk(s, content, 'autoRefine')) return false;
+  const score = collectionScore(s, content);
+  if (!scoreAllowsRefine(score)) return false;
+  return refinePrisms(s, score, m) >= Math.max(1, s.settings.automation.autoRefineAt);
 }
 
 /** Buy an Essence perk (one-time) with realm.essence. */
@@ -332,6 +350,9 @@ export const realmSystem: EngineSystem = {
         source: 'attune',
       };
       ctx.grantPacks(s, [pack]);
+      // Queue it first: the Attune sequence's "Open" button opens the queue head.
+      const i = s.packQueue.lastIndexOf(pack);
+      if (i > 0) s.packQueue.unshift(...s.packQueue.splice(i, 1));
       result.packs.push(pack);
     }
   },
