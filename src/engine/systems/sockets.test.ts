@@ -268,5 +268,5 @@ describe('empty sockets', () => {
     expect(s.sockets.gems).toEqual([null, null, null]);
     const closed = { ...s, sockets: { ...s.sockets, open: [false, false, false] } };
     expect(computeMods(s, CONTENT)).toEqual(computeMods(closed, CONTENT));
-  });
+  }, 20_000); // 1 h simulate: took 5.5 s under coverage on CI once realm rules landed.
 });
