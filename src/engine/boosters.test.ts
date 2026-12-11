@@ -31,7 +31,7 @@ const fresh = (patch: (s: State) => void = () => {}) => {
 };
 
 describe('booster cards', () => {
-  it('one card per completed set, x10 turret output each', () => {
+  it('one card per completed set, x2 turret output each', () => {
     const none = computeMods(fresh(), CONTENT);
     expect(none.boosters).toBe(0);
     expect(none.turretBoost).toBe(1);
@@ -41,7 +41,7 @@ describe('booster cards', () => {
     const m = computeMods(s, CONTENT);
     expect(m.boosters).toBe(3);
     expect(m.turretBoost).toBe(ECONOMY.turretBoostPerSet ** 3);
-    expect(ECONOMY.turretBoostPerSet).toBe(10);
+    expect(ECONOMY.turretBoostPerSet).toBe(2);
   });
 
   it('multiplies Dust and lode damage, and shows as its own Power factor', () => {
@@ -55,12 +55,12 @@ describe('booster cards', () => {
     const m1 = computeMods(one, CONTENT);
     const ratio =
       baseIncome(one, CONTENT, m1) / baseIncome(one, CONTENT, { ...m1, turretBoost: 1 });
-    expect(ratio).toBeCloseTo(10);
+    expect(ratio).toBeCloseTo(2);
     expect(
       lodeDps(one, CONTENT, m1) / lodeDps(one, CONTENT, { ...m1, turretBoost: 1 }),
-    ).toBeCloseTo(10);
+    ).toBeCloseTo(2);
     const b = incomeBreakdown(one, CONTENT, m1);
-    expect(b.factors.find((f) => f.id === 'boosters')?.value).toBe(10);
+    expect(b.factors.find((f) => f.id === 'boosters')?.value).toBe(2);
     expect(b.factors.some((f) => f.id === 'other')).toBe(false);
     expect(
       incomeBreakdown(plain, CONTENT, mp).factors.find((f) => f.id === 'boosters')?.value,
