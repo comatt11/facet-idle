@@ -19,6 +19,8 @@ const KINDS = [
   'commissions',
   'emplacements',
   'focusElements',
+  'realms',
+  'essencePerks',
 ] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -47,10 +49,10 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   seam: [],
   lode: [],
   renown: [],
-  refine: ['achievements'],
+  refine: ['achievements', 'essencePerks'],
   geode: ['lodeTraits'],
   glint: ['achievements', 'commissions'],
-  seal: ['upgrades', 'achievements', 'commissions'],
+  seal: ['upgrades', 'achievements', 'commissions', 'essencePerks'],
   overclock: ['upgrades'],
   overcharge: ['upgrades'],
   frenzy: [],
@@ -60,7 +62,7 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   armory: [],
   // Booster cards (one per completed set).
   booster: [],
-  // Elemental Realms (second prestige). Essence perks join the checked kinds in E1.
+  // Elemental Realms (second prestige). Essence perks may name the system they change.
   attune: [],
   essence: [],
   sigil: [],

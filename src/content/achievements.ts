@@ -1,7 +1,7 @@
 import type { AchievementDef, Currency, TrophyTrack } from './types';
 
 /**
- * Trophies: 12 tracks x 5 tiers. A trophy unlocks when its track's lifetime
+ * Trophies: 14 tracks x 5 tiers (12 launch tracks, 2 Elemental Realms tracks). A trophy unlocks when its track's lifetime
  * counter reaches `goal` (rules in src/engine/achievements.ts) and pays its
  * reward when claimed by hand. Every claimed trophy adds 1% Renown (Dust).
  * Trophies persist through Refine.
@@ -40,7 +40,7 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['gems-25', 'Shelf', 25, 'Own 25 unique gems.'],
     ['gems-50', 'Display Case', 50, 'Own 50 unique gems.'],
     ['gems-100', 'Vault', 100, 'Own 100 unique gems.'],
-    ['gems-132', 'Full Catalog', 133, 'Own all 133 gems and relics.'],
+    ['gems-132', 'Full Catalog', 133, 'Own 133 unique gems.'],
   ],
   depthRecord: [
     ['depth-10', 'Topsoil', 10, 'Reach depth 10.'],
@@ -82,14 +82,14 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['five-star-10', 'Buffed', 10, 'Raise 10 gems to 5 stars.'],
     ['five-star-30', 'Gleaming', 30, 'Raise 30 gems to 5 stars.'],
     ['five-star-60', 'Top Shelf', 60, 'Raise 60 gems to 5 stars.'],
-    ['five-star-120', 'Full Shine', 120, 'Raise all 120 family gems to 5 stars.'],
+    ['five-star-120', 'Full Shine', 120, 'Raise 120 gems to 5 stars.'],
   ],
   sets: [
     ['sets-1', 'Matched', 1, 'Complete a set.'],
     ['sets-3', 'Matched Trio', 3, 'Complete 3 sets.'],
     ['sets-6', 'Curator', 6, 'Complete 6 sets.'],
     ['sets-12', 'Archivist', 12, 'Complete 12 sets.'],
-    ['sets-20', 'Museum Piece', 20, 'Complete all 20 sets.'],
+    ['sets-20', 'Museum Piece', 20, 'Complete 20 sets.'],
   ],
   relics: [
     ['first-relic', 'Rule Breaker', 1, 'Find a relic.'],
@@ -112,10 +112,21 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['dust-1e12', 'Desert', 1e12, 'Earn 1T Dust in total.'],
     ['dust-1e15', 'Cosmic Dust', 1e15, 'Earn 1Qa Dust in total.'],
   ],
-  // Elemental Realms: E1 adds 5 tiers each (plan: Realms 1 Attune / 3 / 6 realms / first / 6 Sigils;
-  // Elemental gems 20 / 40 / 60 / 90 / 120). Empty until then.
-  realms: [],
-  elementalGems: [],
+  // Elemental Realms. The realms counter is realms visited + Sigils earned (0..12).
+  realms: [
+    ['realms-1', 'Elsewhere', 1, 'Attune into a realm.'],
+    ['realms-3', 'Wayfarer', 3, 'Reach 3 realm points: 1 per realm visited, 1 per Sigil.'],
+    ['realms-6', 'Six Doors', 6, 'Reach 6 realm points: 1 per realm visited, 1 per Sigil.'],
+    ['realms-9', 'Realm Walker', 9, 'Reach 9 realm points: 1 per realm visited, 1 per Sigil.'],
+    ['realms-12', 'Master of Realms', 12, 'Visit all six realms and earn all six Sigils.'],
+  ],
+  elementalGems: [
+    ['elemental-20', 'Novice Elementalist', 20, 'Own 20 elemental gems.'],
+    ['elemental-40', 'Elementalist', 40, 'Own 40 elemental gems.'],
+    ['elemental-60', 'Halfway Through', 60, 'Own 60 elemental gems.'],
+    ['elemental-90', 'Deep Collector', 90, 'Own 90 elemental gems.'],
+    ['elemental-120', 'Every Element', 120, 'Own all 120 elemental gems.'],
+  ],
 };
 
 const reward = (track: TrophyTrack, tier: number): { currency: Currency; amount: number } =>

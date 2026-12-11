@@ -1,5 +1,6 @@
 import { useSignal, useSignalEffect } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { AttuneLayer } from './attune';
 import { BoosterReveal } from './boosters';
 import { openPacksRequest, useCommissionDay } from './commissions';
 import { Banners, useRewardBanners } from './components/Banners';
@@ -107,6 +108,7 @@ export function App() {
       <GlintLayer />
       <WelcomeBackGate />
       <BoosterReveal />
+      <AttuneLayer />
       {isDebug() && <DebugPanel />}
     </>
   );

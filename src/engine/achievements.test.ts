@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT, TROPHY_TIER_SHARDS, TROPHY_TRACKS } from '@facet/content';
+import { CONTENT, TROPHY_TIER_SHARDS, TROPHY_TRACKS, isElementalFamily } from '@facet/content';
 import {
   achievementProgress,
   ActionError,
@@ -11,6 +11,7 @@ import {
   milestoneSteps,
   NotImplementedError,
   RENOWN_CAP,
+  isSurfaceSet,
 } from './index';
 
 const make = (patch: (s: ReturnType<typeof createInitialState>) => void = () => {}) => {
@@ -31,10 +32,9 @@ const own = (s: ReturnType<typeof createInitialState>, n: number) => {
 };
 
 describe('trophy catalog', () => {
-  it('has 60 trophies: 12 tracks of 5 tiers with rising goals', () => {
-    expect(CONTENT.achievements).toHaveLength(60);
-    // Elemental Realms tracks stay empty until E1 adds their 10 trophies.
-    for (const track of TROPHY_TRACKS.filter((t) => t !== 'realms' && t !== 'elementalGems')) {
+  it('has 70 trophies: 14 tracks of 5 tiers with rising goals', () => {
+    expect(CONTENT.achievements).toHaveLength(70);
+    for (const track of TROPHY_TRACKS) {
       const tiers = CONTENT.achievements.filter((a) => a.track === track);
       expect(
         tiers.map((a) => a.tier),
@@ -62,10 +62,13 @@ describe('trophy catalog', () => {
 
   it('the full-catalog goals match the catalog', () => {
     const goal = (id: string) => CONTENT.achievements.find((a) => a.id === id)!.goal;
-    expect(goal('gems-132')).toBe(CONTENT.gems.length);
+    // Launch tracks top out at the surface catalog; the Elemental gems track covers the realms.
+    const surface = CONTENT.gems.filter((g) => !isElementalFamily(g.family));
+    expect(goal('gems-132')).toBe(surface.length);
     expect(goal('all-relics')).toBe(CONTENT.gems.filter((g) => g.family === null).length);
-    expect(goal('sets-20')).toBe(CONTENT.sets.length);
-    expect(goal('five-star-120')).toBe(CONTENT.gems.filter((g) => g.family !== null).length);
+    expect(goal('sets-20')).toBe(CONTENT.sets.filter(isSurfaceSet).length);
+    expect(goal('five-star-120')).toBe(surface.filter((g) => g.family !== null).length);
+    expect(goal('elemental-120')).toBe(CONTENT.gems.length - surface.length);
   });
 });
 
@@ -159,7 +162,8 @@ describe('trophies', () => {
 
 describe('milestone track', () => {
   it('has a step per 10 catalog gems with Choices at 3/6/9 and Keys at 4/8/12', () => {
-    expect(milestoneSteps(CONTENT)).toBe(13);
+    // 253 gems with the elemental catalog: steps run to 250.
+    expect(milestoneSteps(CONTENT)).toBe(25);
     expect(milestoneReward(1)).toEqual({ step: 1, gems: 10, shards: 10, keys: 0, choice: false });
     expect(milestoneReward(3).choice).toBe(true);
     expect(milestoneReward(4).keys).toBe(1);
