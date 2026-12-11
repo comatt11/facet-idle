@@ -23,13 +23,13 @@ const own = (s: GameState, n: number) => {
 };
 
 describe('TrophiesPanel', () => {
-  it('shows 12 tracks, claims a ready medal, and raises Renown', () => {
+  it('shows 14 tracks, claims a ready medal, and raises Renown', () => {
     const { store, getByTestId, queryByTestId } = mount(<TrophiesPanel />, (s) => {
       s.stats.totalPacksOpened = 12;
       s.achievements = ['first-pack', 'packs-10'];
       s.trophiesClaimed = ['first-pack'];
     });
-    expect(document.querySelectorAll('.trophy-track')).toHaveLength(12);
+    expect(document.querySelectorAll('.trophy-track')).toHaveLength(14);
     expect(getByTestId('medal-first-pack').dataset.status).toBe('claimed');
     expect(getByTestId('medal-packs-10').dataset.status).toBe('ready');
     expect(getByTestId('medal-packs-100').dataset.status).toBe('locked');

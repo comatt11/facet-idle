@@ -22,6 +22,7 @@ import {
   type PendingBatch,
 } from '../fx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { AttunePackBanner } from '../attune/AttunePackBanner';
 import { setBannerHold } from '../components/Banners';
 import { familyColor } from '../packs/seals';
 import { haptic } from '../platform/haptics';
@@ -729,6 +730,7 @@ export function PackOpening({
     >
       <div class="opening__backdrop" aria-hidden="true" />
       <div class="opening__tint" aria-hidden="true" />
+      <AttunePackBanner result={state.result} active={phase.kind !== 'idle' && !bulkView} />
       <div ref={flashRef} class="opening__fx opening__flash" aria-hidden="true" />
       <div ref={blackoutRef} class="opening__fx opening__blackout" aria-hidden="true" />
 
