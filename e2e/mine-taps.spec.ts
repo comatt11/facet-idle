@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // Dallas: "the Mine sometimes stops responding to taps" (rest of the game fine,
 // no feedback at all). Every Mine tap must count, over time and after the events
@@ -50,6 +51,9 @@ async function expectMineTaps(page: Page, label: string) {
 
 const nav = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('button', { name, exact: true }).tap();
+
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('every Mine tap counts over time and after bosses, Volley, packs and sheets', async ({
   page,

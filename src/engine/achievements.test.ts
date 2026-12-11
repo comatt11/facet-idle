@@ -25,7 +25,8 @@ const make = (patch: (s: ReturnType<typeof createInitialState>) => void = () => 
 };
 
 const own = (s: ReturnType<typeof createInitialState>, n: number) => {
-  for (const g of CONTENT.gems.slice(0, n))
+  // Every other gem, so owning n gems completes no set (a set would add booster cards).
+  for (const g of CONTENT.gems.filter((_, i) => i % 2 === 0).slice(0, n))
     s.collection[g.id] = { stars: 1, overflow: 0, firstFound: 0, seen: true, radiant: false };
 };
 

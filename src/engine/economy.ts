@@ -107,6 +107,10 @@ export interface Mods {
   sealChance: number;
   /** Phase 2: lode damage modifiers (Emplacements). Damage only; Dust income is unchanged. */
   damage: DamageMods;
+  /** Booster cards owned: one per completed set. */
+  boosters: number;
+  /** Turret output multiplier from booster cards: TURRET_BOOST_PER_SET ^ boosters. */
+  turretBoost: number;
   /** Phase 2: Fusion Press, null until owned. The Crucible relic raises topRarity. */
   fusion: { minBatch: number; topRarity: Rarity } | null;
 }
@@ -339,6 +343,8 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     headStart: { dust: 0, roughPacks: 0 },
     sealChance: 0,
     damage: { ...neutralDamageMods(), mastery: familyMastery(state, content) },
+    boosters: sets.size,
+    turretBoost: ECONOMY.turretBoostPerSet ** sets.size,
     fusion: null,
   };
 
@@ -536,6 +542,7 @@ export function baseIncome(state: GameState, content: Content, mods: Mods): numb
     BASE_MINE_DUST_PER_S *
     mods.incomeMult *
     turretMult(mods) *
+    mods.turretBoost *
     collectionMultiplier(state, content)
   );
 }

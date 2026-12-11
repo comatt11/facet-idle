@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -8,6 +9,9 @@ const v2 = readFileSync(
   new URL('../src/persistence/fixtures/save-v2.json', import.meta.url),
   'utf8',
 );
+
+// This spec is about other systems: booster card reveals are pre-seen.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('a schema 2 save loads, migrates to Phase 2 and plays', async ({ page }) => {
   const errors: string[] = [];

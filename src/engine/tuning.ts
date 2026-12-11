@@ -37,6 +37,12 @@ export const ECONOMY = {
    * after the first rushes the pack ladder and Refines bunch up. 0 in the first run.
    */
   prismPricePower: 4,
+  /**
+   * Booster cards: every completed set is one card, and each card multiplies all
+   * turret output (Dust and, through it, lode damage) by this, forever. Sets stay
+   * complete through Refine, so the cards do too (Dallas, 2026-12-11).
+   */
+  turretBoostPerSet: 10,
 };
 /**
  * Dust pack prices grow by this factor per pack of the same tier bought in the

@@ -39,6 +39,7 @@ export function batteryView(s: Readonly<GameState>, content: Content, m: Mods): 
     { id: 'fireRate', value: m.fireRateMult },
     { id: 'bolts', value: m.boltsPerShot },
     { id: 'crits', value: crits },
+    { id: 'boosters', value: m.turretBoost },
     {
       id: 'income',
       value: BASE_MINE_DUST_PER_S * m.incomeMult * collectionMultiplier(s, content),

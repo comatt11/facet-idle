@@ -590,7 +590,8 @@ export interface VolleyView {
 
 /** One factor of the lode-damage chain for the Battery sheet. */
 export interface DamageChainLink {
-  id: 'turrets' | 'seam' | 'fireRate' | 'bolts' | 'crits' | 'income' | 'volley' | 'ring';
+  id:
+    'turrets' | 'seam' | 'fireRate' | 'bolts' | 'crits' | 'boosters' | 'income' | 'volley' | 'ring';
   /** Count for 'turrets', a multiplier for the rest. */
   value: number;
 }

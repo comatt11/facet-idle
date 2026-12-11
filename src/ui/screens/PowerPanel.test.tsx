@@ -19,7 +19,7 @@ describe('PowerPanel', () => {
     const s = createInitialState({ now: 0, seed: 1 });
     s.run.mines = 1;
     const ids = powerRows(breakdown(s), s).map((r) => r.id);
-    expect(ids).toEqual(['turrets', 'seam', 'turretUpgrades', 'collection', 'renown']);
+    expect(ids).toEqual(['turrets', 'seam', 'turretUpgrades', 'boosters', 'collection', 'renown']);
   });
 
   it('late run: every source shows and rows link to their screens', () => {

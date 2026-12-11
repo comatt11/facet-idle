@@ -7,6 +7,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import type { GameState, IncomeBreakdown, IncomeFactorId } from '@facet/engine';
 import { ECONOMY, formatDuration, formatNumber, nextSeamAt, seamMultiplier } from '@facet/engine';
+import { BoosterStrip } from '../boosters/BoosterStrip';
 import { Panel } from '../components/Panel';
 import type { NavTarget } from '../screens';
 
@@ -34,6 +35,12 @@ export interface PowerRow {
 }
 
 const OVERCHARGE_UPGRADE = 'rich-veins';
+
+/** Cards owned, from the boosters factor (ECONOMY.turretBoostPerSet ^ cards). */
+const boosterCount = (factor: number): number =>
+  ECONOMY.turretBoostPerSet > 1
+    ? Math.round(Math.log(factor) / Math.log(ECONOMY.turretBoostPerSet))
+    : 0;
 const PRISM_LIGHT = 'prism-light';
 
 /** Rows in display order. Pure so the order and visibility rules are unit tested. */
@@ -83,6 +90,17 @@ export function powerRows(
       detail: 'Fire rate, bolts, crits',
       value: mult('turretUpgrades'),
       route: { screen: 'upgrades', segment: 'mining' },
+    },
+    {
+      id: 'boosters',
+      label: 'Booster cards',
+      detail:
+        boosterCount(at('boosters')) > 0
+          ? `${boosterCount(at('boosters'))} ${boosterCount(at('boosters')) === 1 ? 'card' : 'cards'}, x${ECONOMY.turretBoostPerSet} each`
+          : `Complete a set: x${ECONOMY.turretBoostPerSet} to all turrets`,
+      value: mult('boosters'),
+      route: { screen: 'collection', segment: 'sets' },
+      below: <BoosterStrip />,
     },
     {
       id: 'collection',
