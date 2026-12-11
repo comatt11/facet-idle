@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { skipBoosterReveals } from './boosters-helper';
 
 // Juice pass: collect flights, held-back counters, Mine tap feedback.
+
+// Packs bought or warped here can complete a set at random; its booster card
+// reveal would cover the screen. This spec is about other systems.
+test.beforeEach(({ page }) => skipBoosterReveals(page));
 
 test('opened Shards and new gems count up on the overlay as their flights land', async ({
   page,

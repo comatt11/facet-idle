@@ -23,7 +23,8 @@ Target platform: mid-range phones in portrait. 390x844 is the reference viewport
 npm run dev          # Vite dev server on the LAN (open on a phone)
 npm run check        # typecheck + lint + unit tests + build + size budget (what CI runs)
 npm run test         # Vitest
-npm run test:e2e     # Playwright smoke test (CHROME_PATH=/path/to/chrome to use a local browser)
+npm run test:e2e     # Playwright suite (CHROME_PATH=/path/to/chrome to use a local browser)
+npm run test:e2e:perf # frame-budget specs (titles tagged @perf), one at a time; see e2e/frame-budget.ts
 npm run balance      # score the economy against the design pacing table (3 seeds, 26 h)
 npm run balance -- --seeds 10 --hours 3   # first-hour guardrails (3 seeds are noise there)
 npm run balance -- --no-turret            # the player without Sockets, Marks and boss Volleys

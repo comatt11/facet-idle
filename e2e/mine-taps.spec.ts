@@ -34,10 +34,18 @@ async function expectMineTaps(page: Page, label: string) {
     for (const fy of [0.3, 0.5, 0.7]) points.push([b.x + b.width * fx, b.y + b.height * fy]);
   const blocked = await page.evaluate((pts) => {
     const mine = document.querySelector('[data-testid=mine-tap]')!;
-    return pts
-      .map(([x, y]) => document.elementFromPoint(x, y))
-      .filter((el) => el && !mine.contains(el) && !el.closest('.volley'))
-      .map((el) => `${el!.tagName}.${el!.className}`);
+    return (
+      pts
+        .map(([x, y]) => document.elementFromPoint(x, y))
+        // The Volley button sits on the stage by design; a Glint flying across it
+        // catches the tap, which is counted below.
+        .filter((el) => el && !mine.contains(el) && !el.closest('.volley, .glint'))
+        .map((el) => {
+          // SVG className is an object: read the attribute, and name the owner.
+          const owner = el!.closest('[data-testid]')?.getAttribute('data-testid') ?? '?';
+          return `${el!.tagName}.${el!.getAttribute('class') ?? ''} in ${owner}`;
+        })
+    );
   }, points);
   expect(blocked, `${label}: layers over the Mine`).toEqual([]);
   const before = await taps(page);

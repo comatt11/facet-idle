@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test('every engine event plays a sound from the debug panel', async ({ page }) => {
+  // 69 sequential taps, each awaited: about 10 s locally, more on a busy runner.
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
