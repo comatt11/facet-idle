@@ -1,83 +1,104 @@
 /**
- * Hardpoint turret types (Phase 2, expansion plan feature 11). Starting data
- * at the plan's numbers. Owned by the Emplacements engine package (Y1).
- * Marks (turret expansion): starting text and step at the turret plan's
- * numbers. Owned by the Armory engine package (T2).
+ * Hardpoint turret types. Schema 7 (hardpoint redesign): Gatling rebuilt, five
+ * new types replacing Lancer, Mortar, Prospector, Resonator and Prism Lance
+ * (LEGACY_EMPLACEMENT_IDS maps the old ids). Every type has a passive and an
+ * ult the player fires. Numbers are Mark I for one full-strength copy.
+ * Marks: each Mark past I adds perMark of the Mark I numbers; Mark III charges
+ * the ult 25% faster, Mark V upgrades the ult (engine MARK_TUNING).
  */
 import type { EmplacementDef } from './types';
 
+/** Ult charge time for every type (Dallas, 2026-12-11: about every 15 min). */
+const ULT_CHARGE_S = 15 * 60;
+
 export const EMPLACEMENTS_DEF: readonly EmplacementDef[] = [
-  {
-    id: 'lancer',
-    name: 'Lancer',
-    description: '+20% damage. x3 against bosses.',
-    unlock: { kind: 'start' },
-    effect: { kind: 'lancer', damage: 0.2, bossMult: 3 },
-    marks: {
-      perMark: 0.2,
-      iii: 'Its damage share ignores Armored.',
-      v: 'The boss multiplier also applies to the Colossus.',
-    },
-  },
   {
     id: 'gatling',
     name: 'Gatling',
-    description: 'Damage ramps +10% per second on one lode, up to +100%. Resets on break.',
+    description: 'x2 damage, spinning up to x4 over 20 s. Keeps its spin through breaks.',
     unlock: { kind: 'start' },
-    effect: { kind: 'gatling', rampPerS: 0.1, rampCap: 1 },
+    effect: { kind: 'gatling', mult: 2, spinMax: 4, spinS: 20 },
+    ult: {
+      name: 'Bullet Storm',
+      description: '15 s of x40 damage.',
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'bulletStorm', durationS: 15, damageMult: 40 },
+    },
     marks: {
-      perMark: 0.2,
-      iii: 'Keeps half its ramp through a break.',
-      v: 'Ramp builds twice as fast.',
+      perMark: 0.25,
+      iii: 'Bullet Storm charges 25% faster.',
+      v: 'Bullet Storm lasts 25 s.',
     },
   },
   {
-    id: 'mortar',
-    name: 'Mortar',
-    description: 'Overkill carries into the next lode. +50% damage to lodes under 25% HP.',
-    unlock: { kind: 'depthRecord', depth: 50 },
-    effect: { kind: 'mortar', lowHpBelow: 0.25, lowHpBonus: 0.5 },
-    marks: {
-      perMark: 0.2,
-      iii: 'The low-HP threshold rises to 35%.',
-      v: 'Each break chips the next lode for 10% of its HP.',
+    id: 'railgun',
+    name: 'Railgun',
+    description: "Every 4 s a slug removes 6% of the lode's max HP (2% on bosses).",
+    unlock: { kind: 'start' },
+    effect: { kind: 'railgun', hpShare: 0.06, bossHpShare: 0.02, periodS: 4 },
+    ult: {
+      name: 'Piercer',
+      description: 'Breaks the next 10 lodes at once. A boss loses 80% of its HP.',
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'piercer', depths: 10, bossHpShare: 0.8 },
     },
+    marks: { perMark: 0.25, iii: 'Piercer charges 25% faster.', v: 'Piercer breaks 15 lodes.' },
   },
   {
-    id: 'prospector',
-    name: 'Prospector',
-    description:
-      'No damage. Lode Shards x2. Rich and Shardbearing lodes +5 points, Geode lodes +2.',
+    id: 'orbital',
+    name: 'Orbital',
+    description: 'x3 damage to bosses. Overkill carries into the next lode.',
+    unlock: { kind: 'depthRecord', depth: 100 },
+    effect: { kind: 'orbital', bossMult: 3 },
+    ult: {
+      name: 'Starfall',
+      description:
+        'Wins a boss fight outright, or breaks a lode for x3 drops. The Colossus loses 20%.',
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'starfall', dropMult: 3, colossusHpShare: 0.2 },
+    },
+    marks: { perMark: 0.25, iii: 'Starfall charges 25% faster.', v: 'The Colossus loses 35%.' },
+  },
+  {
+    id: 'smelter',
+    name: 'Smelter',
+    description: 'Lode Dust x3. Lode Shards x2.',
     unlock: { kind: 'trophies', count: 15 },
-    effect: {
-      kind: 'prospector',
-      shardMult: 2,
-      traitWeightBonus: { rich: 0.05, shardbearing: 0.05, geode: 0.02 },
+    effect: { kind: 'smelter', dustMult: 3, shardMult: 2 },
+    ult: {
+      name: 'Gold Rush',
+      description: 'For 60 s every lode pays x10 Dust and Shards, with a 25% pack chance.',
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'goldRush', durationS: 60, rewardMult: 10, packChance: 0.25 },
     },
-    marks: {
-      perMark: 0.2,
-      iii: 'Geode packs are the best unlocked tier.',
-      v: 'Geode packs arrive sealed.',
-    },
+    marks: { perMark: 0.25, iii: 'Gold Rush charges 25% faster.', v: 'Gold Rush lasts 90 s.' },
   },
   {
-    id: 'resonator',
-    name: 'Resonator',
-    description: 'No damage. Both neighbours get +50% effect.',
+    id: 'beacon',
+    name: 'Beacon',
+    description: 'No damage. Both neighbours get +50% effect and charge their ults 50% faster.',
     unlock: { kind: 'refines', count: 3 },
-    effect: { kind: 'resonator', neighbourBonus: 0.5 },
-    marks: {
-      perMark: 0.15,
-      iii: 'Also boosts slots two away at half strength.',
-      v: 'A boosted turret ignores the copy penalty.',
+    effect: { kind: 'beacon', neighbourBonus: 0.5, chargeBonus: 0.5 },
+    ult: {
+      name: 'Overdrive',
+      description: "Fills half of every other hardpoint's ult.",
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'overdrive', fill: 0.5 },
     },
+    marks: { perMark: 0.25, iii: 'Overdrive charges 25% faster.', v: 'Overdrive fills them all.' },
   },
   {
-    id: 'prism-lance',
-    name: 'Prism Lance',
-    description: 'Each crit adds +2% crit damage for 10 s, stacking 25 times.',
-    unlock: { kind: 'depthAndPrisms', depth: 100, prisms: 6 },
-    effect: { kind: 'prismLance', critDamagePerStack: 0.02, stackS: 10, maxStacks: 25 },
-    marks: { perMark: 0.2, iii: 'Stacks last 20 s.', v: 'Up to 40 stacks.' },
+    id: 'tesla',
+    name: 'Tesla Coil',
+    description: '+1% damage for every turret this run.',
+    unlock: { kind: 'depthAndPrisms', depth: 150, prisms: 6 },
+    effect: { kind: 'tesla', perTurret: 0.01 },
+    ult: {
+      name: 'Storm Cage',
+      description: 'For 25 s the boss timer stops and damage is x12.',
+      chargeS: ULT_CHARGE_S,
+      effect: { kind: 'stormCage', durationS: 25, damageMult: 12 },
+    },
+    marks: { perMark: 0.25, iii: 'Storm Cage charges 25% faster.', v: 'Storm Cage deals x20.' },
   },
 ];

@@ -29,9 +29,11 @@ import type {
  * 3: Phase 2 (emplacements, battery, Colossus, automation settings, bestRunDust).
  * 4: Turret expansion (sockets, armory, run.vein -> run.volley, Auto-Volley setting).
  * 5: Elemental Realms (realm, run.rules, 'elemental' pack tier, Auto-Refine settings, 3 Stats counters).
+ * 6: Realm integration (realm.bossWins, cycleScoreBase rebase).
+ * 7: Hardpoint redesign (new type ids, depth-opened slots, ults; battery fields replaced).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -131,6 +133,8 @@ export const PACK_SOURCES = [
   'attune',
   /** Elemental Realms: a ripe Seed (Growth). */
   'seed',
+  /** Hardpoint redesign: a Gold Rush ult drop. */
+  'ult',
   'debug',
 ] as const;
 export type PackSource = (typeof PACK_SOURCES)[number];
@@ -194,8 +198,8 @@ export interface Records {
 
 /**
  * Hardpoint ring (Phase 2). The loadout is the player's pick per slot and is
- * kept across Refines; a slot only fires once it is open this run
- * (HARDPOINT_OPEN_AT). Persists through Refine.
+ * kept across Refines; a slot only fires once the run reaches its depth
+ * (HARDPOINT_OPEN_DEPTH, schema 7). Persists through Refine.
  */
 export interface EmplacementsState {
   /** HARDPOINT_COUNT entries. null = empty slot. */
@@ -204,19 +208,27 @@ export interface EmplacementsState {
   unlocked: EmplacementTypeId[];
 }
 
-/** Per-run emplacement state that changes while turrets fire. Resets on Refine. */
+/**
+ * Per-run hardpoint state that changes while turrets fire. Resets on Refine.
+ * Schema 7 (hardpoint redesign) replaced the Gatling ramp and Prism Lance
+ * stacks with the Gatling spin, the Railgun timer and the ults.
+ */
 export interface BatteryState {
-  /** Seconds the Gatling has been ramping on the current lode. */
-  gatlingRampS: number;
-  /** stats.lodesBroken when the ramp started; a different value means the lode broke. */
-  gatlingLode: number;
-  /** Prism Lance crit stacks (0..maxStacks). */
-  lanceStacks: number;
-  /** Seconds until the stacks expire. */
-  lanceLeftS: number;
+  /** Seconds the Gatling has been spinning (0..spinS). Kept through breaks; a failed boss resets it. */
+  gatlingSpinS: number;
+  /** Seconds until the next Railgun slug. */
+  railgunInS: number;
+  /** Ult charge per slot, 0..1 (one entry per hardpoint). 1 = ready. */
+  ultCharge: number[];
+  /** The type each ultCharge belongs to; a different type in the slot restarts it. */
+  ultTypes: (EmplacementTypeId | null)[];
+  /** Seconds left of each timed ult firing now (Bullet Storm, Gold Rush, Storm Cage). */
+  ultLeftS: Partial<Record<EmplacementTypeId, number>>;
+  /** Hardpoints open at the last tick (hardpoint.open fires when this grows). */
+  openSeen: number;
   /**
    * Veterancy: lodes broken this run per slot while its current type stood
-   * there (HARDPOINT_COUNT entries). Optional: older saves start at zero.
+   * there (one entry per hardpoint). Optional: older saves start at zero.
    */
   vetLodes?: number[];
   /** The type each vetLodes count belongs to; a different type restarts that slot. */
@@ -616,14 +628,14 @@ export interface BulkOpen {
 /** Derived.emplacements: one ring slot. */
 export interface HardpointView {
   slot: number;
-  /** Open this run (turrets owned >= opensAt). */
+  /** Open this run (run depth >= opensAt). */
   open: boolean;
-  /** Turrets owned at which this slot opens. */
+  /** Run depth at which this slot opens (schema 7; was turrets owned). */
   opensAt: number;
   type: EmplacementTypeId | null;
-  /** Effective strength: copy strength x Resonator boosts. 0 when closed or empty. */
+  /** Effective strength: copy strength x Beacon boosts. 0 when closed or empty. */
   strength: number;
-  /** Slots whose Resonator boosts this one. */
+  /** Slots whose Beacon boosts this one. */
   boostedBy: number[];
   /** Veterancy chevrons earned this run (0..VETERANCY.thresholds.length). */
   chevrons: number;
@@ -631,6 +643,19 @@ export interface HardpointView {
   vetLodes: number;
   /** Lodes needed for the next chevron; null at the cap or when empty. */
   nextChevronAt: number | null;
+  /** Ult charge 0..1 (0 when closed or empty). */
+  ultCharge: number;
+  /** The ult can be fired now (open, manned, charge 1). */
+  ultReady: boolean;
+  /** Seconds to a full charge at the current rate; 0 when ready, null when closed or empty. */
+  ultInS: number | null;
+}
+
+/** A timed ult firing now. */
+export interface ActiveUltView {
+  type: EmplacementTypeId;
+  leftS: number;
+  durationS: number;
 }
 
 /** Derived.emplacements: the hardpoint ring for the Mine screen and the picker. */
@@ -640,9 +665,12 @@ export interface EmplacementView {
   unlocked: EmplacementTypeId[];
   /** Types not yet unlocked: progress 0..1 toward the unlock; buyable = a Prism unlock can be bought now. */
   locked: { id: EmplacementTypeId; progress: number; buyable: boolean }[];
-  /** Live Gatling bonus (0..rampCap x strength) and Prism Lance stacks, for the HUD. */
-  gatlingBonus: number;
-  lanceStacks: number;
+  /** Live Gatling multiplier on lode damage (1 = none). */
+  gatlingMult: number;
+  /** Seconds to the next Railgun slug; null without a Railgun. */
+  railgunInS: number | null;
+  /** Timed ults firing now. */
+  activeUlts: ActiveUltView[];
 }
 
 /** Derived.colossus: the second HP bar on the Mine screen. */

@@ -28,7 +28,7 @@ test('lab ring: the stage has no hardpoint tap spots; the strip places a turret'
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/?debug&lab=emplacements&ring=lancer,-,-,-&open=3&unlocked=start');
+  await page.goto('/?debug&lab=emplacements&ring=railgun,-,-,-&open=3&unlocked=start');
   const ring = page.getByTestId('hp-ring');
   await expect(ring).toHaveAttribute('data-open', '3');
   // The lode HUD (and its family-layer line) appears after the first engine
@@ -50,27 +50,27 @@ test('lab ring: the stage has no hardpoint tap spots; the strip places a turret'
   // Placing happens from the Hardpoints strip.
   await page.getByTestId('hp-slot-1').tap();
   await expect(page.getByTestId('hp-picker')).toBeVisible();
-  await expect(page.getByTestId('hp-row-mortar')).toContainText('Reach depth 50');
+  await expect(page.getByTestId('hp-row-orbital')).toContainText('Reach depth 100');
   await page.getByTestId('hp-place-gatling').tap();
   await expect(page.getByTestId('hp-picker')).toBeHidden();
-  await expect(ring).toHaveAttribute('data-loadout', 'lancer,gatling,-,-,-,-');
+  await expect(ring).toHaveAttribute('data-loadout', 'railgun,gatling,-,-,-,-');
   await page.getByTestId('hp-lab-open').tap();
   await expect(ring).toHaveAttribute('data-open', '4');
   await page.waitForTimeout(1200);
   expect(errors).toEqual([]);
 });
 
-test('strip slots are 44 px targets; locked Prism Lance buys with Prisms', async ({ page }) => {
-  await page.goto('/?debug&lab=emplacements&ring=mixed&open=6&depth=120&prisms=8');
+test('strip slots are 44 px targets; locked Tesla Coil buys with Prisms', async ({ page }) => {
+  await page.goto('/?debug&lab=emplacements&ring=mixed&open=6&depth=150&prisms=8');
   for (let i = 0; i < 6; i++) {
     const b = (await page.getByTestId(`hp-slot-${i}`).boundingBox())!;
     expect(b.width).toBeGreaterThanOrEqual(44);
     expect(b.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByTestId('hp-slot-5').tap();
-  const buy = page.getByTestId('hp-unlock-prism-lance');
+  const buy = page.getByTestId('hp-unlock-tesla');
   await expect(buy).toBeEnabled();
   await buy.tap();
-  await expect(page.getByTestId('hp-place-prism-lance')).toBeVisible();
-  await expect(page.getByTestId('hp-row-prism-lance')).toContainText('Placed here');
+  await expect(page.getByTestId('hp-place-tesla')).toBeVisible();
+  await expect(page.getByTestId('hp-row-tesla')).toContainText('Placed here');
 });

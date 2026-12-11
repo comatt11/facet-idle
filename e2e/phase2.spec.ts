@@ -22,7 +22,8 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
   await page.goto('/?debug');
   await expect(page.getByTestId('lode')).toBeVisible();
 
-  // ~15 minutes of play with the ring filled as slots open (Gatling, Lancer).
+  // ~15 minutes of play, then a jump to depth 151 (slots open every 50 depths of the
+  // run) with the ring filled as slots open (Gatling, Railgun).
   const run = await page.evaluate(() => {
     const f = window.__facet!;
     const a = f.actions;
@@ -34,7 +35,7 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
         return false;
       }
     };
-    const ring = ['gatling', 'lancer', 'gatling', 'lancer', 'lancer', 'gatling'] as const;
+    const ring = ['gatling', 'railgun', 'gatling', 'railgun', 'railgun', 'gatling'] as const;
     for (let minute = 0; minute < 15; minute++) {
       for (let i = 0; i < 30; i++) a.tap();
       a.debug.warp(60);
@@ -49,7 +50,14 @@ test('Phase 2 systems work together in one session', async ({ page }) => {
       if (f.state.value.packQueue.length > 0) a.openPacks(f.state.value.packQueue.length);
       if (f.state.value.choices.length > 0) tryDo(() => a.chooseGem(0, 0));
     }
-    // Let the Gatling ramp on the current lode.
+    // Hardpoints open by run depth (schema 7): jump the run to depth 151, then fill.
+    const st = structuredClone(f.state.value);
+    st.run.lode = { ...st.run.lode, depth: 151, boss: null, farming: false };
+    // Test-only: the store exposes state read-only; the signal underneath is writable.
+    (f.state as unknown as { value: typeof st }).value = st;
+    const open = f.derived.emplacements.value.openCount;
+    for (let slot = 0; slot < open; slot++) tryDo(() => a.setHardpoint(slot, ring[slot]!));
+    // Let the Gatling spin up.
     a.debug.warp(1);
     const v = f.derived.emplacements.value;
     return {

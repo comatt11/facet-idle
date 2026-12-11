@@ -29,15 +29,15 @@ test('Armory, Sockets and Volley work together on one save and persist', async (
   await collect.tap();
   await expect(page.getByTestId('lode-layer')).toBeVisible();
 
-  // Armory: buy Lancer Mark II on the Mine's ring.
+  // Armory: buy Railgun Mark II on the Mine's ring.
   await page.evaluate(() => window.__facet!.actions.debug.grant('shards', 5_000));
   const armory = page.getByTestId('armory-open');
   await armory.scrollIntoViewIfNeeded();
   await armory.tap();
-  await page.getByTestId('armory-buy-lancer').tap();
-  await expect(page.getByTestId('armory-mark-lancer')).toHaveText('Mark II');
+  await page.getByTestId('armory-buy-railgun').tap();
+  await expect(page.getByTestId('armory-mark-railgun')).toHaveText('Mark II');
   await page.getByTestId('armory-close').tap();
-  expect(await page.evaluate(() => window.__facet!.state.value.armory.marks.lancer)).toBe(2);
+  expect(await page.evaluate(() => window.__facet!.state.value.armory.marks.railgun)).toBe(2);
 
   // Sockets: the best owned Storm gem goes in socket 1 and raises lode damage.
   const before = await page.evaluate(() => window.__facet!.derived.battery.value.sockets[0]!);
@@ -83,7 +83,7 @@ test('Armory, Sockets and Volley work together on one save and persist', async (
   const after = await page.evaluate(() => {
     const s = window.__facet!.state.value;
     return {
-      mark: s.armory.marks.lancer,
+      mark: s.armory.marks.railgun,
       gem: s.sockets.gems[0],
       auto: s.settings.automation.volley,
     };

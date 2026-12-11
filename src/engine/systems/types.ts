@@ -100,6 +100,8 @@ export type ActionEvent =
   | { type: 'setSocket'; slot: number; gemId: GemId | null }
   | { type: 'buyMark'; emplacement: EmplacementTypeId; mark: number }
   | { type: 'fireVolley' }
+  // Hardpoint redesign
+  | { type: 'fireUlt'; slot: number; emplacement: EmplacementTypeId }
   // Elemental Realms
   | { type: 'buyEssencePerk'; id: EssencePerkId }
   | { type: 'collectSeeds'; packs: QueuedPack[] };

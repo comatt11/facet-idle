@@ -94,7 +94,7 @@ export function TypeIcon({
           ))}
         </g>
       )}
-      {type === 'resonator' && (
+      {type === 'beacon' && (
         <circle
           cx={look.base.pivot.x}
           cy={look.base.pivot.y}

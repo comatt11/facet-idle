@@ -67,7 +67,7 @@ describe('schema 5 state and stubs', () => {
   it('a fresh save is on the surface with nothing unlocked', () => {
     const s = createInitialState({ now: T0 });
     expect(s.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(6);
+    expect(SCHEMA_VERSION).toBe(7);
     expect(s.realm).toMatchObject({ current: null, attunes: 0, essence: 0, unlocked: false });
     expect(s.run.rules).toEqual({ burnStacks: 0, burnDps: 0, carry: 0 });
     expect(s.pity.elemental).toBe(0);

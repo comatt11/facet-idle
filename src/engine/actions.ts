@@ -99,6 +99,11 @@ export interface GameActions {
   buyMark(type: EmplacementTypeId): void;
   /** Fire one banked Volley charge by hand (Auto-Volley off). (T3) */
   fireVolley(): void;
+  /**
+   * Fire the ult of hardpoint `slot` (open, manned, fully charged). Hardpoint
+   * redesign, schema 7. Throws ActionError locked / not-available.
+   */
+  fireUlt(slot: number): void;
   // Elemental Realms ---------------------------------------------------------
   /**
    * Second prestige: reset the run, Prisms and Prism perks, grant Essence, move to

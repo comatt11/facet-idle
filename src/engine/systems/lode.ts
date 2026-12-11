@@ -430,7 +430,8 @@ function startFarming(s: GameState, content: Content): void {
  * Dust a broken lode's core pays: coreFraction of its HP, divided by the Phase 2
  * damage mods on it (Y7). Emplacements break lodes faster, but a core is still
  * worth the same seconds of turret Dust; without this, ring damage turns into
- * Dust income and the damage -> depth -> Dust loop runs away.
+ * Dust income and the damage -> depth -> Dust loop runs away. Mods.damage.coreDustMult
+ * (Smelter, Gold Rush) is a deliberate Dust multiplier on top (Dallas, 2026-12-11).
  */
 export function coreDust(
   lode: Readonly<LodeState>,
@@ -438,7 +439,10 @@ export function coreDust(
   m: Mods,
   volley = false,
 ): number {
-  return (lode.maxHp * trait.coreFraction) / Math.max(1, damageModsFactor(lode, m, volley));
+  return (
+    ((lode.maxHp * trait.coreFraction) / Math.max(1, damageModsFactor(lode, m, volley))) *
+    m.damage.coreDustMult
+  );
 }
 
 interface BreakPayout {

@@ -232,6 +232,75 @@ export const migrateV5toV6 = (raw: Raw): Raw => {
   return out;
 };
 
+/** Schema 6 hardpoint type ids and the schema 7 type each became (content LEGACY_EMPLACEMENT_IDS). */
+const V6_TYPE_IDS: Readonly<Record<string, string>> = {
+  lancer: 'railgun',
+  gatling: 'gatling',
+  mortar: 'orbital',
+  prospector: 'smelter',
+  resonator: 'beacon',
+  'prism-lance': 'tesla',
+};
+const V7_TYPES = ['gatling', 'railgun', 'orbital', 'smelter', 'beacon', 'tesla'] as const;
+/** Run depths at which schema 7 hardpoints open (6 slots, then the Seventh Hardpoint perk's). */
+const V7_OPEN_DEPTH = [50, 100, 150, 200, 250, 300, 350];
+
+/** A schema 6 hardpoint type id as its schema 7 id; null for anything else. */
+const newTypeId = (x: unknown): string | null =>
+  typeof x === 'string' && Object.hasOwn(V6_TYPE_IDS, x) ? V6_TYPE_IDS[x]! : null;
+
+/**
+ * 6 -> 7 (hardpoint redesign). Every old type becomes the new type in its row
+ * (LEGACY_EMPLACEMENT_IDS): loadout slots keep their position, unlocks and
+ * Armory Marks move with the type. Slots now open by run depth, so the battery
+ * is rebuilt: Gatling spin, Railgun timer and ult charges start at zero,
+ * veterancy counts carry by slot, openSeen matches the run's depth so no
+ * hardpoint.open fires for slots already open.
+ */
+export const migrateV6toV7 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  const emp = isObj(raw.emplacements) ? raw.emplacements : null;
+  const loadout: (string | null)[] = Array.isArray(emp?.loadout) ? emp.loadout.map(newTypeId) : [];
+  if (emp) {
+    const unlocked: string[] = ['gatling', 'railgun'];
+    if (Array.isArray(emp.unlocked))
+      for (const x of emp.unlocked) {
+        const id = newTypeId(x);
+        if (id && !unlocked.includes(id)) unlocked.push(id);
+      }
+    out.emplacements = { ...emp, loadout, unlocked };
+  }
+  if (isObj(raw.armory) && isObj(raw.armory.marks)) {
+    const old = raw.armory.marks;
+    const marks: Record<string, number> = Object.fromEntries(V7_TYPES.map((t) => [t, 1]));
+    for (const [k, v] of Object.entries(old)) {
+      const id = newTypeId(k);
+      if (id && typeof v === 'number' && Number.isInteger(v)) marks[id] = Math.max(marks[id]!, v);
+    }
+    out.armory = { ...raw.armory, marks };
+  }
+  if (isObj(raw.run)) {
+    const run: Raw = { ...raw.run };
+    const bat = isObj(run.battery) ? run.battery : {};
+    const depth = isObj(run.lode) && typeof run.lode.depth === 'number' ? run.lode.depth : 0;
+    const opensAt = V7_OPEN_DEPTH.slice(0, Math.max(6, loadout.length));
+    const battery: Raw = {
+      gatlingSpinS: 0,
+      railgunInS: 0,
+      ultCharge: [],
+      ultTypes: [],
+      ultLeftS: {},
+      openSeen: opensAt.filter((d) => depth >= d).length,
+    };
+    if (Array.isArray(bat.vetLodes)) battery.vetLodes = bat.vetLodes;
+    if (Array.isArray(bat.vetTypes)) battery.vetTypes = bat.vetTypes.map(newTypeId);
+    if (typeof bat.vetBroken === 'number') battery.vetBroken = bat.vetBroken;
+    run.battery = battery;
+    out.run = run;
+  }
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
@@ -239,6 +308,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 3, to: 4, migrate: migrateV3toV4 },
   { from: 4, to: 5, migrate: migrateV4toV5 },
   { from: 5, to: 6, migrate: migrateV5toV6 },
+  { from: 6, to: 7, migrate: migrateV6toV7 },
 ];
 
 export type MigrateResult =

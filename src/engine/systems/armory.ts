@@ -12,10 +12,9 @@
  * and colossus.ts at its neutral default.
  *
  * T2: buyMark (Shards, mark.bought, Mark III sealed pack and Mark V Key,
- * stats.marksBought). The Mark-scaled effect and the behaviour flags of a type
- * are computed here (markedEffect, markBehaviours) and applied by
- * systems/emplacements.ts, which owns the ring maths. Every behaviour flag is
- * off at Mark I and markScale(1) is 1, so a Mark I ring matches schema 3.
+ * stats.marksBought). The Mark-scaled passive and ult of a type are computed
+ * here (markedEffect, markedUlt) and applied by systems/emplacements.ts, which
+ * owns the ring maths. markScale(1) is 1, so Mark I is the content's numbers.
  */
 import type {
   Content,
@@ -23,6 +22,8 @@ import type {
   EmplacementEffect,
   EmplacementTypeId,
   SealId,
+  UltDef,
+  UltEffect,
 } from '@facet/content';
 import { EMPLACEMENT_TYPES, SURFACE_FAMILIES, MARK_COSTS, MARK_MAX } from '@facet/content';
 import { ActionError } from '../errors';
@@ -42,105 +43,107 @@ export const markCost = (mark: number): number | null =>
 export const MARK_BEHAVIOUR_III = 3;
 export const MARK_BEHAVIOUR_V = 5;
 
-/** Behaviour numbers (plan: Armory table). */
+/** Mark III / V numbers (hardpoint redesign, schema 7). */
 export const MARK_TUNING = {
-  /** Gatling III: share of the ramp kept through a break. */
-  gatlingKeep: 0.5,
-  /** Gatling V: ramp speed multiplier. */
-  gatlingSpeed: 2,
-  /** Mortar III: low-HP threshold. */
-  mortarLowHpBelow: 0.35,
-  /** Mortar V: share of the next lode's HP chipped on a break. */
-  mortarChip: 0.1,
-  /** Resonator III: strength of the boost to slots two away (x the neighbour bonus). */
-  resonatorFarShare: 0.5,
-  /** Prism Lance III: stack duration (s). */
-  lanceStackS: 20,
-  /** Prism Lance V: stack cap. */
-  lanceMaxStacks: 40,
+  /** Mark III: ult charge time multiplier (25% faster). */
+  chargeMult: 0.75,
+  /** Gatling V: Bullet Storm duration (s). */
+  bulletStormS: 25,
+  /** Railgun V: Piercer depths. */
+  piercerDepths: 15,
+  /** Orbital V: Starfall share of the Colossus's max HP. */
+  starfallColossus: 0.35,
+  /** Smelter V: Gold Rush duration (s). */
+  goldRushS: 90,
+  /** Beacon V: Overdrive fill. */
+  overdriveFill: 1,
+  /** Tesla Coil V: Storm Cage damage multiplier before Mark scaling. */
+  stormCageMult: 20,
 } as const;
 
 /** Multiplier on a type's Mark I numbers: 1 + perMark x (mark - 1). Mark V at 0.25 = 2. */
 export const markScale = (def: EmplacementDef, mark: number): number =>
   1 + def.marks.perMark * (Math.min(MARK_MAX, Math.max(1, mark)) - 1);
 
+/** A multiplier whose bonus part scales: x3 at k 2 = x5. */
+const scaleMult = (mult: number, k: number): number => 1 + (mult - 1) * k;
+
 /**
- * A type's effect at a Mark: every Mark I number scaled by markScale, then the
- * Mark III / V numbers that replace one (Mortar threshold, Lance duration and
- * cap). Multipliers scale their bonus part (Lancer x3 boss -> 1 + 2 x scale).
- * Rates and durations that a behaviour owns are not scaled.
+ * A type's passive at a Mark: every bonus part of the Mark I numbers scaled by
+ * markScale. Periods and spin-up times are not scaled.
  */
 export function markedEffect(def: EmplacementDef, mark: number): EmplacementEffect {
   const k = markScale(def, mark);
-  const iii = mark >= MARK_BEHAVIOUR_III;
-  const v = mark >= MARK_BEHAVIOUR_V;
   const e = def.effect;
   switch (e.kind) {
-    case 'lancer':
-      return { ...e, damage: e.damage * k, bossMult: 1 + (e.bossMult - 1) * k };
     case 'gatling':
-      return {
-        ...e,
-        rampPerS: e.rampPerS * (v ? MARK_TUNING.gatlingSpeed : 1),
-        rampCap: e.rampCap * k,
-      };
-    case 'mortar':
-      return {
-        ...e,
-        lowHpBelow: iii ? Math.max(e.lowHpBelow, MARK_TUNING.mortarLowHpBelow) : e.lowHpBelow,
-        lowHpBonus: e.lowHpBonus * k,
-      };
-    case 'prospector': {
-      const traitWeightBonus: typeof e.traitWeightBonus = {};
-      for (const [t, w] of Object.entries(e.traitWeightBonus))
-        (traitWeightBonus as Record<string, number>)[t] = (w ?? 0) * k;
-      return { ...e, shardMult: 1 + (e.shardMult - 1) * k, traitWeightBonus };
-    }
-    case 'resonator':
-      return { ...e, neighbourBonus: e.neighbourBonus * k };
-    case 'prismLance':
-      return {
-        ...e,
-        critDamagePerStack: e.critDamagePerStack * k,
-        stackS: iii ? Math.max(e.stackS, MARK_TUNING.lanceStackS) : e.stackS,
-        maxStacks: v ? Math.max(e.maxStacks, MARK_TUNING.lanceMaxStacks) : e.maxStacks,
-      };
+      return { ...e, mult: scaleMult(e.mult, k), spinMax: scaleMult(e.spinMax, k) };
+    case 'railgun':
+      return { ...e, hpShare: e.hpShare * k, bossHpShare: e.bossHpShare * k };
+    case 'orbital':
+      return { ...e, bossMult: scaleMult(e.bossMult, k) };
+    case 'smelter':
+      return { ...e, dustMult: scaleMult(e.dustMult, k), shardMult: scaleMult(e.shardMult, k) };
+    case 'beacon':
+      return { ...e, neighbourBonus: e.neighbourBonus * k, chargeBonus: e.chargeBonus * k };
+    case 'tesla':
+      return { ...e, perTurret: e.perTurret * k };
   }
 }
 
-/** Behaviours that are flags rather than numbers. All false at Mark I and II. */
-export interface MarkBehaviours {
-  /** Lancer III: its damage share ignores Armored. */
-  lancerPierce: boolean;
-  /** Lancer V: the boss multiplier also applies to the Colossus. */
-  lancerColossus: boolean;
-  /** Gatling III: share of the ramp kept through a break (0 = reset). */
-  gatlingKeep: number;
-  /** Mortar V: share of the next lode's HP chipped on a break. */
-  mortarChip: number;
-  /** Prospector III: Geode packs are the best unlocked tier. */
-  geodeBestTier: boolean;
-  /** Prospector V: Geode packs arrive sealed. */
-  geodeSealed: boolean;
-  /** Resonator III: share of the bonus given to slots two away (0 = none). */
-  resonatorFar: number;
-  /** Resonator V: a turret it boosts ignores the copy penalty. */
-  resonatorNoCopyPenalty: boolean;
-}
-
-export function markBehaviours(type: EmplacementTypeId, mark: number): MarkBehaviours {
+/**
+ * A type's ult at a Mark: Mark III charges it 25% faster, Mark V applies the
+ * type's upgrade (MARK_TUNING), and multipliers scale with markScale.
+ */
+export function markedUlt(def: EmplacementDef, mark: number): UltDef {
+  const k = markScale(def, mark);
   const iii = mark >= MARK_BEHAVIOUR_III;
   const v = mark >= MARK_BEHAVIOUR_V;
-  return {
-    lancerPierce: type === 'lancer' && iii,
-    lancerColossus: type === 'lancer' && v,
-    gatlingKeep: type === 'gatling' && iii ? MARK_TUNING.gatlingKeep : 0,
-    mortarChip: type === 'mortar' && v ? MARK_TUNING.mortarChip : 0,
-    geodeBestTier: type === 'prospector' && iii,
-    geodeSealed: type === 'prospector' && v,
-    resonatorFar: type === 'resonator' && iii ? MARK_TUNING.resonatorFarShare : 0,
-    resonatorNoCopyPenalty: type === 'resonator' && v,
-  };
+  const u = def.ult;
+  const chargeS = u.chargeS * (iii ? MARK_TUNING.chargeMult : 1);
+  const e = u.effect;
+  let effect: UltEffect;
+  switch (e.kind) {
+    case 'bulletStorm':
+      effect = {
+        ...e,
+        damageMult: scaleMult(e.damageMult, k),
+        durationS: v ? Math.max(e.durationS, MARK_TUNING.bulletStormS) : e.durationS,
+      };
+      break;
+    case 'piercer':
+      effect = { ...e, depths: v ? Math.max(e.depths, MARK_TUNING.piercerDepths) : e.depths };
+      break;
+    case 'starfall':
+      effect = {
+        ...e,
+        dropMult: scaleMult(e.dropMult, k),
+        colossusHpShare: v
+          ? Math.max(e.colossusHpShare, MARK_TUNING.starfallColossus)
+          : e.colossusHpShare,
+      };
+      break;
+    case 'goldRush':
+      effect = {
+        ...e,
+        rewardMult: scaleMult(e.rewardMult, k),
+        durationS: v ? Math.max(e.durationS, MARK_TUNING.goldRushS) : e.durationS,
+      };
+      break;
+    case 'overdrive':
+      effect = { ...e, fill: v ? Math.max(e.fill, MARK_TUNING.overdriveFill) : e.fill };
+      break;
+    case 'stormCage':
+      effect = {
+        ...e,
+        damageMult: scaleMult(
+          v ? Math.max(e.damageMult, MARK_TUNING.stormCageMult) : e.damageMult,
+          k,
+        ),
+      };
+      break;
+  }
+  return { ...u, chargeS, effect };
 }
 
 /** Derived.armory. */

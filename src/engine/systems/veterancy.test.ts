@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EmplacementTypeId } from '@facet/content';
-import { CONTENT, HARDPOINT_OPEN_AT } from '@facet/content';
+import { CONTENT, HARDPOINT_OPEN_DEPTH } from '@facet/content';
 import { computeMods } from '../mods';
 import { freshBattery, createInitialState } from '../state';
 import type { GameState } from '../types';
@@ -13,18 +13,12 @@ import {
 } from './emplacements';
 
 const T0 = 1_700_000_000_000;
-const ALL: EmplacementTypeId[] = [
-  'lancer',
-  'gatling',
-  'mortar',
-  'prospector',
-  'resonator',
-  'prism-lance',
-];
+const ALL: EmplacementTypeId[] = ['railgun', 'gatling', 'orbital', 'smelter', 'beacon', 'tesla'];
 
-function ring(loadout: (EmplacementTypeId | null)[], mines = 30): GameState {
+function ring(loadout: (EmplacementTypeId | null)[], depth = 300): GameState {
   const s = createInitialState({ now: T0, seed: 3 });
-  s.run.mines = mines;
+  s.run.mines = 30;
+  s.run.lode.depth = depth;
   const l = [...loadout];
   while (l.length < 6) l.push(null);
   s.emplacements = { loadout: l, unlocked: [...ALL] };
@@ -48,7 +42,7 @@ describe('hardpoint veterancy', () => {
 
   it('counts lodes broken only in open, manned slots', () => {
     // Two slots open: slot 2 holds a type but is closed.
-    const s = ring(['lancer', null, 'mortar'], HARDPOINT_OPEN_AT[1]);
+    const s = ring(['railgun', null, 'orbital'], HARDPOINT_OPEN_DEPTH[1]);
     tickVeterancy(s);
     breakLodes(s, 20);
     const v = emplacementView(s, CONTENT, computeMods(s, CONTENT));
@@ -60,10 +54,10 @@ describe('hardpoint veterancy', () => {
   });
 
   it('swapping the type restarts the slot; keeping it does not', () => {
-    const s = ring(['lancer', 'gatling']);
+    const s = ring(['railgun', 'gatling']);
     tickVeterancy(s);
     breakLodes(s, 50);
-    s.emplacements = { ...s.emplacements, loadout: ['mortar', 'gatling', null, null, null, null] };
+    s.emplacements = { ...s.emplacements, loadout: ['orbital', 'gatling', null, null, null, null] };
     breakLodes(s, 5);
     const v = emplacementView(s, CONTENT, computeMods(s, CONTENT));
     expect(v.hardpoints[0]!.vetLodes).toBe(5);
@@ -71,7 +65,7 @@ describe('hardpoint veterancy', () => {
   });
 
   it('each chevron on the ring adds damage; a fresh run has none', () => {
-    const s = ring(['lancer', 'gatling']);
+    const s = ring(['railgun', 'gatling']);
     const base = computeMods(s, CONTENT).damage.mult;
     tickVeterancy(s);
     breakLodes(s, VETERANCY.thresholds[1]!);
@@ -83,7 +77,7 @@ describe('hardpoint veterancy', () => {
   });
 
   it('a save without veterancy fields starts at zero, the first tick counts nothing', () => {
-    const s = ring(['lancer']);
+    const s = ring(['railgun']);
     s.stats.lodesBroken = 400;
     expect(ringChevrons(s)).toBe(0);
     tickVeterancy(s);

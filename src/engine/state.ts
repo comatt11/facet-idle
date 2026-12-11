@@ -57,15 +57,17 @@ export const freshRecords = (): Records => ({ bestDepth: 0, bossDepths: [], best
 /** Phase 2: an empty ring with the start types unlocked. */
 export const freshEmplacements = (): EmplacementsState => ({
   loadout: Array.from({ length: HARDPOINT_COUNT }, () => null),
-  unlocked: ['lancer', 'gatling'],
+  unlocked: ['gatling', 'railgun'],
 });
 
 /** Phase 2: per-run battery state. Every run starts with this. */
 export const freshBattery = (): BatteryState => ({
-  gatlingRampS: 0,
-  gatlingLode: 0,
-  lanceStacks: 0,
-  lanceLeftS: 0,
+  gatlingSpinS: 0,
+  railgunInS: 0,
+  ultCharge: [],
+  ultTypes: [],
+  ultLeftS: {},
+  openSeen: 0,
 });
 
 /** Phase 2: no Colossus yet. */

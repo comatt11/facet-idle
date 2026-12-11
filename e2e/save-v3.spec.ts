@@ -35,9 +35,20 @@ test('a schema 3 save loads, migrates to the turret expansion and plays', async 
     };
   });
   const old = JSON.parse(v3) as { refines: number; emplacements: { loadout: unknown[] } };
-  expect(s.v).toBe(6);
+  expect(s.v).toBe(7);
   expect(s.refines).toBe(old.refines);
-  expect(s.loadout).toEqual(old.emplacements.loadout);
+  // Schema 7: each old hardpoint type became the new type in its row.
+  const v7: Record<string, string> = {
+    lancer: 'railgun',
+    gatling: 'gatling',
+    mortar: 'orbital',
+    prospector: 'smelter',
+    resonator: 'beacon',
+    'prism-lance': 'tesla',
+  };
+  expect(s.loadout).toEqual(
+    old.emplacements.loadout.map((t) => (typeof t === 'string' ? v7[t] : null)),
+  );
   expect(s.sockets).toEqual([true, true, false]);
   expect(s.marks).toEqual([1, 1, 1, 1, 1, 1]);
   expect(s.volley).toBe(0);

@@ -301,9 +301,27 @@ export function validateState(raw: unknown): string[] {
     }
     const bat = run.battery;
     if (!isObj(bat)) err('run.battery', 'expected object');
-    else
-      for (const k of ['gatlingRampS', 'gatlingLode', 'lanceStacks', 'lanceLeftS'])
+    else {
+      for (const k of ['gatlingSpinS', 'railgunInS', 'openSeen'])
         num(bat, 'run.battery', k, { min: 0 });
+      if (
+        !Array.isArray(bat.ultCharge) ||
+        !bat.ultCharge.every((x) => isNum(x) && x >= 0 && x <= 1)
+      )
+        err('run.battery.ultCharge', 'expected numbers 0..1');
+      if (
+        !Array.isArray(bat.ultTypes) ||
+        !bat.ultTypes.every(
+          (x) => x === null || (isStr(x) && (EMPLACEMENT_TYPES as readonly string[]).includes(x)),
+        )
+      )
+        err('run.battery.ultTypes', 'expected emplacement types or null');
+      if (!isObj(bat.ultLeftS)) err('run.battery.ultLeftS', 'expected object');
+      else
+        for (const [k, v] of Object.entries(bat.ultLeftS))
+          if (!(EMPLACEMENT_TYPES as readonly string[]).includes(k) || !isNum(v) || v < 0)
+            err(`run.battery.ultLeftS.${k}`, 'expected seconds for an emplacement type');
+    }
     const rules = run.rules;
     if (!isObj(rules)) err('run.rules', 'expected object');
     else for (const k of ['burnStacks', 'burnDps', 'carry']) num(rules, 'run.rules', k, { min: 0 });

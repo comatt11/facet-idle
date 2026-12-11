@@ -366,13 +366,13 @@ describe('Derived.battery and Derived.armory', () => {
     expect(a.totalMarks).toBe(0);
     expect(a.types).toHaveLength(6);
     expect(a.types[0]).toEqual({
-      id: 'lancer',
+      id: 'gatling',
       mark: 1,
       unlocked: true,
       nextCost: MARK_COSTS[2],
       affordable: true,
     });
-    expect(a.types.find((t) => t.id === 'mortar')!.unlocked).toBe(false);
+    expect(a.types.find((t) => t.id === 'orbital')!.unlocked).toBe(false);
     const maxed = createStore({
       content: CONTENT,
       initial: turretFixtureState(CONTENT, { preset: 'maxed' }),

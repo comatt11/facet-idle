@@ -52,7 +52,7 @@ type FrontPainter = (x: number, row: number) => string;
 
 const FRONT: Record<EmplacementTypeId, FrontPainter> = {
   // Diagonal hazard stripes, the bottom row in shade.
-  lancer: (x, row) => {
+  railgun: (x, row) => {
     const on = (x + row) % 4 < 2;
     if (row === PLINTH.front1) return on ? 'a' : 'K';
     return on ? (row === PLINTH.front0 ? 'A' : 'a') : 'd';
@@ -64,27 +64,27 @@ const FRONT: Record<EmplacementTypeId, FrontPainter> = {
     return row === PLINTH.front0 ? 'Y' : 'y';
   },
   // Two courses of sandbags, offset by half a bag.
-  mortar: (x, row) => {
+  orbital: (x, row) => {
     const course = row < PLINTH.front0 + 2 ? 0 : 1;
     const u = (x + course * 2) % 4;
     if (u === 0) return 'K';
     return (row - PLINTH.front0) % 2 === 0 ? 'a' : 'D';
   },
   // A survey ruler: accent band, tick marks, dark face.
-  prospector: (x, row) => {
+  smelter: (x, row) => {
     if (row === PLINTH.front0) return 'A';
     if (row === PLINTH.front0 + 1) return x % 2 === 0 ? 'G' : 'F';
     if (row === PLINTH.front0 + 2) return x % 4 === 0 ? 'G' : 'F';
     return 'f';
   },
   // A coil stack: alternating bands, a highlight seam every third column.
-  resonator: (x, row) => {
+  beacon: (x, row) => {
     const band = (row - PLINTH.front0) % 2 === 0;
     if (band && x % 3 === 0) return 'A';
     return band ? 'a' : 'D';
   },
   // Rock with crystals breaking through at both ends.
-  'prism-lance': (x, row) => {
+  tesla: (x, row) => {
     const left = x >= 3 && x <= 5;
     const right = x >= 12 && x <= 14;
     if (left || right) {
@@ -98,7 +98,7 @@ const FRONT: Record<EmplacementTypeId, FrontPainter> = {
 
 /** Extra pixels above the top face (crystal tips, sandbag lumps), as [x, row, char]. */
 const CREST: Partial<Record<EmplacementTypeId, readonly [number, number, string][]>> = {
-  'prism-lance': [
+  tesla: [
     [4, 5, 'K'],
     [4, 6, 'L'],
     [4, 7, 'A'],

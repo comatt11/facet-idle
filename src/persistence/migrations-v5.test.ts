@@ -23,7 +23,7 @@ describe('migration 4 -> 5 (Elemental Realms)', () => {
     expect(r.migratedFrom).toBe(4);
     const s = r.state;
     expect(s.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(6);
+    expect(SCHEMA_VERSION).toBe(7);
     expect(validateState(s)).toEqual([]);
     for (const k of [
       'packQueue',
@@ -37,16 +37,18 @@ describe('migration 4 -> 5 (Elemental Realms)', () => {
       'glint',
       'commissions',
       'choices',
-      'emplacements',
       'colossus',
       'sockets',
-      'armory',
     ] as const)
       expect(s[k], k).toEqual(v4[k]);
+    // emplacements, armory and run.battery move to schema 7 types: migrations-v7.test.ts.
     expect(s.realm).toEqual(createInitialState({ now: 1 }).realm);
     expect(s.pity).toEqual({ ...(v4.pity as object), elemental: 0 });
-    const run4 = v4.run as Record<string, unknown>;
-    expect(s.run).toEqual({
+    const { battery: _b, ...run4 } = v4.run as Record<string, unknown>;
+    void _b;
+    const { battery: _now, ...runNow } = s.run;
+    void _now;
+    expect(runNow).toEqual({
       ...run4,
       packsOpened: { ...(run4.packsOpened as object), elemental: 0 },
       rules: { burnStacks: 0, burnDps: 0, carry: 0 },

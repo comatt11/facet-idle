@@ -19,20 +19,20 @@ import type { GameState } from './types';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
 
 /**
- * Hardpoint fill order for the balance player (Phase 2): damage types first,
- * one of each before a second copy (copies are 1 / 0.7 / 0.5). Prospector only
- * fills a slot no damage type wants. Resonator, once unlocked, takes slot 1 so
- * both its neighbours (slots 0 and 2, the first two damage types) get +50%.
+ * Hardpoint fill order for the balance player (hardpoint redesign): one of each
+ * before a second copy (copies are 1 / 0.7 / 0.5). Smelter early (Dust), then
+ * damage. Beacon, once unlocked, takes slot 1 so both its neighbours (slots 0
+ * and 2) get +50% and charge their ults faster.
  */
 export const LOADOUT_PRIORITY: readonly EmplacementTypeId[] = [
-  'mortar',
   'gatling',
-  'lancer',
-  'prism-lance',
+  'smelter',
+  'railgun',
+  'orbital',
+  'tesla',
   'gatling',
-  'lancer',
-  'prospector',
-  'mortar',
+  'railgun',
+  'smelter',
 ];
 
 /** The ring the balance player wants for the unlocked types. */
@@ -51,8 +51,8 @@ export function plannedLoadout(
     picks.push(t);
   }
   const ring: (EmplacementTypeId | null)[] = [];
-  if (unlocked.includes('resonator') && picks.length >= 2) {
-    ring.push(picks[0]!, 'resonator', ...picks.slice(1));
+  if (unlocked.includes('beacon') && picks.length >= 2) {
+    ring.push(picks[0]!, 'beacon', ...picks.slice(1));
   } else ring.push(...picks);
   while (ring.length < HARDPOINT_COUNT) ring.push(null);
   return ring.slice(0, HARDPOINT_COUNT);
@@ -71,7 +71,7 @@ export const PRISM_PLAN: readonly (readonly [string, number])[] = [
   ['skip-the-rough', 1],
   ['prism-light', 3],
   ['foreman', 1],
-  ['emplacement:prism-lance', 1],
+  ['emplacement:tesla', 1],
   ['skip-the-rough', 2],
   ['deep-start', 1],
   ['prism-light', 6],
@@ -153,6 +153,11 @@ export interface PlayerPolicyOptions {
   armory?: boolean;
   /** Auto-Volley off: bank charges and fire them during boss fights (turret expansion). Default true. */
   bossVolleys?: boolean;
+  /**
+   * Hardpoint redesign: fire each ult when it is ready (Starfall and Storm Cage
+   * wait for a boss fight, Piercer for a non-boss lode). Default true.
+   */
+  ults?: boolean;
 }
 
 /**
@@ -238,6 +243,7 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
   const useSockets = opts.sockets ?? true;
   const useArmory = opts.armory ?? true;
   const bossVolleys = opts.bossVolleys ?? true;
+  const useUlts = opts.ults ?? true;
   let glintsSeen = 0;
   let glintCaught = 0;
   let glintWasActive = false;
@@ -264,6 +270,17 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           });
         if (s().run.lode.boss && s().run.volley.charges > 0 && s().run.volley.activeForS <= 0)
           attempt(() => actions.fireVolley());
+      }
+
+      // Ults: fire when ready, bosses for the boss-killers.
+      if (useUlts) {
+        for (const hp of derived.emplacements.value.hardpoints) {
+          if (!hp.ultReady || !hp.type) continue;
+          const fighting = s().run.lode.boss !== null;
+          if ((hp.type === 'orbital' || hp.type === 'tesla') && !fighting) continue;
+          if (hp.type === 'railgun' && fighting) continue;
+          attempt(() => actions.fireUlt(hp.slot));
+        }
       }
 
       // Sockets: keep the best owned gems socketed (cheap check every 30 s).

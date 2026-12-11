@@ -37,12 +37,26 @@ describe('migration 3 -> 4 (turret expansion)', () => {
       'glint',
       'commissions',
       'choices',
-      'emplacements',
       'colossus',
     ] as const)
       expect(s[k], k).toEqual(v3[k]);
-    const { vein, ...run3 } = v3.run as Record<string, unknown>;
-    expect(s.run).toEqual({
+    // Schema 7 (hardpoint redesign): each old type became the new type in its row.
+    const v7: Record<string, string> = {
+      lancer: 'railgun',
+      gatling: 'gatling',
+      mortar: 'orbital',
+      prospector: 'smelter',
+      resonator: 'beacon',
+      'prism-lance': 'tesla',
+    };
+    const emp3 = v3.emplacements as { loadout: (string | null)[]; unlocked: string[] };
+    expect(s.emplacements.loadout).toEqual(emp3.loadout.map((t) => (t ? v7[t] : null)));
+    expect([...s.emplacements.unlocked].sort()).toEqual(emp3.unlocked.map((t) => v7[t]).sort());
+    const { vein, battery: _battery, ...run3 } = v3.run as Record<string, unknown>;
+    void _battery;
+    const { battery, ...runNow } = s.run;
+    expect(battery).toMatchObject({ gatlingSpinS: 0, railgunInS: 0, ultCharge: [], ultLeftS: {} });
+    expect(runNow).toEqual({
       ...run3,
       volley: { ...(vein as object), charges: 0 },
       // Schema 5 (Elemental Realms) additions.
@@ -154,7 +168,7 @@ describe('migration 3 -> 4 (turret expansion)', () => {
     bad.sockets.gems = [null, 3, null];
     bad.sockets.open = [true];
     bad.sockets.rewarded = ['iron'];
-    bad.armory.marks.lancer = 6;
+    bad.armory.marks.railgun = 6;
     bad.armory.marks.gatling = 1.5;
     bad.run.volley.charges = -1;
     bad.settings.automation.volley = 'on';
@@ -164,7 +178,7 @@ describe('migration 3 -> 4 (turret expansion)', () => {
       'sockets.gems[1]',
       'sockets.open',
       'sockets.rewarded[0]',
-      'armory.marks.lancer',
+      'armory.marks.railgun',
       'armory.marks.gatling',
       'run.volley.charges',
       'settings.automation.volley',

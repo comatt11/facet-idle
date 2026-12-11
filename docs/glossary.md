@@ -25,7 +25,8 @@ fails the build when two content items share a name or when a system word is use
 | boss       | The lode at every 10th depth, on a 30 s timer.                                                         | `lode.boss`                 |
 | layer      | 10 depths that belong to one family, in family order. The boss at its end drops a pack of that family. | `layerFamily(depth)`        |
 | weak point | The tap target during a boss fight. Never "glint".                                                     | `weakPointLeftS`            |
-| hardpoint  | One of 6 ring slots that hold a special turret.                                                        | `emplacements`              |
+| hardpoint  | One of 6 ring slots that hold a special turret. Slot i opens at run depth 50 x i.                      | `emplacements`              |
+| ult        | A hardpoint's charged special move, fired by the player (Bullet Storm, Piercer...).                    | `fireUlt`, `battery.ult*`   |
 | Overcharge | The 60 s fire-rate burst upgrade.                                                                      | `rich-veins`, `Mods.volley` |
 | Glint      | The tap event with a prize: Frenzy, Strike or a pack.                                                  | `glint`                     |
 | Colossus   | The multi-day boss. The word is used for nothing else.                                                 | `colossus`                  |

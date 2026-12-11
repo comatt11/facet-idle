@@ -26,9 +26,9 @@ export function strengthWhy(
   const parts: string[] = [];
   const rank = hardpoints.filter((h) => h.open && h.slot < slot && h.type === type).length;
   if (rank > 0) parts.push(`${ordinal(rank + 1)} ${name}`);
-  if (type !== 'resonator') {
+  if (type !== 'beacon') {
     const res = neighbours(slot, hardpoints.length).filter(
-      (i) => hardpoints[i]?.open && hardpoints[i]?.type === 'resonator',
+      (i) => hardpoints[i]?.open && hardpoints[i]?.type === 'beacon',
     ).length;
     if (res > 0) parts.push(res > 1 ? 'two Resonators' : 'Resonator next door');
   }
@@ -88,7 +88,7 @@ export function HardpointPicker({
           <p class="muted">
             {hp.open
               ? `Neighbours: ${nb(left)} (${left + 1}) and ${nb(right)} (${right + 1}).`
-              : `Opens at ${hp.opensAt} turrets (you have ${formatNumber(state.run.mines)}).`}
+              : `Opens at depth ${hp.opensAt} this run (now ${formatNumber(state.run.lode.depth)}).`}
           </p>
           {current && hp.open && (
             <p class="muted hp-sheet__vet" data-testid="hp-vet">

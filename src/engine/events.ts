@@ -85,8 +85,25 @@ export interface GameEvents {
   'gem.crafted': { gemId: GemId };
   'gem.radiant': { gemId: GemId };
   // Phase 2 ---------------------------------------------------------------
-  /** A hardpoint opened this run (a Seam was reached). */
+  /** A hardpoint opened this run (the run reached its depth). */
   'hardpoint.open': { slot: number };
+  /** Hardpoint redesign (schema 7): a slot's ult finished charging. */
+  'ult.ready': { slot: number; type: EmplacementTypeId };
+  /**
+   * The player fired a slot's ult. durationS > 0 for timed ults (Bullet Storm,
+   * Gold Rush, Storm Cage); lodes = lodes it broke (Piercer, Starfall); bossWon
+   * = it ended a boss fight; colossus = Colossus damage dealt.
+   */
+  'ult.fire': {
+    slot: number;
+    type: EmplacementTypeId;
+    durationS: number;
+    lodes: number;
+    bossWon: boolean;
+    colossus: number;
+  };
+  /** A timed ult ran out. */
+  'ult.end': { type: EmplacementTypeId };
   /** A type was placed in (or cleared from, type null) a slot. */
   'emplacement.placed': { slot: number; type: EmplacementTypeId | null };
   'emplacement.unlocked': { id: EmplacementTypeId };
@@ -190,6 +207,9 @@ export const EVENT_NAMES = [
   'gem.crafted',
   'gem.radiant',
   'hardpoint.open',
+  'ult.ready',
+  'ult.fire',
+  'ult.end',
   'emplacement.placed',
   'emplacement.unlocked',
   'fusion.slam',

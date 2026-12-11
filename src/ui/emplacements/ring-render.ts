@@ -57,11 +57,11 @@ const MAX_TRACERS = 48;
 
 /** Seconds per shot cycle and the visible part of each shot. */
 export const TIMING = {
-  lancer: { period: 2.4, charge: 0.55, beam: 0.2 },
+  railgun: { period: 2.4, charge: 0.55, beam: 0.2 },
   gatling: { interval: 0.1, minInterval: 0.04, speed: 520 },
-  mortar: { period: 1.9, flight: 0.85 },
-  prospector: { period: 3.2, ping: 0.7 },
-  resonator: { period: 1.6 },
+  orbital: { period: 1.9, flight: 0.85 },
+  smelter: { period: 3.2, ping: 0.7 },
+  beacon: { period: 1.6 },
   prismLance: { period: 1.7, beam: 0.16, maxStacks: 25 },
 } as const;
 
@@ -363,7 +363,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       );
       ctx.restore();
     }
-    if (type === 'resonator' && orb) {
+    if (type === 'beacon' && orb) {
       // The orb between the prongs.
       ctx.fillStyle = look.accent;
       ctx.beginPath();
@@ -472,7 +472,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
     const ctx = active;
     if (!ctx) return;
     ctx.globalAlpha = 0.4;
-    ctx.strokeStyle = LOOKS.resonator.accent;
+    ctx.strokeStyle = LOOKS.beacon.accent;
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 5]);
     for (const h of hp) {
@@ -492,7 +492,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
   const linkMotes = (hp: readonly HardpointView[], t: number) => {
     const ctx = active;
     if (!ctx) return;
-    ctx.fillStyle = LOOKS.resonator.glow;
+    ctx.fillStyle = LOOKS.beacon.glow;
     for (const h of hp) {
       for (const from of h.boostedBy) {
         const c = linkCurve(places[from]!, places[h.slot]!);
@@ -648,13 +648,13 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         if (f >= 0.999) ctx.fillRect(x, y, fw, 1);
         ctx.fillRect(x + fw - 2, y, 2, METER.h);
       }
-    } else if (h.type === 'prism-lance') {
+    } else if (h.type === 'tesla') {
       const max = caps().maxStacks;
       const n = Math.ceil(max / METER.perPip);
       const stacks = Math.max(0, Math.min(max, live().lanceStacks));
       const step = METER.pip + METER.gap;
       const x0 = Math.round(p.x - (n * step - METER.gap) / 2);
-      const look = LOOKS['prism-lance'];
+      const look = LOOKS['tesla'];
       ctx.fillStyle = '#1a1428';
       ctx.fillRect(x0 - 1, y - 1, n * step - METER.gap + 2, METER.pip + 2);
       for (let i = 0; i < n; i++) {
@@ -771,10 +771,10 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       }
     }
     switch (type) {
-      case 'lancer': {
+      case 'railgun': {
         // Capacitor lights fill along both rails as the shot charges.
-        const charge = chargeOf('lancer', h.slot, t, 0);
-        const rows = barrelRows('lancer');
+        const charge = chargeOf('railgun', h.slot, t, 0);
+        const rows = barrelRows('railgun');
         for (let i = 0; i < 3; i++) {
           const lit = charge > (i + 1) / 4;
           if (!lit) continue;
@@ -798,10 +798,10 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'mortar': {
+      case 'orbital': {
         // Vents puff steam for a moment after each launch.
-        const period = TIMING.mortar.period;
-        const since = ((t / period + ph) % 1) * period - (period - TIMING.mortar.flight);
+        const period = TIMING.orbital.period;
+        const since = ((t / period + ph) % 1) * period - (period - TIMING.orbital.flight);
         if (since < 0 || since > 0.7) break;
         const k = since / 0.7;
         for (const side of [-1, 1]) {
@@ -815,17 +815,17 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'prospector': {
+      case 'smelter': {
         // A beacon blinks on the dish rim.
         const u = (t * 1.1 + ph) % 1;
         if (u > 0.22) break;
-        const head = markLook('prospector', mark).head!;
+        const head = markLook('smelter', mark).head!;
         const [x, y] = onHead(m, 7 - head.pivot.x, 1.5 - head.pivot.y);
         dot(x, y, 11, look.accent, 0.3);
         dot(x, y, 4, '#ffffff', 1);
         break;
       }
-      case 'resonator': {
+      case 'beacon': {
         // The orb bobs and breathes between the prongs.
         const bob = Math.sin(t * 2.4 + ph * 6.283) * 2.5;
         const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + ph * 6.283);
@@ -848,7 +848,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         ctx.fillRect(Math.round(m.px - 3), Math.round(y - 3), 2, 2);
         break;
       }
-      case 'prism-lance': {
+      case 'tesla': {
         // Light runs up the crystal now and then.
         const u = (t / 2.4 + ph) % 1;
         if (u > 0.22) break;
@@ -968,12 +968,12 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
 
   const chargeOf = (type: EmplacementTypeId, slot: number, t: number, stacks: number): number => {
     if (still) return 0;
-    if (type === 'lancer') {
-      const u = ((t / TIMING.lancer.period + slotPhase(slot)) % 1) * TIMING.lancer.period;
-      const left = TIMING.lancer.period - u;
-      return left < TIMING.lancer.charge ? 1 - left / TIMING.lancer.charge : 0;
+    if (type === 'railgun') {
+      const u = ((t / TIMING.railgun.period + slotPhase(slot)) % 1) * TIMING.railgun.period;
+      const left = TIMING.railgun.period - u;
+      return left < TIMING.railgun.charge ? 1 - left / TIMING.railgun.charge : 0;
     }
-    if (type === 'prism-lance') return 0.35 + 0.65 * Math.min(1, stacks / caps().maxStacks);
+    if (type === 'tesla') return 0.35 + 0.65 * Math.min(1, stacks / caps().maxStacks);
     return 0;
   };
 
@@ -1018,11 +1018,11 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
       return { c, u: c - cyc, hit: prev !== undefined && cyc > prev };
     };
     switch (h.type) {
-      case 'lancer': {
-        const { u, hit } = crossed(TIMING.lancer.period);
-        const since = u * TIMING.lancer.period;
+      case 'railgun': {
+        const { u, hit } = crossed(TIMING.railgun.period);
+        const since = u * TIMING.railgun.period;
         if (hit) {
-          shot('lancer', h);
+          shot('railgun', h);
           cb.onBolt?.(m.hx, m.hy);
           ring({
             x: m.hx,
@@ -1036,8 +1036,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           });
           spray(m.hx, m.hy, 8, look.accent, 160);
         }
-        if (since < TIMING.lancer.beam) {
-          const k = since / TIMING.lancer.beam;
+        if (since < TIMING.railgun.beam) {
+          const k = since / TIMING.railgun.beam;
           if (mk >= 4) {
             ctx.globalAlpha = 0.35 * (1 - k);
             ctx.lineCap = 'round';
@@ -1088,9 +1088,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'mortar': {
-        const { u, hit } = crossed(TIMING.mortar.period);
-        const since = u * TIMING.mortar.period;
+      case 'orbital': {
+        const { u, hit } = crossed(TIMING.orbital.period);
+        const since = u * TIMING.orbital.period;
         const lift = Math.abs(m.px) < 8 ? 24 : 70;
         if (hit) {
           cb.onShellLand?.();
@@ -1129,9 +1129,9 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           spray(m.hx, m.hy, 12 + (mk - 1) * 2, look.glow, 200, 90);
         }
         // The flight ends exactly as the cycle rolls over (the hit above).
-        const flightStart = TIMING.mortar.period - TIMING.mortar.flight;
+        const flightStart = TIMING.orbital.period - TIMING.orbital.flight;
         const prevSince = since - dt;
-        if (since >= flightStart && prevSince < flightStart) shot('mortar', h);
+        if (since >= flightStart && prevSince < flightStart) shot('orbital', h);
         // Launch puff at the muzzle.
         const fromLaunch = since - flightStart;
         if (fromLaunch >= 0 && fromLaunch < 0.12) {
@@ -1143,7 +1143,7 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
           ctx.globalAlpha = 1;
         }
         if (since >= flightStart) {
-          const k = (since - flightStart) / TIMING.mortar.flight;
+          const k = (since - flightStart) / TIMING.orbital.flight;
           ctx.fillStyle = look.glow;
           for (let i = 1; i <= 3; i++) {
             const [tx, ty] = lobPoint(m, Math.max(0, k - i * 0.05), lift);
@@ -1161,11 +1161,11 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'prospector': {
-        const { u, hit } = crossed(TIMING.prospector.period);
-        const since = u * TIMING.prospector.period;
+      case 'smelter': {
+        const { u, hit } = crossed(TIMING.smelter.period);
+        const since = u * TIMING.smelter.period;
         if (hit) {
-          shot('prospector', h);
+          shot('smelter', h);
           // Survey sparkle on the gem (no damage).
           for (let i = 0; i < 4; i++)
             chip({
@@ -1178,8 +1178,8 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
               size: 3,
             });
         }
-        if (since < TIMING.prospector.ping) {
-          const k = since / TIMING.prospector.ping;
+        if (since < TIMING.smelter.ping) {
+          const k = since / TIMING.smelter.ping;
           const a = Math.atan2(m.hy - m.my, m.hx - m.mx);
           const len = Math.hypot(m.hx - m.mx, m.hy - m.my) * Math.min(1, k * 2);
           const wedge = 0.22 + 0.04 * (mk - 1);
@@ -1200,11 +1200,11 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'resonator': {
-        const { hit } = crossed(TIMING.resonator.period);
+      case 'beacon': {
+        const { hit } = crossed(TIMING.beacon.period);
         if (hit) {
           const p = places[slot]!;
-          const top = mountOf(p, 'resonator');
+          const top = mountOf(p, 'beacon');
           ring({
             x: top.px,
             y: top.py,
@@ -1229,13 +1229,13 @@ export function createRingRenderer(canvas: HTMLCanvasElement, cb: RingCallbacks)
         }
         break;
       }
-      case 'prism-lance': {
+      case 'tesla': {
         const stacks = live().lanceStacks;
         const period = TIMING.prismLance.period / (1 + Math.min(1, stacks / caps().maxStacks));
         const { u, hit } = crossed(period);
         const since = u * period;
         if (hit) {
-          shot('prism-lance', h);
+          shot('tesla', h);
           cb.onBolt?.(m.hx, m.hy);
           spray(m.hx, m.hy, 6, '#ffffff', 140);
         }
