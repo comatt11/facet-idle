@@ -18,15 +18,14 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
     expect(firstMinute('royal') / 60).toBeLessThan(80);
   });
 
-  it('first Refine lands between 45 and 100 minutes at depth 55-75 and grants 1 Prism', () => {
+  it('first Refine lands between 45 and 100 minutes at depth 55-70 and grants 1 Prism', () => {
     const first = r.refines[0];
     expect(first).toBeDefined();
     expect(first!.hours * 60).toBeGreaterThan(45);
     expect(first!.hours * 60).toBeLessThan(100);
     expect(first!.prisms).toBe(1);
     expect(first!.depth).toBeGreaterThanOrEqual(55);
-    // Lodes inside a layer are cheap, so a run sits at a boss wall: 60, or 70-ish past it.
-    expect(first!.depth).toBeLessThanOrEqual(75);
+    expect(first!.depth).toBeLessThanOrEqual(70);
   });
 
   it('opens 45-75 packs in the first hour, at least 15% of them free', () => {

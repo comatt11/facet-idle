@@ -127,8 +127,6 @@ describe('trophies', () => {
       s.stats.totalPacksOpened = 120;
       s.refines = 1;
       own(s, 12);
-      // No lode breaks (they pay Shards) in the measured seconds.
-      s.run.lode.hp = s.run.lode.maxHp = 1e30;
     });
     for (let i = 0; i < 6; i++) store.actions.tick(1);
     expect(unlocked).toEqual(

@@ -9,9 +9,7 @@ import type { LodeTraitDef, LodeTraitId } from '@facet/content';
 import { LODE_TUNING } from '@facet/content';
 import type { LodeState, LodeView, QueuedPack } from '@facet/engine';
 import {
-  bossHp,
   createEmitter,
-  depthCurveHp,
   fixtureLode,
   isBossDepth,
   lodeBaseHp,
@@ -69,9 +67,7 @@ export function createMockLode(o: MockLodeOptions): MockLode {
   const lode = signal<LodeState>(start);
   // Pace from the depth's normal lode, so bosses take 2x as long as a lode.
   const dpsFor = (l: LodeState): number => {
-    // A fight paces from the depth curve (bosses sit on it), a lode from its own HP.
-    const hp = l.boss ? depthCurveHp(l.depth) : lodeBaseHp(l.farming ? l.depth - 1 : l.depth);
-    const base = hp / breakS;
+    const base = lodeBaseHp(l.farming ? l.depth - 1 : l.depth) / breakS;
     return l.boss && o.bossFails ? base * 0.3 : base;
   };
   const dps = computed(() => dpsFor(lode.value));
@@ -80,7 +76,7 @@ export function createMockLode(o: MockLodeOptions): MockLode {
     const f = l.maxHp > 0 ? Math.min(1, Math.max(0, l.hp / l.maxHp)) : 0;
     const boss = isBossDepth(l.depth);
     const d = dps.value;
-    const fightHp = bossHp(l.depth);
+    const fightHp = lodeBaseHp(l.depth) * LODE_TUNING.bossHpMult;
     const win = d * LODE_TUNING.bossDurationS >= fightHp;
     return {
       depth: l.depth,
@@ -114,7 +110,7 @@ export function createMockLode(o: MockLodeOptions): MockLode {
     return { ...lode.peek(), depth, hp: maxHp, maxHp, trait, upcoming, boss: null, farming };
   };
   const bossFight = (depth: number): LodeState => {
-    const maxHp = bossHp(depth);
+    const maxHp = lodeBaseHp(depth) * LODE_TUNING.bossHpMult;
     events.emit('boss.start', { depth, durationS: LODE_TUNING.bossDurationS });
     return {
       ...lode.peek(),

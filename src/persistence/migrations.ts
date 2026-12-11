@@ -45,8 +45,8 @@ export const migrateV1toV2 = (raw: Raw): Raw => {
       ...raw.run,
       lode: {
         depth: 1,
-        hp: 4,
-        maxHp: 4,
+        hp: 40,
+        maxHp: 40,
         trait: 'plain',
         upcoming: ['plain', 'plain', 'plain'],
         skin: null,
