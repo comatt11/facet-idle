@@ -1,0 +1,318 @@
+/* Realm Mine visuals (E6): src/ui/mine/realm/RealmMine.tsx. Transforms and opacity only. */
+
+/* The backdrop sits behind everything in the Mine panel: isolate the panel so z-index -1 stays inside it. */
+.mine:has(> .realm-mine) {
+  isolation: isolate;
+}
+.realm-mine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.realm-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 42%, var(--rb-in) 0%, var(--rb-out) 74%);
+  transition: opacity 700ms ease;
+}
+.realm-bg__a,
+.realm-bg__b {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+.realm-mine--still .realm-bg__a,
+.realm-mine--still .realm-bg__b {
+  animation: none !important;
+  will-change: auto;
+}
+
+/* Fire: a furnace glow from below that breathes. */
+.realm-bg--fire .realm-bg__a {
+  background:
+    radial-gradient(120% 55% at 50% 108%, rgba(255, 120, 40, 0.55), transparent 60%),
+    radial-gradient(60% 30% at 20% 100%, rgba(255, 200, 90, 0.35), transparent 70%);
+  animation: realm-breathe 2.6s ease-in-out infinite alternate;
+}
+.realm-bg--fire .realm-bg__b {
+  background: radial-gradient(70% 40% at 82% 0%, rgba(255, 60, 20, 0.22), transparent 70%);
+}
+
+/* Water: drifting caustic light. */
+.realm-bg--water .realm-bg__a {
+  inset: -20%;
+  background:
+    radial-gradient(14% 9% at 20% 30%, rgba(155, 231, 255, 0.22), transparent 70%),
+    radial-gradient(10% 7% at 62% 18%, rgba(155, 231, 255, 0.2), transparent 70%),
+    radial-gradient(16% 10% at 78% 58%, rgba(155, 231, 255, 0.18), transparent 70%),
+    radial-gradient(12% 8% at 34% 72%, rgba(155, 231, 255, 0.2), transparent 70%),
+    radial-gradient(9% 6% at 52% 48%, rgba(220, 248, 255, 0.16), transparent 70%);
+  animation: realm-drift 9s ease-in-out infinite alternate;
+}
+.realm-bg--water .realm-bg__b {
+  background: linear-gradient(180deg, rgba(120, 210, 255, 0.18), transparent 35%);
+  animation: realm-breathe 4s ease-in-out infinite alternate;
+}
+
+/* Ice: frost creeping in from the edges, cold light streaks. */
+.realm-bg--ice .realm-bg__a {
+  background: radial-gradient(closest-side at 50% 45%, transparent 70%, rgba(225, 250, 255, 0.34));
+  border-radius: inherit;
+}
+.realm-bg--ice .realm-bg__b {
+  inset: -10%;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(230, 250, 255, 0.12) 34%, transparent 38%),
+    linear-gradient(115deg, transparent 58%, rgba(230, 250, 255, 0.1) 61%, transparent 64%);
+  animation: realm-drift 12s ease-in-out infinite alternate;
+}
+
+/* Nature: leafy corners and dappled light. */
+.realm-bg--nature .realm-bg__a {
+  background:
+    radial-gradient(40% 30% at 0% 0%, rgba(79, 194, 90, 0.45), transparent 70%),
+    radial-gradient(36% 28% at 100% 6%, rgba(126, 224, 106, 0.35), transparent 70%),
+    radial-gradient(50% 30% at 50% 108%, rgba(60, 150, 60, 0.45), transparent 70%);
+}
+.realm-bg--nature .realm-bg__b {
+  inset: -15%;
+  background:
+    radial-gradient(8% 6% at 30% 40%, rgba(242, 209, 74, 0.16), transparent 70%),
+    radial-gradient(7% 5% at 70% 30%, rgba(242, 209, 74, 0.14), transparent 70%),
+    radial-gradient(9% 6% at 60% 70%, rgba(242, 209, 74, 0.12), transparent 70%);
+  animation: realm-drift 8s ease-in-out infinite alternate;
+}
+
+/* Sand: dunes below, a heat haze drifting across. */
+.realm-bg--sand .realm-bg__a {
+  background:
+    radial-gradient(80% 26% at 25% 104%, rgba(226, 189, 130, 0.5), transparent 70%),
+    radial-gradient(70% 22% at 85% 106%, rgba(185, 133, 69, 0.5), transparent 70%);
+}
+.realm-bg--sand .realm-bg__b {
+  inset: 0 -40%;
+  background: linear-gradient(
+    90deg,
+    transparent 10%,
+    rgba(245, 223, 176, 0.12) 30%,
+    transparent 50%,
+    rgba(245, 223, 176, 0.1) 72%,
+    transparent 90%
+  );
+  animation: realm-pan 14s linear infinite;
+}
+
+/* Metal: brushed plate and a slow sheen sweep. */
+.realm-bg--metal .realm-bg__a {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.035) 0 1px,
+    transparent 1px 4px
+  );
+}
+.realm-bg--metal .realm-bg__b {
+  inset: 0 -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 196, 107, 0.16) 48%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 58%
+  );
+  animation: realm-pan 6s ease-in-out infinite;
+}
+
+@keyframes realm-breathe {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes realm-drift {
+  from {
+    transform: translate(-3%, -2%);
+  }
+  to {
+    transform: translate(3%, 2%);
+  }
+}
+@keyframes realm-pan {
+  from {
+    transform: translateX(-25%);
+  }
+  to {
+    transform: translateX(25%);
+  }
+}
+
+/* Entering a realm layer: one wash of the realm's colour. */
+.realm-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 45%, var(--rb-accent), transparent 70%);
+  opacity: 0;
+  animation: realm-wash 900ms ease-out;
+}
+@keyframes realm-wash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Rule chips: bottom left, above the next-up row. */
+.realm-chips {
+  position: absolute;
+  left: 10px;
+  bottom: 44px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.realm-chip {
+  --rc: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 8, 20, 0.62);
+  border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent);
+  color: var(--rc);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.realm-chip--sigil {
+  font-size: 10px;
+  padding: 2px 7px;
+  opacity: 0.8;
+}
+.realm-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--rc);
+  rotate: 45deg;
+}
+.realm-chip--burn {
+  --rc: #ffa04a;
+}
+.realm-chip--flow {
+  --rc: #7fd8ff;
+}
+.realm-chip--freeze {
+  --rc: #c9f4ff;
+}
+.realm-chip--growth {
+  --rc: #8ee06a;
+}
+.realm-chip--erosion {
+  --rc: #e2bd82;
+}
+.realm-chip--temper {
+  --rc: #ffc46b;
+}
+.realm-chip--frozen {
+  background: rgba(200, 240, 255, 0.28);
+  color: #fff;
+}
+
+/* Freeze: the boss timer turns to ice; white while paused. */
+.mine:has(.realm-mine[data-rules~='freeze']) .lode__timer-fill {
+  stroke: #8fd8ff;
+}
+.mine:has(.realm-mine[data-frozen='true']) .lode__timer-fill {
+  stroke: #ffffff;
+  transition: none;
+}
+/* Temper: the strip's chevrons run hot too (the ring's glow is on the canvas). */
+.stack:has(.realm-mine[data-rules~='temper']) .hp-slot__chev {
+  color: #ffc46b;
+  text-shadow: 0 0 6px #ff8a2a;
+}
+
+/* Seed tray (Growth): over the Mine panel's left edge, ripest first. */
+.realm-seeds {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  /* Under the lode HUD, above the rule chips. */
+  margin: 104px 0 0 8px;
+  pointer-events: none;
+}
+.realm-seed {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(142, 224, 106, 0.35);
+  border-radius: 12px;
+  background: rgba(10, 26, 12, 0.7);
+  touch-action: manipulation;
+}
+.realm-seed[aria-disabled='true'] {
+  cursor: default;
+}
+.realm-seed--ripe {
+  border-color: #f2d14a;
+  background: radial-gradient(circle, rgba(242, 209, 74, 0.35), rgba(10, 26, 12, 0.8) 70%);
+}
+/* The sprout bobs, not the button: the tap target stays put. */
+.realm-seed--ripe .realm-seed__art {
+  animation: realm-ripe 900ms ease-in-out infinite alternate;
+}
+.realm-seeds--still .realm-seed--ripe .realm-seed__art {
+  animation: none;
+}
+.realm-seed__art {
+  width: 30px;
+  height: 30px;
+}
+.realm-seeds__more {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8ee06a;
+}
+@keyframes realm-ripe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12) translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .realm-bg__a,
+  .realm-bg__b,
+  .realm-seed--ripe .realm-seed__art {
+    animation: none;
+  }
+  .realm-wash {
+    display: none;
+  }
+}

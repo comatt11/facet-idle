@@ -54,9 +54,12 @@ export const stageOverlay: {
   draw: ((ctx: CanvasRenderingContext2D, dtS: number) => void) | null;
   /** More per-frame drawers on the same canvas (the hardpoint ring), drawn after `draw`. */
   layers: Set<(ctx: CanvasRenderingContext2D, dtS: number) => void>;
+  /** Drawers under the bolts and impacts (realm rule FX on the lode): bolts stay on top. */
+  under: Set<(ctx: CanvasRenderingContext2D, dtS: number) => void>;
 } = {
   draw: null,
   layers: new Set(),
+  under: new Set(),
 };
 
 const GRAVITY = 1100;

@@ -173,6 +173,8 @@ export function createTurretRenderer(
       }
       lastCycle[i] = c;
     }
+    // Realm rule FX (src/ui/mine/realm/) sit on the lode, under every impact and bolt.
+    for (const layer of stageOverlay.under) layer(fx, dt);
     drawImpacts(fx, impacts, look, p);
     strokeBolts(fx, bolts, look, p, plan.thick);
     chips.draw(fx, dt, p);
