@@ -150,7 +150,7 @@ export function AttuneSequence({ show }: { show: AttuneShow }) {
       <div class="attune__stage">
         {pack && (
           <div class="attune__pack" data-testid="attune-pack">
-            <Pack tier={pack.tier} width={104} />
+            <Pack tier={pack.tier} realm={show.realm} width={104} />
           </div>
         )}
       </div>
