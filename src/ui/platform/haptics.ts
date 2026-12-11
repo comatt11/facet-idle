@@ -33,8 +33,13 @@ export async function haptic(kind: HapticKind): Promise<void> {
             : ImpactStyle.Heavy;
       return await Haptics.impact({ style });
     }
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator)
-      navigator.vibrate(WEB_PATTERN[kind]);
+    // Before the first tap Chrome blocks vibrate and logs an error (idle lode
+    // breaks fire haptics right after load): skip until the page has had a gesture.
+    if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
+    const activation = (navigator as { userActivation?: { hasBeenActive: boolean } })
+      .userActivation;
+    if (activation && !activation.hasBeenActive) return;
+    navigator.vibrate(WEB_PATTERN[kind]);
   } catch {
     // Haptics are juice; never let them throw into game code.
   }
