@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { GemDef, PackTier, PackTierDef } from './index';
 import {
   CONTENT,
+  ELEMENTAL_FAMILIES,
+  FAMILIES,
+  isElementalFamily,
+  isSurfaceFamily,
   SURFACE_CUTS,
   SURFACE_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
@@ -22,10 +26,32 @@ describe('content schema', () => {
     expect(checkCatalog(CONTENT)).toEqual([]);
   });
 
-  it('has 133 entries: 120 family gems and 13 relics', () => {
-    expect(CONTENT.gems).toHaveLength(133);
+  it('has 253 entries: 120 surface gems, 13 relics, 120 elemental gems', () => {
+    expect(CONTENT.gems).toHaveLength(253);
     expect(CONTENT.gems.filter((g) => g.family === null)).toHaveLength(13);
-    expect(CONTENT.gems.filter((g) => g.family !== null)).toHaveLength(120);
+    expect(CONTENT.gems.filter((g) => isSurfaceFamily(g.family))).toHaveLength(120);
+    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
+  });
+
+  it('elemental gems come after every surface gem and relic', () => {
+    const first = CONTENT.gems.findIndex((g) => isElementalFamily(g.family));
+    expect(first).toBe(133);
+  });
+
+  it('every elemental family has 6/5/4/3/1/1, one Mythic, and uses an elemental cut', () => {
+    for (const family of ELEMENTAL_FAMILIES) {
+      const gems = CONTENT.gems.filter((g) => g.family === family);
+      for (const rarity of RARITIES)
+        expect(gems.filter((g) => g.rarity === rarity).length, `${family}.${rarity}`).toBe(
+          GEMS_PER_FAMILY_BY_RARITY[rarity],
+        );
+      expect(gems.some((g) => ['droplet', 'spire', 'ingot'].includes(g.cut))).toBe(true);
+    }
+  });
+
+  it('surface gems never use the elemental cuts', () => {
+    for (const g of CONTENT.gems)
+      if (!isElementalFamily(g.family)) expect(SURFACE_CUTS, g.id).toContain(g.cut);
   });
 
   it('every family has 6/5/4/3/1/1', () => {
@@ -147,9 +173,11 @@ describe('upgrades and perks', () => {
 });
 
 describe('sets', () => {
-  it('has 3 sets per family plus Rainbow and Museum', () => {
-    expect(CONTENT.sets).toHaveLength(SURFACE_FAMILIES.length * 3 + 2);
-    for (const family of SURFACE_FAMILIES) {
+  it('has 3 sets per family plus Rainbow, Museum, Concord and Atlas', () => {
+    expect(CONTENT.sets).toHaveLength(FAMILIES.length * 3 + 4);
+    for (const id of ['rainbow', 'museum', 'concord', 'atlas'])
+      expect(CONTENT.sets.some((s) => s.id === id)).toBe(true);
+    for (const family of FAMILIES) {
       expect(CONTENT.sets.some((s) => s.id === `${family}-commons`)).toBe(true);
       expect(CONTENT.sets.some((s) => s.id === `${family}-rares`)).toBe(true);
       expect(CONTENT.sets.some((s) => s.id === `${family}-complete`)).toBe(true);

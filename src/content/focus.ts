@@ -1,6 +1,7 @@
 /**
  * Gem Socket elements (turret expansion). One row per family, at the turret
- * plan's starting numbers. Owned by the Sockets engine package (T1).
+ * plan's starting numbers. Owned by the Sockets engine package (T1); the six
+ * elemental rows by E1 (Elemental Realms).
  */
 import type { FocusElementDef } from './types';
 
@@ -40,5 +41,42 @@ export const FOCUS_ELEMENTS_DEF: readonly FocusElementDef[] = [
     name: 'Flare',
     description: 'Lode damage during a Volley +3.5% per point.',
     effect: { kind: 'volleyDamage', perPoint: 0.035 },
+  },
+  // Elemental Realms (E1). Each boosts its realm's rule; E3 applies them, E9 tunes perPoint.
+  {
+    family: 'blaze',
+    name: 'Kindle',
+    description: 'Burn damage +5% per point.',
+    effect: { kind: 'burnDamage', perPoint: 0.05 },
+  },
+  {
+    family: 'torrent',
+    name: 'Surge',
+    description: 'Carried Flow damage +5% per point.',
+    effect: { kind: 'carryDamage', perPoint: 0.05 },
+  },
+  {
+    family: 'rime',
+    name: 'Chill',
+    description: 'Boss HP -0.5% per point.',
+    effect: { kind: 'bossHp', perPoint: 0.005 },
+  },
+  {
+    family: 'bloom',
+    name: 'Thorn',
+    description: 'Seed chance +3% per point.',
+    effect: { kind: 'seedChance', perPoint: 0.03 },
+  },
+  {
+    family: 'mirage',
+    name: 'Grit',
+    description: 'Erosion rate +3% per point.',
+    effect: { kind: 'erosionRate', perPoint: 0.03 },
+  },
+  {
+    family: 'alloy',
+    name: 'Anneal',
+    description: 'Chevron damage +5% per point.',
+    effect: { kind: 'chevronDamage', perPoint: 0.05 },
   },
 ];
