@@ -48,8 +48,27 @@ test('one tap opens a pack, and one tap on the summary opens the next', async ({
   // The pack is hidden on the summary and the cards cover the stage: a tap where the
   // pack stood must open the next pack.
   await page.waitForTimeout(500); // past the guard that stops a reveal tap opening the next
+  // Cards are rerollable (data-pickable): a tap on one selects it instead. Tap the
+  // stage point nearest the centre that is not on a card (the pack spot moves with
+  // the card count, which made a centre tap flaky).
   const box = (await page.getByTestId('cards').boundingBox())!;
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  const spot = await page.evaluate((b) => {
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    for (let r = 0; r < Math.max(b.width, b.height); r += 6)
+      for (const [dx, dy] of [
+        [0, 0],
+        [r, 0],
+        [-r, 0],
+        [0, r],
+        [0, -r],
+      ] as const) {
+        const el = document.elementFromPoint(cx + dx, cy + dy);
+        if (el && !el.closest('[data-pickable]')) return { x: cx + dx, y: cy + dy };
+      }
+    return { x: cx, y: cy };
+  }, box);
+  await page.touchscreen.tap(spot.x, spot.y);
   await expect(opening).not.toHaveAttribute('data-phase', 'summary');
   expect(await queued()).toBe(28);
 });

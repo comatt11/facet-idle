@@ -18,7 +18,6 @@ import {
 } from '@facet/content';
 import type { DamageMods } from './economy';
 import { completedSets, computeBaseMods } from './economy';
-import { NotImplementedError } from './errors';
 import {
   ActionError,
   createInitialState,
@@ -75,11 +74,8 @@ describe('schema 5 state and stubs', () => {
     expect(s.settings.automation).toMatchObject({ autoRefine: true, autoRefineAt: 5 });
   });
 
-  it('attune and buyEssencePerk are stubs naming their package', () => {
+  it('attune rejects an unknown realm (attune and buyEssencePerk: E2, systems/realm.test.ts)', () => {
     const st = store(realmFixtureState(RC, { state: 'ready' }), RC);
-    expect(() => st.actions.attune('fire')).toThrow(NotImplementedError);
-    expect(() => st.actions.attune('fire')).toThrow(/E2 realm engine/);
-    expect(() => st.actions.buyEssencePerk('seal-sense')).toThrow(/E2 realm engine/);
     expect(() => st.actions.attune('lava' as RealmId)).toThrow(ActionError);
   });
 
