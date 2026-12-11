@@ -60,7 +60,7 @@ describe('booster cards UI', () => {
     expect((getByTestId('booster-collect') as HTMLButtonElement).disabled).toBe(true);
     void act(() => void vi.advanceTimersByTime(REVEAL_TIMING.burst + 10));
     expect(getByTestId('booster-reveal').dataset.phase).toBe('burst');
-    expect(getByTestId('booster-total').textContent).toContain('x100');
+    expect(getByTestId('booster-total').textContent).toContain('x4');
     expect(getByTestId('booster-collect-all').textContent).toContain('2');
 
     fireEvent.click(getByTestId('booster-collect'));

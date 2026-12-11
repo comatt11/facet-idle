@@ -4,7 +4,7 @@
  * Plain lode; each link says what raises it.
  */
 import type { BatteryView, DamageChainLink } from '@facet/engine';
-import { formatNumber } from '@facet/engine';
+import { ECONOMY, formatNumber } from '@facet/engine';
 import { formatPct, formatRate } from './node-values';
 
 const LINKS: Record<DamageChainLink['id'], { label: string; detail: string }> = {
@@ -13,7 +13,7 @@ const LINKS: Record<DamageChainLink['id'], { label: string; detail: string }> = 
   fireRate: { label: 'Fire rate', detail: 'Rapid Fire and Overclock' },
   bolts: { label: 'Bolts per shot', detail: 'Twin Barrels' },
   crits: { label: 'Crits', detail: 'Crit Cores and Hot Bolts, on average' },
-  boosters: { label: 'Booster cards', detail: 'x10 per completed set' },
+  boosters: { label: 'Booster cards', detail: `x${ECONOMY.turretBoostPerSet} per completed set` },
   income: { label: 'Base output', detail: 'Dust per turret per second before the above' },
   volley: { label: 'Overcharge', detail: 'While the battery is overcharged' },
   ring: { label: 'Damage bonus', detail: 'Hardpoints, sockets and boss bonuses' },
