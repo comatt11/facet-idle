@@ -5,7 +5,7 @@
  * rule, so six Sigils cost the same frame budget as one realm.
  *
  * Coordinates are CSS px from the gem centre (the stage centre).
- *   Burn     embers off the lode, a heat glow that grows with the stacks
+ *   Burn     embers off the lode (the heat glow is DOM, in RealmMine)
  *   Flow     water swirling into the next lode on break (the carry), bubbles
  *   Freeze   snow motes; frost on the boss timer, a full frost ring while paused
  *   Growth   pollen motes; a Seed lobbed to the tray when one is planted
@@ -118,7 +118,8 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
     max[i] = l;
     size[i] = s;
     kind[i] = k;
-    col[i] = Math.floor(rand() * 3);
+    // Colour slot in TABLE: three per kind, so paint() sets each fillStyle once a frame.
+    col[i] = k * 3 + Math.floor(rand() * 3);
     return i;
   };
   /** Whole particles due this frame for a rate (carries the fraction). */
@@ -289,16 +290,8 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
     }
   };
 
-  /** Burn heat on the lode; Temper heat on the chevrons. Additive glows. */
+  /** Temper heat on the chevrons (additive). Burn's heat on the lode is a DOM glow (RealmMine): a big canvas gradient costs frames. */
   const glows = (ctx: CanvasRenderingContext2D, f: RealmMineFrame) => {
-    const burn = str(f, 'burn');
-    if (burn > 0 && f.burnStacks > 0) {
-      const R = gemR();
-      const k = Math.min(1, f.burnStacks / 40);
-      ctx.globalAlpha = burn * (0.18 + 0.32 * k) * (0.85 + 0.15 * Math.sin(t * 9));
-      ctx.fillStyle = heat(ctx, R);
-      ctx.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
-    }
     const temper = str(f, 'temper');
     if (temper > 0) {
       for (const p of slots) {
@@ -319,20 +312,6 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
   };
 
   // Cached gradients (built once per context, in stage coords).
-  let heatFor: CanvasRenderingContext2D | null = null;
-  let heatR = 0;
-  let heatGrad: CanvasGradient | null = null;
-  const heat = (ctx: CanvasRenderingContext2D, R: number): CanvasGradient => {
-    if (heatGrad && heatFor === ctx && heatR === R) return heatGrad;
-    const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.3);
-    g.addColorStop(0, 'rgba(255,210,120,0.9)');
-    g.addColorStop(0.45, 'rgba(255,90,31,0.55)');
-    g.addColorStop(1, 'rgba(255,60,20,0)');
-    heatFor = ctx;
-    heatR = R;
-    heatGrad = g;
-    return g;
-  };
   let chevFor: CanvasRenderingContext2D | null = null;
   let chevGrad: CanvasGradient | null = null;
   const chevGlow = (ctx: CanvasRenderingContext2D): CanvasGradient => {
@@ -346,12 +325,27 @@ export function createRuleFx(rand: () => number = Math.random): RuleFx {
     return g;
   };
 
+  // Every kind's three colours in one table (kind * 3 + shade).
+  const TABLE: string[] = KIND_RULE.flatMap((r) => [0, 1, 2].map((c) => colors[r][c] ?? '#fff'));
+  const used = new Uint8Array(TABLE.length);
+
+  /** Particles grouped by colour: one fillStyle per colour per frame, not per particle. */
   const paint = (ctx: CanvasRenderingContext2D) => {
-    for (let i = 0; i < count; i++) {
+    used.fill(0);
+    for (let i = 0; i < count; i++) used[col[i]!] = 1;
+    for (let c = 0; c < TABLE.length; c++) {
+      if (!used[c] || Math.floor(c / 3) === Kind.Seed) continue;
+      ctx.fillStyle = TABLE[c]!;
+      for (let i = 0; i < count; i++) if (col[i] === c) paintOne(ctx, i);
+    }
+    if (used[Kind.Seed * 3] || used[Kind.Seed * 3 + 1] || used[Kind.Seed * 3 + 2])
+      for (let i = 0; i < count; i++) if (kind[i] === Kind.Seed) paintOne(ctx, i);
+  };
+
+  const paintOne = (ctx: CanvasRenderingContext2D, i: number) => {
+    {
       const k = kind[i]!;
       const u = life[i]! / max[i]!;
-      const pal = colors[KIND_RULE[k]!];
-      ctx.fillStyle = pal[col[i]!] ?? '#fff';
       const s = size[i]!;
       switch (k) {
         case Kind.Ember:

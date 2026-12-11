@@ -175,12 +175,45 @@
   }
 }
 
+/* Burn: heat on the lode that grows with the stacks. Over the lode, under the ring (z 1). */
+.realm-heat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160px;
+  height: 160px;
+  margin: -80px 0 0 -80px;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 300ms linear;
+}
+.realm-heat--boss {
+  scale: 1.4;
+}
+.realm-heat__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 130, 0.55) 0%,
+    rgba(255, 110, 40, 0.38) 40%,
+    rgba(255, 60, 20, 0) 70%
+  );
+  animation: realm-breathe 0.7s ease-in-out infinite alternate;
+}
+.realm-heat--still .realm-heat__glow {
+  animation: none;
+}
+
 /* Rule chips: bottom left, above the next-up row. */
 .realm-chips {
   position: absolute;
   left: 10px;
   bottom: 44px;
   z-index: 3;
+  /* Live values change every tick: keep their layout and paint to themselves. */
+  contain: layout paint;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -311,6 +344,7 @@
 @media (prefers-reduced-motion: reduce) {
   .realm-bg__a,
   .realm-bg__b,
+  .realm-heat__glow,
   .realm-seed--ripe .realm-seed__art {
     animation: none;
   }

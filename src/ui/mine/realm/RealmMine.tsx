@@ -68,7 +68,11 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
   const f = source.frame.value;
   const active = realmActive(f);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => setHost(stage.current?.parentElement ?? null), [stage]);
+  const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setHost(stage.current?.parentElement ?? null);
+    setStageEl(stage.current);
+  }, [stage]);
 
   // Rule FX on the shared canvas: only while a rule is in play and motion is on.
   const fx = useRef<RuleFx | null>(null);
@@ -159,12 +163,28 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
   });
   const look = f.realm ? REALM_LOOKS[f.realm] : null;
   const level = backdropLevel(f.realm, f.realmLayer);
+  const burn = f.strengths.burn ?? 0;
+  const heat =
+    burn > 0 && f.burnStacks > 0 ? burn * (0.25 + 0.45 * Math.min(1, f.burnStacks / 40)) : 0;
   const ripe = f.seeds.filter((s) => s.ripensInS <= 0).length;
   const showSeeds = (f.strengths.growth ?? 0) > 0 || f.seeds.length > 0;
   const seeds = [...f.seeds].sort((a, b) => a.ripensInS - b.ripensInS).slice(0, TRAY_MAX);
 
   return (
     <>
+      {stageEl &&
+        heat > 0 &&
+        createPortal(
+          <span
+            class={`realm-heat${f.bossFighting ? ' realm-heat--boss' : ''}${still ? ' realm-heat--still' : ''}`}
+            data-testid="realm-heat"
+            style={{ opacity: heat.toFixed(2) }}
+            aria-hidden="true"
+          >
+            <span class="realm-heat__glow" />
+          </span>,
+          stageEl,
+        )}
       {host &&
         createPortal(
           <span
