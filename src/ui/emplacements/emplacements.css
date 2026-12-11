@@ -2,7 +2,7 @@
 .hp-ring {
   position: absolute;
   inset: 0;
-  /* Above the turret battery whatever order the stage's children mount in. */
+  /* Stage order: lode, hardpoints (1), turret battery and every bolt (2). */
   z-index: 1;
   pointer-events: none;
 }
