@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GemDef, Rarity, SealId } from '@facet/content';
-import { CONTENT, FAMILIES, SEAL_TUNING, SHATTER_SHARDS } from '@facet/content';
+import { CONTENT, SURFACE_FAMILIES, SEAL_TUNING, SHATTER_SHARDS } from '@facet/content';
 import { ActionError } from './errors';
 import { computeMods } from './mods';
 import { rollPack } from './packs';
@@ -76,7 +76,7 @@ describe('seal rolls', () => {
     expect(sealed / N).toBeCloseTo(SEAL_TUNING.baseChance, 2);
     for (const def of CONTENT.seals)
       expect(Math.abs((counts[def.id] ?? 0) / sealed - def.weight)).toBeLessThan(0.012);
-    for (const f of FAMILIES) expect(famCounts[f]).toBeGreaterThan(0);
+    for (const f of SURFACE_FAMILIES) expect(famCounts[f]).toBeGreaterThan(0);
   });
 
   it('never seals an already sealed pack and draws nothing at chance 0', () => {
@@ -143,7 +143,7 @@ describe('seal effects (rollPack)', () => {
   });
 
   it('Family fills every family slot from one family', () => {
-    for (const f of FAMILIES)
+    for (const f of SURFACE_FAMILIES)
       for (const r of roll('brilliant', 'family', 50, { family: f }))
         for (const slot of r.slots) if (slot.gem.family !== null) expect(slot.gem.family).toBe(f);
   });

@@ -3,10 +3,11 @@
  * gems came out and why. Applying the roll to the collection lives in the store.
  */
 import type { Content, Family, GemDef, PackTierDef, Rarity } from '@facet/content';
-import { RARITIES } from '@facet/content';
+import { RARITIES, REALM_PACK_TIER } from '@facet/content';
 import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
 import type { Rng } from './rng';
+import { familyInPlay } from './systems/realm';
 import { RARITY_RANK, TWIN_PRISM_EVERY } from './tuning';
 import type { GameState, QueuedPack } from './types';
 
@@ -41,16 +42,30 @@ const best = (slots: readonly RolledSlot[]): Rarity | null =>
 
 export const bestRarity = (slots: readonly RolledSlot[]): Rarity | null => best(slots);
 
-function pickGem(content: Content, rarity: Rarity, rng: Rng, family: Family | null = null): GemDef {
+/**
+ * A family gem of `rarity` (or the next rarity down that has one), from `family`
+ * or any family. Elemental Realms: only families in play (the surface six plus
+ * the attuned realm's family; systems/realm.ts familyInPlay). E2 adds the realm
+ * card slot and the Elemental tier on top.
+ */
+function pickGem(
+  state: Readonly<GameState>,
+  content: Content,
+  rarity: Rarity,
+  rng: Rng,
+  family: Family | null = null,
+): GemDef {
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
     const pool = content.gems.filter(
       (g) =>
-        g.family !== null && g.rarity === RARITIES[i] && (family === null || g.family === family),
+        familyInPlay(state, g.family) &&
+        g.rarity === RARITIES[i] &&
+        (family === null || g.family === family),
     );
     if (pool.length > 0) return pool[rng.int(pool.length)]!;
   }
-  if (family !== null) return pickGem(content, rarity, rng, null);
+  if (family !== null) return pickGem(state, content, rarity, rng, null);
   throw new Error('content has no family gems');
 }
 
@@ -75,7 +90,10 @@ function rollRarity(weights: Record<Rarity, number>, rng: Rng): Rarity {
 }
 
 export function nextTier(content: Content, tier: PackTierDef): PackTierDef | null {
-  const dustTiers = content.packs.filter((p) => p.price.currency === 'dust');
+  // The Elemental tier is outside the surface ladder: nothing upgrades into it.
+  const dustTiers = content.packs.filter(
+    (p) => p.price.currency === 'dust' && p.id !== REALM_PACK_TIER,
+  );
   const i = dustTiers.findIndex((p) => p.id === tier.id);
   return i >= 0 && i + 1 < dustTiers.length ? dustTiers[i + 1]! : null;
 }
@@ -97,7 +115,7 @@ export function rollPack(
   const seal = opts.queued?.seal ?? null;
   // Family seal: every family slot (main, forced, pity, bonus) comes from one family.
   const fam: Family | null = seal === 'family' ? (opts.queued?.family ?? null) : null;
-  const pick = (r: Rarity) => pickGem(content, r, rng, fam);
+  const pick = (r: Rarity) => pickGem(state, content, r, rng, fam);
   const slots: RolledSlot[] = [];
   const count =
     pack.gemsPerPack + mods.extraSlots + (seal === 'heavy' ? SEAL_EFFECTS.heavyExtraGems : 0);

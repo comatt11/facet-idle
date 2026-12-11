@@ -14,6 +14,7 @@ import { shatterShards } from '../economy';
 import type { Rng } from '../rng';
 import { RARITY_RANK } from '../tuning';
 import type { ChoiceOffer, ChoiceSource, GameState } from '../types';
+import { familyInPlay } from './realm';
 import type { SystemContext } from './types';
 
 export const CHOICE_TUNING = {
@@ -85,7 +86,12 @@ export function rollChoiceGems(
 /** Roll three gems and append an offer to state.choices (emits choice.offered). */
 export function offerChoice(s: GameState, source: ChoiceSource, ctx: SystemContext): void {
   const gems = ctx.withRng(s, (rng) =>
-    rollChoiceGems(ctx.content.gems, (id) => s.collection[id] !== undefined, rng),
+    rollChoiceGems(
+      // Elemental Realms: only families in play (surface, plus the attuned realm's).
+      ctx.content.gems.filter((g) => familyInPlay(s, g.family)),
+      (id) => s.collection[id] !== undefined,
+      rng,
+    ),
   );
   if (gems.length === 0) return;
   const offer: ChoiceOffer = { gems, source };

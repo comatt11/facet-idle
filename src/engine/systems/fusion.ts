@@ -15,6 +15,7 @@ import type { GemDef, GemId, Rarity } from '@facet/content';
 import { MAX_STARS, RARITIES } from '@facet/content';
 import { RARITY_RANK } from '../tuning';
 import type { BulkOpen, FusionInput, GameState, OpenResult, RevealedCard } from '../types';
+import { familyInPlay } from './realm';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Relic effect id of the Crucible: lets the Press fuse Legendaries into a Mythic. */
@@ -144,7 +145,7 @@ export function fuseBulk(s: GameState, bulk: BulkOpen, ctx: SystemContext): void
   for (const from of RARITIES) {
     const to = nextRarity(from);
     if (!to || RARITY_RANK[to] > top) break;
-    const outs = ctx.content.gems.filter((g) => g.family !== null && g.rarity === to);
+    const outs = ctx.content.gems.filter((g) => familyInPlay(s, g.family) && g.rarity === to);
     if (outs.length === 0) break;
     const pool = pools.get(from)!;
     // Chain outputs fuse first so chains run as long as the batch allows.

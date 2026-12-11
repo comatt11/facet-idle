@@ -75,6 +75,8 @@ const content: Content = {
   commissions: [],
   emplacements: [],
   focusElements: [],
+  realms: [],
+  essencePerks: [],
 };
 
 const T0 = 1_700_000_000_000;

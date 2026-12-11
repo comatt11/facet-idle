@@ -176,11 +176,52 @@ export const migrateV3toV4 = (raw: Raw): Raw => {
   return out;
 };
 
+/**
+ * 4 -> 5 (Elemental Realms). Defaults only: on the surface, nothing unlocked
+ * (the realm system sets realm.unlocked from the sets on its next check), no
+ * Essence, fresh rule state, the 'elemental' pack tier at zero, Auto-Refine on
+ * at 5 Prisms, zeroed counters. Malformed input passes through for validateState.
+ */
+export const migrateV4toV5 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  out.realm ??= {
+    current: null,
+    attunes: 0,
+    essence: 0,
+    essenceEarned: 0,
+    perks: [],
+    sigils: [],
+    sigilsPaid: [],
+    visited: [],
+    cycleScoreBase: 0,
+    cyclePrisms: 0,
+    cycleRefines: 0,
+    unlocked: false,
+    seeds: [],
+  };
+  if (isObj(raw.pity)) out.pity = { elemental: 0, ...raw.pity };
+  if (isObj(raw.run)) {
+    const run: Raw = { ...raw.run };
+    if (isObj(run.packsOpened)) run.packsOpened = { elemental: 0, ...run.packsOpened };
+    run.rules ??= { burnStacks: 0, burnDps: 0, carry: 0 };
+    out.run = run;
+  }
+  if (isObj(raw.settings) && isObj(raw.settings.automation))
+    out.settings = {
+      ...raw.settings,
+      automation: { autoRefine: true, autoRefineAt: 5, ...raw.settings.automation },
+    };
+  if (isObj(raw.stats))
+    out.stats = { realmLodesBroken: 0, elementalPacksOpened: 0, seedsCollected: 0, ...raw.stats };
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
   { from: 2, to: 3, migrate: migrateV2toV3 },
   { from: 3, to: 4, migrate: migrateV3toV4 },
+  { from: 4, to: 5, migrate: migrateV4toV5 },
 ];
 
 export type MigrateResult =

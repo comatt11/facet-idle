@@ -12,6 +12,8 @@ import { fusionSystem } from './fusion';
 import { glintSystem } from './glint';
 import { lodeSystem } from './lode';
 import { radiantSystem } from './radiant';
+import { realmSystem } from './realm';
+import { realmRulesSystem } from './realm-rules';
 import { sealsSystem } from './seals';
 import { socketsSystem } from './sockets';
 import { trophiesSystem } from './trophies';
@@ -26,12 +28,16 @@ export type { ActionEvent, EngineSystem, SystemContext } from './types';
  * tick's breaks); trophies last: it sees counters the other systems updated in
  * the same action. Turret expansion (T0): volley first (its preTick is the
  * Overcharge timer, before income); sockets and armory before emplacements so
- * their mods hooks run first and emplacements can read Marks.
+ * their mods hooks run first and emplacements can read Marks. Elemental Realms
+ * (E0): realm and realm-rules before emplacements and lode, so the rule fields of
+ * Mods.damage (chevron multipliers, boss HP) are set before those systems read them.
  */
 export const SYSTEMS: readonly EngineSystem[] = [
   volleySystem,
   socketsSystem,
   armorySystem,
+  realmSystem,
+  realmRulesSystem,
   emplacementsSystem,
   lodeSystem,
   sealsSystem,

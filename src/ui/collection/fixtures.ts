@@ -5,18 +5,24 @@
 import type {
   Content,
   Cut,
-  Family,
+  SurfaceFamily,
   GemDef,
   GemId,
   Rarity,
   RelicEffectDef,
   SetBonusDef,
 } from '@facet/content';
-import { CUTS, FAMILIES, GEMS_PER_FAMILY_BY_RARITY, MAX_STARS, RARITIES } from '@facet/content';
+import {
+  SURFACE_CUTS,
+  SURFACE_FAMILIES,
+  GEMS_PER_FAMILY_BY_RARITY,
+  MAX_STARS,
+  RARITIES,
+} from '@facet/content';
 import type { CollectionEntry, GameState } from '@facet/engine';
 import { createInitialState } from '@facet/engine';
 
-const FAMILY_WORDS: Record<Family, { prefix: string; colors: [string, string] }> = {
+const FAMILY_WORDS: Record<SurfaceFamily, { prefix: string; colors: [string, string] }> = {
   ember: { prefix: 'Cinder', colors: ['#ff7a3d', '#ffd166'] },
   tide: { prefix: 'Brine', colors: ['#2ec4b6', '#6fd3ff'] },
   verdant: { prefix: 'Moss', colors: ['#4ade80', '#a3e635'] },
@@ -77,12 +83,12 @@ const RELICS: { name: string; effect: string; cut: Cut; colors: [string, string]
 function buildGems(): GemDef[] {
   const gems: GemDef[] = [];
   let cutIndex = 0;
-  for (const family of FAMILIES) {
+  for (const family of SURFACE_FAMILIES) {
     const words = FAMILY_WORDS[family];
     for (const rarity of RARITIES) {
       const n = GEMS_PER_FAMILY_BY_RARITY[rarity];
       for (let i = 0; i < n; i++) {
-        const cut = CUTS[cutIndex++ % CUTS.length] as Cut;
+        const cut = SURFACE_CUTS[cutIndex++ % SURFACE_CUTS.length] as Cut;
         gems.push({
           id: `${family}-${rarity}-${i + 1}`,
           name: `${words.prefix} ${RARITY_WORDS[rarity][i] ?? rarity}`,
@@ -110,7 +116,7 @@ function buildGems(): GemDef[] {
   return gems;
 }
 
-const FAMILY_PERK: Record<Family, string> = {
+const FAMILY_PERK: Record<SurfaceFamily, string> = {
   ember: 'Tap bursts x5',
   tide: 'Offline cap +4 h',
   verdant: 'Shard yield +50%',
@@ -123,7 +129,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function buildSets(): SetBonusDef[] {
   const sets: SetBonusDef[] = [];
-  for (const family of FAMILIES) {
+  for (const family of SURFACE_FAMILIES) {
     sets.push({
       id: `${family}-commons`,
       name: `${cap(family)} Commons`,
@@ -182,6 +188,8 @@ export const FIXTURE_CONTENT: Content = {
   commissions: [],
   emplacements: [],
   focusElements: [],
+  realms: [],
+  essencePerks: [],
 };
 
 const DAY = 86_400_000;

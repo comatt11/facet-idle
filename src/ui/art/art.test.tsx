@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/preact';
 import {
   CUTS,
-  FAMILIES,
+  SURFACE_CUTS,
+  SURFACE_FAMILIES,
   PACK_TIERS,
   RARITIES,
   GEMS_PER_FAMILY_BY_RARITY,
@@ -42,7 +43,7 @@ describe('cut geometry', () => {
 describe('fixture catalog', () => {
   it('has 132 gems at launch counts and passes validation', () => {
     expect(FIXTURE_GEMS).toHaveLength(132);
-    for (const family of FAMILIES)
+    for (const family of SURFACE_FAMILIES)
       for (const rarity of RARITIES)
         expect(FIXTURE_GEMS.filter((g) => g.family === family && g.rarity === rarity)).toHaveLength(
           GEMS_PER_FAMILY_BY_RARITY[rarity],
@@ -67,12 +68,14 @@ describe('fixture catalog', () => {
         commissions: [],
         emplacements: [],
         focusElements: [],
+        realms: [],
+        essencePerks: [],
       }),
     ).toEqual([]);
   });
   it('uses every cut', () => {
     const cuts = new Set(FIXTURE_GEMS.map((g) => g.cut));
-    expect([...cuts].sort()).toEqual([...CUTS].sort());
+    expect([...cuts].sort()).toEqual([...SURFACE_CUTS].sort());
   });
 });
 
@@ -101,10 +104,11 @@ describe('components', () => {
     expect(container.querySelectorAll('.stars__on')).toHaveLength(3);
     expect(container.querySelector('.card__new')).not.toBeNull();
   });
-  it('gallery shows all 132 gems and 5 packs', () => {
+  it('gallery shows all 132 gems and 6 packs', () => {
     const { container } = render(<Gallery />);
     expect(container.querySelectorAll('[data-testid^="family-"] .card')).toHaveLength(132);
-    expect(container.querySelectorAll('[data-testid="packs"] svg.pack')).toHaveLength(5);
+    // Five surface packs plus the Elemental placeholder (E0; E4 draws it per realm).
+    expect(container.querySelectorAll('[data-testid="packs"] svg.pack')).toHaveLength(6);
   });
 });
 

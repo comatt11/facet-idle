@@ -110,7 +110,8 @@ export function TrophiesPanel() {
       )}
 
       <div class="trophies__tracks">
-        {TROPHY_TRACKS.map((track) => (
+        {/* A track with no trophies yet (Elemental Realms until E1) is not shown. */}
+        {TROPHY_TRACKS.filter((t) => trophies.some((a) => a.track === t)).map((track) => (
           <TrackCard
             key={track}
             track={track}

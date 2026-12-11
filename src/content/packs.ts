@@ -57,6 +57,17 @@ export const PACKS: readonly PackTierDef[] = [
     unlock: { kind: 'refine', count: 1 },
     weights: { common: 0, uncommon: 0, rare: 0.3, epic: 0.4, legendary: 0.22, mythic: 0.08 },
   },
+  {
+    // Elemental Realms (E0 placeholder at plan numbers; E2 rolls it, E9 sets the price).
+    // Every card is from the attuned realm's family. Never unlocked before an Attune.
+    id: 'elemental',
+    name: 'Elemental Pack',
+    price: { currency: 'dust', amount: 1e9 },
+    gemsPerPack: 5,
+    relicSlots: 0,
+    unlock: { kind: 'realmBoss' },
+    weights: { common: 0, uncommon: 0.1, rare: 0.3, epic: 0.35, legendary: 0.18, mythic: 0.07 },
+  },
 ];
 
 /** Keys drop only from Royal packs, at this chance per pack. */

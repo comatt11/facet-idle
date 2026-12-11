@@ -59,6 +59,14 @@ const TIER_ART: Readonly<Record<PackTier, TierArt>> = {
     gem: ['#ff1f9a', '#ffb3e0'],
     emblem: 'marquise',
   },
+  // Elemental Realms: E0 placeholder; E4 draws per-realm Elemental pack art.
+  elemental: {
+    base: '#3fa38f',
+    dark: '#14463d',
+    light: '#9fead8',
+    gem: ['#20c9a6', '#c8fff1'],
+    emblem: 'round',
+  },
 };
 
 /** Crimped top edge: zigzag along y=12 between x=10 and x=110. */
@@ -271,4 +279,5 @@ export const PACK_TIER_COLORS: Readonly<Record<PackTier, readonly [string, strin
   brilliant: [TIER_ART.brilliant.base, TIER_ART.brilliant.light],
   royal: [TIER_ART.royal.base, TIER_ART.royal.light],
   relic: [TIER_ART.relic.base, TIER_ART.relic.light],
+  elemental: [TIER_ART.elemental.base, TIER_ART.elemental.light],
 };

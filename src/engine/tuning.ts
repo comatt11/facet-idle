@@ -55,6 +55,8 @@ export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
   brilliant: 1.51,
   royal: 1.72,
   relic: 1,
+  // Elemental Realms: placeholder; E9 tunes.
+  elemental: 1.5,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;

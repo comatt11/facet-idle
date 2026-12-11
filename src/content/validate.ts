@@ -1,5 +1,13 @@
 import type { Content, Family, Rarity } from './types';
-import { EMPLACEMENT_TYPES, FAMILIES, GEMS_PER_FAMILY_BY_RARITY, RARITIES } from './types';
+import {
+  EMPLACEMENT_TYPES,
+  FAMILIES,
+  GEMS_PER_FAMILY_BY_RARITY,
+  RARITIES,
+  REALM_FAMILY,
+  REALMS,
+  isElementalFamily,
+} from './types';
 
 export interface ValidationIssue {
   path: string;
@@ -61,6 +69,8 @@ export function validateContent(content: Content): ValidationIssue[] {
   // Only enforce family counts once the catalog has content; an empty catalog is valid.
   if (content.gems.length > 0) {
     for (const family of FAMILIES) {
+      // An elemental family is checked once it has any gem (E1 may land three realms at a time).
+      if (isElementalFamily(family) && !content.gems.some((g) => g.family === family)) continue;
       for (const rarity of RARITIES) {
         const n = countGems(content, family, rarity);
         const want = GEMS_PER_FAMILY_BY_RARITY[rarity];
@@ -142,6 +152,23 @@ export function validateContent(content: Content): ValidationIssue[] {
     if (!(f.effect.perPoint >= 0))
       issues.push({ path: `focusElements.${f.family}`, message: 'perPoint must be >= 0' });
   }
+  // Elemental Realms: realm ids from REALMS, each with its fixed family; perk costs >= 1.
+  dup(
+    'realms',
+    content.realms.map((r) => r.id),
+  );
+  for (const r of content.realms) {
+    if (!(REALMS as readonly string[]).includes(r.id))
+      issues.push({ path: `realms.${r.id}`, message: 'unknown realm' });
+    else if (REALM_FAMILY[r.id] !== r.family)
+      issues.push({ path: `realms.${r.id}`, message: `family must be ${REALM_FAMILY[r.id]}` });
+  }
+  dup(
+    'essencePerks',
+    content.essencePerks.map((p) => p.id),
+  );
+  for (const p of content.essencePerks)
+    if (!(p.cost >= 1)) issues.push({ path: `essencePerks.${p.id}`, message: 'cost must be >= 1' });
   for (const a of content.achievements) {
     if (a.track !== undefined && (a.tier === undefined || a.goal === undefined))
       issues.push({

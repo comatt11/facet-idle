@@ -124,3 +124,29 @@ export type {
   TurretFixturePreset,
   VolleyFixturePhase,
 } from './turret-fixtures';
+
+// Elemental Realms (E0)
+export type { RealmMods } from './economy';
+export { neutralRealmMods, ruleStrengths } from './economy';
+export { damageLode } from './systems/lode';
+export type { AttunePlan } from './systems/realm';
+export {
+  cycleScore,
+  essenceForPrisms,
+  familyInPlay,
+  inPlayFamilies,
+  isSurfaceSet,
+  realmView,
+  surfaceSetsComplete,
+} from './systems/realm';
+export type { LodeBreak } from './systems/types';
+export {
+  FIXTURE_ELEMENT_COLORS,
+  fixtureElementalGems,
+  fixtureElementalSets,
+  fixtureRealmContent,
+  fixtureSeeds,
+  REALM_FIXTURE_STATES,
+  realmFixtureState,
+} from './realm-fixtures';
+export type { RealmFixtureOptions, RealmFixtureState } from './realm-fixtures';

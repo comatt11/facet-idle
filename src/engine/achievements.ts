@@ -3,7 +3,7 @@
  * reads the lifetime counter behind each track. Pure: no DOM, no timers.
  */
 import type { AchievementId, Content, TrophyTrack } from '@facet/content';
-import { MAX_STARS } from '@facet/content';
+import { MAX_STARS, isElementalFamily } from '@facet/content';
 import { completedSets } from './economy';
 import type { GameState } from './types';
 
@@ -38,6 +38,10 @@ export const TRACK_COUNTERS: Readonly<Record<TrophyTrack, Counter>> = {
   relics: relicsOwned,
   sealedPacks: (s) => s.stats.sealedPacksOpened,
   dustEarned: (s) => s.stats.totalDustEarned,
+  // Elemental Realms: realms visited plus Sigils earned (E1 sets goals against it).
+  realms: (s) => s.realm.visited.length + s.realm.sigils.length,
+  elementalGems: (s, c) =>
+    c.gems.reduce((n, g) => n + (isElementalFamily(g.family) && g.id in s.collection ? 1 : 0), 0),
 };
 
 /**

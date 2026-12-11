@@ -6,7 +6,7 @@
 import type {
   Content,
   Cut,
-  Family,
+  SurfaceFamily,
   GemDef,
   PackTierDef,
   PrismPerkDef,
@@ -14,10 +14,15 @@ import type {
   SetBonusDef,
   UpgradeNodeDef,
 } from '@facet/content';
-import { CUTS, FAMILIES, GEMS_PER_FAMILY_BY_RARITY, RARITIES } from '@facet/content';
+import {
+  GEMS_PER_FAMILY_BY_RARITY,
+  RARITIES,
+  SURFACE_CUTS,
+  SURFACE_FAMILIES,
+} from '@facet/content';
 import { RELIC_EFFECTS, SET_EFFECTS } from './tuning';
 
-const FAMILY_COLORS: Record<Family, readonly [string, string]> = {
+const FAMILY_COLORS: Record<SurfaceFamily, readonly [string, string]> = {
   ember: ['#ff5a3c', '#7a1b0c'],
   tide: ['#3c8cff', '#0c2a7a'],
   verdant: ['#3cff8c', '#0c7a3a'],
@@ -29,10 +34,10 @@ const FAMILY_COLORS: Record<Family, readonly [string, string]> = {
 function gems(): GemDef[] {
   const out: GemDef[] = [];
   let cutIndex = 0;
-  for (const family of FAMILIES) {
+  for (const family of SURFACE_FAMILIES) {
     for (const rarity of RARITIES) {
       for (let i = 1; i <= GEMS_PER_FAMILY_BY_RARITY[rarity]; i++) {
-        const cut: Cut = CUTS[cutIndex++ % CUTS.length]!;
+        const cut: Cut = SURFACE_CUTS[cutIndex++ % SURFACE_CUTS.length]!;
         out.push({
           id: `${family}-${rarity}-${i}`,
           name: `${cap(family)} ${cap(rarity)} ${i}`,
@@ -52,7 +57,7 @@ function gems(): GemDef[] {
       name: `Relic ${i + 1}`,
       family: null,
       rarity: 'mythic',
-      cut: CUTS[i % CUTS.length]!,
+      cut: SURFACE_CUTS[i % SURFACE_CUTS.length]!,
       colors: ['#ffffff', '#303040'],
       flavor: 'A rule-changing relic.',
       relicEffect: effect,
@@ -207,7 +212,7 @@ function perk(
   return { id, name, description: name, maxLevel, costPerLevel, effect };
 }
 
-const FAMILY_PERK: Record<Family, string> = {
+const FAMILY_PERK: Record<SurfaceFamily, string> = {
   ember: SET_EFFECTS.emberTapX5,
   tide: SET_EFFECTS.tideOfflineCap4h,
   verdant: SET_EFFECTS.verdantShards50,
@@ -218,7 +223,7 @@ const FAMILY_PERK: Record<Family, string> = {
 
 export function fixtureSets(): SetBonusDef[] {
   const sets: SetBonusDef[] = [];
-  for (const family of FAMILIES) {
+  for (const family of SURFACE_FAMILIES) {
     sets.push({
       id: `${family}-commons`,
       name: `${cap(family)} Commons`,
@@ -276,5 +281,7 @@ export function createFixtureContent(): Content {
     commissions: [],
     emplacements: [],
     focusElements: [],
+    realms: [],
+    essencePerks: [],
   };
 }

@@ -9,7 +9,7 @@
  * Pack seal chance), up to +50%. A miss resets only that bonus.
  */
 import type { Content, Family, PackTier, SealId } from '@facet/content';
-import { FAMILIES, PACK_TIERS, SEAL_TUNING } from '@facet/content';
+import { SURFACE_FAMILIES, PACK_TIERS, SEAL_TUNING } from '@facet/content';
 import { ActionError } from '../errors';
 import type { Rng } from '../rng';
 import { queuedPack } from '../state';
@@ -59,7 +59,10 @@ export function glintPackTier(s: GameState): PackTier {
 function rollSeal(content: Content, rng: Rng): { seal: SealId; family: Family | null } {
   const defs = content.seals;
   const seal = defs[rng.weighted(defs.map((d) => d.weight))]!.id;
-  return { seal, family: seal === 'family' ? FAMILIES[rng.int(FAMILIES.length)]! : null };
+  return {
+    seal,
+    family: seal === 'family' ? SURFACE_FAMILIES[rng.int(SURFACE_FAMILIES.length)]! : null,
+  };
 }
 
 export const glintSystem: EngineSystem = {

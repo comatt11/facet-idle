@@ -19,6 +19,7 @@ export { COMMISSIONS, COMMISSION_TUNING, HAUL_TUNING } from './commissions';
 export { EMPLACEMENTS_DEF } from './emplacements';
 export { COLOSSUS_TUNING } from './colossus';
 export { FOCUS_ELEMENTS_DEF } from './focus';
+export { REALMS_DEF, ESSENCE_PERKS } from './realms';
 import type { Content } from './types';
 import { GEMS } from './gems/index';
 import { RELIC_EFFECTS } from './relics';
@@ -32,6 +33,7 @@ import { SEALS_DEF } from './seals';
 import { COMMISSIONS } from './commissions';
 import { EMPLACEMENTS_DEF } from './emplacements';
 import { FOCUS_ELEMENTS_DEF } from './focus';
+import { ESSENCE_PERKS, REALMS_DEF } from './realms';
 
 /** The launch catalog. Validated once at startup with assertValidContent. */
 export const CONTENT: Content = {
@@ -47,4 +49,6 @@ export const CONTENT: Content = {
   commissions: COMMISSIONS,
   emplacements: EMPLACEMENTS_DEF,
   focusElements: FOCUS_ELEMENTS_DEF,
+  realms: REALMS_DEF,
+  essencePerks: ESSENCE_PERKS,
 };

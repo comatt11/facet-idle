@@ -12,6 +12,7 @@ import {
   LODE_TRAITS,
   MARK_MAX,
   PACK_TIERS,
+  REALMS,
   SEALS,
 } from '@facet/content';
 import { CHOICE_SOURCES, GLINT_PRIZES, PACK_SOURCES, SCHEMA_VERSION } from '@facet/engine';
@@ -173,6 +174,36 @@ export function validateState(raw: unknown): string[] {
       }
   }
 
+  const realm = raw.realm;
+  if (!isObj(realm)) err('realm', 'expected object');
+  else {
+    if (
+      realm.current !== null &&
+      !(isStr(realm.current) && (REALMS as readonly string[]).includes(realm.current))
+    )
+      err('realm.current', 'expected a realm or null');
+    for (const k of [
+      'attunes',
+      'essence',
+      'essenceEarned',
+      'cycleScoreBase',
+      'cyclePrisms',
+      'cycleRefines',
+    ])
+      num(realm, 'realm', k, { min: 0 });
+    bool(realm, 'realm', 'unlocked');
+    strArray(realm.perks, 'realm.perks');
+    strArray(realm.sigils, 'realm.sigils', REALMS);
+    strArray(realm.sigilsPaid, 'realm.sigilsPaid', REALMS);
+    strArray(realm.visited, 'realm.visited', REALMS);
+    if (!Array.isArray(realm.seeds)) err('realm.seeds', 'expected array');
+    else
+      realm.seeds.forEach((x: unknown, i) => {
+        if (!isObj(x)) return err(`realm.seeds[${i}]`, 'expected object');
+        num(x, `realm.seeds[${i}]`, 'ripensInS', { min: 0 });
+      });
+  }
+
   const col = raw.colossus;
   if (!isObj(col)) err('colossus', 'expected object');
   else {
@@ -271,6 +302,9 @@ export function validateState(raw: unknown): string[] {
     else
       for (const k of ['gatlingRampS', 'gatlingLode', 'lanceStacks', 'lanceLeftS'])
         num(bat, 'run.battery', k, { min: 0 });
+    const rules = run.rules;
+    if (!isObj(rules)) err('run.rules', 'expected object');
+    else for (const k of ['burnStacks', 'burnDps', 'carry']) num(rules, 'run.rules', k, { min: 0 });
   }
 
   const settings = raw.settings;
@@ -288,9 +322,11 @@ export function validateState(raw: unknown): string[] {
     bool(settings, 'settings', 'haptics');
     const auto = settings.automation;
     if (!isObj(auto)) err('settings.automation', 'expected object');
-    else
-      for (const k of ['foreman', 'quartermaster', 'autoChallenge', 'volley'])
+    else {
+      for (const k of ['foreman', 'quartermaster', 'autoChallenge', 'volley', 'autoRefine'])
         bool(auto, 'settings.automation', k);
+      num(auto, 'settings.automation', 'autoRefineAt', { min: 0 });
+    }
   }
 
   const stats = raw.stats;
@@ -313,6 +349,9 @@ export function validateState(raw: unknown): string[] {
       'autoPacks',
       'volleysFired',
       'marksBought',
+      'realmLodesBroken',
+      'elementalPacksOpened',
+      'seedsCollected',
     ])
       num(stats, 'stats', k, { min: 0 });
   }

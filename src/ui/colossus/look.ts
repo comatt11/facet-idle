@@ -14,6 +14,13 @@ export const FAMILY_COLOR: Record<Family, string> = {
   storm: '#8b9cff',
   umbra: '#a855f7',
   lumen: '#ffd166',
+  // Elemental Realms (placeholders; E4 sets the realm palettes).
+  blaze: '#ff5a1f',
+  torrent: '#1fa3ff',
+  rime: '#9fe8ff',
+  bloom: '#4fc25a',
+  mirage: '#d9a45a',
+  alloy: '#a7b1bd',
 };
 
 /** Lit-face highlight per family (the body is FAMILY_COLOR). */
@@ -24,6 +31,12 @@ const FAMILY_LIGHT: Record<Family, string> = {
   storm: '#e2e7ff',
   umbra: '#ead6ff',
   lumen: '#fff6d6',
+  blaze: '#ffd27a',
+  torrent: '#9be7ff',
+  rime: '#f0fbff',
+  bloom: '#f2d14a',
+  mirage: '#f5dfb0',
+  alloy: '#e2b36b',
 };
 
 export interface ColossusLook {

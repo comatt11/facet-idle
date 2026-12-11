@@ -81,6 +81,7 @@ export function createMockLode(o: MockLodeOptions): MockLode {
     return {
       depth: l.depth,
       family: lodeFamily(l),
+      realmLayer: false,
       mastery: o.mastery ?? 0,
       masteryMult: 1 + LODE_TUNING.masteryDamage * (o.mastery ?? 0),
       hpFraction: f,

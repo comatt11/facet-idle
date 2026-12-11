@@ -40,6 +40,9 @@ export const GOAL_PRIORITY: Readonly<Record<GoalKind, number>> = {
   // Turret expansion kinds: socket (T1, an empty open socket), mark (T2 or T10).
   socket: 11,
   mark: 12,
+  // Elemental Realms kinds (E2 attune ready, E3 ripe Seeds); no goal until they add one.
+  attune: 2,
+  seed: 3,
 };
 
 /** Refine is suggested once it pays at least this many Prisms. */

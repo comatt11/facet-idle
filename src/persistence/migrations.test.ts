@@ -234,11 +234,21 @@ describe('migration 2 -> 3 (Phase 2)', () => {
       battery: { gatlingRampS: 0, gatlingLode: 0, lanceStacks: 0, lanceLeftS: 0 },
       // Schema 4 renamed run.vein to run.volley (same timer, no charges).
       volley: { ...(vein as object), charges: 0 },
+      // Schema 5: the Elemental tier counter and fresh realm rule state.
+      packsOpened: { ...(run2.packsOpened as object), elemental: 0 },
+      rules: { burnStacks: 0, burnDps: 0, carry: 0 },
     });
     expect(s.records).toEqual({ ...(v2.records as object), bestRunDust: 0 });
     expect(s.settings).toEqual({
       ...(v2.settings as object),
-      automation: { foreman: true, quartermaster: true, autoChallenge: true, volley: true },
+      automation: {
+        foreman: true,
+        quartermaster: true,
+        autoChallenge: true,
+        volley: true,
+        autoRefine: true,
+        autoRefineAt: 5,
+      },
     });
     expect(s.stats).toEqual({
       ...(v2.stats as object),
@@ -248,6 +258,9 @@ describe('migration 2 -> 3 (Phase 2)', () => {
       autoPacks: 0,
       volleysFired: 0,
       marksBought: 0,
+      realmLodesBroken: 0,
+      elementalPacksOpened: 0,
+      seedsCollected: 0,
     });
   });
 

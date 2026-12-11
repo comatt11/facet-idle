@@ -11,7 +11,9 @@
 import type {
   Content,
   EmplacementTypeId,
+  EssencePerkId,
   GemId,
+  LodeTraitId,
   PackTier,
   PrismPerkId,
   UpgradeId,
@@ -20,6 +22,7 @@ import type { Mods } from '../economy';
 import type { EventEmitter } from '../events';
 import type { Rng } from '../rng';
 import type {
+  AttuneResult,
   BulkOpen,
   GameState,
   OfflineResult,
@@ -63,6 +66,12 @@ export interface SystemContext {
    * new, star or shatter, Shards and Dust credited, sets settled, tiers unlocked.
    */
   applyGem(s: GameState, id: GemId): RevealedCard;
+  // Elemental Realms ------------------------------------------------------
+  /**
+   * Run every system's lodeBroken hook. The lode system calls it after an online
+   * break or boss win. Optional so hand-built test contexts need not supply it.
+   */
+  lodeBroken?(s: GameState, info: LodeBreak): void;
 }
 
 /**
@@ -90,7 +99,23 @@ export type ActionEvent =
   // Turret expansion
   | { type: 'setSocket'; slot: number; gemId: GemId | null }
   | { type: 'buyMark'; emplacement: EmplacementTypeId; mark: number }
-  | { type: 'fireVolley' };
+  | { type: 'fireVolley' }
+  // Elemental Realms
+  | { type: 'buyEssencePerk'; id: EssencePerkId }
+  | { type: 'collectSeeds'; packs: QueuedPack[] };
+
+/** What lodeBroken hooks receive: the lode that just broke, before the next one spawned. */
+export interface LodeBreak {
+  depth: number;
+  trait: LodeTraitId;
+  boss: boolean;
+  /** A farm lode (boss waiting): pays its core only. */
+  farming: boolean;
+  /** The layer is the attuned realm's layer. */
+  realmLayer: boolean;
+  /** Raw damage past 0 HP (before the next lode's factor). */
+  overkill: number;
+}
 
 export interface EngineSystem {
   readonly id: string;
@@ -118,4 +143,14 @@ export interface EngineSystem {
    * the action returns. May apply gems and push to bulk.fusions (Fusion Press).
    */
   bulkOpened?(s: GameState, bulk: BulkOpen, ctx: SystemContext): void;
+  /**
+   * Elemental Realms. After a lode (or boss) broke online and paid, before the
+   * next lode spawns. Offline breaks do not call it. (Growth Seeds, Burn reset, Flow.)
+   */
+  lodeBroken?(s: GameState, info: LodeBreak, ctx: SystemContext): void;
+  /**
+   * Elemental Realms. After attune() reset the run, Prisms and Prism perks and set
+   * realm.current, before attune.done is emitted. `result` may be extended (packs).
+   */
+  attune?(s: GameState, result: AttuneResult, ctx: SystemContext): void;
 }

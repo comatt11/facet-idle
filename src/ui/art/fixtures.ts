@@ -3,11 +3,16 @@
  * real catalog. Covers every family x rarity at the launch counts (6/5/4/3/1/1),
  * every cut, and 12 relics. Not game content: do not import from @facet/content.
  */
-import type { Cut, Family, GemDef, Rarity } from '@facet/content';
-import { CUTS, FAMILIES, GEMS_PER_FAMILY_BY_RARITY, RARITIES } from '@facet/content';
+import type { Cut, GemDef, Rarity, SurfaceFamily } from '@facet/content';
+import {
+  SURFACE_CUTS,
+  SURFACE_FAMILIES,
+  GEMS_PER_FAMILY_BY_RARITY,
+  RARITIES,
+} from '@facet/content';
 
 /** Hue per family; saturation/lightness vary with rarity and index. */
-const FAMILY_HUE: Readonly<Record<Family, number>> = {
+const FAMILY_HUE: Readonly<Record<SurfaceFamily, number>> = {
   ember: 8,
   tide: 205,
   verdant: 140,
@@ -16,7 +21,7 @@ const FAMILY_HUE: Readonly<Record<Family, number>> = {
   lumen: 48,
 };
 
-const FAMILY_LABEL: Readonly<Record<Family, string>> = {
+const FAMILY_LABEL: Readonly<Record<SurfaceFamily, string>> = {
   ember: 'Ember',
   tide: 'Tide',
   verdant: 'Verdant',
@@ -40,7 +45,7 @@ function hsl(h: number, s: number, l: number): string {
 
 /** Colour pair: higher rarities get richer saturation and a brighter table. */
 export function fixtureColors(
-  family: Family | null,
+  family: SurfaceFamily | null,
   rarity: Rarity,
   index: number,
 ): readonly [string, string] {
@@ -67,11 +72,11 @@ export function fixtureColors(
 function buildGems(): GemDef[] {
   const gems: GemDef[] = [];
   let cutCursor = 0;
-  for (const family of FAMILIES) {
+  for (const family of SURFACE_FAMILIES) {
     for (const rarity of RARITIES) {
       const n = GEMS_PER_FAMILY_BY_RARITY[rarity];
       for (let i = 0; i < n; i++) {
-        const cut: Cut = CUTS[cutCursor++ % CUTS.length]!;
+        const cut: Cut = SURFACE_CUTS[cutCursor++ % SURFACE_CUTS.length]!;
         gems.push({
           id: `${family}-${rarity}-${i + 1}`,
           name: `${FAMILY_LABEL[family]} ${RARITY_LABEL[rarity]} ${i + 1}`,
@@ -85,7 +90,7 @@ function buildGems(): GemDef[] {
     }
   }
   for (let i = 0; i < 12; i++) {
-    const cut: Cut = CUTS[i % CUTS.length]!;
+    const cut: Cut = SURFACE_CUTS[i % SURFACE_CUTS.length]!;
     gems.push({
       id: `relic-${i + 1}`,
       name: `Relic ${i + 1}`,

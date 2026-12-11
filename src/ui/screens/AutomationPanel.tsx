@@ -1,4 +1,3 @@
-import type { AutomationSettings } from '@facet/engine';
 import { Panel } from '../components/Panel';
 import { dispatch } from '../dispatch';
 import { useStore } from '../store-context';
@@ -6,7 +5,7 @@ import { useStore } from '../store-context';
 /** Automation perks with an on/off switch: perk id, settings.automation key, label. */
 export const AUTOMATION_SWITCHES: readonly {
   perk: string;
-  key: keyof AutomationSettings;
+  key: 'foreman' | 'quartermaster' | 'autoChallenge';
   label: string;
 }[] = [
   { perk: 'foreman', key: 'foreman', label: 'Foreman buys turrets' },

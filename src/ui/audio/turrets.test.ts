@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FAMILIES, GEMS } from '@facet/content';
+import { GEMS, SURFACE_FAMILIES } from '@facet/content';
 import type { GameEventName } from '@facet/engine';
 import { CLIPS, EVENT_CLIPS, EVENT_THROTTLE_MS } from './clips';
 import { SOCKET_CLIPS, TURRET_CLIPS } from './clips-turrets';
@@ -60,10 +60,12 @@ describe('turret clips', () => {
   });
 
   it('six distinct socket clicks, one per family', () => {
-    expect(new Set(FAMILIES.map((f) => SOCKET_CLIPS[f])).size).toBe(6);
-    const sigs = FAMILIES.map((f) => energy(renderClip(CLIPS[SOCKET_CLIPS[f]], SR)).toFixed(3));
+    expect(new Set(SURFACE_FAMILIES.map((f) => SOCKET_CLIPS[f])).size).toBe(6);
+    const sigs = SURFACE_FAMILIES.map((f) =>
+      energy(renderClip(CLIPS[SOCKET_CLIPS[f]], SR)).toFixed(3),
+    );
     expect(new Set(sigs).size).toBe(6);
-    for (const f of FAMILIES)
+    for (const f of SURFACE_FAMILIES)
       expect(
         clipsForEvent('socket.set', { slot: 0, gemId: 'x', family: f, reward: [] })[0]!.clip,
       ).toBe(SOCKET_CLIPS[f]);

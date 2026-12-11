@@ -4,7 +4,7 @@
  * self-contained gem catalog, so the opening UI can run before WP1/WP2 land.
  */
 import type { Content, GemDef, PackTier, Rarity } from '@facet/content';
-import { CUTS, FAMILIES, RARITIES, SHATTER_SHARDS } from '@facet/content';
+import { RARITIES, SHATTER_SHARDS, SURFACE_CUTS, SURFACE_FAMILIES } from '@facet/content';
 import type { OpenResult, RevealedCard } from '@facet/engine';
 import { createRng, seedState } from '@facet/engine';
 import { rarityIndex } from './rarity';
@@ -28,7 +28,7 @@ const NAMES: Record<Rarity, string[]> = {
 };
 
 /** Two gems per family per rarity is enough to exercise every treatment. */
-export const MOCK_GEMS: readonly GemDef[] = FAMILIES.flatMap((family, fi) =>
+export const MOCK_GEMS: readonly GemDef[] = SURFACE_FAMILIES.flatMap((family, fi) =>
   RARITIES.flatMap((rarity, ri) =>
     (NAMES[rarity] ?? [])
       .slice(0, rarity === 'legendary' || rarity === 'mythic' ? 1 : 2)
@@ -37,7 +37,7 @@ export const MOCK_GEMS: readonly GemDef[] = FAMILIES.flatMap((family, fi) =>
         name: `${family[0]!.toUpperCase()}${family.slice(1)} ${name}`,
         family,
         rarity,
-        cut: CUTS[(fi + ri + ni) % CUTS.length]!,
+        cut: SURFACE_CUTS[(fi + ri + ni) % SURFACE_CUTS.length]!,
         colors: COLORS[family]!,
         flavor: 'A placeholder gem for the opening animation.',
       })),
@@ -50,6 +50,7 @@ const WEIGHTS: Record<PackTier, Record<Rarity, number>> = {
   brilliant: { common: 0.3, uncommon: 0.35, rare: 0.24, epic: 0.09, legendary: 0.02, mythic: 0 },
   royal: { common: 0.1, uncommon: 0.25, rare: 0.35, epic: 0.2, legendary: 0.08, mythic: 0.02 },
   relic: { common: 0, uncommon: 0, rare: 0.3, epic: 0.4, legendary: 0.22, mythic: 0.08 },
+  elemental: { common: 0, uncommon: 0.1, rare: 0.3, epic: 0.35, legendary: 0.18, mythic: 0.07 },
 };
 const GEMS_PER_PACK: Record<PackTier, number> = {
   rough: 3,
@@ -57,6 +58,7 @@ const GEMS_PER_PACK: Record<PackTier, number> = {
   brilliant: 5,
   royal: 6,
   relic: 4,
+  elemental: 5,
 };
 
 export interface MockOpenOptions {

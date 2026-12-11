@@ -4,7 +4,7 @@
  */
 import { useSignal } from '@preact/signals';
 import type { GemDef, Rarity } from '@facet/content';
-import { CUTS, FAMILIES, PACK_TIERS, RARITIES } from '@facet/content';
+import { CUTS, PACK_TIERS, RARITIES, SURFACE_FAMILIES } from '@facet/content';
 import { Gem } from '../Gem';
 import { GemCard } from '../GemCard';
 import { Pack } from '../Pack';
@@ -102,7 +102,7 @@ export function Gallery() {
           {silhouettes.value ? 'Show owned' : 'Show silhouettes'}
         </button>
       </div>
-      {FAMILIES.map((f) => (
+      {SURFACE_FAMILIES.map((f) => (
         <section key={f} data-testid={`family-${f}`}>
           <h3>{f}</h3>
           <div class="gallery__grid">

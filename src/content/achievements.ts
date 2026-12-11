@@ -112,6 +112,10 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['dust-1e12', 'Desert', 1e12, 'Earn 1T Dust in total.'],
     ['dust-1e15', 'Cosmic Dust', 1e15, 'Earn 1Qa Dust in total.'],
   ],
+  // Elemental Realms: E1 adds 5 tiers each (plan: Realms 1 Attune / 3 / 6 realms / first / 6 Sigils;
+  // Elemental gems 20 / 40 / 60 / 90 / 120). Empty until then.
+  realms: [],
+  elementalGems: [],
 };
 
 const reward = (track: TrophyTrack, tier: number): { currency: Currency; amount: number } =>
@@ -148,4 +152,6 @@ export const TROPHY_TRACK_NAMES: Readonly<Record<TrophyTrack, string>> = {
   relics: 'Relics owned',
   sealedPacks: 'Sealed packs',
   dustEarned: 'Dust earned',
+  realms: 'Realms',
+  elementalGems: 'Elemental gems',
 };

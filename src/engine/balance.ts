@@ -166,6 +166,13 @@ export const SOCKET_ELEMENT_WEIGHT: Readonly<Record<Family, number>> = {
   umbra: 0.6,
   ember: 0.2,
   tide: 0.05,
+  // Elemental Realms: E9 weighs the realm socket elements.
+  blaze: 0,
+  torrent: 0,
+  rime: 0,
+  bloom: 0,
+  mirage: 0,
+  alloy: 0,
 };
 
 /** The gems the balance player wants socketed: best per family, top families by weighted points. */

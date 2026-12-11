@@ -27,6 +27,8 @@ const content: Content = {
   commissions: [],
   emplacements: [],
   focusElements: [],
+  realms: [],
+  essencePerks: [],
 };
 const card = (gemId: string, isNew = false) => ({
   gemId,

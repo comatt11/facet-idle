@@ -13,7 +13,7 @@
  */
 import {
   COMMISSION_TUNING,
-  FAMILIES,
+  SURFACE_FAMILIES,
   HAUL_TUNING,
   RARITIES,
   SEAL_TUNING,
@@ -35,6 +35,10 @@ const COUNTER: Partial<Record<CommissionKind, keyof Stats>> = {
   breakLodes: 'lodesBroken',
   beatBosses: 'bossesBeaten',
   catchGlints: 'glintsCaught',
+  // Elemental Realms
+  breakRealmLodes: 'realmLodesBroken',
+  openElemental: 'elementalPacksOpened',
+  catchSeeds: 'seedsCollected',
 };
 
 const defOf = (content: Content, id: string): CommissionDef | undefined =>
@@ -108,7 +112,8 @@ function rollDropSeal(
       break;
     }
   }
-  const family = seal === 'family' ? FAMILIES[Math.floor(rng.next() * FAMILIES.length)]! : null;
+  const family =
+    seal === 'family' ? SURFACE_FAMILIES[Math.floor(rng.next() * SURFACE_FAMILIES.length)]! : null;
   return { seal, family };
 }
 
@@ -176,6 +181,11 @@ function countRarity(result: OpenResult, def: CommissionDef, content: Content): 
 /** Can this save make progress on the job today? */
 function feasible(s: Readonly<GameState>, def: CommissionDef, ctx: SystemContext): boolean {
   switch (def.kind) {
+    // Elemental Realms: realm jobs (E1 adds them) are filtered out of the pool off-realm.
+    case 'breakRealmLodes':
+    case 'openElemental':
+    case 'catchSeeds':
+      return s.realm.current !== null;
     case 'craftGems':
       return ctx.mods.craftingUnlocked;
     case 'beatBosses':
@@ -194,7 +204,11 @@ function feasible(s: Readonly<GameState>, def: CommissionDef, ctx: SystemContext
 
 /** Three distinct jobs, at most one per kind, feasible ones first. */
 function draw(s: GameState, ctx: SystemContext): CommissionSlot[] {
-  const pool = ctx.content.commissions;
+  // Elemental Realms: realm jobs join the draw only while attuned (to one of `realms`, if set).
+  const cur = s.realm.current;
+  const pool = ctx.content.commissions.filter(
+    (d) => !d.realm || (cur !== null && (!d.realms || d.realms.includes(cur))),
+  );
   const ok = pool.filter((d) => feasible(s, d, ctx));
   const rest = pool.filter((d) => !ok.includes(d));
   return ctx.withRng(s, (rng) => {

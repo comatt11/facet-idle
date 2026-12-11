@@ -6,7 +6,7 @@
  */
 import { useSignal } from '@preact/signals';
 import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
-import { FAMILIES, LODE_TUNING, RARITIES } from '@facet/content';
+import { LODE_TUNING, RARITIES, SURFACE_FAMILIES } from '@facet/content';
 import { familyMasteryOf, formatNumber } from '@facet/engine';
 import { useStore } from '../store-context';
 import type { GemActions } from '../workshop/useGemActions';
@@ -129,7 +129,8 @@ export function CollectionView({
 
       {total === 0 && <p class="muted">No catalog loaded.</p>}
 
-      {FAMILIES.map((family) => (
+      {/* Elemental Realms: E5 adds the realm families behind a realm filter. */}
+      {SURFACE_FAMILIES.map((family) => (
         <FamilySection
           key={family}
           family={family}
