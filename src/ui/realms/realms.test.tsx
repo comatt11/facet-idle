@@ -119,7 +119,11 @@ describe('Collection realm filter', () => {
     const s = realmFixtureState(content, { state: 'fire', sigils: ['metal'] });
     const realms = filterRealms(content, s.collection, ['fire']);
     expect(realms).toEqual(['fire', 'metal']);
-    expect(filterRealms(CONTENT, s.collection, ['fire'])).toEqual([]);
+    const surfaceOnly = {
+      ...content,
+      gems: content.gems.filter((g) => !isElementalFamily(g.family)),
+    };
+    expect(filterRealms(surfaceOnly, s.collection, ['fire'])).toEqual([]);
     expect(filterFamilies('surface', realms)).toEqual(SURFACE_FAMILIES);
     expect(filterFamilies('metal', realms)).toEqual(['alloy']);
     expect(filterFamilies('water', realms)).toEqual(SURFACE_FAMILIES);

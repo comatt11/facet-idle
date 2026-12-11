@@ -132,14 +132,20 @@ describe('socket boosts', () => {
     return s;
   };
 
+  // Baseline without a Blaze socket element (E1's content ships a real Kindle).
+  const bare: Content = {
+    ...RC,
+    focusElements: RC.focusElements.filter((e) => e.family !== 'blaze'),
+  };
+
   it('Kindle fills ruleBoost.burn and raises Burn damage', () => {
     const s = socketed();
-    expect(ruleBoosts(s, RC).burn).toBe(0);
+    expect(ruleBoosts(s, bare).burn).toBe(0);
     const b = ruleBoosts(s, kindle).burn;
     expect(b).toBeGreaterThan(0);
-    const m0 = computeMods(s, RC);
+    const m0 = computeMods(s, bare);
     const m1 = computeMods(s, kindle);
-    expect(burnDps(s, kindle, m1, 10) / burnDps(s, RC, m0, 10)).toBeCloseTo(1 + b, 6);
+    expect(burnDps(s, kindle, m1, 10) / burnDps(s, bare, m0, 10)).toBeCloseTo(1 + b, 6);
   });
 });
 
