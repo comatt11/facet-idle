@@ -22,6 +22,7 @@ import { TweenNumber } from '../fx';
 import { PackOpening } from '../opening';
 import { bulkFusion } from '../opening/BulkGrid';
 import type { RevealState } from '../opening/revealMachine';
+import { gemInScope, realmsMet } from '../realms/scope';
 import { useStore } from '../store-context';
 import { JewelersChoice } from './JewelersChoice';
 import { QueueConveyor } from './QueueConveyor';
@@ -75,6 +76,9 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const tierName = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const quickTear = state.run.upgrades['quick-tear'] ?? 0;
   const owned = Object.keys(state.collection).length;
+  // Elemental Realms: a realm's 20 gems count once the player has met it.
+  const met = realmsMet(state, store.content.gems);
+  const catalogSize = store.content.gems.filter((g) => gemInScope(g, met)).length;
   const pickIndex = nextIndex.value < queue.length ? nextIndex.value : 0;
   const next = queue[pickIndex];
   // Keep the last tier on screen after the queue empties so the summary stays put.
@@ -106,7 +110,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           </span>
           <span class="opening-overlay__stats">
             <span class="opening-overlay__stat" title="Collection">
-              ◆ <TweenNumber value={owned} target="collection" />/{store.content.gems.length}
+              ◆ <TweenNumber value={owned} target="collection" />/{catalogSize}
             </span>
             <span class="opening-overlay__stat" title="Shards">
               ✦ <TweenNumber value={state.currencies.shards} target="shards" />
