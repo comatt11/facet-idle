@@ -84,6 +84,8 @@ fails the build when two content items share a name or when a system word is use
 | Atlas                                      | The set of all 120 elemental gems.                                                           | set condition `atlas`           |
 | Blaze, Torrent, Rime, Bloom, Mirage, Alloy | Elemental gem families of Fire, Water, Ice, Nature, Sand, Metal.                             | `ELEMENTAL_FAMILIES`            |
 | Droplet, Spire, Ingot                      | Cuts added for elemental gems.                                                               | `CUTS`                          |
+| Kindle, Surge, Chill, Thorn, Grit, Anneal  | Socket elements of the six elemental families; each boosts its realm's rule.                 | `focusElements`                 |
+| realm lode                                 | A lode in a realm layer of the Mine (Commissions count them).                                | `breakRealmLodes`               |
 
 Taken, do not reuse: Frost, Glacier (gem names), Crown (gems, relic), Dune, Desert (trophies), Forge (gem), Deep Star (too close to Deep Start).
 

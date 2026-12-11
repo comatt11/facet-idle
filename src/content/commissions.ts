@@ -97,6 +97,40 @@ export const COMMISSIONS: readonly CommissionDef[] = [
     kind: 'buyUpgrades',
     goal: 8,
   },
+  // Elemental Realms (E1): drawn only while attuned (Seeds only in the Nature realm).
+  {
+    id: 'realm-break-10',
+    name: 'Foreign Rock',
+    description: 'Break 10 realm lodes.',
+    kind: 'breakRealmLodes',
+    goal: 10,
+    realm: true,
+  },
+  {
+    id: 'realm-break-25',
+    name: 'Field Survey',
+    description: 'Break 25 realm lodes.',
+    kind: 'breakRealmLodes',
+    goal: 25,
+    realm: true,
+  },
+  {
+    id: 'elemental-2',
+    name: 'Local Goods',
+    description: 'Open 2 Elemental packs.',
+    kind: 'openElemental',
+    goal: 2,
+    realm: true,
+  },
+  {
+    id: 'seeds-3',
+    name: 'Harvest',
+    description: 'Collect 3 Seeds.',
+    kind: 'catchSeeds',
+    goal: 3,
+    realm: true,
+    realms: ['nature'],
+  },
 ];
 
 export const COMMISSION_TUNING = {
