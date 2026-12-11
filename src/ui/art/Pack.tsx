@@ -113,7 +113,13 @@ export function Pack({ tier, width, class: cls }: PackProps) {
         stroke-width="1.5"
       />
       <g transform="translate(36 54) scale(0.48)">
-        <Gem cut={a.emblem} colors={a.gem} rarity={tier === 'relic' ? 'mythic' : undefined} />
+        <Gem
+          cut={a.emblem}
+          colors={a.gem}
+          rarity={tier === 'relic' ? 'mythic' : undefined}
+          size={100}
+          class="pack__emblem"
+        />
       </g>
       {/* Edge */}
       <path
