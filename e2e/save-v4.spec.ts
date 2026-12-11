@@ -34,7 +34,7 @@ test('a schema 4 save loads, migrates to Elemental Realms and plays', async ({ p
     };
   });
   const old = JSON.parse(v4) as { refines: number; collection: object };
-  expect(s.v).toBe(5);
+  expect(s.v).toBe(6);
   expect(s.refines).toBe(old.refines);
   expect(s.gems).toBe(Object.keys(old.collection).length);
   expect(s.realm).toBe(null);
