@@ -1,7 +1,9 @@
 /* Realm Mine visuals (E6): src/ui/mine/realm/RealmMine.tsx. Transforms and opacity only. */
 
-/* The backdrop sits behind everything in the Mine panel: isolate the panel so z-index -1 stays inside it. */
-.mine:has(> .realm-mine) {
+/* RealmMine marks the Mine panel and the screen with data attributes (no :has(): it
+   re-matches on every DOM change and costs long frames). The panel is isolated so
+   the backdrop's z-index -1 stays inside it. */
+.mine[data-realm-rules] {
   isolation: isolate;
 }
 .realm-mine {
@@ -235,15 +237,15 @@
 }
 
 /* Freeze: the boss timer turns to ice; white while paused. */
-.mine:has(.realm-mine[data-rules~='freeze']) .lode__timer-fill {
+.mine[data-realm-rules~='freeze'] .lode__timer-fill {
   stroke: #8fd8ff;
 }
-.mine:has(.realm-mine[data-frozen='true']) .lode__timer-fill {
+.mine[data-realm-frozen] .lode__timer-fill {
   stroke: #ffffff;
   transition: none;
 }
 /* Temper: the strip's chevrons run hot too (the ring's glow is on the canvas). */
-.stack:has(.realm-mine[data-rules~='temper']) .hp-slot__chev {
+[data-realm-rules~='temper'] .hp-slot__chev {
   color: #ffc46b;
   text-shadow: 0 0 6px #ff8a2a;
 }

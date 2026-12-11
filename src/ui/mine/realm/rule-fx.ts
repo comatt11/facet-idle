@@ -18,7 +18,7 @@ import type { RealmMineFrame } from './source';
 import { REALM_LOOKS, RULE_REALM } from './look';
 
 /** Pool size: the whole budget for every rule at once. */
-export const POOL = 180;
+export const POOL = 140;
 /** Gem radius on the stage, px (136 px art; bosses draw at 1.4x). */
 const GEM_R = 58;
 /** Boss timer ring radius on the stage (250 px svg, r 112 of 120). */
@@ -44,11 +44,11 @@ type Kind = (typeof Kind)[keyof typeof Kind];
 export const RATES = {
   emberBase: 10,
   emberPerLogStack: 7,
-  emberMax: 48,
+  emberMax: 36,
   bubble: 4,
   snow: 7,
   pollen: 5,
-  sand: 26,
+  sand: 20,
   sparkPerSlot: 1.6,
 } as const;
 

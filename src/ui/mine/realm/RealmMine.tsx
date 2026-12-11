@@ -128,8 +128,29 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
     wasLayer.current = f.realmLayer;
   }, [f.realmLayer]);
 
-  if (!active) return null;
   const rules = REALM_RULES.filter((r) => (f.strengths[r] ?? 0) > 0);
+  const ruleList = rules.join(' ');
+  const frozen = f.frozenS > 0;
+  // Rule marks on the Mine panel and the screen for the CSS (timer frost, hot chevrons).
+  useLayoutEffect(() => {
+    const els = [host, host?.parentElement].filter((e): e is HTMLElement => !!e);
+    for (const e of els) {
+      if (ruleList) e.dataset.realmRules = ruleList;
+      else delete e.dataset.realmRules;
+    }
+    return () => {
+      for (const e of els) delete e.dataset.realmRules;
+    };
+  }, [host, ruleList]);
+  useLayoutEffect(() => {
+    if (!host || !frozen) return;
+    host.dataset.realmFrozen = '';
+    return () => {
+      delete host.dataset.realmFrozen;
+    };
+  }, [host, frozen]);
+
+  if (!active) return null;
   const chips = ruleChips({
     strengths: f.strengths,
     burnStacks: f.burnStacks,
