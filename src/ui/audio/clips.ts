@@ -10,6 +10,7 @@ import { PHASE1_CLIPS } from './clips-phase1';
 import { PHASE2_CLIPS } from './clips-phase2';
 import { TURRET_CLIPS } from './clips-turrets';
 import { REALM_CLIPS } from './clips-realms';
+import { ULT_CLIPS } from './clips-ults';
 
 export const CLIPS = {
   hover: { level: 0.35, voices: [note(880, 0, 0.06, { decay: 30 })] },
@@ -279,6 +280,7 @@ export const CLIPS = {
   ...PHASE2_CLIPS,
   ...TURRET_CLIPS,
   ...REALM_CLIPS,
+  ...ULT_CLIPS,
 } as const satisfies Record<string, ClipSpec>;
 
 export type ClipId = keyof typeof CLIPS;
@@ -332,10 +334,10 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'gem.radiant': 'gemRadiant',
   // Phase 2 (Y6). Variants in EVENT_CLIP_VARIANTS; fire sounds in fire.ts.
   'hardpoint.open': 'hardpointOpen',
-  // Hardpoint redesign: placeholder clips until the ult audio lands (H3).
-  'ult.ready': 'volleyReady',
-  'ult.fire': 'volleySlam',
-  'ult.end': 'volleyReady',
+  // Hardpoint ults (H3): per-type stings in EVENT_CLIP_VARIANTS.
+  'ult.ready': 'ultReady',
+  'ult.fire': 'ultGatling',
+  'ult.end': 'ultEnd',
   'emplacement.placed': 'emplacementPlaced',
   'emplacement.unlocked': 'emplacementUnlocked',
   'fusion.slam': 'fusionSlam',

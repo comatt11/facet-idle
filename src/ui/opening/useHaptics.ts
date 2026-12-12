@@ -6,7 +6,7 @@
  */
 import { useEffect } from 'preact/hooks';
 import type { GameEventName, GameEvents, GameStore } from '@facet/engine';
-import type { Rarity } from '@facet/content';
+import type { EmplacementTypeId, Rarity } from '@facet/content';
 import { PACK_TIERS } from '@facet/content';
 import type { HapticKind } from '../platform/haptics';
 import { haptic } from '../platform/haptics';
@@ -179,6 +179,9 @@ export const EVENT_HAPTICS: Partial<Record<GameEventName, HapticPattern>> = {
   ],
   // One heavy hit as the salvo leaves (plan: "one heavy haptic").
   'volley.fire': 'heavy',
+  // Hardpoint ults (H3): a light tap when one is ready, heavy on fire (per type in the variants).
+  'ult.ready': 'light',
+  'ult.fire': 'heavy',
   // Bolt seats at 70 ms, the crystal chord at 460.
   'seam.struck': [
     ['medium', 70],
@@ -366,6 +369,47 @@ export const EVENT_HAPTIC_VARIANTS: { [E in GameEventName]?: HapticResolver<E> }
   },
   // Auto-Volley fires once a minute on any screen: a knock, not a hit. A tap on the button gets the heavy.
   'volley.fire': ({ auto }) => (auto ? 'medium' : 'heavy'),
+  // The heavy lands with the screen moment's hit (0.4 s wind-up; Piercer and Starfall later).
+  'ult.fire': ({ type }) => ULT_FIRE_HAPTICS[type ?? 'gatling'],
+};
+
+/** Ult fire haptics, timed to each screen moment (src/ui/ults/look.ts timings). */
+export const ULT_FIRE_HAPTICS: Readonly<Record<EmplacementTypeId, HapticPattern>> = {
+  gatling: [
+    ['heavy', 0],
+    ['medium', 400],
+    ['light', 520],
+    ['light', 640],
+    ['light', 760],
+  ],
+  railgun: [
+    ['light', 0],
+    ['light', 300],
+    ['heavy', 1000],
+    ['medium', 1150],
+  ],
+  orbital: [
+    ['light', 400],
+    ['light', 700],
+    ['heavy', 1300],
+    ['heavy', 1420],
+  ],
+  smelter: [
+    ['heavy', 0],
+    ['light', 450],
+    ['light', 560],
+  ],
+  beacon: [
+    ['heavy', 0],
+    ['light', 500],
+    ['light', 700],
+  ],
+  tesla: [
+    ['heavy', 0],
+    ['heavy', 400],
+    ['light', 560],
+    ['light', 700],
+  ],
 };
 
 /**

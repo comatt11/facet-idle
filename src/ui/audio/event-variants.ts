@@ -19,6 +19,7 @@ import { EVENT_CLIPS } from './clips';
 import { SOCKET_CLIPS } from './clips-turrets';
 import { HIT_CLIPS, STING_CLIPS } from './clips-realms';
 import { firePlay } from './fire';
+import { ULT_READY_SEMIS, ULT_STING } from './clips-ults';
 
 export interface ClipPlay {
   clip: ClipId;
@@ -327,6 +328,17 @@ export const EVENT_CLIP_VARIANTS: Variants = {
     },
   ],
   'volley.end': () => [{ clip: 'volleyEnd', gain: 0.7 }],
+  // Hardpoint ults (H3): one sting per type; the ready bell steps up per type.
+  'ult.ready': ({ type }) => [{ clip: 'ultReady', rate: semis(type ? ULT_READY_SEMIS[type] : 0) }],
+  'ult.fire': ({ type, lodes, bossWon }) => {
+    const plays: ClipPlay[] = [{ clip: type ? ULT_STING[type] : 'ultGatling' }];
+    // A boss won outright gets the victory chord under the sting.
+    if (bossWon) plays.push({ clip: 'ultReady', delay: 1, rate: semis(-5), gain: 0.7 });
+    else if ((lodes ?? 0) >= 5)
+      plays.push({ clip: 'ultReady', delay: 1.1, rate: semis(7), gain: 0.5 });
+    return plays;
+  },
+  'ult.end': () => [{ clip: 'ultEnd', gain: 0.7 }],
   // Elemental Realms (E8) ----------------------------------------------------
   'card.reveal.common': revealSting('revealCommon'),
   'card.reveal.uncommon': revealSting('revealUncommon'),

@@ -31,6 +31,7 @@ import { useLodeSource } from '../mine/useLodeSource';
 import { RealmMine } from '../mine/realm';
 import '../mine/mine.css';
 import { Emplacements } from '../emplacements/Emplacements';
+import { UltBar } from '../ults';
 import { Colossus } from '../colossus';
 import type { NavTarget } from '../screens';
 import { formatMult, PowerPanel } from './PowerPanel';
@@ -472,6 +473,10 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
       </Guard>
       <Guard name="VolleyButton">
         <VolleyButton stage={stageRef} />
+      </Guard>
+      {/* Hardpoint ults (H3): the ult bar under the Mine and the screen moments. */}
+      <Guard name="UltBar">
+        <UltBar stage={stageRef} still={still} />
       </Guard>
       {/* Rates and turret buying sit right under the stage: visible while mining. */}
       <div class="mine-bar" data-testid="mine-bar">
