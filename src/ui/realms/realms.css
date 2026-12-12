@@ -225,45 +225,57 @@
 }
 
 /* Attune sheet */
-.attune {
+.attune-sheet {
   display: grid;
   gap: 10px;
 }
-.attune__head {
+.attune-sheet__head {
   display: flex;
   gap: 10px;
   align-items: flex-start;
 }
-.attune__rule {
+.attune-sheet__rule {
   color: var(--realm-2);
 }
-.attune__flavor {
-  font-style: italic;
+.attune-sheet__head p,
+.attune-sheet__flavor,
+.attune-sheet__gain,
+.attune-sheet__block {
+  margin: 0;
 }
-.attune__lists {
+.attune-sheet__head p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.attune-sheet__flavor {
+  font-style: italic;
+  font-size: 13px;
+}
+.attune-sheet__lists {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   font-size: 12px;
 }
-.attune__lists h3 {
+.attune-sheet__lists h3 {
   margin: 0 0 4px;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--fg-muted);
 }
-.attune__lists ul {
+.attune-sheet__lists ul {
   margin: 0;
   padding-left: 16px;
   display: grid;
   gap: 3px;
 }
-.attune__gain {
+.attune-sheet__gain {
   font-weight: 700;
   color: var(--realm-2);
 }
-.attune__block {
+.attune-sheet__block {
   color: var(--fg-muted);
 }
 

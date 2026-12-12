@@ -333,6 +333,10 @@
   border-radius: 20px 20px 0 0;
   border-top: 2px solid var(--rarity-color, var(--accent));
   padding: 16px 16px calc(16px + var(--safe-bottom));
+  /* Tall sheets scroll inside the panel; never under the status bar. */
+  max-height: calc(100dvh - var(--safe-top) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 12px;
   animation: sheet-in 180ms ease-out;
