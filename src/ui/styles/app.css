@@ -958,3 +958,11 @@ button {
   user-select: text;
   -webkit-user-select: text;
 }
+
+/* Confirm buttons stay in reach when a tall sheet scrolls. */
+.sheet > .sheet__actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-raised);
+  box-shadow: 0 -10px 12px -4px var(--bg-raised);
+}
