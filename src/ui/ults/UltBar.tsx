@@ -11,7 +11,9 @@
  */
 import type { RefObject } from 'preact';
 import { useComputed } from '@preact/signals';
+import { memo } from 'preact/compat';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
+import type { EmplacementTypeId } from '@facet/content';
 import { formatDuration, type GameEvents } from '@facet/engine';
 import { useAudio } from '../audio/audio-context';
 import { pushToast } from '../dispatch';
@@ -29,6 +31,15 @@ import {
 } from './source';
 import { overdriveJump, UltStage } from './UltStage';
 import './ults.css';
+
+/** The type icon never changes with the charge: skip its (many-path) diff on every tick. */
+const Icon = memo(function Icon({ type }: { type: EmplacementTypeId }) {
+  return (
+    <span class="ult-btn__icon" aria-hidden="true">
+      <TypeIcon type={type} size={26} />
+    </span>
+  );
+});
 
 const RING_R = 21;
 const RING_C = 2 * Math.PI * RING_R;
@@ -162,9 +173,7 @@ export function UltBar({ stage, still }: UltBarProps) {
                   stroke-dashoffset={(RING_C * (1 - ring)).toFixed(2)}
                 />
               </svg>
-              <span class="ult-btn__icon" aria-hidden="true">
-                <TypeIcon type={s.type} size={26} />
-              </span>
+              <Icon type={s.type} />
               <span class="ult-btn__in" aria-hidden="true">
                 {s.ready ? 'FIRE' : firing ? `${Math.ceil(firing.leftS)}s` : shortTime(s.inS)}
               </span>
