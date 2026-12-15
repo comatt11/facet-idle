@@ -41,7 +41,7 @@ export const SUNFIRE_GEMS: readonly GemDef[] = [
   },
   {
     id: 'sunfire-common-5',
-    name: 'Glare Quartz',
+    name: 'Highnoon Quartz',
     family: 'sunfire',
     rarity: 'common',
     cut: 'spire',
