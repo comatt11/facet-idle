@@ -10,9 +10,16 @@ export function formatNumber(n: number): string {
   if (!Number.isFinite(n)) return '∞';
   const abs = Math.abs(n);
   if (abs < 1e6) return Math.floor(n).toLocaleString('en-US');
-  const exp = Math.floor(Math.log10(abs) / 3);
+  let exp = Math.floor(Math.log10(abs) / 3);
   if (exp >= SUFFIXES.length) return n.toExponential(2);
-  return (n / 10 ** (exp * 3)).toFixed(2) + SUFFIXES[exp];
+  let mantissa = n / 10 ** (exp * 3);
+  // Three significant figures: 1.23M, 12.3M, 123M. Rounding up to 1000 rolls over to the next suffix.
+  if (Math.abs(mantissa) >= 999.5 && exp + 1 < SUFFIXES.length) {
+    exp += 1;
+    mantissa = n / 10 ** (exp * 3);
+  }
+  const digits = Math.abs(mantissa) < 10 ? 2 : Math.abs(mantissa) < 100 ? 1 : 0;
+  return mantissa.toFixed(digits) + SUFFIXES[exp];
 }
 
 export function formatDuration(seconds: number): string {
