@@ -207,7 +207,7 @@
 }
 
 /* Rule chips: bottom left, above the next-up row. */
-.realm-chips {
+.mine-rule-chips {
   position: absolute;
   left: 10px;
   bottom: 44px;
@@ -219,7 +219,7 @@
   align-items: flex-start;
   gap: 4px;
 }
-.realm-chip {
+.mine-rule-chip {
   --rc: #fff;
   display: inline-flex;
   align-items: center;
@@ -234,37 +234,37 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.realm-chip--sigil {
+.mine-rule-chip--sigil {
   font-size: 10px;
   padding: 2px 7px;
   opacity: 0.8;
 }
-.realm-chip__dot {
+.mine-rule-chip__dot {
   width: 7px;
   height: 7px;
   border-radius: 2px;
   background: var(--rc);
   rotate: 45deg;
 }
-.realm-chip--burn {
+.mine-rule-chip--burn {
   --rc: #ffa04a;
 }
-.realm-chip--flow {
+.mine-rule-chip--flow {
   --rc: #7fd8ff;
 }
-.realm-chip--freeze {
+.mine-rule-chip--freeze {
   --rc: #c9f4ff;
 }
-.realm-chip--growth {
+.mine-rule-chip--growth {
   --rc: #8ee06a;
 }
-.realm-chip--erosion {
+.mine-rule-chip--erosion {
   --rc: #e2bd82;
 }
-.realm-chip--temper {
+.mine-rule-chip--temper {
   --rc: #ffc46b;
 }
-.realm-chip--frozen {
+.mine-rule-chip--frozen {
   background: rgba(200, 240, 255, 0.28);
   color: #fff;
 }

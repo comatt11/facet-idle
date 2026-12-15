@@ -119,7 +119,7 @@ export function CommissionsCard() {
             ? 'Crate opened. New jobs tomorrow.'
             : crateReady
               ? 'Crate ready: a pack and a Jeweler’s Choice.'
-              : `Each job pays a ${tier} pack. All three open a crate.`}
+              : `Each job pays ${/^[AEIOU]/.test(tier) ? 'an' : 'a'} ${tier} pack. All three open a crate.`}
         </div>
         {crateReady && (
           <button

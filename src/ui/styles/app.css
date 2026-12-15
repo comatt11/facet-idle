@@ -188,6 +188,9 @@ button {
   border-radius: var(--radius);
   padding: 12px 14px;
   display: grid;
+  /* One column that never grows past the panel: a wide child (a row of 60+
+     booster cards, a nowrap line) wraps or clips instead of pushing values off-screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .panel__head {
