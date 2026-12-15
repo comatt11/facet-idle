@@ -27,7 +27,7 @@ export function CollectionSlot() {
   const store = useStore();
   const seg = collectionSegment.value;
   const radiantReady = useRadiantReady();
-  const met = realmsMet(store.state.value, store.content.gems);
+  const met = realmsMet(store.state.value, store.content);
   const sets = allSetProgress(store.content, store.state.value.collection).filter((p) =>
     setInScope(p.set, met),
   );

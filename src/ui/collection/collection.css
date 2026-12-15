@@ -117,6 +117,15 @@
 .family[data-family='relic'] {
   --family-color: var(--tier-relic);
 }
+/* 853-gem catalogue: off-screen families skip paint and layout; a family not
+   mounted yet (one per frame after a realm switch) holds its height. */
+.family {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 460px;
+}
+.family--pending {
+  min-height: 460px;
+}
 .family__mastery {
   display: flex;
   align-items: center;

@@ -1,15 +1,15 @@
 /**
- * Power panel rows for realms (E5): the attuned realm's rule, Sigils, and the
- * paired surface family's mastery in realm layers. Rule effects are damage, not
+ * Power panel rows for realms (E5, R8): the attuned realm's rule, Sigils, and the
+ * surface families' mastery in their paired realm layers. Rule effects are damage, not
  * Dust/s factors, so these rows sit under the income rows and do not multiply
  * into the total. Nothing renders on the surface without Sigils.
  */
 import type { Content } from '@facet/content';
-import { PAIRED_MASTERY_DAMAGE, REALM_FAMILY, SIGIL_STRENGTH } from '@facet/content';
+import { PAIRED_MASTERY_DAMAGE, SIGIL_STRENGTH } from '@facet/content';
 import type { GameState } from '@facet/engine';
-import { familyMasteryOf } from '@facet/engine';
 import type { NavTarget } from '../screens';
-import { cap, familyName, realmDef } from './realm-text';
+import { pairedMasteryAvg } from './AttuneSheet';
+import { cap, realmDef } from './realm-text';
 import { useOptionalRealmSource } from './source';
 
 export interface RealmPowerRow {
@@ -31,11 +31,11 @@ export function realmPowerRows(s: GameState, content: Content): RealmPowerRow[] 
       detail: `${def.name} realm, full strength`,
       value: '100%',
     });
-    const m = familyMasteryOf(s.collection, content)[def.pairedFamily];
+    const m = pairedMasteryAvg(s.collection, content);
     rows.push({
       id: 'pairedMastery',
       label: 'Paired mastery',
-      detail: `${cap(def.pairedFamily)} mastery in ${familyName(REALM_FAMILY[def.id])} layers`,
+      detail: `Surface mastery in the matching ${def.name} layers (average)`,
       value: `+${Math.round(m * PAIRED_MASTERY_DAMAGE * 100)}%`,
     });
   }

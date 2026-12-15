@@ -1,12 +1,22 @@
-import { act, cleanup, fireEvent, render } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CONTENT, SURFACE_FAMILIES, isElementalFamily } from '@facet/content';
+import {
+  CONTENT,
+  ELEMENTAL_FAMILIES,
+  REALMS,
+  REALM_FAMILIES,
+  SURFACE_FAMILIES,
+  isElementalFamily,
+} from '@facet/content';
 import {
   createInitialState,
   createStore,
   fixtureRealmContent,
   realmFixtureState,
 } from '@facet/engine';
+import { elementalFamilyColor } from '../art';
+import { CollectionView } from '../collection/CollectionScreen';
+import { catalogIndex, scopedGemCount, stableCollection } from '../collection/collection-index';
 import { goalLocation, goalsSegment } from '../nav';
 import { GoalsScreen } from '../screens/GoalsScreen';
 import { StoreProvider } from '../store-context';
@@ -125,7 +135,8 @@ describe('Collection realm filter', () => {
     };
     expect(filterRealms(surfaceOnly, s.collection, ['fire'])).toEqual([]);
     expect(filterFamilies('surface', realms)).toEqual(SURFACE_FAMILIES);
-    expect(filterFamilies('metal', realms)).toEqual(['alloy']);
+    expect(filterFamilies('metal', realms)).toEqual(REALM_FAMILIES.metal);
+    expect(filterFamilies('metal', realms)).toHaveLength(6);
     expect(filterFamilies('water', realms)).toEqual(SURFACE_FAMILIES);
   });
 });
@@ -140,7 +151,7 @@ describe('realmPowerRows', () => {
     const rows = realmPowerRows(s, content);
     expect(rows.map((r) => r.id)).toEqual(['realmRule', 'pairedMastery', 'sigils']);
     expect(rows[0]!.label).toBe('Realm rule: Burn');
-    expect(rows[1]!.detail).toBe('Ember mastery in Blaze layers');
+    expect(rows[1]!.detail).toBe('Surface mastery in the matching Fire layers (average)');
     expect(rows[2]).toMatchObject({ value: '2/6', detail: 'Flow at 25%' });
   });
 });
@@ -186,16 +197,97 @@ describe('scope: elemental catalogue before and after meeting a realm', () => {
   const surface = content.gems.filter((g) => !isElementalFamily(g.family)).length;
   it('counts the surface only until a realm is met', () => {
     const ready = realmFixtureState(content, { state: 'ready' });
-    expect(realmsMet(ready, content.gems)).toEqual([]);
+    expect(realmsMet(ready, content)).toEqual([]);
     expect(content.gems.filter((g) => gemInScope(g, [])).length).toBe(surface);
     expect(content.sets.filter((s) => setInScope(s, [])).length).toBe(20);
     expect(trackInScope('realms', createInitialState({ now: 0, seed: 1 }))).toBe(false);
     expect(trackInScope('realms', ready)).toBe(true);
     const fire = realmFixtureState(content, { state: 'fire', sigils: ['metal'] });
-    const met = realmsMet(fire, content.gems);
+    const met = realmsMet(fire, content);
     expect(met.sort()).toEqual(['fire', 'metal']);
     // Schema 8: 120 gems and 20 sets per met realm, plus Concord and Atlas.
     expect(content.gems.filter((g) => gemInScope(g, met)).length).toBe(surface + 240);
     expect(content.sets.filter((s) => setInScope(s, met)).length).toBe(20 + 40 + 2);
+  });
+});
+
+describe('R8: six families per realm on the Realms screen and in the Collection', () => {
+  const content = fixtureRealmContent(CONTENT);
+
+  it('gate cards show n/120, six family segments and Spectrum progress', () => {
+    const { getByTestId } = panel('state=fire&owned=0.5&sigils=water');
+    const fire = getByTestId('realm-gate-fire');
+    expect(getByTestId('realm-gate-count-fire').textContent).toMatch(/^\d+\/120 gems$/);
+    expect(fire.querySelectorAll('.realm-gate__seg')).toHaveLength(6);
+    expect(getByTestId('realm-gate-spectrum-fire').textContent).toMatch(/^Spectrum (\d\/6|✓)$/);
+    expect(getByTestId('realm-gate-count-ice').textContent).toBe('0/120 gems');
+    expect(getByTestId('realm-gate-spectrum-ice').textContent).toBe('Spectrum 0/6');
+  });
+
+  it('Attune sheet lists the six families with their surface columns and the Treasury Sigil', () => {
+    const { getByTestId } = panel('state=ready');
+    fireEvent.click(getByTestId('realm-gate-ice'));
+    const fams = getByTestId('attune-families');
+    expect(fams.querySelectorAll('li')).toHaveLength(6);
+    expect(fams.textContent).toContain('Rime');
+    expect(fams.textContent).toContain('Lumen');
+    expect(getByTestId('attune-gems').textContent).toBe('0/120');
+    expect(getByTestId('attune-sigil').textContent).toMatch(/^Complete .+ \(all 120 gems\)$/);
+  });
+
+  it('the Collection shows a realm as six family sections with Spectrum and Treasury', async () => {
+    const s = realmFixtureState(content, { state: 'fire', realmOwned: 0.5 });
+    collectionRealm.value = 'fire';
+    const { container, getByTestId } = render(
+      <CollectionView content={content} collection={s.collection} realms={['fire']} />,
+    );
+    await waitFor(() => expect(container.querySelector('.family--pending')).toBeNull());
+    const sections = [...container.querySelectorAll<HTMLElement>('section.family')];
+    expect(sections.map((x) => x.dataset.family)).toEqual([...REALM_FAMILIES.fire]);
+    expect(container.querySelectorAll('section.family .gem-card')).toHaveLength(120);
+    expect(sections[1]!.style.getPropertyValue('--family-color')).toMatch(/^hsl\(/);
+    expect(getByTestId('realm-spectrum').textContent).toMatch(/\d+\/6|Complete/);
+    expect(getByTestId('realm-treasury').textContent).toMatch(/\d+\/120|Complete/);
+    expect(container.querySelector('[data-testid="family-relic"]')).toBeNull();
+  });
+
+  it('mounts two families at once, the rest one per frame', async () => {
+    collectionRealm.value = 'surface';
+    const { container } = render(<CollectionView content={content} collection={{}} />);
+    expect(container.querySelectorAll('section.family')).toHaveLength(2);
+    expect(container.querySelectorAll('.family--pending')).toHaveLength(4);
+    await waitFor(() => expect(container.querySelectorAll('section.family')).toHaveLength(7));
+  });
+});
+
+describe('collection index', () => {
+  const content = fixtureRealmContent(CONTENT);
+  it('indexes every gem once and counts scope without scanning the catalogue', () => {
+    const ix = catalogIndex(content);
+    expect(catalogIndex(content)).toBe(ix);
+    expect(ix.byId.size).toBe(content.gems.length);
+    let n = ix.relics.length;
+    for (const list of ix.byFamily.values()) n += list.length;
+    expect(n).toBe(content.gems.length);
+    for (const r of REALMS) expect(ix.realmCount[r]).toBe(120);
+    expect(scopedGemCount(content, ['fire', 'metal'])).toBe(
+      content.gems.filter((g) => gemInScope(g, ['fire', 'metal'])).length,
+    );
+  });
+
+  it('stableCollection keeps the old object while entries are the same', () => {
+    const e = { stars: 1, overflow: 0, firstFound: 0, seen: true, radiant: false };
+    const a = { x: e };
+    expect(stableCollection(a)).toBe(a);
+    expect(stableCollection({ ...a })).toBe(a);
+    const b = { x: { ...e, stars: 2 } };
+    expect(stableCollection(b)).toBe(b);
+    const c = { ...b, y: e };
+    expect(stableCollection(c)).toBe(c);
+  });
+
+  it('every realm family has its own palette colour', () => {
+    const colors = new Set(ELEMENTAL_FAMILIES.map((f) => elementalFamilyColor(f)));
+    expect(colors.size).toBe(ELEMENTAL_FAMILIES.length);
   });
 });

@@ -5,18 +5,23 @@
  * player has attuned there or owns one of its gems. Concord and Atlas join with
  * the first realm; the Realms and Elemental gems trophy tracks with the unlock.
  */
-import type { GemDef, RealmId, SetBonusDef, TrophyTrack } from '@facet/content';
-import { isSurfaceFamily, realmOfFamily } from '@facet/content';
+import type { Content, GemDef, RealmId, SetBonusDef, TrophyTrack } from '@facet/content';
+import { REALMS, isSurfaceFamily, realmOfFamily } from '@facet/content';
 import type { GameState } from '@facet/engine';
 import { isSurfaceSet } from '@facet/engine';
+import { catalogIndex } from '../collection/collection-index';
 
-/** Realms the player has met: visited, current, or owning one of its gems. */
-export function realmsMet(s: Readonly<GameState>, gems: readonly GemDef[]): RealmId[] {
+/**
+ * Realms the player has met: visited, current, or owning one of its gems.
+ * Walks the collection (not the 853-gem catalogue) through the catalogue index.
+ */
+export function realmsMet(s: Readonly<GameState>, content: Content): RealmId[] {
   const met = new Set<RealmId>(s.realm.visited);
   if (s.realm.current) met.add(s.realm.current);
-  for (const g of gems) {
-    if (!(g.id in s.collection)) continue;
-    const r = realmOfFamily(g.family);
+  if (met.size === REALMS.length) return [...met];
+  const gems = catalogIndex(content).byId;
+  for (const id in s.collection) {
+    const r = realmOfFamily(gems.get(id)?.family);
     if (r) met.add(r);
   }
   return [...met];

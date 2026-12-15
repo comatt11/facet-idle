@@ -30,24 +30,61 @@
   --realm-2: var(--fg);
 }
 
-/* Elemental family colours in the Collection grid (E4 ELEMENT_PALETTES body hue). */
-.family[data-family='blaze'] {
-  --family-color: hsl(10 92% 58%);
+/* Elemental family colours come inline (--family-color from ELEMENT_PALETTES, elementalFamilyColor). */
+
+/* Collection: a realm's Spectrum and Treasury above its six families (R8). */
+.realm-sum {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--realm) 18%, transparent),
+    transparent 75%
+  );
 }
-.family[data-family='torrent'] {
-  --family-color: hsl(206 90% 58%);
+.realm-sum__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 4px;
+  font-size: 13px;
 }
-.family[data-family='rime'] {
-  --family-color: hsl(196 72% 70%);
+.realm-sum__name {
+  font-weight: 700;
 }
-.family[data-family='bloom'] {
-  --family-color: hsl(125 62% 58%);
+.realm-sum__detail {
+  grid-row: 2;
+  font-size: 12px;
 }
-.family[data-family='mirage'] {
-  --family-color: hsl(34 58% 58%);
+.realm-sum__count {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
 }
-.family[data-family='alloy'] {
-  --family-color: hsl(212 12% 58%);
+.realm-sum__row--done .realm-sum__count {
+  color: var(--rarity-legendary);
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.realm-sum__bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.realm-sum__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--realm);
+  transform-origin: left center;
 }
 
 .realm-emblem {
@@ -186,18 +223,35 @@
 .realm-gate__fam {
   font-size: 12px;
 }
-.realm-gate__bar {
+/* Six family segments (column order), each filled by owned/20 in its family colour. */
+.realm-gate__strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+.realm-gate__seg {
   display: block;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
-  background: #221f30;
+  background: color-mix(in srgb, var(--family-color, var(--realm)) 18%, #221f30);
   overflow: hidden;
 }
-.realm-gate__bar > span {
+.realm-gate__seg > span {
   display: block;
   height: 100%;
-  background: var(--realm);
+  background: var(--family-color, var(--realm));
   transform-origin: left;
+}
+.realm-gate--sealed .realm-gate__seg > span {
+  opacity: 0.5;
+}
+.realm-gate__spectrum {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.realm-gate__spectrum--done {
+  color: var(--realm-2);
+  font-weight: 700;
 }
 .realm-gate__sigil {
   font-size: 11px;
@@ -371,4 +425,31 @@
   .realm-gate {
     transition: none;
   }
+}
+
+/* Attune sheet: the realm's six families, each with its surface column. */
+.attune-sheet__fams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  font-size: 12px;
+}
+.attune-sheet__fams li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.attune-sheet__fams .family__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--family-color);
+}
+.attune-sheet__fam-name {
+  font-weight: 700;
 }

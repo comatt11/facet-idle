@@ -16,6 +16,7 @@ import {
   isSurfaceFamily,
 } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
+import { stableCollection } from './collection-index';
 
 export type Collection = Readonly<Record<GemId, CollectionEntry>>;
 
@@ -106,8 +107,16 @@ export function setProgress(
   return { set, owned, total: ids.length, complete: ids.length > 0 && owned === ids.length };
 }
 
+const progressMemo = new WeakMap<Content, WeakMap<Collection, SetProgress[]>>();
+
+/** Every set's progress. Memoised per content and collection (screens call it on every tick). */
 export function allSetProgress(content: Content, collection: Collection): SetProgress[] {
-  return content.sets.map((s) => setProgress(content, collection, s));
+  const c = stableCollection(collection);
+  let byCol = progressMemo.get(content);
+  if (!byCol) progressMemo.set(content, (byCol = new WeakMap()));
+  let out = byCol.get(c);
+  if (!out) byCol.set(c, (out = content.sets.map((s) => setProgress(content, c, s))));
+  return out;
 }
 
 export const formatPercent = (fraction: number): string => {

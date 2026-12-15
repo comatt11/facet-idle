@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
 afterEach(cleanup);
 import { assertValidContent } from '@facet/content';
@@ -60,18 +60,26 @@ describe('collection maths', () => {
   });
 });
 
+/** Families mount one per frame after the first two: wait until every one is in. */
+async function settled<T extends { container: Element }>(r: T): Promise<T> {
+  await waitFor(() => expect(r.container.querySelector('.family--pending')).toBeNull());
+  return r;
+}
+
 function mount(state = emptyCollectionState()) {
   const store = createStore({ content: FIXTURE_CONTENT, initial: state, now: () => 0 });
-  return render(
-    <StoreProvider value={store}>
-      <CollectionScreen />
-    </StoreProvider>,
+  return settled(
+    render(
+      <StoreProvider value={store}>
+        <CollectionScreen />
+      </StoreProvider>,
+    ),
   );
 }
 
 describe('CollectionScreen', () => {
-  it('renders an empty collection: 132 silhouettes, score 0, no NEW badges', () => {
-    const { container, getByTestId, queryByTestId } = mount(emptyCollectionState());
+  it('renders an empty collection: 132 silhouettes, score 0, no NEW badges', async () => {
+    const { container, getByTestId, queryByTestId } = await mount(emptyCollectionState());
     expect(container.querySelectorAll('.gem-card--unowned')).toHaveLength(132);
     expect(container.querySelectorAll('.gem-card--owned')).toHaveLength(0);
     expect(getByTestId('collection-score').textContent).toContain('0/132');
@@ -80,8 +88,8 @@ describe('CollectionScreen', () => {
     expect(container.querySelectorAll('.set-row[data-complete="true"]')).toHaveLength(0);
   });
 
-  it('renders a full collection: 132 owned cards, stars, NEW badges, all sets complete', () => {
-    const { container, getByTestId } = mount(fullCollectionState());
+  it('renders a full collection: 132 owned cards, stars, NEW badges, all sets complete', async () => {
+    const { container, getByTestId } = await mount(fullCollectionState());
     expect(container.querySelectorAll('.gem-card--owned')).toHaveLength(132);
     expect(container.querySelectorAll('.gem-card--unowned')).toHaveLength(0);
     expect(container.querySelectorAll('.gem-card__new').length).toBe(44);
@@ -92,8 +100,8 @@ describe('CollectionScreen', () => {
     expect(container.querySelectorAll('.family--complete')).toHaveLength(6);
   });
 
-  it('renders a partial collection with mixed rows and one family section near complete', () => {
-    const { container } = mount(partialCollectionState());
+  it('renders a partial collection with mixed rows and one family section near complete', async () => {
+    const { container } = await mount(partialCollectionState());
     const owned = container.querySelectorAll('.gem-card--owned').length;
     expect(owned).toBeGreaterThan(20);
     expect(owned).toBeLessThan(132);
@@ -105,8 +113,10 @@ describe('CollectionScreen', () => {
     ).toBe('false');
   });
 
-  it('family headers show mastery as lode damage in that family layer', () => {
-    const empty = render(<CollectionView content={FIXTURE_CONTENT} collection={{}} />);
+  it('family headers show mastery as lode damage in that family layer', async () => {
+    const empty = await settled(
+      render(<CollectionView content={FIXTURE_CONTENT} collection={{}} />),
+    );
     expect(empty.getByTestId('mastery-ember').textContent).toContain('Mastery 0% · +0% damage');
     cleanup();
     // Every gem at 5 stars, none Radiant: 6 of 7 points each.
@@ -116,7 +126,9 @@ describe('CollectionScreen', () => {
         { stars: 5, overflow: 0, firstFound: 0, seen: true, radiant: false },
       ]),
     );
-    const { getByTestId } = render(<CollectionView content={FIXTURE_CONTENT} collection={full} />);
+    const { getByTestId } = await settled(
+      render(<CollectionView content={FIXTURE_CONTENT} collection={full} />),
+    );
     expect(getByTestId('mastery-tide').textContent).toContain(
       'Mastery 86% · +171% damage in Tide layers',
     );
@@ -151,8 +163,8 @@ describe('CollectionScreen', () => {
     fireEvent.click(sheet.querySelector('.sheet__close')!);
   });
 
-  it('survives a stubbed markSeen (WP0 store throws NotImplementedError)', () => {
-    const { container } = mount(fullCollectionState());
+  it('survives a stubbed markSeen (WP0 store throws NotImplementedError)', async () => {
+    const { container } = await mount(fullCollectionState());
     expect(() => fireEvent.click(container.querySelector('.gem-card--owned')!)).not.toThrow();
   });
 });
