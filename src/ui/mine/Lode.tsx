@@ -22,6 +22,13 @@ export const BOSS_SCALE = 1.4;
 const HOLD_MS = 60;
 const DROP_DELAY_MS = 240;
 const BOSS_DROP_DELAY_MS = 700;
+/**
+ * A break this soon after a full shatter gets the light treatment (chips and
+ * the payout, no facet burst, ring or haptic). A fresh run with carried-over
+ * power breaks tens of lodes a second: full bursts then bury the stage and
+ * the frame rate. Breaks a second or more apart are untouched.
+ */
+const RAPID_BREAK_MS = 900;
 const FLASH_GAP_MS = 60;
 const WEAK_RADIUS_PX = 46;
 
@@ -73,6 +80,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
   const [shown, setShown] = useState<LodeLook>(current);
   const [gone, setGone] = useState(false);
   const breaking = useRef(false);
+  const lastBurstAt = useRef(-Infinity);
   const bodyRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<HTMLSpanElement>(null);
   const weakRef = useRef<HTMLSpanElement>(null);
@@ -131,11 +139,43 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
       };
       setPayouts((p) => [...p.slice(-2), pay]);
       setTimeout(() => setPayouts((p) => p.filter((x) => x.id !== pay.id)), e.boss ? 1800 : 1100);
-      if (haptics) void haptic(e.boss ? 'success' : 'medium');
+      const nowMs = performance.now();
+      const rapid = nowMs - lastBurstAt.current < RAPID_BREAK_MS;
+      if (haptics && !rapid) void haptic(e.boss ? 'success' : 'medium');
       if (still) {
         setShown(currentRef.current);
         return;
       }
+      if (rapid) {
+        // The lode swap is left to the running break (or the swap effect).
+        shatter.current?.chips(0, 0, [...look.colors, '#ffffff'], 6, 300);
+        const stage = stageRef.current;
+        if (stage && source.credits) {
+          const at = centerOf(stage);
+          if (e.dust > 0) {
+            const batch = pendingBatch({ dust: e.dust });
+            collectTo('dust', at, {
+              count: 1,
+              colors: [look.colors[1], '#ffffff'],
+              size: 4,
+              durationMs: 640,
+              onArrive: () => batch.releaseAll(),
+            });
+          }
+          if (e.shards > 0) {
+            const batch = pendingBatch({ shards: e.shards });
+            collectTo('shards', at, {
+              count: 1,
+              colors: ['#4fe3ff', '#ffffff'],
+              size: 4,
+              durationMs: 760,
+              onArrive: () => batch.releaseAll(),
+            });
+          }
+        }
+        return;
+      }
+      lastBurstAt.current = nowMs;
       breaking.current = true;
       const body = bodyRef.current;
       body?.classList.add('lode__body--hold');
