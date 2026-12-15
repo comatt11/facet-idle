@@ -181,7 +181,7 @@ export const DELTA_GEMS: readonly GemDef[] = [
   // mythic x1
   {
     id: 'delta-mythic-1',
-    name: 'The River\'s End',
+    name: "The River's End",
     family: 'delta',
     rarity: 'mythic',
     cut: 'droplet',
