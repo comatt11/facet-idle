@@ -740,7 +740,9 @@ export const REALM_FAMILIES: Readonly<Record<RealmId, readonly ElementalFamily[]
  * Fill a per-family table for all 36 realm families from one row per realm:
  * every realm family takes its realm's row (realm-wide look, audio and fixture tables).
  */
-export function withRealmFamilies<T>(byRealm: Readonly<Record<RealmId, T>>): Record<ElementalFamily, T> {
+export function withRealmFamilies<T>(
+  byRealm: Readonly<Record<RealmId, T>>,
+): Record<ElementalFamily, T> {
   return Object.fromEntries(
     REALMS.flatMap((r) => REALM_FAMILIES[r].map((f) => [f, byRealm[r]])),
   ) as Record<ElementalFamily, T>;

@@ -56,6 +56,29 @@ describe('realm cards', () => {
     expect(n).toBeLessThan(140);
   });
 
+  it('with every rolled rarity owned, a biased realm card fills the nearest lower unowned rarity', () => {
+    REALM_TUNING.newGemBias = 1;
+    const s = attuned();
+    const elemental = CONTENT.packs.find((p) => p.id === 'elemental')!;
+    // Own every Fire gem but its Commons: Luck may roll any rarity, every card lands on a Common.
+    for (const g of CONTENT.gems)
+      if (realmOfFamily(g.family) !== 'fire') continue;
+      else if (g.rarity === 'common') delete s.collection[g.id];
+      else
+        s.collection[g.id] = { stars: 0, overflow: 0, firstFound: 0, seen: true, radiant: false };
+    const m = computeMods(s, CONTENT);
+    const rng = createRng(s.rng);
+    // Guaranteed-rarity slots (Concord) replace slot 0 without a new draw: count the rest.
+    let commons = 0;
+    let cards = 0;
+    for (let i = 0; i < 50; i++)
+      for (const slot of rollPack(s, CONTENT, m, elemental, rng).slots.slice(1)) {
+        cards++;
+        if (blaze.has(slot.gem.id) && slot.gem.rarity === 'common') commons++;
+      }
+    expect(commons).toBe(cards);
+  });
+
   it('on the surface no pack holds an elemental gem', () => {
     const s = realmFixtureState(CONTENT, { state: 'ready' });
     expect(realmCards(s, 100)).toBe(0);

@@ -9,6 +9,7 @@ import { CONTENT, FOCUS_SOCKET_UNLOCKS, LODE_TUNING, MARK_COSTS } from '@facet/c
 import { ECONOMY, formatNumber } from '@facet/engine';
 import { REFINE_TARGETS, RUN_TARGETS, runBalance } from '../src/engine/balance';
 import { printRealmReport } from './balance-realms';
+import { REALM_TUNING } from '../src/engine/tuning';
 
 const { values } = parseArgs({
   options: {
@@ -41,8 +42,15 @@ const { values } = parseArgs({
     'elemental-growth': { type: 'string' },
     slot: { type: 'string' },
     'boss-elemental': { type: 'string' },
+    // Any REALM_TUNING number: --realm-tune newGemBias=1,cyclePrismScorePerE=400
+    'realm-tune': { type: 'string' },
   },
 });
+if (values['realm-tune'])
+  for (const kv of values['realm-tune'].split(',')) {
+    const [k, v] = kv.split('=');
+    (REALM_TUNING as Record<string, unknown>)[k!] = Number(v);
+  }
 if (values.boost) ECONOMY.turretBoostPerSet = Number(values.boost);
 // Experiment overrides: --prices 25,1000,40000,2500000  --unlocks 25,50,100
 let content = CONTENT;
