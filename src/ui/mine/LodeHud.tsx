@@ -8,6 +8,7 @@ import type { Content, LodeTraitId } from '@facet/content';
 import { LODE_TUNING } from '@facet/content';
 import { formatDuration, formatNumber, isBossDepth } from '@facet/engine';
 import { pop } from '../fx';
+import { formatLong } from '../colossus/look';
 import { TRAIT_STYLE, familyLook } from './lode-look';
 import type { LodeSource } from './lode-source';
 
@@ -153,7 +154,7 @@ export function BossPanel({
   const hint = b.projectedWin
     ? 'Idle damage wins now.'
     : Number.isFinite(b.readyInS) && b.readyInS > 0
-      ? `Idle damage wins in about ${clock(b.readyInS)}. Tap the weak point to win sooner.`
+      ? `Idle damage wins in about ${formatLong(b.readyInS)}. Tap the weak point to win sooner.`
       : 'Tap the weak point during the fight to win it.';
   return (
     <div class="boss-panel" data-testid="boss-panel">

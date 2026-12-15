@@ -11,7 +11,7 @@ export function formatNumber(n: number): string {
   const abs = Math.abs(n);
   if (abs < 1e6) return Math.floor(n).toLocaleString('en-US');
   const exp = Math.floor(Math.log10(abs) / 3);
-  if (exp >= SUFFIXES.length) return n.toExponential(2);
+  if (exp >= SUFFIXES.length) return n.toExponential(2).replace('e+', 'e');
   return (n / 10 ** (exp * 3)).toFixed(2) + SUFFIXES[exp];
 }
 

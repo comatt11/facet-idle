@@ -66,5 +66,7 @@ describe('engine scaffold', () => {
     expect(formatNumber(1_000_000)).toBe('1.00M');
     expect(formatNumber(2.5e9)).toBe('2.50B');
     expect(formatNumber(1.2e15)).toBe('1.20Qa');
+    expect(formatNumber(4.27e33)).toBe('4.27Dc');
+    expect(formatNumber(4.33e55)).toBe('4.33e55');
   });
 });

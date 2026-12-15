@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { PRISM_FIRST_SCORE, PRISM_SCORE_PER_E, REFINE_SCORE_THRESHOLD } from '@facet/content';
-import { computeMods, formatNumber, isBossDepth, prismsForScore } from '@facet/engine';
+import { REALM_TUNING, computeMods, formatNumber, isBossDepth } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Panel } from '../components/Panel';
 import { dispatch, pushToast } from '../dispatch';
@@ -26,14 +26,21 @@ export function RefineScreen() {
   const score = store.derived.collectionScore.value;
   const can = store.derived.canRefine.value;
   const preview = store.derived.refinePreview.value;
-  // Score at which a Refine would pay one more Prism than it does now.
+  // Score at which a Refine would pay one more Prism than it does now. In a
+  // realm, Prisms come from cycle score on the realm curve (engine refinePrisms).
   const gain = computeMods(state, store.content).prismGainMult;
-  const totalNow = Math.max(prismsForScore(score, gain), state.prismsEarnedFromScore);
-  const nextPrismScore = Math.ceil(
-    PRISM_FIRST_SCORE + PRISM_SCORE_PER_E * Math.log((totalNow + 1) / gain),
-  );
-  const target = Math.max(REFINE_SCORE_THRESHOLD, nextPrismScore);
-  const progress = Math.min(1, score / target);
+  const inRealm = state.realm.current !== null;
+  const cycle = store.derived.realm.value.cycleScore;
+  const first = inRealm ? REALM_TUNING.cyclePrismFirstScore : PRISM_FIRST_SCORE;
+  const perE = inRealm ? REALM_TUNING.cyclePrismScorePerE : PRISM_SCORE_PER_E;
+  const curveScore = inRealm ? cycle : score;
+  const earned = inRealm ? state.realm.cyclePrisms : state.prismsEarnedFromScore;
+  const curveTotal = Math.floor(Math.exp((curveScore - first) / perE) * gain);
+  const totalNow = Math.max(inRealm && cycle <= 0 ? 0 : curveTotal, earned);
+  const nextPrismScore = Math.ceil(first + perE * Math.log((totalNow + 1) / gain));
+  const progress = inRealm
+    ? Math.min(1, curveScore / nextPrismScore)
+    : Math.min(1, score / Math.max(REFINE_SCORE_THRESHOLD, nextPrismScore));
   const prisms = state.currencies.prisms;
 
   const doRefine = () => {
@@ -60,19 +67,30 @@ export function RefineScreen() {
               {score < REFINE_SCORE_THRESHOLD && ` / ${formatNumber(REFINE_SCORE_THRESHOLD)}`}
             </dd>
           </div>
+          {inRealm && (
+            <div>
+              <dt>Cycle score</dt>
+              <dd data-testid="refine-cycle-score">{formatNumber(cycle)}</dd>
+            </div>
+          )}
           <div>
             <dt>Prisms on Refine</dt>
             <dd data-testid="refine-preview">{formatNumber(preview)}</dd>
           </div>
           <div>
-            <dt>{preview > 0 ? 'Next Prism at score' : 'First payout at score'}</dt>
+            <dt>
+              {preview > 0 ? 'Next Prism at' : 'First payout at'}{' '}
+              {inRealm ? 'cycle score' : 'score'}
+            </dt>
             <dd data-testid="refine-next">{formatNumber(nextPrismScore)}</dd>
           </div>
         </dl>
         <p class="muted">
           Resets Dust, Shards, turrets and the three Shard trees. Keeps the collection, stars, Keys,
-          Prisms and pity. Prisms = floor(e^((score - {PRISM_FIRST_SCORE}) / {PRISM_SCORE_PER_E}))
-          minus Prisms already earned, plus 1 Key.
+          Prisms and pity.{' '}
+          {inRealm
+            ? `Prisms = floor(e^((cycle score - ${first}) / ${perE})) minus Prisms already earned this cycle, plus 1 Key. Cycle score counts this realm's gems since the Attune.`
+            : `Prisms = floor(e^((score - ${first}) / ${perE})) minus Prisms already earned, plus 1 Key.`}
         </p>
         <button
           type="button"

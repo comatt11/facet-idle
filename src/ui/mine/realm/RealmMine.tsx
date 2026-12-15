@@ -241,16 +241,16 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
               <span key={wash} class="realm-wash" style={{ '--rb-accent': look.accent }} />
             )}
             {chips.length > 0 && (
-              <span class="realm-chips" data-testid="realm-chips">
+              <span class="mine-rule-chips" data-testid="realm-chips">
                 {chips.map((c) => (
                   <span
                     key={c.rule}
-                    class={`realm-chip realm-chip--${c.rule}${c.sigil ? ' realm-chip--sigil' : ''}${
-                      c.rule === 'freeze' && f.frozenS > 0 ? ' realm-chip--frozen' : ''
+                    class={`mine-rule-chip mine-rule-chip--${c.rule}${c.sigil ? ' mine-rule-chip--sigil' : ''}${
+                      c.rule === 'freeze' && f.frozenS > 0 ? ' mine-rule-chip--frozen' : ''
                     }`}
                     data-rule={c.rule}
                   >
-                    <span class="realm-chip__dot" />
+                    <span class="mine-rule-chip__dot" />
                     {c.text}
                   </span>
                 ))}
