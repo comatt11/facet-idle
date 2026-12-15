@@ -3,7 +3,7 @@
  * must never hand out Elemental packs.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { CONTENT, LODE_TUNING } from '@facet/content';
+import { CONTENT, LODE_TUNING, realmOfFamily } from '@facet/content';
 import { computeMods } from './mods';
 import { rollPack } from './packs';
 import { realmFixtureState } from './realm-fixtures';
@@ -25,7 +25,10 @@ const attuned = (): GameState => {
   s.run.unlockedTiers = ['rough', 'polished', 'brilliant', 'royal', 'relic', 'elemental'];
   return s;
 };
-const blaze = new Set(CONTENT.gems.filter((g) => g.family === 'blaze').map((g) => g.id));
+// Schema 8: realm cards come from any of Fire's six families.
+const blaze = new Set(
+  CONTENT.gems.filter((g) => realmOfFamily(g.family) === 'fire').map((g) => g.id),
+);
 const royal = CONTENT.packs.find((p) => p.id === 'royal')!;
 
 const realmCards = (s: GameState, n: number): number => {

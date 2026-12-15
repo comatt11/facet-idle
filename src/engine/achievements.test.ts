@@ -9,6 +9,7 @@ import {
   createStore,
   milestoneReward,
   milestoneSteps,
+  milestoneStepsFor,
   NotImplementedError,
   RENOWN_CAP,
   isSurfaceSet,
@@ -68,10 +69,13 @@ describe('trophy catalog', () => {
     expect(goal('all-relics')).toBe(CONTENT.gems.filter((g) => g.family === null).length);
     expect(goal('sets-20')).toBe(CONTENT.sets.filter(isSurfaceSet).length);
     expect(goal('five-star-120')).toBe(surface.filter((g) => g.family !== null).length);
-    // Schema 8: 720 elemental gems; the track still tops out at the first build's 120
-    // until R7 re-tiers it (plan: 60/180/360/540/720).
+    // Schema 8 (R7): 720 elemental gems, tiers 60/180/360/540/720.
     expect(CONTENT.gems.length - surface.length).toBe(720);
-    expect(goal('elemental-120')).toBe(120);
+    expect(
+      ['elemental-60', 'elemental-180', 'elemental-360', 'elemental-540', 'elemental-720'].map(
+        goal,
+      ),
+    ).toEqual([60, 180, 360, 540, 720]);
   });
 });
 
@@ -164,9 +168,16 @@ describe('trophies', () => {
 });
 
 describe('milestone track', () => {
-  it('has a step per 10 catalog gems with Choices at 3/6/9 and Keys at 4/8/12', () => {
-    // 853 gems with the schema 8 catalog: steps run to 850. R7 sets the realm step (plan: every 30 past 250).
-    expect(milestoneSteps(CONTENT)).toBe(85);
+  it('steps every 10 gems to 250, then every 30, with Choices at 3/6/9 and Keys at 4/8/12', () => {
+    // 853 gems (schema 8): 25 steps to 250, then 20 more to 850.
+    expect(milestoneSteps(CONTENT)).toBe(45);
+    expect(milestoneReward(25).gems).toBe(250);
+    expect(milestoneReward(26).gems).toBe(280);
+    expect(milestoneReward(45).gems).toBe(850);
+    for (const n of [0, 9, 10, 249, 250, 279, 280, 853])
+      expect(milestoneStepsFor(n), String(n)).toBe(
+        n <= 250 ? Math.floor(n / 10) : 25 + Math.floor((n - 250) / 30),
+      );
     expect(milestoneReward(1)).toEqual({ step: 1, gems: 10, shards: 10, keys: 0, choice: false });
     expect(milestoneReward(3).choice).toBe(true);
     expect(milestoneReward(4).keys).toBe(1);

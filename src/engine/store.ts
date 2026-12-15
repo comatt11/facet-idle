@@ -18,7 +18,6 @@ import {
   LUCK_POINT_CAP,
   PACK_TIERS,
   RARITIES,
-  REALM_FAMILY,
   REALMS,
 } from '@facet/content';
 import type { GameActions } from './actions';
@@ -27,7 +26,7 @@ import {
   canRefine as scoreAllowsRefine,
   collectionScore,
   completedSets,
-  familyScore,
+  realmScore,
   turretFire,
   craftCost,
   gemById,
@@ -896,7 +895,7 @@ export function createStore(opts: StoreOptions): GameStore {
           essence: s.realm.essence + plan.essence,
           essenceEarned: s.realm.essenceEarned + plan.essence,
           visited: firstVisit ? [...s.realm.visited, realm] : s.realm.visited,
-          cycleScoreBase: familyScore(s, content, REALM_FAMILY[realm]),
+          cycleScoreBase: realmScore(s, content, realm),
           cyclePrisms: 0,
           cycleRefines: 0,
           seeds: [],

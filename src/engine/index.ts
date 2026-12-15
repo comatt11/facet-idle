@@ -31,8 +31,10 @@ export type { AchievementProgress } from './achievements';
 export {
   claimableMilestones,
   claimableTrophies,
+  milestoneGems,
   milestoneReward,
   milestoneSteps,
+  milestoneStepsFor,
   MILESTONE_GEMS_PER_STEP,
   RENOWN_CAP,
   RENOWN_PER_TROPHY,

@@ -2,14 +2,13 @@
  * Pack rolling. Pure: takes state, content, mods and an Rng, returns which
  * gems came out and why. Applying the roll to the collection lives in the store.
  */
-import type { Content, Family, GemDef, PackTierDef, Rarity } from '@facet/content';
+import type { Content, Family, GemDef, PackTierDef, Rarity, RealmId } from '@facet/content';
 import {
   RARITIES,
   REALM_CARD_SLOTS,
-  REALM_FAMILY,
   REALM_PACK_TIER,
-  isElementalFamily,
   isSurfaceFamily,
+  realmOfFamily,
 } from '@facet/content';
 import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
@@ -50,39 +49,74 @@ const best = (slots: readonly RolledSlot[]): Rarity | null =>
 export const bestRarity = (slots: readonly RolledSlot[]): Rarity | null => best(slots);
 
 /**
- * A family gem of `rarity` (or the next rarity down that has one), from `family`
- * or any family. Elemental Realms: only families in play (the surface six plus
- * the attuned realm's family; systems/realm.ts familyInPlay). rollPack adds the
- * realm card slot and the Elemental tier on top.
+ * Where a slot draws from: null = the six surface families (an open slot), a
+ * family (Family seal, boss pack), or `{ realm }` = the attuned realm's six
+ * families (the realm card slot and Elemental packs, schema 8).
+ */
+type Draw = Family | { realm: RealmId } | null;
+
+const pools = new WeakMap<Content, Map<string, GemDef[]>>();
+
+/** Gems of one rarity in a draw scope, cached per content (never filter content.gems per card). */
+function poolOf(content: Content, scope: string, rarity: Rarity): readonly GemDef[] {
+  let byKey = pools.get(content);
+  if (!byKey) {
+    byKey = new Map();
+    for (const g of content.gems) {
+      if (g.family === null) continue;
+      const realm = realmOfFamily(g.family);
+      const keys = [g.family, isSurfaceFamily(g.family) ? 'surface' : `realm:${realm}`];
+      for (const k of keys) {
+        const key = `${k}|${g.rarity}`;
+        let list = byKey.get(key);
+        if (!list) byKey.set(key, (list = []));
+        list.push(g);
+      }
+    }
+    pools.set(content, byKey);
+  }
+  return byKey.get(`${scope}|${rarity}`) ?? [];
+}
+
+/**
+ * A family gem of `rarity` (or the next rarity down that has one), from the
+ * draw scope (see Draw). Elemental Realms: only families in play (the surface
+ * six plus the attuned realm's six; systems/realm.ts familyInPlay). rollPack adds
+ * the realm card slot and the Elemental tier on top.
  */
 function pickGem(
   state: Readonly<GameState>,
   content: Content,
   rarity: Rarity,
   rng: Rng,
-  family: Family | null = null,
+  draw: Draw = null,
 ): GemDef {
-  // Walk down the rarity ladder if a tier has no family gems (fixture never does).
-  for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
-    // An open slot draws surface families only; realm cards come from the realm
-    // slot, Elemental packs and Family seals (E9: keeps realm cards off pack volume).
-    const pool = content.gems.filter(
-      (g) =>
-        g.rarity === RARITIES[i] &&
-        (family === null
-          ? isSurfaceFamily(g.family)
-          : g.family === family && familyInPlay(state, g.family)),
-    );
-    if (pool.length === 0) continue;
-    // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw, realm family only.
-    if (family !== null && isElementalFamily(family) && REALM_TUNING.newGemBias > 0) {
-      const fresh = pool.filter((g) => !state.collection[g.id]);
-      if (fresh.length > 0 && fresh.length < pool.length && rng.next() < REALM_TUNING.newGemBias)
-        return fresh[rng.int(fresh.length)]!;
-    }
-    return pool[rng.int(pool.length)]!;
+  // An open slot draws surface families only; realm cards come from the realm
+  // slot, Elemental packs and Family seals (E9: keeps realm cards off pack volume).
+  let scope: string | null;
+  let elemental = false;
+  if (draw === null) scope = 'surface';
+  else if (typeof draw === 'object') {
+    scope = state.realm.current === draw.realm ? `realm:${draw.realm}` : null;
+    elemental = true;
+  } else {
+    scope = familyInPlay(state, draw) ? draw : null;
+    elemental = !isSurfaceFamily(draw);
   }
-  if (family !== null) return pickGem(state, content, rarity, rng, null);
+  // Walk down the rarity ladder if a tier has no family gems (fixture never does).
+  if (scope !== null)
+    for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
+      const pool = poolOf(content, scope, RARITIES[i]!);
+      if (pool.length === 0) continue;
+      // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw, realm cards only.
+      if (elemental && REALM_TUNING.newGemBias > 0) {
+        const fresh = pool.filter((g) => !state.collection[g.id]);
+        if (fresh.length > 0 && fresh.length < pool.length && rng.next() < REALM_TUNING.newGemBias)
+          return fresh[rng.int(fresh.length)]!;
+      }
+      return pool[rng.int(pool.length)]!;
+    }
+  if (draw !== null) return pickGem(state, content, rarity, rng, null);
   throw new Error('content has no family gems');
 }
 
@@ -134,11 +168,10 @@ export function rollPack(
   const fam: Family | null = seal === 'family' ? (opts.queued?.family ?? null) : null;
   const pick = (r: Rarity) => pickGem(state, content, r, rng, fam);
   // Elemental Realms: while attuned, the first REALM_CARD_SLOTS main slots of every
-  // pack, and every main slot of an Elemental pack, are the realm family's. A
-  // Family seal wins (a Bloom-sealed Seed pack stays Bloom). No extra RNG draws,
-  // so a surface roll is unchanged.
-  const realmFam: Family | null =
-    state.realm.current !== null ? REALM_FAMILY[state.realm.current] : null;
+  // pack, and every main slot of an Elemental pack, draw from the realm's six
+  // families. A Family seal wins (a Bloom-sealed Seed pack stays Bloom). No extra
+  // RNG draws, so a surface roll is unchanged.
+  const realmFam: Draw = state.realm.current !== null ? { realm: state.realm.current } : null;
   // The realm slot fires on REALM_TUNING.realmSlotChance of packs: one extra draw, only while attuned.
   const realmSlots =
     pack.id === REALM_PACK_TIER
@@ -148,7 +181,7 @@ export function rollPack(
           rng.next() >= REALM_TUNING.realmSlotChance
         ? 0
         : REALM_CARD_SLOTS;
-  const slotFam = (i: number): Family | null =>
+  const slotFam = (i: number): Draw =>
     fam ?? (realmFam !== null && i < realmSlots ? realmFam : null);
   const pickAt = (i: number, r: Rarity) => pickGem(state, content, r, rng, slotFam(i));
   const slots: RolledSlot[] = [];

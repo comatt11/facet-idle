@@ -6,9 +6,9 @@
 import type { GameStore } from '@facet/engine';
 import {
   claimableMilestones,
-  MILESTONE_GEMS_PER_STEP,
   milestoneReward,
   milestoneSteps,
+  milestoneStepsFor,
 } from '@facet/engine';
 import { useEffect, useRef } from 'preact/hooks';
 import { dispatch } from '../dispatch';
@@ -42,7 +42,7 @@ export function MilestoneTrack() {
   const focus =
     ready.size > 0
       ? Math.min(...ready)
-      : Math.min(steps, Math.floor(unique / MILESTONE_GEMS_PER_STEP) + 1);
+      : Math.min(steps, milestoneStepsFor(unique) + 1);
   useEffect(() => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-step="${focus}"]`);
     if (el && scroller.current)

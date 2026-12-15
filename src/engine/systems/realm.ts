@@ -7,9 +7,9 @@
  * attune hook (Sigil Essence bookkeeping, Head of the Line, the scripted first
  * Elemental pack), realm.unlocked and Sigils (tick, from completed sets), the
  * cycle Prism and cycleRefines bookkeeping (refine hook), Seal Sense (mods hook).
- * Elsewhere: cycle-score Prisms, 5x elemental weights and the 'realmBoss' unlock
- * in economy.ts, the realm card slot and Elemental tier in packs.ts, the 7-layer
- * cycle in lode.ts.
+ * Elsewhere: cycle-score Prisms and the 'realmBoss' unlock in economy.ts, the
+ * realm card slot and Elemental tier in packs.ts, the 6-layer realm cycle in lode.ts.
+ * Schema 8 (R7): every realm system reads the realm's six families (REALM_FAMILIES).
  */
 import type {
   Content,
@@ -27,6 +27,7 @@ import {
   MAX_STARS,
   STAR_BONUS_FRACTION,
   HARDPOINT_COUNT,
+  REALM_FAMILIES,
   REALM_FAMILY,
   REALM_PACK_TIER,
   REALMS,
@@ -34,6 +35,7 @@ import {
   SEAL_TUNING,
   SURFACE_FAMILIES,
   isSurfaceFamily,
+  realmOfFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import {
@@ -76,13 +78,18 @@ export function surfaceSetsComplete(s: Readonly<GameState>, content: Content): n
   return n;
 }
 
+const inPlayCache = new Map<RealmId, readonly Family[]>();
+
 /**
  * Families whose gems can drop now: the six surface families, plus the attuned
- * realm's family. Gems of other realms never drop (realm switch).
+ * realm's six families. Gems of other realms never drop (realm switch).
  */
 export function inPlayFamilies(s: Readonly<GameState>): readonly Family[] {
   const cur = s.realm.current;
-  return cur ? [...SURFACE_FAMILIES, REALM_FAMILY[cur]] : SURFACE_FAMILIES;
+  if (!cur) return SURFACE_FAMILIES;
+  let v = inPlayCache.get(cur);
+  if (!v) inPlayCache.set(cur, (v = [...SURFACE_FAMILIES, ...REALM_FAMILIES[cur]]));
+  return v;
 }
 
 /** Whether a family gem can drop now (see inPlayFamilies). Relics (null) are not family gems. */
@@ -90,10 +97,10 @@ export function familyInPlay(s: Readonly<GameState>, family: Family | null): boo
   if (family === null) return false;
   if (isSurfaceFamily(family)) return true;
   const cur = s.realm.current;
-  return cur !== null && REALM_FAMILY[cur] === family;
+  return cur !== null && realmOfFamily(family) === cur;
 }
 
-/** Score the attuned realm's family gained since the last Attune (0 on the surface). */
+/** Score the attuned realm's six families gained since the last Attune (0 on the surface). */
 export function cycleScore(s: Readonly<GameState>, content: Content): number {
   return s.realm.current === null
     ? 0
@@ -280,21 +287,33 @@ function settleRealm(s: GameState, ctx: SystemContext): void {
 
 const ceilings = new WeakMap<Content, Map<RealmId, number>>();
 
-/** Highest score a realm family can reach (every gem, 2 stars past the cap, Radiant). */
+/** Highest score a realm's six families can reach (every gem, 2 stars past the cap, Radiant). */
 export function familyScoreCeiling(content: Content, realm: RealmId): number {
   let byRealm = ceilings.get(content);
   if (!byRealm) ceilings.set(content, (byRealm = new Map<RealmId, number>()));
   let v = byRealm.get(realm);
   if (v === undefined) {
-    const family = REALM_FAMILY[realm];
     const w = gemWeights(content);
     v = 0;
     for (const g of content.gems)
-      if (g.family === family)
+      if (realmOfFamily(g.family) === realm)
         v += (w.get(g.id)?.score ?? 0) * (1 + (MAX_STARS + 3) * STAR_BONUS_FRACTION);
     byRealm.set(realm, v);
   }
   return v;
+}
+
+const totals = new WeakMap<Content, Map<Family, number>>();
+
+/** Gems per family in the catalogue, cached per content (Derived reads it every tick). */
+function familyTotals(content: Content): Map<Family, number> {
+  let t = totals.get(content);
+  if (!t) {
+    t = new Map<Family, number>();
+    for (const g of content.gems) if (g.family) t.set(g.family, (t.get(g.family) ?? 0) + 1);
+    totals.set(content, t);
+  }
+  return t;
 }
 
 /** Derived.realm. canAttune and essenceGain follow planAttune. */
@@ -309,8 +328,7 @@ export function realmView(s: Readonly<GameState>, content: Content, m: Mods): Re
     const f = gems.get(id)?.family;
     if (f) owned.set(f, (owned.get(f) ?? 0) + 1);
   }
-  const total = new Map<Family, number>();
-  for (const g of content.gems) if (g.family) total.set(g.family, (total.get(g.family) ?? 0) + 1);
+  const total = familyTotals(content);
   const defs = new Map(content.realms.map((d) => [d.id, d]));
   const spectrums = spectrumSetIds(content);
   const sum = (fams: readonly Family[], by: Map<Family, number>): number =>
@@ -362,11 +380,11 @@ function applySealSense(s: Readonly<GameState>, content: Content, m: Mods): void
   m.sealChance = (m.sealChance + base) * mult - base;
 }
 
-/** Head of the Line: the family's commons not owned yet, applied like pack cards. */
+/** Head of the Line: the realm's commons (all six families) not owned yet, applied like pack cards. */
 function headOfTheLine(s: GameState, realm: RealmId, ctx: SystemContext): void {
-  const family = REALM_FAMILY[realm];
   for (const g of ctx.content.gems)
-    if (g.family === family && g.rarity === 'common' && !s.collection[g.id]) ctx.applyGem(s, g.id);
+    if (g.rarity === 'common' && realmOfFamily(g.family) === realm && !s.collection[g.id])
+      ctx.applyGem(s, g.id);
 }
 
 export const realmSystem: EngineSystem = {

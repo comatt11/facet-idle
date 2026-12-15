@@ -1,6 +1,7 @@
 /**
  * Realm engine (E2): Attune, Essence, Essence perks, Sigils, cycle Prisms, the
- * realm card slot and Elemental tier, the 7-layer cycle and the realm boss.
+ * realm card slot and Elemental tier, the 6-layer realm cycle and the realm boss.
+ * Schema 8 (R7): every realm system reads the realm's six families.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RealmId } from '@facet/content';
@@ -9,9 +10,9 @@ import {
   ELEMENTAL_FAMILIES,
   ELEMENTAL_WEIGHT_MULT,
   LODE_TUNING,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   SEAL_TUNING,
-  SURFACE_FAMILIES,
+  realmOfFamily,
 } from '@facet/content';
 import {
   computeBaseMods,
@@ -155,24 +156,27 @@ describe('attune action', () => {
     expect(st.state.value.packQueue[0]).toMatchObject({ tier: 'elemental', source: 'attune' });
   });
 
-  it('the Elemental pack from the Attune is all realm family', () => {
+  it('the Elemental pack from the Attune is all realm families', () => {
     const st = store(ready());
     st.actions.attune('ice');
     const i = st.state.value.packQueue.findIndex((q) => q.tier === 'elemental');
     const res = st.actions.openPack(i);
     expect(res.cards.length).toBeGreaterThanOrEqual(5);
-    for (const c of res.cards) expect(RC.gems.find((g) => g.id === c.gemId)!.family).toBe('rime');
+    for (const c of res.cards)
+      expect(realmOfFamily(RC.gems.find((g) => g.id === c.gemId)!.family)).toBe('ice');
     expect(st.state.value.stats.elementalPacksOpened).toBe(1);
   });
 
-  it('Head of the Line grants the family commons on a first visit only', () => {
+  it('Head of the Line grants the realm commons (six families) on a first visit only', () => {
     const s = ready();
     s.realm.perks = ['head-of-the-line'];
     s.realm.essence = 0;
     const st = store(s);
     st.actions.attune('nature');
-    const commons = RC.gems.filter((g) => g.family === 'bloom' && g.rarity === 'common');
-    expect(commons).toHaveLength(6);
+    const commons = RC.gems.filter(
+      (g) => realmOfFamily(g.family) === 'nature' && g.rarity === 'common',
+    );
+    expect(commons).toHaveLength(36);
     for (const g of commons) expect(st.state.value.collection[g.id]).toBeDefined();
   });
 
@@ -274,15 +278,17 @@ describe('Atlas and boss duration', () => {
 });
 
 describe('Prisms inside a realm', () => {
-  it('come from cycle score: a complete family pays tens of Prisms', () => {
+  it('come from cycle score: a complete realm pays tens of Prisms', () => {
     expect(cyclePrismsForScore(0)).toBe(0);
     expect(cyclePrismsForScore(REALM_TUNING.cyclePrismFirstScore)).toBe(1);
-    // Schema 8: elemental weights 1x (the curve was rescaled with them).
-    const family = (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
-    // E9 tuning: ~33 at exactly 5 stars; the balance player has ~60 at its Sigil
+    // Schema 8 (R7): six families at 1x weights; the curve is E9's scaled by 6.
+    const realm = 6 * (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
+    // E9 tuning: ~33 at exactly 5 stars; the balance player had ~60 at its Sigil
     // (Radiants and Sixth Star push past 5 stars, Prism gain x1.2).
-    expect(cyclePrismsForScore(family)).toBeGreaterThanOrEqual(25);
-    expect(cyclePrismsForScore(family)).toBeLessThanOrEqual(65);
+    expect(cyclePrismsForScore(realm)).toBeGreaterThanOrEqual(25);
+    expect(cyclePrismsForScore(realm)).toBeLessThanOrEqual(65);
+    // One family alone pays nothing: the realm is the unit.
+    expect(cyclePrismsForScore(realm / 6)).toBe(0);
   });
 
   it('elemental gems score at surface weights (schema 8: ELEMENTAL_WEIGHT_MULT 1)', () => {
@@ -342,9 +348,14 @@ describe('packs while attuned', () => {
     return Array.from({ length: n }, () => rollPack(s, RC, m, pack, rng).slots);
   };
 
-  it('the first card of every pack is a realm card', () => {
+  it('the first card of every pack is a realm card, from any of the six families', () => {
     const s = realmFixtureState(RC, { state: 'water' });
-    for (const slots of roll(s, 'polished', 50)) expect(slots[0]!.gem.family).toBe('torrent');
+    const seen = new Set<string | null>();
+    for (const slots of roll(s, 'polished', 200)) {
+      expect(realmOfFamily(slots[0]!.gem.family)).toBe('water');
+      seen.add(slots[0]!.gem.family);
+    }
+    expect([...seen].sort()).toEqual([...REALM_FAMILIES.water].sort());
   });
 
   it('the realm slot draws no extra RNG: a surface roll is unchanged', () => {
@@ -358,10 +369,10 @@ describe('packs while attuned', () => {
         expect(ELEMENTAL_FAMILIES as readonly string[]).not.toContain(sl.gem.family);
   });
 
-  it('an Elemental pack is all realm family', () => {
+  it('an Elemental pack is all realm families', () => {
     const s = realmFixtureState(RC, { state: 'sand' });
     for (const slots of roll(s, 'elemental', 30))
-      for (const sl of slots) expect(sl.gem.family).toBe('mirage');
+      for (const sl of slots) expect(realmOfFamily(sl.gem.family)).toBe('sand');
   });
 
   it('Concord: Elemental packs guarantee a Legendary', () => {
@@ -395,7 +406,7 @@ describe('packs while attuned', () => {
   });
 });
 
-describe('Mine: the 7-layer cycle', () => {
+describe('Mine: the 6-layer realm cycle', () => {
   // Mechanism tests run at slot / boss chance 1 (E9 tunes both far lower).
   const tuned = { ...REALM_TUNING };
   beforeEach(() => {
@@ -413,29 +424,31 @@ describe('Mine: the 7-layer cycle', () => {
     ]);
   });
 
-  it('attuned, the realm layer leads a 7-layer cycle', () => {
+  it("attuned, the Mine cycles the realm's six families, 10 depths each", () => {
     const at = (d: number) => layerFamily(d, 'ice');
-    expect([1, 10, 11, 20, 61, 70, 71, 80, 81].map(at)).toEqual([
+    expect([1, 10, 11, 20, 51, 60, 61, 70].map(at)).toEqual([
+      'thaw',
+      'thaw',
+      'snowdrift',
+      'snowdrift',
       'rime',
       'rime',
-      ...SURFACE_FAMILIES.slice(0, 1),
-      'ember',
-      'lumen',
-      'lumen',
-      'rime',
-      'rime',
-      'ember',
+      'thaw',
+      'thaw',
     ]);
-    expect(lodeFamily(fixtureLode({ depth: 10, boss: 'farming' }), 'ice')).toBe('rime');
+    for (let d = 1; d <= 600; d++) expect(realmOfFamily(at(d))).toBe('ice');
+    expect(lodeFamily(fixtureLode({ depth: 10, boss: 'farming' }), 'ice')).toBe('thaw');
   });
 
-  it('the realm boss pays an Elemental pack; surface bosses keep the family pack', () => {
+  it('every realm boss pays an Elemental pack; surface bosses keep the family pack', () => {
     const s = realmFixtureState(RC, { state: 'fire' });
-    const realm = bossPacks(s, RC, 10);
-    expect(realm.filter((p) => p.tier === 'elemental')).toHaveLength(1);
-    expect(realm.every((p) => p.seal !== 'family')).toBe(true);
-    const surface = bossPacks(s, RC, 20);
-    expect(surface.some((p) => p.seal === 'family' && p.family === 'ember')).toBe(true);
+    for (const depth of [10, 20, 60]) {
+      const realm = bossPacks(s, RC, depth);
+      expect(realm.filter((p) => p.tier === 'elemental')).toHaveLength(1);
+      expect(realm.every((p) => p.seal !== 'family')).toBe(true);
+    }
+    const surface = bossPacks(ready(), RC, 20);
+    expect(surface.some((p) => p.seal === 'family' && p.family === 'tide')).toBe(true);
     expect(surface.some((p) => p.tier === 'elemental')).toBe(false);
   });
 
@@ -485,9 +498,11 @@ describe('Mine: the 7-layer cycle', () => {
     expect(tiersMeetingUnlock(other, RC, computeBaseMods(other, RC))).not.toContain('elemental');
   });
 
-  it('every realm family leads its own cycle', () => {
-    for (const [realm, fam] of Object.entries(REALM_FAMILY))
-      expect(layerFamily(1, realm as RealmId)).toBe(fam);
+  it("each realm's cycle runs its families in column order", () => {
+    for (const [realm, fams] of Object.entries(REALM_FAMILIES))
+      fams.forEach((f, i) =>
+        expect(layerFamily(1 + i * LODE_TUNING.bossEvery, realm as RealmId)).toBe(f),
+      );
   });
 });
 
@@ -529,17 +544,19 @@ describe('Auto-Refine (Essence perk)', () => {
   });
 });
 
-describe('cycle score counts only the realm family', () => {
+describe('cycle score counts only the realm families', () => {
   it('surface stars and Radiants after the Attune add no realm Prisms', () => {
-    const s = realmFixtureState(RC, { state: 'fire', realmOwned: 0 });
+    const s = realmFixtureState(RC, { state: 'fire', realmOwned: 0.9 });
+    s.realm.cycleScoreBase = 0;
     s.realm.cyclePrisms = 0;
     const m = computeBaseMods(s, RC);
     const before = refinePrisms(s, collectionScore(s, RC), m, RC);
     const surface = RC.gems.find((g) => g.family === 'ember')!;
     s.collection[surface.id] = { ...s.collection[surface.id]!, stars: 5, radiant: true };
     expect(refinePrisms(s, collectionScore(s, RC), m, RC)).toBe(before);
-    const blaze = RC.gems.find((g) => g.family === 'blaze' && g.rarity === 'mythic')!;
-    s.collection[blaze.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    // Any of the six Fire families counts (schema 8).
+    const steam = RC.gems.find((g) => g.family === 'steam' && g.rarity === 'mythic')!;
+    s.collection[steam.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
     expect(refinePrisms(s, collectionScore(s, RC), m, RC)).toBeGreaterThan(before);
   });
 });

@@ -7,7 +7,9 @@ import {
   CONTENT,
   LODE_TUNING,
   PAIRED_MASTERY_DAMAGE,
+  REALM_FAMILIES,
   SIGIL_STRENGTH,
+  pairedSurfaceFamily,
   type Content,
   type RealmId,
 } from '@facet/content';
@@ -17,6 +19,7 @@ import type { GameState } from '../types';
 import { createEmitter } from '../events';
 import { createRng } from '../rng';
 import { burnDps, realmRulesSystem, RULE_TUNING, ruleBoosts } from './realm-rules';
+import { layerFamily } from './lode';
 import type { SystemContext } from './types';
 
 const T0 = 1_765_000_000_000;
@@ -100,14 +103,21 @@ describe('rule mods', () => {
     expect(dmg(state('ice', ['metal'])).bossHpMult).toBeCloseTo(1.5 * 1.0625, 9);
   });
 
-  it('paired mastery: the realm family gains PAIRED_MASTERY_DAMAGE x paired mastery', () => {
+  it("paired mastery: each realm family gains PAIRED_MASTERY_DAMAGE x its column's mastery", () => {
     const s = state('fire');
     const surface = dmg({ ...s, realm: { ...s.realm, current: null } }).mastery;
     expect(surface.ember).toBeGreaterThan(0);
-    expect(dmg(s).mastery.blaze).toBeCloseTo(
-      surface.blaze + (PAIRED_MASTERY_DAMAGE / LODE_TUNING.masteryDamage) * surface.ember,
-      9,
-    );
+    const attuned = dmg(s).mastery;
+    for (const f of REALM_FAMILIES.fire) {
+      const pair = pairedSurfaceFamily(f);
+      expect(attuned[f]).toBeCloseTo(
+        surface[f] + (PAIRED_MASTERY_DAMAGE / LODE_TUNING.masteryDamage) * surface[pair],
+        9,
+      );
+    }
+    // Other realms' families and the surface families are untouched.
+    expect(attuned.geyser).toBe(surface.geyser);
+    expect(attuned.ember).toBe(surface.ember);
   });
 });
 
@@ -115,9 +125,10 @@ describe('socket boosts', () => {
   const kindle: Content = {
     ...RC,
     focusElements: [
-      ...RC.focusElements.filter((e) => e.family !== 'blaze'),
+      ...RC.focusElements.filter((e) => e.realm !== 'fire'),
       {
         family: 'blaze',
+        realm: 'fire',
         name: 'Kindle',
         description: 'Burn damage +10% per point.',
         effect: { kind: 'burnDamage', perPoint: 0.1 },
@@ -135,7 +146,7 @@ describe('socket boosts', () => {
   // Baseline without a Blaze socket element (E1's content ships a real Kindle).
   const bare: Content = {
     ...RC,
-    focusElements: RC.focusElements.filter((e) => e.family !== 'blaze'),
+    focusElements: RC.focusElements.filter((e) => e.realm !== 'fire'),
   };
 
   it('Kindle fills ruleBoost.burn and raises Burn damage', () => {
@@ -146,6 +157,18 @@ describe('socket boosts', () => {
     const m0 = computeMods(s, bare);
     const m1 = computeMods(s, kindle);
     expect(burnDps(s, kindle, m1, 10) / burnDps(s, bare, m0, 10)).toBeCloseTo(1 + b, 6);
+  });
+
+  it('schema 8: a socketed gem of any Fire family gives Kindle', () => {
+    const s = socketed();
+    const steam = RC.gems.find((g) => g.family === 'steam')!;
+    s.collection = {
+      ...s.collection,
+      [steam.id]: { stars: 0, overflow: 0, firstFound: T0, seen: true, radiant: false },
+    };
+    s.sockets.gems = [steam.id, ...s.sockets.gems.slice(1)];
+    expect(ruleBoosts(s, bare).burn).toBe(0);
+    expect(ruleBoosts(s, kindle).burn).toBeGreaterThan(0);
   });
 });
 
@@ -290,7 +313,7 @@ describe('Growth', () => {
     expect(st2.state.value.realm.seeds.every((x) => x.ripensInS === 0)).toBe(true);
   });
 
-  it('collectSeeds turns ripe Seeds into Bloom-sealed packs', () => {
+  it("collectSeeds turns ripe Seeds into packs sealed to the layer's Nature family", () => {
     const st = store(state('nature', [], [0, 0, 100]));
     const queued = st.state.value.packQueue.length;
     const ripe: unknown[] = [];
@@ -302,7 +325,11 @@ describe('Growth', () => {
     const added = v.packQueue.slice(queued);
     expect(added).toHaveLength(2);
     for (const p of added)
-      expect(p).toMatchObject({ seal: 'family', family: 'bloom', source: 'seed' });
+      expect(p).toMatchObject({
+        seal: 'family',
+        family: layerFamily(v.run.lode.depth, 'nature'),
+        source: 'seed',
+      });
     expect(ripe).toHaveLength(1);
     st.actions.collectSeeds();
     expect(st.state.value.stats.seedsCollected).toBe(2);

@@ -24,17 +24,20 @@
 import {
   LODE_TUNING,
   PAIRED_MASTERY_DAMAGE,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   REALM_RULES,
+  pairedSurfaceFamily,
+  realmOfFamily,
   type Content,
+  type Family,
   type FocusEffect,
   type RealmRuleId,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import type { GameState, QueuedPack } from '../types';
 import { haulSize, haulTier } from './commissions';
-import { bestDustTier, damageLode, lodeDps } from './lode';
-import { socketFamilyPoints } from './sockets';
+import { bestDustTier, damageLode, lodeDps, lodeFamily } from './lode';
+import { socketElementPoints } from './sockets';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Rule numbers at full strength (attuned). A Sigil scales each by SIGIL_STRENGTH. */
@@ -108,10 +111,8 @@ const zeroRules = (): Record<RealmRuleId, number> =>
 /** Socket boosts per rule: points x perPoint of each elemental element. */
 export function ruleBoosts(s: Readonly<GameState>, content: Content): Record<RealmRuleId, number> {
   const out = zeroRules();
-  const pts = socketFamilyPoints(s, content);
-  for (const el of content.focusElements) {
+  for (const [el, p] of socketElementPoints(s, content)) {
     const rule = BOOST_RULE[el.effect.kind];
-    const p = pts[el.family];
     if (rule && p) out[rule] += p * el.effect.perPoint;
   }
   return out;
@@ -152,19 +153,21 @@ export function applyRuleMods(s: Readonly<GameState>, content: Content, m: Mods)
   }
   d.traitWeightBonus = bonus;
 
-  // Paired mastery: in the attuned realm's layer, damage is x(1 + masteryDamage x
-  // realm mastery + PAIRED_MASTERY_DAMAGE x paired mastery). The lode system reads
-  // mastery[realm family], so the paired term is folded into it.
-  const def = content.realms.find((r) => r.id === m.realm.current);
+  // Paired mastery (schema 8): each realm family pairs with its column's surface
+  // family. In that family's layers damage is x(1 + masteryDamage x its mastery +
+  // PAIRED_MASTERY_DAMAGE x paired mastery). The lode system reads mastery[layer
+  // family], so the paired term is folded into it.
+  const cur = m.realm.current;
   const md = LODE_TUNING.masteryDamage;
-  if (def && md > 0) {
-    const paired = d.mastery[def.pairedFamily] ?? 0;
-    if (paired > 0)
-      d.mastery = {
-        ...d.mastery,
-        [REALM_FAMILY[def.id]]:
-          (d.mastery[REALM_FAMILY[def.id]] ?? 0) + (PAIRED_MASTERY_DAMAGE / md) * paired,
-      };
+  if (cur !== null && md > 0 && content.realms.some((r) => r.id === cur)) {
+    let mastery: Record<Family, number> | null = null;
+    for (const f of REALM_FAMILIES[cur]) {
+      const paired = d.mastery[pairedSurfaceFamily(f)] ?? 0;
+      if (!(paired > 0)) continue;
+      mastery ??= { ...d.mastery };
+      mastery[f] = (mastery[f] ?? 0) + (PAIRED_MASTERY_DAMAGE / md) * paired;
+    }
+    if (mastery) d.mastery = mastery;
   }
 }
 
@@ -222,9 +225,14 @@ function plantSeed(s: GameState, boss: boolean, farming: boolean, ctx: SystemCon
   ctx.events.emit('seed.planted', { seeds: s.realm.seeds.length });
 }
 
-/** The pack a ripe Seed becomes: the best Dust tier, Bloom-sealed. */
+/**
+ * The pack a ripe Seed becomes: the best Dust tier, sealed to a Nature family:
+ * the current layer's when it is one (schema 8: Nature has six), else Bloom.
+ */
 export function seedPack(s: Readonly<GameState>, content: Content): QueuedPack {
-  return { tier: bestDustTier(s, content), seal: 'family', family: 'bloom', source: 'seed' };
+  const layer = lodeFamily(s.run.lode, s.realm.current);
+  const family = realmOfFamily(layer) === 'nature' ? layer : 'bloom';
+  return { tier: bestDustTier(s, content), seal: 'family', family, source: 'seed' };
 }
 
 /** Collect every ripe Seed: each becomes a Bloom-sealed pack. (E3) */
