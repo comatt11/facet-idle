@@ -63,7 +63,10 @@ describe('content schema', () => {
       expect(g.id).toMatch(new RegExp(`^${f}-${g.rarity}-[1-6]$`));
       expect(Object.values(REALM_FAMILY)).not.toContain(f);
     }
-    expect(CONTENT.gems.filter((g) => g.placeholder)).toHaveLength(600);
+    // R1-R6 each replace one realm's 100 stand-ins; R9 asserts none remain.
+    const left = CONTENT.gems.filter((g) => g.placeholder).length;
+    expect(left).toBeLessThanOrEqual(600);
+    expect(left % 100).toBe(0);
   });
 
   it('every family name is unique and a family socket element resolves per realm', () => {
