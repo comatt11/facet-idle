@@ -11,7 +11,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'fire',
     name: 'Fire',
     families: REALM_FAMILIES.fire,
-    pairedFamily: 'ember',
     rule: 'burn',
     ruleName: 'Burn',
     ruleDescription:
@@ -22,7 +21,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'water',
     name: 'Water',
     families: REALM_FAMILIES.water,
-    pairedFamily: 'tide',
     rule: 'flow',
     ruleName: 'Flow',
     ruleDescription: 'Overkill damage carries into the next lode. Return Haul +50%.',
@@ -32,7 +30,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'ice',
     name: 'Ice',
     families: REALM_FAMILIES.ice,
-    pairedFamily: 'lumen',
     rule: 'freeze',
     ruleName: 'Freeze',
     ruleDescription:
@@ -43,7 +40,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'nature',
     name: 'Nature',
     families: REALM_FAMILIES.nature,
-    pairedFamily: 'verdant',
     rule: 'growth',
     ruleName: 'Growth',
     ruleDescription:
@@ -54,7 +50,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'sand',
     name: 'Sand',
     families: REALM_FAMILIES.sand,
-    pairedFamily: 'umbra',
     rule: 'erosion',
     ruleName: 'Erosion',
     ruleDescription:
@@ -65,7 +60,6 @@ export const REALMS_DEF: readonly RealmDef[] = [
     id: 'metal',
     name: 'Metal',
     families: REALM_FAMILIES.metal,
-    pairedFamily: 'storm',
     rule: 'temper',
     ruleName: 'Temper',
     ruleDescription:

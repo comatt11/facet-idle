@@ -11,7 +11,7 @@
  * The Attune, arrival and Sigil clips are element-neutral; event-variants.ts
  * layers the realm's sting on top so six realms share three big clips.
  */
-import type { ElementalFamily, FirstBuildFamily } from '@facet/content';
+import type { ElementalFamily } from '@facet/content';
 import { withRealmFamilies } from '@facet/content';
 import type { ClipSpec, Voice } from './synth';
 import { burst, chord, echo, fragments, impact, note, strike, twinkle } from './voices';
@@ -19,8 +19,10 @@ import { burst, chord, echo, fragments, impact, note, strike, twinkle } from './
 /** One element voice at `at`, scaled by `gain`; `size` 0..1 stretches it from hit to sting. */
 type ElementVoice = (at: number, gain: number, size: number) => Voice[];
 
-// Schema 8: keyed by first-build family; lookups go through realmVoice.
-const ELEMENT: Record<FirstBuildFamily, ElementVoice> = {
+/** One voice per realm, named for its emblem family (clip ids keep those names). */
+type VoiceId = 'blaze' | 'torrent' | 'rime' | 'bloom' | 'mirage' | 'alloy';
+
+const ELEMENT: Record<VoiceId, ElementVoice> = {
   // Blaze (Fire): crackle over a warm roar.
   blaze: (at, g, s) => [
     ...[0, 0.025, 0.06, 0.1, 0.13, 0.19, 0.24]
@@ -117,8 +119,8 @@ const ELEMENT: Record<FirstBuildFamily, ElementVoice> = {
   ],
 };
 
-const hit = (f: FirstBuildFamily): ClipSpec => ({ level: 0.4, voices: ELEMENT[f](0, 1, 0) });
-const sting = (f: FirstBuildFamily): ClipSpec => ({ level: 0.6, voices: ELEMENT[f](0, 1, 1) });
+const hit = (f: VoiceId): ClipSpec => ({ level: 0.4, voices: ELEMENT[f](0, 1, 0) });
+const sting = (f: VoiceId): ClipSpec => ({ level: 0.6, voices: ELEMENT[f](0, 1, 1) });
 
 /** The socket latch from clips-turrets, then the element. */
 const latch = (at: number, freq = 1800, gain = 1): Voice[] => [
@@ -126,7 +128,7 @@ const latch = (at: number, freq = 1800, gain = 1): Voice[] => [
   { wave: 'square', freq, freqEnd: freq * 0.7, at, dur: 0.025, decay: 90, gain: 0.25 * gain },
   { wave: 'sine', freq: freq / 6, freqEnd: freq / 10, at, dur: 0.05, decay: 50, gain: 0.5 * gain },
 ];
-const socket = (f: FirstBuildFamily): ClipSpec => ({
+const socket = (f: VoiceId): ClipSpec => ({
   level: 0.6,
   voices: [...latch(0), ...latch(0.05, 2400, 0.6), ...ELEMENT[f](0.06, 0.8, 0.5)],
 });
@@ -306,30 +308,30 @@ export type RealmClipId = keyof typeof REALM_CLIPS;
 
 /** Layer hit per elemental family (lode cracks and breaks in a realm layer). */
 export const HIT_CLIPS: Record<ElementalFamily, RealmClipId> = withRealmFamilies({
-  blaze: 'hitBlaze',
-  torrent: 'hitTorrent',
-  rime: 'hitRime',
-  bloom: 'hitBloom',
-  mirage: 'hitMirage',
-  alloy: 'hitAlloy',
+  fire: 'hitBlaze',
+  water: 'hitTorrent',
+  ice: 'hitRime',
+  nature: 'hitBloom',
+  sand: 'hitMirage',
+  metal: 'hitAlloy',
 });
 
 /** Reveal and Attune sting per elemental family. */
 export const STING_CLIPS: Record<ElementalFamily, RealmClipId> = withRealmFamilies({
-  blaze: 'stingBlaze',
-  torrent: 'stingTorrent',
-  rime: 'stingRime',
-  bloom: 'stingBloom',
-  mirage: 'stingMirage',
-  alloy: 'stingAlloy',
+  fire: 'stingBlaze',
+  water: 'stingTorrent',
+  ice: 'stingRime',
+  nature: 'stingBloom',
+  sand: 'stingMirage',
+  metal: 'stingAlloy',
 });
 
 /** Socket click per elemental family. */
 export const ELEMENTAL_SOCKET_CLIPS: Record<ElementalFamily, RealmClipId> = withRealmFamilies({
-  blaze: 'socketBlaze',
-  torrent: 'socketTorrent',
-  rime: 'socketRime',
-  bloom: 'socketBloom',
-  mirage: 'socketMirage',
-  alloy: 'socketAlloy',
+  fire: 'socketBlaze',
+  water: 'socketTorrent',
+  ice: 'socketRime',
+  nature: 'socketBloom',
+  sand: 'socketMirage',
+  metal: 'socketAlloy',
 });

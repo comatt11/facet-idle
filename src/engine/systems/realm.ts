@@ -28,7 +28,6 @@ import {
   STAR_BONUS_FRACTION,
   HARDPOINT_COUNT,
   REALM_FAMILIES,
-  REALM_FAMILY,
   REALM_PACK_TIER,
   REALMS,
   REALMS_SEGMENT_FROM_SETS,
@@ -349,7 +348,6 @@ export function realmView(s: Readonly<GameState>, content: Content, m: Mods): Re
       const def = defs.get(id)!;
       return {
         id,
-        family: REALM_FAMILY[id],
         families: def.families,
         rule: def.rule,
         current: r.current === id,

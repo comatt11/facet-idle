@@ -102,7 +102,6 @@ describe('content', () => {
   it('six realms, each with its fixed family, a surface pair and a rule', () => {
     expect(CONTENT.realms.map((r) => r.id)).toEqual([...REALMS]);
     for (const r of CONTENT.realms) expect(r.families).toEqual(REALM_FAMILIES[r.id]);
-    expect(new Set(CONTENT.realms.map((r) => r.pairedFamily)).size).toBe(6);
     expect(new Set(CONTENT.realms.map((r) => r.rule)).size).toBe(6);
   });
 

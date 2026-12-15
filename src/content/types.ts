@@ -671,7 +671,7 @@ export type FocusEffect =
 
 /** One family's socket element. One row per family. */
 export interface FocusElementDef {
-  /** Surface rows: the family. Elemental rows: the realm's first-build family (REALM_FAMILY). */
+  /** Surface rows: the family. Elemental rows: one family of the realm (read with focusElementFor). */
   family: Family;
   /**
    * Schema 8: set on the six elemental rows. One element per realm, shared by its
@@ -737,33 +737,12 @@ export const REALM_FAMILIES: Readonly<Record<RealmId, readonly ElementalFamily[]
 };
 
 /**
- * The realm's first-build family (schema 5-7: the realm's only family). It keeps
- * its id. Still the key for the realm's look, audio and Mine layer until R7/R8 move
- * those to the realm (realmOfFamily) or to all six families.
- * @deprecated Schema 8: a realm has six families (REALM_FAMILIES). R9 removes this.
+ * Fill a per-family table for all 36 realm families from one row per realm:
+ * every realm family takes its realm's row (realm-wide look, audio and fixture tables).
  */
-export const REALM_FAMILY: Readonly<Record<RealmId, FirstBuildFamily>> = {
-  fire: 'blaze',
-  water: 'torrent',
-  ice: 'rime',
-  nature: 'bloom',
-  sand: 'mirage',
-  metal: 'alloy',
-};
-
-/** The six realm families of the first build (schema 5-7), one per realm. */
-export type FirstBuildFamily = 'blaze' | 'torrent' | 'rime' | 'bloom' | 'mirage' | 'alloy';
-
-/**
- * Fill a per-family table for all 36 realm families from the first-build rows:
- * every realm family takes its realm's row. For look, audio and fixture tables
- * until R8 gives the new families their own rows.
- */
-export function withRealmFamilies<T>(
-  byFirstBuild: Readonly<Record<FirstBuildFamily, T>>,
-): Record<ElementalFamily, T> {
+export function withRealmFamilies<T>(byRealm: Readonly<Record<RealmId, T>>): Record<ElementalFamily, T> {
   return Object.fromEntries(
-    REALMS.flatMap((r) => REALM_FAMILIES[r].map((f) => [f, byFirstBuild[REALM_FAMILY[r]]])),
+    REALMS.flatMap((r) => REALM_FAMILIES[r].map((f) => [f, byRealm[r]])),
   ) as Record<ElementalFamily, T>;
 }
 
@@ -795,11 +774,6 @@ export interface RealmDef {
   name: string;
   /** Schema 8: the realm's six families, REALM_FAMILIES[id] (column order). */
   families: readonly ElementalFamily[];
-  /**
-   * The first-build family's surface pair (REALM_FAMILY[id]).
-   * @deprecated Schema 8: every realm family pairs with its column (pairedSurfaceFamily). R9 removes this.
-   */
-  pairedFamily: SurfaceFamily;
   rule: RealmRuleId;
   /** "Burn". */
   ruleName: string;

@@ -37,12 +37,12 @@ const STYLE: Record<ImpactKind, { mode: 'fill' | 'stroke'; color: string }> = {
   /** Flare: a cross of light rays. */
   lumen: { mode: 'stroke', color: '#fff3b3' },
   ...withRealmFamilies<{ mode: 'fill' | 'stroke'; color: string }>({
-    blaze: { mode: 'fill', color: '#ffd27a' },
-    torrent: { mode: 'fill', color: '#9be7ff' },
-    rime: { mode: 'fill', color: '#f0fbff' },
-    bloom: { mode: 'fill', color: '#f2d14a' },
-    mirage: { mode: 'fill', color: '#f5dfb0' },
-    alloy: { mode: 'fill', color: '#e2b36b' },
+    fire: { mode: 'fill', color: '#ffd27a' },
+    water: { mode: 'fill', color: '#9be7ff' },
+    ice: { mode: 'fill', color: '#f0fbff' },
+    nature: { mode: 'fill', color: '#f2d14a' },
+    sand: { mode: 'fill', color: '#f5dfb0' },
+    metal: { mode: 'fill', color: '#e2b36b' },
   }),
 };
 

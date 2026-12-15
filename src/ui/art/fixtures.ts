@@ -4,10 +4,10 @@
  * every cut, and 12 relics. Not game content: do not import from @facet/content.
  */
 import type { Cut, ElementalFamily, GemDef, Rarity, SurfaceFamily } from '@facet/content';
+import { REALM_EMBLEM } from './realm-emblem';
 import { fixtureElementalGems } from '@facet/engine';
 import {
   REALMS,
-  REALM_FAMILY,
   SURFACE_CUTS,
   SURFACE_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
@@ -228,8 +228,8 @@ export function fixtureElementColors(
 }
 
 function buildElementalGems(): GemDef[] {
-  // The six first-build families (one per realm): the realm looks, not all 720 (schema 8).
-  return REALMS.map((r) => REALM_FAMILY[r]).flatMap((family) => {
+  // One emblem family per realm: the realm looks, not all 720 (schema 8).
+  return REALMS.map((r) => REALM_EMBLEM[r]).flatMap((family) => {
     const counter = new Map<Rarity, number>();
     return fixtureElementalGems(family).map((g) => {
       const i = counter.get(g.rarity) ?? 0;

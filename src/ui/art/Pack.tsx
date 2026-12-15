@@ -6,7 +6,7 @@
  */
 import { useId } from 'preact/hooks';
 import type { Cut, ElementalFamily, PackTier, RealmId } from '@facet/content';
-import { REALM_FAMILY } from '@facet/content';
+import { REALM_EMBLEM } from './realm-emblem';
 import { Gem } from './Gem';
 
 export interface PackProps {
@@ -137,7 +137,7 @@ function crimp(y: number, depth: number): string {
 export function Pack({ tier, width, realm, class: cls }: PackProps) {
   const id = useId();
   const r = tier === 'elemental' && realm ? realm : undefined;
-  const a = r ? { ...REALM_PACK_ART[r], element: REALM_FAMILY[r] } : TIER_ART[tier];
+  const a = r ? { ...REALM_PACK_ART[r], element: REALM_EMBLEM[r] } : TIER_ART[tier];
   const gid = `pk-${id}`;
   const body = `${crimp(10, 6)} L110,150 L10,150 Z`;
   return (

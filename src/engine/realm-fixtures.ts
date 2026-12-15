@@ -28,12 +28,12 @@ import type { GameState, SeedState } from './types';
 /** Body / highlight placeholder colours per elemental family (E4 sets the real palettes). */
 export const FIXTURE_ELEMENT_COLORS: Readonly<Record<ElementalFamily, readonly [string, string]>> =
   withRealmFamilies<readonly [string, string]>({
-    blaze: ['#ff5a1f', '#ffd27a'],
-    torrent: ['#1fa3ff', '#9be7ff'],
-    rime: ['#9fe8ff', '#f0fbff'],
-    bloom: ['#4fc25a', '#f2d14a'],
-    mirage: ['#d9a45a', '#f5dfb0'],
-    alloy: ['#a7b1bd', '#e2b36b'],
+    fire: ['#ff5a1f', '#ffd27a'],
+    water: ['#1fa3ff', '#9be7ff'],
+    ice: ['#9fe8ff', '#f0fbff'],
+    nature: ['#4fc25a', '#f2d14a'],
+    sand: ['#d9a45a', '#f5dfb0'],
+    metal: ['#a7b1bd', '#e2b36b'],
   });
 
 const ELEMENTAL_CUTS: readonly Cut[] = ['droplet', 'spire', 'ingot'];

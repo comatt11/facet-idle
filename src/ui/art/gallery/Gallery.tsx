@@ -4,14 +4,15 @@
  */
 import { useSignal } from '@preact/signals';
 import type { GemDef, Rarity } from '@facet/content';
-import { CUTS, PACK_TIERS, RARITIES, REALM_FAMILY, REALMS, SURFACE_FAMILIES } from '@facet/content';
+import { CUTS, PACK_TIERS, RARITIES, REALMS, SURFACE_FAMILIES } from '@facet/content';
+import { REALM_EMBLEM } from '../realm-emblem';
 import { Gem } from '../Gem';
 import { GemCard } from '../GemCard';
 import { Pack, REALM_PACK_ART } from '../Pack';
 import { FIXTURE_ELEMENTAL_GEMS, FIXTURE_GEMS, fixtureElementColors } from '../fixtures';
 
-/** One family per realm (the realm looks; schema 8 families share them until R8). */
-const FIRST_BUILD = REALMS.map((r) => REALM_FAMILY[r]);
+/** One emblem family per realm (the realm looks). */
+const FIRST_BUILD = REALMS.map((r) => REALM_EMBLEM[r]);
 
 const ELEMENTAL_CUTS = ['droplet', 'spire', 'ingot'] as const;
 
@@ -134,7 +135,7 @@ export function Gallery() {
       <h3>Element layers on their realm emblem cut</h3>
       <div class="gallery__row" data-testid="gallery-elements">
         {REALMS.map((realm) => {
-          const el = REALM_FAMILY[realm];
+          const el = REALM_EMBLEM[realm];
           return (
             <div key={realm}>
               <Gem

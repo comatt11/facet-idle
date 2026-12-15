@@ -19,7 +19,7 @@ import { openPacksRequest } from '../commissions/nav';
 import { useReducedMotion } from '../opening/motion';
 import { onBackButton } from '../platform';
 import { useStore } from '../store-context';
-import { familyLabel, realmDef, realmGems, realmVars, surfaceGems } from './look';
+import { realmDef, realmGems, realmVars, surfaceGems } from './look';
 import { RealmGlyph } from './RealmGlyph';
 import { type AttuneShow, closeAttune } from './state';
 
@@ -170,7 +170,7 @@ export function AttuneSequence({ show }: { show: AttuneShow }) {
         {result && (
           <p class="attune__note" data-testid="attune-note">
             {result.firstVisit
-              ? `New realm: ${familyLabel(show.realm)} gems now drop from packs.`
+              ? `New realm: ${def.name} gems now drop from packs.`
               : `Back in ${def.name}.`}
             {result.prismsReset > 0 &&
               ` ${formatNumber(result.prismsReset)} Prisms and the run reset; your collection stays.`}

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT } from '@facet/content';
+import { CONTENT, realmOfFamily } from '@facet/content';
 import type { AttuneResult, GameState, OpenResult, PackSource } from '@facet/engine';
 import { createInitialState, createStore, fixtureRealmContent } from '@facet/engine';
 import { openPacksRequest } from '../commissions/nav';
@@ -72,7 +72,7 @@ describe('Attune sequence', () => {
     expect(seq().dataset.phase).toBe('land');
     expect(getByTestId('attune-pack')).toBeTruthy();
     expect(getByTestId('attune-essence').textContent).toBe('+3 Essence');
-    expect(getByTestId('attune-note').textContent).toContain('Blaze gems now drop');
+    expect(getByTestId('attune-note').textContent).toContain('Fire gems now drop');
     await advance(ATTUNE_TIMING.ready - ATTUNE_TIMING.land);
     expect(seq().dataset.phase).toBe('ready');
     expect(ATTUNE_TIMING.ready).toBeGreaterThanOrEqual(4000);
@@ -226,7 +226,7 @@ describe('look and lab', () => {
     expect(new Set(swirl.map((g) => g.family)).size).toBeGreaterThanOrEqual(6);
     const bloom = realmGems(CONTENT, 'water');
     expect(bloom).toHaveLength(6);
-    expect(bloom.every((g) => g.family === 'torrent')).toBe(true);
+    expect(bloom.every((g) => realmOfFamily(g.family) === 'water')).toBe(true);
     expect(bloom.at(-1)!.rarity).toBe('mythic');
   });
 

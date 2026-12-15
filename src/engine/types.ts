@@ -794,8 +794,6 @@ export interface ArmoryView {
 /** One realm gate on the Realms screen. */
 export interface RealmGateView {
   id: RealmId;
-  /** @deprecated The first-build family (REALM_FAMILY). Use `families`. R9 removes this. */
-  family: ElementalFamily;
   /** Schema 8: the realm's six families (REALM_FAMILIES, column order). */
   families: readonly ElementalFamily[];
   rule: RealmRuleId;

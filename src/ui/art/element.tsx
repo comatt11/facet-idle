@@ -245,12 +245,12 @@ const alloy: Motif = (at, geom) => {
   );
 };
 
-// Schema 8: every realm family uses its realm's motif until R8 gives families their own.
+// Schema 8: every realm family uses its realm's motif.
 const MOTIFS: Readonly<Record<ElementalFamily, Motif>> = withRealmFamilies({
-  blaze,
-  torrent,
-  rime,
-  bloom,
-  mirage,
-  alloy,
+  fire: blaze,
+  water: torrent,
+  ice: rime,
+  nature: bloom,
+  sand: mirage,
+  metal: alloy,
 });

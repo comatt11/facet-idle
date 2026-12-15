@@ -19,7 +19,6 @@ export {
   sigilEffectId,
   spectrumEffectId,
 } from './sets';
-export { placeholderFamily, placeholderGemId } from './gems/placeholder';
 export { ACHIEVEMENTS, TROPHY_TIER_SHARDS, TROPHY_TRACK_NAMES } from './achievements';
 export { BOSS_DROPS, BOSS_FIRST_CLEAR, LODE_TUNING, LODE_TRAITS_DEF } from './lodes';
 export type { BossPackDef } from './lodes';
