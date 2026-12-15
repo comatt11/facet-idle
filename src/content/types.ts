@@ -71,10 +71,12 @@ export type ElementalFamily = (typeof ELEMENTAL_FAMILIES)[number];
 export const FAMILIES = [...SURFACE_FAMILIES, ...ELEMENTAL_FAMILIES] as const;
 export type Family = SurfaceFamily | ElementalFamily;
 
+const SURFACE_SET: ReadonlySet<string> = new Set(SURFACE_FAMILIES);
+const ELEMENTAL_SET: ReadonlySet<string> = new Set(ELEMENTAL_FAMILIES);
 export const isSurfaceFamily = (f: string | null | undefined): f is SurfaceFamily =>
-  (SURFACE_FAMILIES as readonly string[]).includes(f ?? '');
+  SURFACE_SET.has(f ?? '');
 export const isElementalFamily = (f: string | null | undefined): f is ElementalFamily =>
-  (ELEMENTAL_FAMILIES as readonly string[]).includes(f ?? '');
+  ELEMENTAL_SET.has(f ?? '');
 
 /** Player-facing family names (docs/glossary.md). One name per family. */
 export const FAMILY_NAMES: Readonly<Record<Family, string>> = {

@@ -238,8 +238,10 @@ export interface DamageMods {
   chevronDamageMult: number;
 }
 
-const noMastery = (): Record<Family, number> =>
-  Object.fromEntries(FAMILIES.map((f) => [f, 0])) as Record<Family, number>;
+const ZERO_MASTERY: Readonly<Record<Family, number>> = Object.fromEntries(
+  FAMILIES.map((f) => [f, 0]),
+) as Record<Family, number>;
+const noMastery = (): Record<Family, number> => ({ ...ZERO_MASTERY });
 
 export const neutralDamageMods = (): DamageMods => ({
   mult: 1,
@@ -374,9 +376,42 @@ export function isSetComplete(state: GameState, set: SetBonusDef, content: Conte
   return groups.length > 0 && groups.every((grp) => grp.some((g) => g.id in state.collection));
 }
 
+/** Per content: each set's member ids by group, for the per-tick completedSets scan. */
+const setIdGroups = new WeakMap<Content, { id: string; groups: string[][] }[]>();
+
+/**
+ * Sets complete now. Runs on every Mods build (142 sets since schema 8), so it
+ * walks cached id arrays with plain loops; an incomplete set usually fails on
+ * its first group.
+ */
 export function completedSets(state: GameState, content: Content): Set<string> {
+  let table = setIdGroups.get(content);
+  if (!table) {
+    table = content.sets.map((set) => ({
+      id: set.id,
+      groups: groupsFor(set, content).map((grp) => grp.map((g) => g.id)),
+    }));
+    setIdGroups.set(content, table);
+  }
+  const owned = state.collection;
   const out = new Set<string>();
-  for (const set of content.sets) if (isSetComplete(state, set, content)) out.add(set.id);
+  for (const { id, groups } of table) {
+    if (groups.length === 0) continue;
+    let complete = true;
+    for (const grp of groups) {
+      let any = false;
+      for (const gid of grp)
+        if (gid in owned) {
+          any = true;
+          break;
+        }
+      if (!any) {
+        complete = false;
+        break;
+      }
+    }
+    if (complete) out.add(id);
+  }
   return out;
 }
 
