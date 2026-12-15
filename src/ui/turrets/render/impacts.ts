@@ -6,6 +6,7 @@
  * chips are the one stateful effect (capped).
  */
 import type { Family } from '@facet/content';
+import { FAMILIES, withRealmFamilies } from '@facet/content';
 import type { TurretPlace } from '../layout';
 import type { BatteryLook } from '../look';
 import { critColors } from './bolts';
@@ -17,22 +18,8 @@ const MAX_CHIPS = 160;
 /** Impact styles: one per socket element, plus the plain flash. */
 export type ImpactKind = Family | 'plain';
 
-export const IMPACT_KINDS: readonly ImpactKind[] = [
-  'plain',
-  'ember',
-  'tide',
-  'verdant',
-  'storm',
-  'umbra',
-  'lumen',
-  // Elemental Realms: drawn as a plain flash in their colour until E6 adds shapes.
-  'blaze',
-  'torrent',
-  'rime',
-  'bloom',
-  'mirage',
-  'alloy',
-];
+// Elemental Realms: drawn as a plain flash in their colour until E6 adds shapes.
+export const IMPACT_KINDS: readonly ImpactKind[] = ['plain', ...FAMILIES];
 
 /** How each impact is drawn: fill or stroke, colour. */
 const STYLE: Record<ImpactKind, { mode: 'fill' | 'stroke'; color: string }> = {
@@ -49,12 +36,14 @@ const STYLE: Record<ImpactKind, { mode: 'fill' | 'stroke'; color: string }> = {
   umbra: { mode: 'fill', color: '#b06bff' },
   /** Flare: a cross of light rays. */
   lumen: { mode: 'stroke', color: '#fff3b3' },
-  blaze: { mode: 'fill', color: '#ffd27a' },
-  torrent: { mode: 'fill', color: '#9be7ff' },
-  rime: { mode: 'fill', color: '#f0fbff' },
-  bloom: { mode: 'fill', color: '#f2d14a' },
-  mirage: { mode: 'fill', color: '#f5dfb0' },
-  alloy: { mode: 'fill', color: '#e2b36b' },
+  ...withRealmFamilies<{ mode: 'fill' | 'stroke'; color: string }>({
+    blaze: { mode: 'fill', color: '#ffd27a' },
+    torrent: { mode: 'fill', color: '#9be7ff' },
+    rime: { mode: 'fill', color: '#f0fbff' },
+    bloom: { mode: 'fill', color: '#f2d14a' },
+    mirage: { mode: 'fill', color: '#f5dfb0' },
+    alloy: { mode: 'fill', color: '#e2b36b' },
+  }),
 };
 
 export interface ImpactBatch {

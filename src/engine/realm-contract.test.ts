@@ -11,7 +11,7 @@ import {
   ELEMENTAL_FAMILIES,
   isElementalFamily,
   LODE_TUNING,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   REALMS,
   SIGIL_STRENGTH,
   SURFACE_FAMILIES,
@@ -67,7 +67,7 @@ describe('schema 5 state and stubs', () => {
   it('a fresh save is on the surface with nothing unlocked', () => {
     const s = createInitialState({ now: T0 });
     expect(s.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
     expect(s.realm).toMatchObject({ current: null, attunes: 0, essence: 0, unlocked: false });
     expect(s.run.rules).toEqual({ burnStacks: 0, burnDps: 0, carry: 0 });
     expect(s.pity.elemental).toBe(0);
@@ -101,18 +101,18 @@ describe('schema 5 state and stubs', () => {
 describe('content', () => {
   it('six realms, each with its fixed family, a surface pair and a rule', () => {
     expect(CONTENT.realms.map((r) => r.id)).toEqual([...REALMS]);
-    for (const r of CONTENT.realms) expect(r.family).toBe(REALM_FAMILY[r.id]);
+    for (const r of CONTENT.realms) expect(r.families).toEqual(REALM_FAMILIES[r.id]);
     expect(new Set(CONTENT.realms.map((r) => r.pairedFamily)).size).toBe(6);
     expect(new Set(CONTENT.realms.map((r) => r.rule)).size).toBe(6);
   });
 
-  it('the launch catalog has the 120 elemental gems and 20 elemental sets (E1)', () => {
-    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
-    expect(CONTENT.sets.filter((s) => !isSurfaceSet(s))).toHaveLength(20);
+  it('the launch catalog has the 720 elemental gems and 122 elemental sets (schema 8)', () => {
+    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(720);
+    expect(CONTENT.sets.filter((s) => !isSurfaceSet(s))).toHaveLength(122);
   });
 
   it('the fixture content keeps the real catalog once E1 has landed', () => {
-    expect(RC.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
+    expect(RC.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(720);
     expect(RC.gems).toHaveLength(CONTENT.gems.length);
     expect(RC.sets).toHaveLength(CONTENT.sets.length);
   });
@@ -161,7 +161,10 @@ describe('realm view', () => {
     expect(v.current).toBe(realm);
     expect(v.rules[def.rule]).toBe(1);
     const gate = v.gates.find((g) => g.id === realm)!;
-    expect(gate).toMatchObject({ current: true, visited: true, total: 20, owned: 8 });
+    // Schema 8: a gate counts the realm's six families (120), 40% owned in the fixture.
+    expect(gate).toMatchObject({ current: true, visited: true, total: 120, owned: 48 });
+    expect(gate.families).toEqual(REALM_FAMILIES[realm]);
+    expect(gate.spectrum).toBe(false);
     expect(v.cycleScore).toBeGreaterThan(0);
     expect(st.derived.lode.value.realmLayer).toBe(false);
   });

@@ -29,6 +29,7 @@ import {
   PRISM_SCORE_PER_E,
   RARITIES,
   REALM_FAMILY,
+  REALM_FAMILIES,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
   REALM_RULES,
@@ -353,6 +354,16 @@ function groupsFor(set: SetBonusDef, content: Content): readonly (readonly GemDe
     case 'atlas':
       g = content.gems.filter((x) => isElementalFamily(x.family)).map((x) => [x]);
       break;
+    case 'realmSpectrum': {
+      const fams = REALM_FAMILIES[c.realm];
+      g = fams.map((f) => content.gems.filter((x) => x.family === f && x.rarity === 'mythic'));
+      break;
+    }
+    case 'realmTreasury': {
+      const fams: readonly (Family | null)[] = REALM_FAMILIES[c.realm];
+      g = content.gems.filter((x) => fams.includes(x.family)).map((x) => [x]);
+      break;
+    }
   }
   setMembers.set(set, g);
   return g;

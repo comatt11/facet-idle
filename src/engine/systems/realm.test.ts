@@ -7,6 +7,7 @@ import type { RealmId } from '@facet/content';
 import {
   CONTENT,
   ELEMENTAL_FAMILIES,
+  ELEMENTAL_WEIGHT_MULT,
   LODE_TUNING,
   REALM_FAMILY,
   SEAL_TUNING,
@@ -276,14 +277,15 @@ describe('Prisms inside a realm', () => {
   it('come from cycle score: a complete family pays tens of Prisms', () => {
     expect(cyclePrismsForScore(0)).toBe(0);
     expect(cyclePrismsForScore(REALM_TUNING.cyclePrismFirstScore)).toBe(1);
-    const family = 5 * (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
+    // Schema 8: elemental weights 1x (the curve was rescaled with them).
+    const family = (6 * 1 + 5 * 2 + 4 * 5 + 3 * 12 + 30 + 75) * (1 + 5 * 0.2);
     // E9 tuning: ~33 at exactly 5 stars; the balance player has ~60 at its Sigil
     // (Radiants and Sixth Star push past 5 stars, Prism gain x1.2).
     expect(cyclePrismsForScore(family)).toBeGreaterThanOrEqual(25);
     expect(cyclePrismsForScore(family)).toBeLessThanOrEqual(65);
   });
 
-  it('elemental gems score at 5x surface weights', () => {
+  it('elemental gems score at surface weights (schema 8: ELEMENTAL_WEIGHT_MULT 1)', () => {
     const s = createInitialState({ now: T0 });
     const blaze = RC.gems.find((g) => g.family === 'blaze' && g.rarity === 'mythic')!;
     const ember = RC.gems.find((g) => g.family === 'ember' && g.rarity === 'mythic')!;
@@ -291,7 +293,8 @@ describe('Prisms inside a realm', () => {
     s.collection = { [blaze.id]: entry };
     const a = collectionScore(s, RC);
     s.collection = { [ember.id]: entry };
-    expect(a).toBe(collectionScore(s, RC) * 5);
+    expect(a).toBe(collectionScore(s, RC) * ELEMENTAL_WEIGHT_MULT);
+    expect(ELEMENTAL_WEIGHT_MULT).toBe(1);
   });
 
   it('refine pays cycle Prisms and records the cycle total and count', () => {

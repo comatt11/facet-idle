@@ -4,19 +4,14 @@
  */
 import { useSignal } from '@preact/signals';
 import type { GemDef, Rarity } from '@facet/content';
-import {
-  CUTS,
-  ELEMENTAL_FAMILIES,
-  PACK_TIERS,
-  RARITIES,
-  REALM_FAMILY,
-  REALMS,
-  SURFACE_FAMILIES,
-} from '@facet/content';
+import { CUTS, PACK_TIERS, RARITIES, REALM_FAMILY, REALMS, SURFACE_FAMILIES } from '@facet/content';
 import { Gem } from '../Gem';
 import { GemCard } from '../GemCard';
 import { Pack, REALM_PACK_ART } from '../Pack';
 import { FIXTURE_ELEMENTAL_GEMS, FIXTURE_GEMS, fixtureElementColors } from '../fixtures';
+
+/** One family per realm (the realm looks; schema 8 families share them until R8). */
+const FIRST_BUILD = REALMS.map((r) => REALM_FAMILY[r]);
 
 const ELEMENTAL_CUTS = ['droplet', 'spire', 'ingot'] as const;
 
@@ -158,7 +153,7 @@ export function Gallery() {
       <h3>Elemental cuts x elements</h3>
       {ELEMENTAL_CUTS.map((cut) => (
         <div key={cut} class="gallery__row">
-          {ELEMENTAL_FAMILIES.map((el) => (
+          {FIRST_BUILD.map((el) => (
             <div key={el}>
               <Gem
                 cut={cut}
@@ -201,7 +196,7 @@ export function Gallery() {
       </div>
       <h3>Reveal size</h3>
       <div class="gallery__row">
-        {ELEMENTAL_FAMILIES.slice(0, 2).map((el) => (
+        {FIRST_BUILD.slice(0, 2).map((el) => (
           <GemCard
             key={el}
             gem={FIXTURE_ELEMENTAL_GEMS.find((g) => g.family === el && g.rarity === 'mythic')!}
@@ -210,7 +205,7 @@ export function Gallery() {
           />
         ))}
       </div>
-      {ELEMENTAL_FAMILIES.map((f) => (
+      {FIRST_BUILD.map((f) => (
         <section key={f} data-testid={`element-${f}`}>
           <h3>{f}</h3>
           <div class="gallery__grid">

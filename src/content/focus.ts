@@ -45,36 +45,42 @@ export const FOCUS_ELEMENTS_DEF: readonly FocusElementDef[] = [
   // Elemental Realms (E1). Each boosts its realm's rule; E3 applies them, E9 tunes perPoint.
   {
     family: 'blaze',
+    realm: 'fire',
     name: 'Kindle',
     description: 'Burn damage +5% per point.',
     effect: { kind: 'burnDamage', perPoint: 0.05 },
   },
   {
     family: 'torrent',
+    realm: 'water',
     name: 'Surge',
     description: 'Carried Flow damage +5% per point.',
     effect: { kind: 'carryDamage', perPoint: 0.05 },
   },
   {
     family: 'rime',
+    realm: 'ice',
     name: 'Chill',
     description: 'Boss HP -0.5% per point.',
     effect: { kind: 'bossHp', perPoint: 0.005 },
   },
   {
     family: 'bloom',
+    realm: 'nature',
     name: 'Thorn',
     description: 'Seed chance +3% per point.',
     effect: { kind: 'seedChance', perPoint: 0.03 },
   },
   {
     family: 'mirage',
+    realm: 'sand',
     name: 'Grit',
     description: 'Erosion rate +3% per point.',
     effect: { kind: 'erosionRate', perPoint: 0.03 },
   },
   {
     family: 'alloy',
+    realm: 'metal',
     name: 'Anneal',
     description: 'Chevron damage +5% per point.',
     effect: { kind: 'chevronDamage', perPoint: 0.05 },

@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LodeTraitId } from '@facet/content';
-import { CONTENT, LODE_TUNING } from '@facet/content';
+import { CONTENT, FAMILIES, LODE_TUNING } from '@facet/content';
 import type { DamageMods } from './economy';
 import { computeBaseMods } from './economy';
 import {
@@ -82,20 +82,7 @@ describe('Mods.damage (applied by the lode system)', () => {
       geodeBestTier: false,
       geodeSealed: false,
       colossusBossMult: false,
-      mastery: {
-        ember: 0,
-        tide: 0,
-        verdant: 0,
-        storm: 0,
-        umbra: 0,
-        lumen: 0,
-        blaze: 0,
-        torrent: 0,
-        rime: 0,
-        bloom: 0,
-        mirage: 0,
-        alloy: 0,
-      },
+      mastery: Object.fromEntries(FAMILIES.map((f) => [f, 0])),
       // Elemental Realms (schema 5) fields, neutral.
       bossHpMult: 1,
       weakTapPauseS: 0,

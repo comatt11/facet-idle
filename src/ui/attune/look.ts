@@ -6,7 +6,7 @@
  * from content, falling back to the E0 placeholder gems.
  */
 import type { Content, GemDef, Rarity, RealmDef, RealmId } from '@facet/content';
-import { RARITIES, REALM_FAMILY, REALMS, isElementalFamily } from '@facet/content';
+import { RARITIES, REALM_FAMILIES, REALM_FAMILY, REALMS, isElementalFamily } from '@facet/content';
 import type { AttuneResult, GameState, QueuedPack } from '@facet/engine';
 import { fixtureElementalGems } from '@facet/engine';
 import { ELEMENT_PALETTES } from '../art/fixtures';
@@ -56,7 +56,7 @@ export function realmDef(content: Content, realm: RealmId): RealmDef {
   return {
     id: realm,
     name: cap(realm),
-    family: REALM_FAMILY[realm],
+    families: REALM_FAMILIES[realm],
     pairedFamily: 'ember',
     rule: 'burn',
     ruleName: '',

@@ -14,10 +14,57 @@ export const SURFACE_FAMILIES = ['ember', 'tide', 'verdant', 'storm', 'umbra', '
 export type SurfaceFamily = (typeof SURFACE_FAMILIES)[number];
 
 /**
- * Elemental Realms (schema 5, E0): one family per realm, in REALMS order. Their
- * gems drop only while attuned to that realm (realm switch, Dallas 2026-12-11).
+ * Elemental Realms. Schema 8 (R0, Dallas 2026-12-15): every realm mirrors the
+ * surface, six families of 20 gems, one per surface column (Ember, Tide, Verdant,
+ * Storm, Umbra, Lumen order). Realm-major order: Fire's six, then Water's, ...
+ * The first-build family of each realm (blaze, torrent, rime, bloom, mirage,
+ * alloy) keeps its id and sits in its paired column. REALM_FAMILIES groups them.
+ * Their gems drop only while attuned to their realm (realm switch).
  */
-export const ELEMENTAL_FAMILIES = ['blaze', 'torrent', 'rime', 'bloom', 'mirage', 'alloy'] as const;
+export const ELEMENTAL_FAMILIES = [
+  // Fire
+  'blaze',
+  'steam',
+  'charwood',
+  'firebolt',
+  'smokeglass',
+  'sunfire',
+  // Water
+  'geyser',
+  'torrent',
+  'lagoon',
+  'waterspout',
+  'fathom',
+  'wavelight',
+  // Ice
+  'thaw',
+  'snowdrift',
+  'permafrost',
+  'hail',
+  'polarnight',
+  'rime',
+  // Nature
+  'briar',
+  'marsh',
+  'bloom',
+  'windseed',
+  'spore',
+  'lightbloom',
+  // Sand
+  'scree',
+  'delta',
+  'thistle',
+  'gust',
+  'mirage',
+  'sunsand',
+  // Metal
+  'slag',
+  'mercury',
+  'patina',
+  'alloy',
+  'iron',
+  'gilt',
+] as const;
 export type ElementalFamily = (typeof ELEMENTAL_FAMILIES)[number];
 
 /** Every family: the six surface families, then the six elemental ones. */
@@ -28,6 +75,52 @@ export const isSurfaceFamily = (f: string | null | undefined): f is SurfaceFamil
   (SURFACE_FAMILIES as readonly string[]).includes(f ?? '');
 export const isElementalFamily = (f: string | null | undefined): f is ElementalFamily =>
   (ELEMENTAL_FAMILIES as readonly string[]).includes(f ?? '');
+
+/** Player-facing family names (docs/glossary.md). One name per family. */
+export const FAMILY_NAMES: Readonly<Record<Family, string>> = {
+  ember: 'Ember',
+  tide: 'Tide',
+  verdant: 'Verdant',
+  storm: 'Storm',
+  umbra: 'Umbra',
+  lumen: 'Lumen',
+  blaze: 'Blaze',
+  steam: 'Steam',
+  charwood: 'Charwood',
+  firebolt: 'Firebolt',
+  smokeglass: 'Smokeglass',
+  sunfire: 'Sunfire',
+  geyser: 'Geyser',
+  torrent: 'Torrent',
+  lagoon: 'Lagoon',
+  waterspout: 'Waterspout',
+  fathom: 'Fathom',
+  wavelight: 'Wavelight',
+  thaw: 'Thaw',
+  snowdrift: 'Snowdrift',
+  permafrost: 'Permafrost',
+  hail: 'Hail',
+  polarnight: 'Polarnight',
+  rime: 'Rime',
+  briar: 'Briar',
+  marsh: 'Marsh',
+  bloom: 'Bloom',
+  windseed: 'Windseed',
+  spore: 'Spore',
+  lightbloom: 'Lightbloom',
+  scree: 'Scree',
+  delta: 'Delta',
+  thistle: 'Thistle',
+  gust: 'Gust',
+  mirage: 'Mirage',
+  sunsand: 'Sunsand',
+  slag: 'Slag',
+  mercury: 'Mercury',
+  patina: 'Patina',
+  alloy: 'Alloy',
+  iron: 'Iron',
+  gilt: 'Gilt',
+};
 
 /**
  * Pack tiers. 'elemental' (E0) is the realm tier: Dust-priced, every card from
@@ -147,6 +240,12 @@ export interface GemDef {
   flavor: string;
   /** Present only on relics: the rule-changing effect the engine applies. */
   relicEffect?: RelicEffectId;
+  /**
+   * Schema 8 (R0): a generated stand-in for a realm family whose content package
+   * (R1-R6) has not landed. Its id is final (`<family>-<rarity>-<n>`): content
+   * packages replace name, cut, colours and flavour and drop this flag, never the id.
+   */
+  placeholder?: true;
 }
 
 export type PackUnlock =
@@ -261,10 +360,14 @@ export type SetCondition =
   | { kind: 'rainbow' }
   /** Every surface family gem. */
   | { kind: 'museum' }
-  /** Elemental Realms: one Mythic of each elemental family. */
+  /** Elemental Realms: one Mythic of each elemental family (schema 8: the same as all six Spectrums). */
   | { kind: 'concord' }
-  /** Elemental Realms: every elemental gem. */
-  | { kind: 'atlas' };
+  /** Elemental Realms: every elemental gem (schema 8: 720). */
+  | { kind: 'atlas' }
+  /** Schema 8: one Mythic of each of a realm's six families. */
+  | { kind: 'realmSpectrum'; realm: RealmId }
+  /** Schema 8: every gem of a realm's six families (120). Completing it earns the realm's Sigil. */
+  | { kind: 'realmTreasury'; realm: RealmId };
 
 export interface SetBonusDef {
   id: SetBonusId;
@@ -566,11 +669,32 @@ export type FocusEffect =
 
 /** One family's socket element. One row per family. */
 export interface FocusElementDef {
+  /** Surface rows: the family. Elemental rows: the realm's first-build family (REALM_FAMILY). */
   family: Family;
+  /**
+   * Schema 8: set on the six elemental rows. One element per realm, shared by its
+   * six families (Kindle for every Fire family). Look rows up with focusElementFor.
+   */
+  realm?: RealmId;
   /** Element name shown in the socket picker, e.g. "Scorch". */
   name: string;
   description: string;
   effect: FocusEffect;
+}
+
+/**
+ * A family's socket element: its own row on the surface, its realm's row for an
+ * elemental family (schema 8). Undefined when content has none.
+ */
+export function focusElementFor(
+  content: Pick<Content, 'focusElements'>,
+  family: Family | null,
+): FocusElementDef | undefined {
+  if (family === null) return undefined;
+  const realm = realmOfFamily(family);
+  return realm
+    ? content.focusElements.find((e) => e.realm === realm)
+    : content.focusElements.find((e) => e.family === family && e.realm === undefined);
 }
 
 /** Highest Armory Mark. Every type starts at Mark I. */
@@ -592,12 +716,31 @@ export interface EmplacementMarksDef {
 // Elemental Realms (schema 5, E0): Attune, realms, Essence, Sigils
 // ---------------------------------------------------------------------------
 
-/** Realms, in the balance player's order. One elemental family each (ELEMENTAL_FAMILIES, same order). */
+/** Realms, in the balance player's order (ELEMENTAL_FAMILIES is realm-major in this order). */
 export const REALMS = ['fire', 'water', 'ice', 'nature', 'sand', 'metal'] as const;
 export type RealmId = (typeof REALMS)[number];
 
-/** A realm's family. Fixed: the realm and its family are one thing. */
-export const REALM_FAMILY: Readonly<Record<RealmId, ElementalFamily>> = {
+/**
+ * Schema 8 (R0): a realm's six families, one per surface column (index i pairs
+ * with SURFACE_FAMILIES[i]). Every realm system (drop pool, Mine cycle, score,
+ * Spectrum, Treasury) reads this.
+ */
+export const REALM_FAMILIES: Readonly<Record<RealmId, readonly ElementalFamily[]>> = {
+  fire: ['blaze', 'steam', 'charwood', 'firebolt', 'smokeglass', 'sunfire'],
+  water: ['geyser', 'torrent', 'lagoon', 'waterspout', 'fathom', 'wavelight'],
+  ice: ['thaw', 'snowdrift', 'permafrost', 'hail', 'polarnight', 'rime'],
+  nature: ['briar', 'marsh', 'bloom', 'windseed', 'spore', 'lightbloom'],
+  sand: ['scree', 'delta', 'thistle', 'gust', 'mirage', 'sunsand'],
+  metal: ['slag', 'mercury', 'patina', 'alloy', 'iron', 'gilt'],
+};
+
+/**
+ * The realm's first-build family (schema 5-7: the realm's only family). It keeps
+ * its id. Still the key for the realm's look, audio and Mine layer until R7/R8 move
+ * those to the realm (realmOfFamily) or to all six families.
+ * @deprecated Schema 8: a realm has six families (REALM_FAMILIES). R9 removes this.
+ */
+export const REALM_FAMILY: Readonly<Record<RealmId, FirstBuildFamily>> = {
   fire: 'blaze',
   water: 'torrent',
   ice: 'rime',
@@ -606,8 +749,35 @@ export const REALM_FAMILY: Readonly<Record<RealmId, ElementalFamily>> = {
   metal: 'alloy',
 };
 
+/** The six realm families of the first build (schema 5-7), one per realm. */
+export type FirstBuildFamily = 'blaze' | 'torrent' | 'rime' | 'bloom' | 'mirage' | 'alloy';
+
+/**
+ * Fill a per-family table for all 36 realm families from the first-build rows:
+ * every realm family takes its realm's row. For look, audio and fixture tables
+ * until R8 gives the new families their own rows.
+ */
+export function withRealmFamilies<T>(
+  byFirstBuild: Readonly<Record<FirstBuildFamily, T>>,
+): Record<ElementalFamily, T> {
+  return Object.fromEntries(
+    REALMS.flatMap((r) => REALM_FAMILIES[r].map((f) => [f, byFirstBuild[REALM_FAMILY[r]]])),
+  ) as Record<ElementalFamily, T>;
+}
+
+const REALM_OF = new Map<string, RealmId>(
+  REALMS.flatMap((r) => REALM_FAMILIES[r].map((f) => [f, r] as const)),
+);
+
+/** The realm an elemental family belongs to; null for surface families and relics. */
 export const realmOfFamily = (f: Family | null | undefined): RealmId | null =>
-  REALMS.find((r) => REALM_FAMILY[r] === f) ?? null;
+  (f && REALM_OF.get(f)) ?? null;
+
+/** Schema 8: the surface family in an elemental family's column (its paired mastery). */
+export const pairedSurfaceFamily = (f: ElementalFamily): SurfaceFamily => {
+  const r = REALM_OF.get(f)!;
+  return SURFACE_FAMILIES[REALM_FAMILIES[r].indexOf(f)]!;
+};
 
 /** Realm rules, one per realm (same order as REALMS). E3 implements them. */
 export const REALM_RULES = ['burn', 'flow', 'freeze', 'growth', 'erosion', 'temper'] as const;
@@ -621,8 +791,12 @@ export interface RealmDef {
   id: RealmId;
   /** "Fire". */
   name: string;
-  family: ElementalFamily;
-  /** Surface family whose mastery adds PAIRED_MASTERY_DAMAGE in this realm's layers. */
+  /** Schema 8: the realm's six families, REALM_FAMILIES[id] (column order). */
+  families: readonly ElementalFamily[];
+  /**
+   * The first-build family's surface pair (REALM_FAMILY[id]).
+   * @deprecated Schema 8: every realm family pairs with its column (pairedSurfaceFamily). R9 removes this.
+   */
   pairedFamily: SurfaceFamily;
   rule: RealmRuleId;
   /** "Burn". */
@@ -663,18 +837,26 @@ export interface EssencePerkDef {
 export const ATTUNE_UNLOCK_SETS = 20;
 /** Goals shows the Realms segment from this many complete surface sets. */
 export const REALMS_SEGMENT_FROM_SETS = 15;
-/** A rule's strength in other realms once its Sigil is earned (the realm's Complete set). */
+/** A rule's strength in other realms once its Sigil is earned (schema 8: the realm's Treasury set). */
 export const SIGIL_STRENGTH = 0.25;
-/** Elemental gems score and pay income at this multiple of the surface rarity weights. */
-export const ELEMENTAL_WEIGHT_MULT = 5;
+/**
+ * Elemental gems score and pay income at this multiple of the surface rarity weights.
+ * Schema 8: 1 (was 5), so a complete realm scores like the surface (~3,924). Migration
+ * 7 -> 8 divides realm.cycleScoreBase by the old 5.
+ */
+export const ELEMENTAL_WEIGHT_MULT = 1;
 /** Damage in a realm layer: x(1 + masteryDamage x realm mastery + PAIRED_MASTERY_DAMAGE x paired mastery). */
 export const PAIRED_MASTERY_DAMAGE = 1;
 /** Essence on Attune = floor(sqrt(Prisms earned this cycle / ESSENCE_PRISM_DIVISOR)). */
 export const ESSENCE_PRISM_DIVISOR = 12;
 /** Essence for the first completion of each realm family (its Sigil). */
 export const ESSENCE_PER_FIRST_SIGIL = 1;
-/** Elemental pack: cards from the realm family; first card of other packs is a realm card while attuned. */
+/** Elemental pack: cards from the realm's families; first card of other packs is a realm card while attuned. */
 export const REALM_CARD_SLOTS = 1;
+/** Schema 8: sets per realm. 6 families x (Commons, Rares, Complete) + Spectrum + Treasury. */
+export const SETS_PER_REALM = 20;
+/** Schema 8: gems per realm (six families of 20). */
+export const GEMS_PER_REALM = 120;
 
 /** Everything the engine needs. One object, validated once at startup. */
 export interface Content {

@@ -50,7 +50,8 @@ describe('realm clips', () => {
 
   it('each element has a distinct hit, sting and socket; hits are short', () => {
     for (const map of [HIT_CLIPS, STING_CLIPS])
-      expect(new Set(Object.values(map)).size).toBe(ELEMENTAL_FAMILIES.length);
+      // Schema 8: one voice per realm, shared by its six families.
+      expect(new Set(Object.values(map)).size).toBe(REALMS.length);
     for (const f of ELEMENTAL_FAMILIES) {
       expect(clipDuration(CLIPS[HIT_CLIPS[f]]), f).toBeLessThanOrEqual(0.5);
       expect(clipDuration(CLIPS[STING_CLIPS[f]]), f).toBeGreaterThan(

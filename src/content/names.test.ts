@@ -69,6 +69,9 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   realm: ['achievements'],
   concord: ['sets'],
   atlas: ['sets'],
+  // Schema 8: per-realm sets.
+  spectrum: ['sets'],
+  treasur: ['sets'],
 };
 
 /** Names that use a reserved word on purpose, with the reason. */

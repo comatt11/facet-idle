@@ -9,7 +9,7 @@
  * core radius, so it stays inside the table on every cut.
  */
 import type { ElementalFamily } from '@facet/content';
-import { isElementalFamily } from '@facet/content';
+import { isElementalFamily, withRealmFamilies } from '@facet/content';
 import type { CutGeometry, Point } from './cuts';
 import { toPoints } from './cuts';
 
@@ -245,11 +245,12 @@ const alloy: Motif = (at, geom) => {
   );
 };
 
-const MOTIFS: Readonly<Record<ElementalFamily, Motif>> = {
+// Schema 8: every realm family uses its realm's motif until R8 gives families their own.
+const MOTIFS: Readonly<Record<ElementalFamily, Motif>> = withRealmFamilies({
   blaze,
   torrent,
   rime,
   bloom,
   mirage,
   alloy,
-};
+});

@@ -43,9 +43,8 @@ export function RealmsPanel({ source }: { source?: RealmSource } = {}) {
     if (!res) return;
     void haptic('heavy');
     const name = realmName(src.content, realm);
-    const fam = realmDef(src.content, realm)?.family;
     pushToast(
-      `Attuned to ${name}${res.essence > 0 ? `: +${res.essence} Essence` : ''}${fam ? `. ${familyName(fam)} gems now drop` : ''}`,
+      `Attuned to ${name}${res.essence > 0 ? `: +${res.essence} Essence` : ''}. ${name} gems now drop`,
     );
   };
 
@@ -150,7 +149,7 @@ function CyclePanel({ src, v }: { src: RealmSource; v: RealmView }) {
           <strong>{here ? `${realmName(src.content, here)} realm` : 'Surface'}</strong>
           <span class="muted">
             {def
-              ? `${familyName(def.family)} gems drop · ${def.ruleName} is on`
+              ? `${def.name} gems drop · ${def.ruleName} is on`
               : 'Pick a realm below for your first Attune.'}
           </span>
         </div>

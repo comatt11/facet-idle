@@ -4,7 +4,7 @@
  * with the confirm disabled and the reason on it.
  */
 import type { RealmId } from '@facet/content';
-import { PAIRED_MASTERY_DAMAGE, SIGIL_STRENGTH } from '@facet/content';
+import { PAIRED_MASTERY_DAMAGE, REALM_FAMILY, SIGIL_STRENGTH } from '@facet/content';
 import type { RealmView } from '@facet/engine';
 import { familyMasteryOf, formatNumber } from '@facet/engine';
 import { ConfirmSheet } from '../components/ConfirmSheet';
@@ -79,8 +79,8 @@ export function AttuneSheet({
             <div>
               <dt>{cap(def.pairedFamily)} mastery</dt>
               <dd>
-                +{Math.round(paired * PAIRED_MASTERY_DAMAGE * 100)}% in {familyName(def.family)}{' '}
-                layers
+                +{Math.round(paired * PAIRED_MASTERY_DAMAGE * 100)}% in{' '}
+                {familyName(REALM_FAMILY[def.id])} layers
               </dd>
             </div>
           )}

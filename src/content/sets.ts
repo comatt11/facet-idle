@@ -1,20 +1,11 @@
-import type { ElementalFamily, Family, SetBonusDef, SurfaceFamily } from './types';
-import { ELEMENTAL_FAMILIES, SURFACE_FAMILIES } from './types';
-
-const FAMILY_NAMES: Readonly<Record<Family, string>> = {
-  ember: 'Ember',
-  tide: 'Tide',
-  verdant: 'Verdant',
-  storm: 'Storm',
-  umbra: 'Umbra',
-  lumen: 'Lumen',
-  blaze: 'Blaze',
-  torrent: 'Torrent',
-  rime: 'Rime',
-  bloom: 'Bloom',
-  mirage: 'Mirage',
-  alloy: 'Alloy',
-};
+import type { ElementalFamily, Family, RealmId, SetBonusDef, SurfaceFamily } from './types';
+import {
+  ELEMENTAL_FAMILIES,
+  FAMILY_NAMES,
+  REALMS,
+  REALM_FAMILIES,
+  SURFACE_FAMILIES,
+} from './types';
 
 /** Family-complete perks. The effect id is what the engine switches on. */
 const FAMILY_PERK: Readonly<Record<SurfaceFamily, { effect: string; text: string }>> = {
@@ -27,20 +18,24 @@ const FAMILY_PERK: Readonly<Record<SurfaceFamily, { effect: string; text: string
 };
 
 /**
- * Elemental Complete sets pay their realm's Sigil (E2 grants it, E3 runs the
- * rule at SIGIL_STRENGTH in other realms). Realm and rule names as in realms.ts.
+ * Schema 8: each realm's Treasury (all 120 of its gems) pays its Sigil (the realm
+ * tick grants it, E3 runs the rule at SIGIL_STRENGTH in other realms).
  */
-const SIGIL: Readonly<Record<ElementalFamily, { realm: string; rule: string }>> = {
-  blaze: { realm: 'Fire', rule: 'Burn' },
-  torrent: { realm: 'Water', rule: 'Flow' },
-  rime: { realm: 'Ice', rule: 'Freeze' },
-  bloom: { realm: 'Nature', rule: 'Growth' },
-  mirage: { realm: 'Sand', rule: 'Erosion' },
-  alloy: { realm: 'Metal', rule: 'Temper' },
+const REALM_TEXT: Readonly<Record<RealmId, { name: string; rule: string }>> = {
+  fire: { name: 'Fire', rule: 'Burn' },
+  water: { name: 'Water', rule: 'Flow' },
+  ice: { name: 'Ice', rule: 'Freeze' },
+  nature: { name: 'Nature', rule: 'Growth' },
+  sand: { name: 'Sand', rule: 'Erosion' },
+  metal: { name: 'Metal', rule: 'Temper' },
 };
 
-/** Effect id of an elemental Complete set (the realm's Sigil). */
-export const sigilEffectId = (family: ElementalFamily): string => `${family}-sigil`;
+/** Effect id of a realm's Treasury set (its Sigil). */
+export const sigilEffectId = (realm: RealmId): string => `${realm}-sigil`;
+/** Effect id of a realm's Spectrum set. */
+export const spectrumEffectId = (realm: RealmId): string => `${realm}-spectrum`;
+/** Effect of an elemental family's Complete set: its Key (FAMILY_COMPLETE_KEYS) and booster only. */
+export const ELEMENTAL_COMPLETE_EFFECT = 'elemental-complete';
 
 function commonsAndRares(family: Family): SetBonusDef[] {
   const n = FAMILY_NAMES[family];
@@ -76,24 +71,49 @@ function familySets(family: SurfaceFamily): SetBonusDef[] {
   ];
 }
 
-function elementalSets(family: ElementalFamily): SetBonusDef[] {
+function elementalFamilySets(family: ElementalFamily): SetBonusDef[] {
   const n = FAMILY_NAMES[family];
-  const { realm, rule } = SIGIL[family];
   return [
     ...commonsAndRares(family),
     {
       id: `${family}-complete`,
       name: `${n} Complete`,
-      description: `All 20 ${n} gems. 1 Key, 1 Essence, and the ${realm} Sigil: ${rule} at 25% in every other realm.`,
+      description: `All 20 ${n} gems. 1 Key.`,
       condition: { kind: 'family', family },
-      effect: sigilEffectId(family),
+      effect: ELEMENTAL_COMPLETE_EFFECT,
     },
   ];
 }
 
 /**
- * 40 sets. Surface: 18 family sets + Rainbow + Museum. Elemental Realms (E1):
- * 18 family sets + Concord + Atlas. Every completed set is also a booster card.
+ * A realm's 20 sets (schema 8): Commons, Rares and Complete for each of its six
+ * families, then Spectrum and Treasury. Text is a template; R1-R6 may reword it.
+ */
+export function realmSets(realm: RealmId): SetBonusDef[] {
+  const { name, rule } = REALM_TEXT[realm];
+  return [
+    ...REALM_FAMILIES[realm].flatMap(elementalFamilySets),
+    {
+      id: `${realm}-spectrum`,
+      name: `${name} Spectrum`,
+      description: `One Mythic from each of the six ${name} families.`,
+      condition: { kind: 'realmSpectrum', realm },
+      effect: spectrumEffectId(realm),
+    },
+    {
+      id: `${realm}-treasury`,
+      name: `${name} Treasury`,
+      description: `All 120 ${name} gems. 1 Essence, and the ${name} Sigil: ${rule} at 25% in every other realm.`,
+      condition: { kind: 'realmTreasury', realm },
+      effect: sigilEffectId(realm),
+    },
+  ];
+}
+
+/**
+ * 142 sets. Surface: 18 family sets + Rainbow + Museum. Elemental Realms
+ * (schema 8): 20 per realm (realmSets) + Concord + Atlas. Every completed set is
+ * also a booster card.
  */
 export const SETS: readonly SetBonusDef[] = [
   ...SURFACE_FAMILIES.flatMap(familySets),
@@ -113,18 +133,18 @@ export const SETS: readonly SetBonusDef[] = [
     condition: { kind: 'museum' },
     effect: 'museum',
   },
-  ...ELEMENTAL_FAMILIES.flatMap(elementalSets),
+  ...REALMS.flatMap(realmSets),
   {
     id: 'concord',
     name: 'Concord',
-    description: 'One Mythic from every elemental family. Elemental packs guarantee a Legendary.',
+    description: 'Every realm Spectrum. Elemental packs guarantee a Legendary.',
     condition: { kind: 'concord' },
     effect: 'concord',
   },
   {
     id: 'atlas',
     name: 'Atlas',
-    description: 'All 120 elemental gems. Every Sigil runs at 50%.',
+    description: `All ${ELEMENTAL_FAMILIES.length * 20} elemental gems. Every Sigil runs at 50%.`,
     condition: { kind: 'atlas' },
     effect: 'atlas',
   },
@@ -137,7 +157,9 @@ export const SET_EFFECT_IDS: readonly string[] = [
   ...SURFACE_FAMILIES.map((f) => FAMILY_PERK[f].effect),
   'royal-guarantee-legendary',
   'museum',
-  ...ELEMENTAL_FAMILIES.map(sigilEffectId),
+  ELEMENTAL_COMPLETE_EFFECT,
+  ...REALMS.map(spectrumEffectId),
+  ...REALMS.map(sigilEffectId),
   'concord',
   'atlas',
 ];

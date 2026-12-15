@@ -211,6 +211,31 @@ with `state` in `REALM_FIXTURE_STATES` (locked, near, ready, or a realm id).
 Stubs throw `NotImplementedError` naming the owner (`'E2 realm engine'`, `'E3 realm rules'`). Only E0 edits contract files;
 E1–E8 report needed contract changes to E9.
 
+### Realms of 120 gems (schema 8, R0)
+
+Plan: section "Revision 2026-12-15: 120 gems per realm" of https://claude.ai/artifact/E4uikcHwLB2cAUrU5djLLR.
+Each realm mirrors the surface: six families of 20 (one per surface column), 120 gems and 20 sets.
+
+R0 (this contract) set `SCHEMA_VERSION` to 8 and added: 36 `ELEMENTAL_FAMILIES` (realm-major), `REALM_FAMILIES`
+(six per realm, column order), `FAMILY_NAMES`, `pairedSurfaceFamily`, `realmOfFamily` for all 36, `withRealmFamilies`
+(fills look/audio tables from the first-build rows), `RealmDef.families` (replaces `family`), set conditions
+`realmSpectrum`/`realmTreasury` (`realmSets(realm)` builds a realm's 20 sets; the Treasury pays `<realm>-sigil`),
+`FocusElementDef.realm` + `focusElementFor` (one socket element per realm), `GemDef.placeholder`,
+`SETS_PER_REALM`, `GEMS_PER_REALM`, `RealmGateView.families`/`spectrum` (owned/total over 120),
+`ELEMENTAL_WEIGHT_MULT` 1 (cycle Prism curve rescaled to match). The 30 new families ship as placeholder gems
+(`src/content/gems/placeholder.ts`) with **final ids** `<family>-<rarity>-<n>`. Migration 7 to 8 keeps every Sigil
+and rescales `realm.cycleScoreBase`; real v7 save in `src/persistence/fixtures/save-v7.json`.
+`REALM_FAMILY` (one family per realm) and `RealmDef.pairedFamily` stay as deprecated first-build keys until R9.
+The surface sim is unchanged. Realm play on main between R0 and R7: drops, Mine layers and score still use the
+first-build family, so Treasuries (and new Sigils) cannot complete until R7 lands.
+
+| WP    | Deliverable                                                                                                                                                                                        | Owns                                                                                                                                                        |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1-R6 | One realm each (Fire, Water, Ice, Nature, Sand, Metal): 100 gems in its 5 new family files (names, cuts, palettes, flavour; keep the ids, drop `placeholder`); optional set rewording              | `src/content/gems/<family>.ts` for that realm's five new families                                                                                           |
+| R7    | Realm engine: drop pool over six families, 6-layer realm Mine cycle, realm score over six families + surface Prism formula, socket element per realm, per-family pairing, trophies, milestone step | `systems/realm.ts`, `systems/realm-rules.ts`, `systems/lode.ts`, `systems/packs.ts`, `economy.ts` realm functions, `content/achievements.ts` (realm tracks) |
+| R8    | Collection and Realms UI: realm view grouped by six families, n/120, Spectrum/Treasury, Power rows, windowed grid for 853 gems                                                                     | `src/ui/collection/`, `src/ui/realms/`                                                                                                                      |
+| R9    | Integration and balance (when R7 + three content packages merge): retune `REALM_TUNING`, realm lode HP for x2^20 boosters, remove deprecated keys, assert no `placeholder` gems                    | `balance.ts`, `tuning.ts`, `e2e/`                                                                                                                           |
+
 ## Mobile rules
 
 - Portrait only. The shell hides itself and shows a rotate hint in short landscape viewports.

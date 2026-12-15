@@ -4,20 +4,22 @@
  * store.actions.replaceState(...) and their labs until E1 (content) and E2/E3
  * (engine) land. Pure data builders, deterministic, no clock.
  *
- * fixtureRealmContent adds 120 placeholder elemental gems (6/5/4/3/1/1 per
- * family, the elemental cuts mixed in) and the 20 elemental sets to a content
- * object, so the UI can draw realm families before E1's catalog exists. Names
- * are placeholders ("Blaze Rare 2"), never shipped: CONTENT is unchanged.
+ * fixtureRealmContent adds placeholder elemental gems (6/5/4/3/1/1 for each of the
+ * 36 families, the elemental cuts mixed in) and the 122 elemental sets to a content
+ * object that lacks them. Since schema 8 (R0) CONTENT already holds all 720 (the
+ * new families as content placeholders), so on CONTENT it adds nothing.
  */
 import type { Content, Cut, ElementalFamily, GemDef, RealmId, SetBonusDef } from '@facet/content';
 import {
   ELEMENTAL_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
   RARITIES,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   REALMS,
   SURFACE_CUTS,
   isElementalFamily,
+  realmSets,
+  withRealmFamilies,
 } from '@facet/content';
 import { realmFamilyScore } from './economy';
 import { turretFixtureState } from './turret-fixtures';
@@ -25,14 +27,14 @@ import type { GameState, SeedState } from './types';
 
 /** Body / highlight placeholder colours per elemental family (E4 sets the real palettes). */
 export const FIXTURE_ELEMENT_COLORS: Readonly<Record<ElementalFamily, readonly [string, string]>> =
-  {
+  withRealmFamilies<readonly [string, string]>({
     blaze: ['#ff5a1f', '#ffd27a'],
     torrent: ['#1fa3ff', '#9be7ff'],
     rime: ['#9fe8ff', '#f0fbff'],
     bloom: ['#4fc25a', '#f2d14a'],
     mirage: ['#d9a45a', '#f5dfb0'],
     alloy: ['#a7b1bd', '#e2b36b'],
-  };
+  });
 
 const ELEMENTAL_CUTS: readonly Cut[] = ['droplet', 'spire', 'ingot'];
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -61,52 +63,25 @@ export function fixtureElementalGems(family: ElementalFamily): GemDef[] {
   return out;
 }
 
-/** The 20 elemental sets: Commons, Rares, Complete per family, then Concord and Atlas. */
+/** The 122 elemental sets (schema 8): 20 per realm (content realmSets), then Concord and Atlas. */
 export function fixtureElementalSets(): SetBonusDef[] {
-  const sets: SetBonusDef[] = [];
-  for (const family of ELEMENTAL_FAMILIES) {
-    const n = cap(family);
-    sets.push(
-      {
-        id: `${family}-commons`,
-        name: `${n} Commons`,
-        description: `All 6 ${n} Commons.`,
-        condition: { kind: 'familyRarity', family, rarity: 'common' },
-        effect: 'family-shards-x2',
-      },
-      {
-        id: `${family}-rares`,
-        name: `${n} Rares`,
-        description: `All 4 ${n} Rares.`,
-        condition: { kind: 'familyRarity', family, rarity: 'rare' },
-        effect: 'next-tier-bonus-gem-once',
-      },
-      {
-        id: `${family}-complete`,
-        name: `${n} Complete`,
-        description: `All 20 ${n} gems. The ${n} Sigil.`,
-        condition: { kind: 'family', family },
-        effect: `${family}-sigil`,
-      },
-    );
-  }
-  sets.push(
+  return [
+    ...REALMS.flatMap(realmSets),
     {
       id: 'concord',
       name: 'Concord',
-      description: 'One Mythic from every elemental family.',
+      description: 'Every realm Spectrum.',
       condition: { kind: 'concord' },
       effect: 'concord',
     },
     {
       id: 'atlas',
       name: 'Atlas',
-      description: 'All 120 elemental gems.',
+      description: 'All 720 elemental gems.',
       condition: { kind: 'atlas' },
       effect: 'atlas',
     },
-  );
-  return sets;
+  ];
 }
 
 /**
@@ -125,7 +100,7 @@ export function fixtureRealmContent(base: Content): Content {
  * locked: about half the surface collection (Realms segment hidden).
  * near: every surface gem but one Mythic (19 or fewer sets; segment visible).
  * ready: every surface gem (all 20 sets), Attune unlocked, never attuned.
- * A RealmId: attuned there after one Attune, some of its family owned.
+ * A RealmId: attuned there after one Attune, some of its six families owned.
  */
 export const REALM_FIXTURE_STATES = ['locked', 'near', 'ready', ...REALMS] as const;
 export type RealmFixtureState = (typeof REALM_FIXTURE_STATES)[number];
@@ -139,7 +114,7 @@ export interface RealmFixtureOptions {
   perks?: string[];
   /** Seeds: ripensInS per seed (0 = ripe). */
   seeds?: number[];
-  /** Share (0..1) of the attuned realm's family owned. Default 0.4. */
+  /** Share (0..1) of the attuned realm's gems (all six families) owned. Default 0.4. */
   realmOwned?: number;
 }
 
@@ -200,12 +175,17 @@ export function realmFixtureState(content: Content, o: RealmFixtureOptions = {})
     s.realm.cyclePrisms = 3;
     s.currencies.prisms = 3;
     s.prismPerks = {};
-    const realmGems = content.gems.filter((g) => g.family === REALM_FAMILY[attuned]);
-    const n = Math.round(realmGems.length * (o.realmOwned ?? 0.4));
-    realmGems.slice(0, n).forEach((g, i) => own(s, g.id, i));
+    // The same share of each of the realm's six families.
+    for (const f of REALM_FAMILIES[attuned]) {
+      const famGems = content.gems.filter((g) => g.family === f);
+      const n = Math.round(famGems.length * (o.realmOwned ?? 0.4));
+      famGems.slice(0, n).forEach((g, i) => own(s, g.id, i));
+    }
   }
-  for (const r of sigils)
-    for (const [i, g] of content.gems.filter((x) => x.family === REALM_FAMILY[r]).entries())
+  for (const r of sigils) {
+    const fams: readonly (string | null)[] = REALM_FAMILIES[r];
+    for (const [i, g] of content.gems.filter((x) => fams.includes(x.family)).entries())
       own(s, g.id, i);
+  }
   return s;
 }

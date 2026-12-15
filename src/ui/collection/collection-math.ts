@@ -7,6 +7,7 @@
 import type { Content, GemDef, GemId, SetBonusDef } from '@facet/content';
 import {
   ELEMENTAL_FAMILIES,
+  REALM_FAMILIES,
   GEM_INCOME_BONUS,
   SCORE_WEIGHT,
   STAR_BONUS_FRACTION,
@@ -65,6 +66,16 @@ export function gemsForSet(content: Content, set: SetBonusDef): GemId[] {
       );
     case 'atlas':
       return content.gems.filter((g) => isElementalFamily(g.family)).map((g) => g.id);
+    case 'realmSpectrum': {
+      const fams: readonly (string | null)[] = REALM_FAMILIES[c.realm];
+      return content.gems
+        .filter((g) => fams.includes(g.family) && g.rarity === 'mythic')
+        .map((g) => g.id);
+    }
+    case 'realmTreasury': {
+      const fams: readonly (string | null)[] = REALM_FAMILIES[c.realm];
+      return content.gems.filter((g) => fams.includes(g.family)).map((g) => g.id);
+    }
   }
 }
 

@@ -6,11 +6,13 @@
 import type { Cut, ElementalFamily, GemDef, Rarity, SurfaceFamily } from '@facet/content';
 import { fixtureElementalGems } from '@facet/engine';
 import {
-  ELEMENTAL_FAMILIES,
+  REALMS,
+  REALM_FAMILY,
   SURFACE_CUTS,
   SURFACE_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
   RARITIES,
+  withRealmFamilies,
 } from '@facet/content';
 
 /** Hue per family; saturation/lightness vary with rarity and index. */
@@ -123,7 +125,7 @@ export const ELEMENT_PALETTES: Readonly<
       spread: number;
     }
   >
-> = {
+> = withRealmFamilies({
   // Magma reds into white-hot yellow.
   blaze: { body: [10, 92, 44], hi: [46, 100, 74], spread: 5 },
   // Clear deep blue, aqua highlight.
@@ -136,7 +138,7 @@ export const ELEMENT_PALETTES: Readonly<
   mirage: { body: [34, 58, 54], hi: [40, 98, 70], spread: 4 },
   // Polished steel, copper-gold highlight.
   alloy: { body: [212, 12, 56], hi: [34, 85, 68], spread: 4 },
-};
+});
 
 export function fixtureElementColors(
   family: ElementalFamily,
@@ -158,7 +160,8 @@ export function fixtureElementColors(
 }
 
 function buildElementalGems(): GemDef[] {
-  return ELEMENTAL_FAMILIES.flatMap((family) => {
+  // The six first-build families (one per realm): the realm looks, not all 720 (schema 8).
+  return REALMS.map((r) => REALM_FAMILY[r]).flatMap((family) => {
     const counter = new Map<Rarity, number>();
     return fixtureElementalGems(family).map((g) => {
       const i = counter.get(g.rarity) ?? 0;
@@ -168,5 +171,5 @@ function buildElementalGems(): GemDef[] {
   });
 }
 
-/** The 120 placeholder elemental gems (engine fixture) in the E4 palettes. Gallery and labs only. */
+/** 120 placeholder elemental gems, one family per realm (engine fixture) in the E4 palettes. Gallery and labs only. */
 export const FIXTURE_ELEMENTAL_GEMS: readonly GemDef[] = buildElementalGems();

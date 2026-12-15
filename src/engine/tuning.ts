@@ -174,9 +174,13 @@ export const REALM_TUNING = {
   atlasSigilStrength: 0.5,
   /** Shortest boss fight when bossTimeS is negative (Burn). */
   minBossDurationS: 5,
-  /** E9: cycle Prisms = exp((family score - 700) / 305): the balance player has ~60 at a realm's Sigil. */
-  cyclePrismFirstScore: 700,
-  cyclePrismScorePerE: 305,
+  /**
+   * E9: cycle Prisms = exp((family score - 700) / 305) at 5x elemental weights. Schema 8
+   * (R0) set ELEMENTAL_WEIGHT_MULT to 1, so the same curve is (score - 140) / 61. R7
+   * moves realms to the surface formula on the six-family realm score.
+   */
+  cyclePrismFirstScore: 140,
+  cyclePrismScorePerE: 61,
   lodeHpMult: 1,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
   realmSlotChance: 0.01,
