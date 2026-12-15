@@ -70,3 +70,12 @@ describe('engine scaffold', () => {
     expect(formatNumber(4.33e55)).toBe('4.33e55');
   });
 });
+
+describe('formatNumber three significant figures', () => {
+  it('keeps three significant figures past 100 of a suffix', () => {
+    expect(formatNumber(198.68e27)).toBe('199Oc');
+    expect(formatNumber(12.345e6)).toBe('12.3M');
+    expect(formatNumber(123.4e6)).toBe('123M');
+    expect(formatNumber(999.7e6)).toBe('1.00B');
+  });
+});
