@@ -16,12 +16,12 @@ export const FAMILY_COLOR: Record<Family, string> = {
   lumen: '#ffd166',
   // Elemental Realms (placeholders; E4 sets the realm palettes).
   ...withRealmFamilies({
-    blaze: '#ff5a1f',
-    torrent: '#1fa3ff',
-    rime: '#9fe8ff',
-    bloom: '#4fc25a',
-    mirage: '#d9a45a',
-    alloy: '#a7b1bd',
+    fire: '#ff5a1f',
+    water: '#1fa3ff',
+    ice: '#9fe8ff',
+    nature: '#4fc25a',
+    sand: '#d9a45a',
+    metal: '#a7b1bd',
   }),
 };
 
@@ -34,12 +34,12 @@ const FAMILY_LIGHT: Record<Family, string> = {
   umbra: '#ead6ff',
   lumen: '#fff6d6',
   ...withRealmFamilies({
-    blaze: '#ffd27a',
-    torrent: '#9be7ff',
-    rime: '#f0fbff',
-    bloom: '#f2d14a',
-    mirage: '#f5dfb0',
-    alloy: '#e2b36b',
+    fire: '#ffd27a',
+    water: '#9be7ff',
+    ice: '#f0fbff',
+    nature: '#f2d14a',
+    sand: '#f5dfb0',
+    metal: '#e2b36b',
   }),
 };
 

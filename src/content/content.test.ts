@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ElementalFamily, GemDef, PackTier, PackTierDef } from './index';
+import type { GemDef, PackTier, PackTierDef } from './index';
 import {
   CONTENT,
   ELEMENTAL_FAMILIES,
@@ -17,7 +17,6 @@ import {
   GEMS_PER_REALM,
   REALMS,
   REALM_FAMILIES,
-  REALM_FAMILY,
   SETS_PER_REALM,
   checkCatalog,
   focusElementFor,
@@ -46,27 +45,15 @@ describe('content schema', () => {
     expect(ELEMENTAL_FAMILIES).toEqual(REALMS.flatMap((r) => REALM_FAMILIES[r]));
     for (const r of REALMS) {
       expect(REALM_FAMILIES[r]).toHaveLength(6);
-      expect(REALM_FAMILIES[r]).toContain(REALM_FAMILY[r]);
       const fams: readonly (string | null)[] = REALM_FAMILIES[r];
       expect(CONTENT.gems.filter((g) => fams.includes(g.family))).toHaveLength(GEMS_PER_REALM);
       for (const f of REALM_FAMILIES[r]) expect(realmOfFamily(f)).toBe(r);
       expect(REALM_FAMILIES[r].map(pairedSurfaceFamily)).toEqual([...SURFACE_FAMILIES]);
     }
-    // The first-build pairs hold.
-    for (const def of CONTENT.realms)
-      expect(pairedSurfaceFamily(REALM_FAMILY[def.id])).toBe(def.pairedFamily);
   });
 
-  it('placeholder gems keep their final slot ids; real gems are never flagged', () => {
-    for (const g of CONTENT.gems.filter((x) => x.placeholder)) {
-      const f = g.family as ElementalFamily;
-      expect(g.id).toMatch(new RegExp(`^${f}-${g.rarity}-[1-6]$`));
-      expect(Object.values(REALM_FAMILY)).not.toContain(f);
-    }
-    // R1-R6 each replace five families (100 gems); R9 asserts none are left.
-    const left = CONTENT.gems.filter((g) => g.placeholder).length;
-    expect(left % 20).toBe(0);
-    expect(left).toBeLessThanOrEqual(600);
+  it('every gem is real: no placeholder gems left (R1-R6 wrote all 720)', () => {
+    expect(CONTENT.gems.filter((g) => g.placeholder).map((g) => g.id)).toEqual([]);
   });
 
   it('every family name is unique and a family socket element resolves per realm', () => {

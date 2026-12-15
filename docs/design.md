@@ -401,6 +401,24 @@ Results (seeds 1-3, 60 h, main after the hardpoint redesign):
 | Atlas (all 120) | ~50 h | same as six Sigils (Atlas is every family complete) |
 | Depth per realm run | within 30 of the first realm | 300 -> 440 (elemental booster cards) |
 
+## Realms of 120 gems balance (R9)
+Schema 8: six families of 20 per realm (720 elemental gems). Same harness (`npm run balance -- --realms`, any `REALM_TUNING` number via `--realm-tune key=value,...`); the realm player now tracks all six families of the attuned realm.
+
+Changes: realm cards that roll the new-gem bias take an unowned gem of the rolled rarity, else of the nearest lower rarity that has one. Luck drains Common weight, so before this the 36 realm Commons arrived last and a realm took 24-36 h with everything else done. `newGemBias` 0.5 -> 0.02 is now the main pacing lever (0.04 gave six Sigils at 22-29 h, 0.03 at 32 h, 0.015 at 55 h). Boosters (x2 per set, 20 sets per realm) are absorbed per finished realm: realm lode and boss HP and the Elemental pack price take x2^(20 x Sigils) (`sigilAbsorbSets`, `economy.realmBoostAbsorb`); without it the fourth to sixth realms took about 1 h each. Cycle Prisms keep R7's curve exp((score - 840) / 366). REALM_FAMILY, RealmDef.pairedFamily and RealmGateView.family are gone; realm-wide look tables are keyed by realm (`withRealmFamilies`), the UI's emblem family per realm is `src/ui/art/realm-emblem.ts`.
+
+Results (seeds 1-3, 60 h):
+
+| Measure | Target | Measured |
+| --- | --- | --- |
+| Realm complete (time attuned there) | 5-8 h | 4.7-11.8 h; first three realms 7-12 h, last three 4.7-8 h |
+| Prisms at a realm Sigil | ~60 | 57-61 (97-106 in the last realm, Essence perks owned) |
+| All six Sigils | 40-50 h | 41.6 / 50.9 / 50.8 h (mean 47.8) |
+| Atlas (all 720) | - | same as six Sigils |
+| Essence, first cycle | 2-3 | 2 |
+| Attune unlocks | 6-8 h | 0.7-1.0 h (x2 boosters; unchanged, not tuned) |
+| First Refine in a realm | 15-30 min | 3-6 min (unchanged miss) |
+| Depth per realm run | flat | 380-410 -> 640-650 (boosters earned inside a realm still count) |
+
 ## Offline progress, save/load and versioning
 Offline. On load, elapsed = now minus lastSeen, clamped to the offline cap (8 h base, up to 24 h with Long Shift). Dust earned = elapsed x income at the moment of leaving x offline rate (50% base, up to 100% with Night Crew or the Hourglass Shard relic). Income is sampled at save time, not recomputed, so a player cannot buy upgrades, close, and reopen for a retroactive gain. Offline packs are only opened if Auto-Opener Mk II is owned, and the results are shown as a sorted grid in the welcome-back modal, which also shows the Dust earned, time away and a Collect button. The modal is the only place offline earnings land, so the moment is a small reward in itself.
 Tick model. The engine runs a fixed 100 ms tick driven by requestAnimationFrame with accumulator catch-up, and a 1 s fallback timer when the tab is hidden so the Dust counter is correct on return. Catch-up is capped at 60 s per frame; longer gaps go through the offline path.

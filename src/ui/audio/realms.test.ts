@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { signal } from '@preact/signals-core';
-import { CONTENT, ELEMENTAL_FAMILIES, REALMS, REALM_FAMILY } from '@facet/content';
+import { CONTENT, ELEMENTAL_FAMILIES, REALM_FAMILIES, REALMS } from '@facet/content';
 import type { GameEventName, GameState, LodeView } from '@facet/engine';
 import { fixtureRealmContent, realmFixtureState } from '@facet/engine';
 import { CLIPS, EVENT_CLIPS } from './clips';
@@ -101,7 +101,7 @@ describe('realm variants', () => {
     for (const r of REALMS)
       expect(clips('sigil.earned', { realm: r })).toEqual([
         'sigilEarned',
-        STING_CLIPS[REALM_FAMILY[r]],
+        STING_CLIPS[REALM_FAMILIES[r][0]!],
       ]);
   });
 

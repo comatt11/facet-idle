@@ -125,6 +125,11 @@ export interface Mods {
   boosters: number;
   /** Turret output multiplier from booster cards: TURRET_BOOST_PER_SET ^ boosters. */
   turretBoost: number;
+  /**
+   * R9: Elemental pack price multiplier that cancels the boosters of finished
+   * realms (realmBoostAbsorb), so later realms do not buy their cards faster.
+   */
+  elementalPriceMult: number;
   /** Phase 2: Fusion Press, null until owned. The Crucible relic raises topRarity. */
   fusion: { minBatch: number; topRarity: Rarity } | null;
   /** Elemental Realms: realm, rule strengths, socket boosts, Essence perks. */
@@ -485,6 +490,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     damage: { ...neutralDamageMods(), mastery: familyMastery(state, content) },
     boosters: sets.size,
     turretBoost: ECONOMY.turretBoostPerSet ** sets.size,
+    elementalPriceMult: realmBoostAbsorb(state),
     fusion: null,
     realm: {
       ...neutralRealmMods(),
@@ -796,7 +802,10 @@ export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
  */
 export function packPrice(pack: PackTierDef, mods: Mods, bought = 0): number {
   if (pack.price.currency !== 'dust') return pack.price.amount;
-  return Math.ceil(pack.price.amount * mods.priceMult * PACK_PRICE_GROWTH[pack.id] ** bought);
+  const realm = pack.id === 'elemental' ? mods.elementalPriceMult : 1;
+  return Math.ceil(
+    pack.price.amount * mods.priceMult * realm * PACK_PRICE_GROWTH[pack.id] ** bought,
+  );
 }
 
 /** Total price of `count` packs starting after `bought` already bought this run. */
@@ -822,6 +831,15 @@ export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number
   if (pastCap) shards *= mods.starPolishMult;
   return Math.round(shards);
 }
+
+/**
+ * R9: the booster multiplier of the realms already finished: TURRET_BOOST_PER_SET ^
+ * (REALM_TUNING.sigilAbsorbSets x Sigils). Realm lode HP and the Elemental pack
+ * price carry it, so each realm starts about as hard as the first; boosters
+ * earned inside the current realm still speed it up.
+ */
+export const realmBoostAbsorb = (state: Readonly<GameState>): number =>
+  ECONOMY.turretBoostPerSet ** (REALM_TUNING.sigilAbsorbSets * state.realm.sigils.length);
 
 export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRESHOLD;
 

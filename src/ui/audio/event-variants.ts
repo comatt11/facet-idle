@@ -10,7 +10,7 @@ import {
   CONTENT,
   PACK_TIERS,
   RARITIES,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   RELIC_GEMS,
   isElementalFamily,
 } from '@facet/content';
@@ -114,7 +114,7 @@ export function gemFamily(id: GemId | undefined): Family | null {
 }
 
 const realmFamily = (realm: RealmId | null | undefined): ElementalFamily | null =>
-  realm ? (REALM_FAMILY[realm] ?? null) : null;
+  realm ? (REALM_FAMILIES[realm]?.[0] ?? null) : null;
 
 /** The element hit layered on a lode in a realm layer. */
 const hitLayer = (f: ElementalFamily | null, rate: number, gain: number): ClipPlay[] =>

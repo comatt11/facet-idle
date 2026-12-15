@@ -6,10 +6,11 @@
  * from content, falling back to the E0 placeholder gems.
  */
 import type { Content, GemDef, Rarity, RealmDef, RealmId } from '@facet/content';
-import { RARITIES, REALM_FAMILIES, REALM_FAMILY, REALMS, isElementalFamily } from '@facet/content';
+import { RARITIES, REALM_FAMILIES, REALMS, isElementalFamily, realmOfFamily } from '@facet/content';
 import type { AttuneResult, GameState, QueuedPack } from '@facet/engine';
 import { fixtureElementalGems } from '@facet/engine';
 import { ELEMENT_PALETTES } from '../art/fixtures';
+import { REALM_EMBLEM } from '../art/realm-emblem';
 
 export interface RealmLook {
   /** Deep sky (top of the realm backdrop). */
@@ -36,7 +37,7 @@ const hsl = ([h, s, l]: readonly [number, number, number], minL = 0): string =>
 /** Body and highlight from E4's ELEMENT_PALETTES (body at >= 58% lightness so the flood and title glow read). */
 export const REALM_LOOK: Readonly<Record<RealmId, RealmLook>> = Object.fromEntries(
   REALMS.map((r) => {
-    const p = ELEMENT_PALETTES[REALM_FAMILY[r]];
+    const p = ELEMENT_PALETTES[REALM_EMBLEM[r]];
     return [r, { deep: REALM_DEEP[r], body: hsl(p.body, 58), light: hsl(p.hi) }];
   }),
 ) as Record<RealmId, RealmLook>;
@@ -57,16 +58,12 @@ export function realmDef(content: Content, realm: RealmId): RealmDef {
     id: realm,
     name: cap(realm),
     families: REALM_FAMILIES[realm],
-    pairedFamily: 'ember',
     rule: 'burn',
     ruleName: '',
     ruleDescription: '',
     flavor: '',
   };
 }
-
-/** Player-facing family name ("Blaze"). */
-export const familyLabel = (realm: RealmId): string => cap(REALM_FAMILY[realm]);
 
 const rank = (r: Rarity): number => RARITIES.indexOf(r);
 
@@ -75,9 +72,8 @@ const rank = (r: Rarity): number => RARITIES.indexOf(r);
  * best last (it lands on top). Placeholder gems until E1's catalog exists.
  */
 export function realmGems(content: Content, realm: RealmId, n = 6): GemDef[] {
-  const family = REALM_FAMILY[realm];
-  const own = content.gems.filter((g) => g.family === family);
-  const pool = own.length > 0 ? own : fixtureElementalGems(family);
+  const own = content.gems.filter((g) => realmOfFamily(g.family) === realm);
+  const pool = own.length > 0 ? own : fixtureElementalGems(REALM_EMBLEM[realm]);
   return spread(pool, n);
 }
 

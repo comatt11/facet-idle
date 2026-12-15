@@ -39,7 +39,7 @@ import {
   isElementalFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
-import { gemById, incomePerSecond, volleyActive } from '../economy';
+import { gemById, incomePerSecond, realmBoostAbsorb, volleyActive } from '../economy';
 import { ActionError, NotImplementedError } from '../errors';
 import { REALM_TUNING } from '../tuning';
 import type { BossFight, GameState, LodeState, LodeView, QueuedPack } from '../types';
@@ -73,9 +73,9 @@ export const layerFamily = (depth: number, realm: RealmId | null = null): Family
   ]!;
 };
 
-/** Realm lode HP multiplier: REALM_TUNING.lodeHpMult while attuned, else 1. */
+/** Realm lode HP multiplier while attuned: REALM_TUNING.lodeHpMult x realmBoostAbsorb; 1 on the surface. */
 export const realmHpMult = (s: Readonly<GameState>): number =>
-  s.realm.current === null ? 1 : REALM_TUNING.lodeHpMult;
+  s.realm.current === null ? 1 : REALM_TUNING.lodeHpMult * realmBoostAbsorb(s);
 
 /** Damage multiplier from the collection against a family's lodes: 1 + masteryDamage x mastery. */
 export const masteryMult = (m: Mods, family: Family): number =>

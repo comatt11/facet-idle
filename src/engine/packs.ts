@@ -103,17 +103,23 @@ function pickGem(
     scope = familyInPlay(state, draw) ? draw : null;
     elemental = !isSurfaceFamily(draw);
   }
+  // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw,
+  // realm cards only. The rolled rarity's unowned gems first, else the nearest lower
+  // rarity's (R9: Luck drains Common weight, so realm Commons would otherwise come last).
+  if (scope !== null && elemental && REALM_TUNING.newGemBias > 0) {
+    let fresh: GemDef[] | null = null;
+    for (let i = RARITY_RANK[rarity]; i >= 0 && fresh === null; i--) {
+      const f = poolOf(content, scope, RARITIES[i]!).filter((g) => !state.collection[g.id]);
+      if (f.length > 0) fresh = f;
+    }
+    if (fresh !== null && rng.next() < REALM_TUNING.newGemBias)
+      return fresh[rng.int(fresh.length)]!;
+  }
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   if (scope !== null)
     for (let i = RARITY_RANK[rarity]; i >= 0; i--) {
       const pool = poolOf(content, scope, RARITIES[i]!);
       if (pool.length === 0) continue;
-      // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw, realm cards only.
-      if (elemental && REALM_TUNING.newGemBias > 0) {
-        const fresh = pool.filter((g) => !state.collection[g.id]);
-        if (fresh.length > 0 && fresh.length < pool.length && rng.next() < REALM_TUNING.newGemBias)
-          return fresh[rng.int(fresh.length)]!;
-      }
       return pool[rng.int(pool.length)]!;
     }
   if (draw !== null) return pickGem(state, content, rarity, rng, null);

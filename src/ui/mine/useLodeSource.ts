@@ -3,7 +3,7 @@
  * ?debug&lab=mine (&depth=30 &boss=1|wait &trait=rich &turrets=300 &break=5 &fail=1).
  */
 import { useEffect, useMemo } from 'preact/hooks';
-import { LODE_TRAITS, REALM_FAMILY, type LodeTraitId } from '@facet/content';
+import { LODE_TRAITS, REALM_FAMILIES, type LodeTraitId } from '@facet/content';
 import type { GameStore } from '@facet/engine';
 import { createMockLode } from './mock-lode';
 import { storeLodeSource, type LodeSource } from './lode-source';
@@ -56,7 +56,7 @@ export function useLodeSource(store: GameStore): { source: LodeSource; lab: Mine
       bossFails: params.fail,
       ...(params.trait ? { trait: params.trait } : {}),
       traits: store.content.lodeTraits,
-      ...(realm?.realm && !realm.surfaceLayer ? { family: REALM_FAMILY[realm.realm] } : {}),
+      ...(realm?.realm && !realm.surfaceLayer ? { family: REALM_FAMILIES[realm.realm][0]! } : {}),
     });
     return m;
   }, [store, params]);

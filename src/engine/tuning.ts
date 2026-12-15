@@ -179,15 +179,26 @@ export const REALM_TUNING = {
    * for one family at 5x weights (~33 at a complete family on 5 stars). Schema 8 (R7): the
    * score is six families at 1x, six times one family's, so the curve is scaled by 6 and a
    * complete realm pays what a complete first-build family did. The surface formula
-   * (640/600) would pay ~11 there, far under the ~60 per realm target. R9 retunes.
+   * (640/600) would pay ~11 there, far under the ~60 per realm target. R9 measured
+   * 57-61 Prisms at each Sigil with this curve, so it stays.
    */
   cyclePrismFirstScore: 840,
   cyclePrismScorePerE: 366,
   lodeHpMult: 1,
+  /**
+   * R9: a realm has 20 sets, so its Sigil comes with about 2^20 in boosters. Lode HP
+   * and the Elemental pack price take turretBoostPerSet ^ (this x Sigils) while
+   * attuned (economy.realmBoostAbsorb).
+   */
+  sigilAbsorbSets: 20,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
   realmSlotChance: 0.01,
   /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */
   bossElementalChance: 0.04,
-  /** Chance a realm card is drawn from the unowned gems of its rarity (cuts the last-Common luck tail). */
-  newGemBias: 0.5,
+  /**
+   * Chance a realm card is an unowned gem: of its rarity, else of the nearest lower
+   * rarity with one (Luck drains Common weight). R9: the main realm pacing lever;
+   * 0.02 puts a realm at 5-12 h and six Sigils at 42-51 h (0.04: 22-29 h).
+   */
+  newGemBias: 0.02,
 };

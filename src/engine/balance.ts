@@ -8,7 +8,7 @@ import {
   FOCUS_SOCKET_COUNT,
   HARDPOINT_COUNT,
   PACK_TIERS,
-  REALM_FAMILY,
+  realmOfFamily,
   withRealmFamilies,
 } from '@facet/content';
 import { computeMods } from './mods';
@@ -178,6 +178,21 @@ export interface PlayerPolicyOptions {
 /** The realm order the balance player takes (plan "Sim changes"). */
 export const REALM_ORDER: readonly RealmId[] = ['fire', 'water', 'ice', 'nature', 'sand', 'metal'];
 
+const REALM_GEM_IDS = new WeakMap<Content, Map<RealmId, readonly GemId[]>>();
+/** Gem ids of a realm's six families (cached per content: never scan content.gems per step). */
+function realmGemIds(content: Content, realm: RealmId): readonly GemId[] {
+  let byRealm = REALM_GEM_IDS.get(content);
+  if (!byRealm) {
+    byRealm = new Map();
+    for (const g of content.gems) {
+      const r = realmOfFamily(g.family);
+      if (r) byRealm.set(r, [...(byRealm.get(r) ?? []), g.id]);
+    }
+    REALM_GEM_IDS.set(content, byRealm);
+  }
+  return byRealm.get(realm) ?? [];
+}
+
 /**
  * How much the balance player values one socket point of each family's element.
  * The sim never goes offline (Tide) and stops tapping early (Ember).
@@ -190,7 +205,7 @@ export const SOCKET_ELEMENT_WEIGHT: Readonly<Record<Family, number>> = {
   ember: 0.2,
   tide: 0.05,
   // Elemental Realms: E9 weighs the realm socket elements.
-  ...withRealmFamilies({ blaze: 0, torrent: 0, rime: 0, bloom: 0, mirage: 0, alloy: 0 }),
+  ...withRealmFamilies({ fire: 0, water: 0, ice: 0, nature: 0, sand: 0, metal: 0 }),
 };
 
 /** The gems the balance player wants socketed: best per family, top families by weighted points. */
@@ -351,11 +366,12 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           if (s().realm.perks.includes(p.id)) continue;
           if (!attempt(() => actions.buyEssencePerk(p.id))) break;
         }
-        // Track new gems of the attuned realm's family.
-        const fam = r.current ? REALM_FAMILY[r.current] : null;
-        if (fam) {
+        // Track new gems of the attuned realm's six families (ids cached per realm).
+        const ids = r.current ? realmGemIds(content, r.current) : null;
+        if (ids) {
           let n = 0;
-          for (const g of content.gems) if (g.family === fam && s().collection[g.id]) n++;
+          const col = s().collection;
+          for (const id of ids) if (col[id]) n++;
           if (n !== realmGems) {
             realmGems = n;
             lastRealmGemS = elapsedS;
@@ -717,8 +733,7 @@ export function runRealmBalance(
   policy: PlayerPolicyOptions = {},
 ): RealmBalanceReport {
   const base = createPlayerPolicy({ ...policy, realms: true });
-  const familyOf = new Map<RealmId, Family>(content.realms.map((d) => [d.id, REALM_FAMILY[d.id]]));
-  const famGems = new Map<Family, { id: GemId; rank: number }[]>();
+  const famGems = new Map<RealmId, { id: GemId; rank: number }[]>();
   const RANK: Record<string, number> = {
     common: 0,
     uncommon: 1,
@@ -727,13 +742,15 @@ export function runRealmBalance(
     legendary: 4,
     mythic: 5,
   };
-  for (const g of content.gems)
-    if (g.family !== null) {
-      const list = famGems.get(g.family) ?? [];
-      list.push({ id: g.id, rank: RANK[g.rarity]! });
-      famGems.set(g.family, list);
-    }
-  const elemental = content.realms.flatMap((d) => famGems.get(REALM_FAMILY[d.id]) ?? []);
+  for (const g of content.gems) {
+    const realm = realmOfFamily(g.family);
+    if (realm === null) continue;
+    const list = famGems.get(realm) ?? [];
+    list.push({ id: g.id, rank: RANK[g.rarity]! });
+    famGems.set(realm, list);
+  }
+  const mineIds = new Map([...famGems].map(([r, gs]) => [r, new Set(gs.map((g) => g.id))]));
+  const elemental = [...famGems.values()].flat();
   const visits = new Map<
     RealmId,
     RealmVisitReport & { inS: number; cards: number; fresh: number }
@@ -806,11 +823,11 @@ export function runRealmBalance(
           store.events.on('pack.opened', (r) => {
             const v = current ? visits.get(current) : undefined;
             if (!v || v.completeH !== null) return;
-            const fam = familyOf.get(current!);
+            const realmIds = mineIds.get(current!);
             v.realmCards['ALLpacks'] = (v.realmCards['ALLpacks'] ?? 0) + 1;
             for (const c of r.cards) {
               v.cards++;
-              const mine = (famGems.get(fam!) ?? []).some((g) => g.id === c.gemId);
+              const mine = realmIds?.has(c.gemId) ?? false;
               if (mine) {
                 const k = `${r.tier}/${r.source ?? 'bought'}`;
                 v.realmCards[k] = (v.realmCards[k] ?? 0) + 1;
@@ -827,7 +844,7 @@ export function runRealmBalance(
         if (v) {
           v.inS += 1;
           v.bestDepth = Math.max(v.bestDepth, st.run.lode.depth);
-          const gems = famGems.get(familyOf.get(current!)!) ?? [];
+          const gems = famGems.get(current!) ?? [];
           const owned = (max: number) =>
             gems.filter((g) => g.rank <= max).every((g) => st.collection[g.id]);
           if (v.commonsH === null && owned(0)) v.commonsH = v.inS / 3600;

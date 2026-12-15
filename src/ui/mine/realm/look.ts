@@ -4,7 +4,7 @@
  * Pure: no DOM.
  */
 import {
-  REALM_FAMILY,
+  realmOfFamily as contentRealmOfFamily,
   REALM_RULES,
   REALMS,
   type Family,
@@ -79,9 +79,8 @@ export const RULE_NAME: Readonly<Record<RealmRuleId, string>> = {
   temper: 'Temper',
 };
 
-/** The realm whose family a layer belongs to, or null for a surface layer. */
-export const realmOfFamily = (f: Family): RealmId | null =>
-  REALMS.find((r) => REALM_FAMILY[r] === f) ?? null;
+/** The realm whose family a layer belongs to, or null for a surface layer (any of its six families). */
+export const realmOfFamily = (f: Family): RealmId | null => contentRealmOfFamily(f);
 
 /**
  * Backdrop opacity: full in the attuned realm's layers, a faint tint in its
