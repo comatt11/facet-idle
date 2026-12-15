@@ -230,7 +230,7 @@ describe('R8: six families per realm on the Realms screen and in the Collection'
     const fams = getByTestId('attune-families');
     expect(fams.querySelectorAll('li')).toHaveLength(6);
     expect(fams.textContent).toContain('Rime');
-    expect(fams.textContent).toContain('Lumen');
+    expect(fams.querySelector('li:last-child')!.getAttribute('title')).toBe('Pairs with Lumen');
     expect(getByTestId('attune-gems').textContent).toBe('0/120');
     expect(getByTestId('attune-sigil').textContent).toMatch(/^Complete .+ \(all 120 gems\)$/);
   });

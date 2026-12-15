@@ -90,12 +90,13 @@ export function AttuneSheet({
           {families.map((f, i) => (
             <li
               key={f.family}
+              title={`Pairs with ${familyName(SURFACE_FAMILIES[i]!)}`}
               style={{ '--family-color': elementalFamilyColor(f.family as ElementalFamily) }}
             >
               <span class="family__dot" aria-hidden="true" />
               <span class="attune-sheet__fam-name">{familyName(f.family)}</span>
               <span class="muted">
-                {f.owned}/{f.total} · {familyName(SURFACE_FAMILIES[i]!)}
+                {f.owned}/{f.total}
               </span>
             </li>
           ))}
