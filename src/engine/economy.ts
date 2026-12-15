@@ -28,7 +28,7 @@ import {
   PRISM_FIRST_SCORE,
   PRISM_SCORE_PER_E,
   RARITIES,
-  REALM_FAMILY,
+  realmOfFamily,
   REALM_FAMILIES,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
@@ -674,13 +674,29 @@ export function familyScore(state: Readonly<GameState>, content: Content, family
   return score;
 }
 
+/** Score of one realm's six families (stars and Radiant included, as in collectionScore). */
+export function realmScore(state: Readonly<GameState>, content: Content, realm: RealmId): number {
+  const weights = gemWeights(content);
+  const gems = gemById(content);
+  let score = 0;
+  for (const id in state.collection) {
+    if (realmOfFamily(gems.get(id)?.family) !== realm) continue;
+    const w = weights.get(id);
+    if (!w) continue;
+    const entry = state.collection[id]!;
+    const stars = entry.stars + (entry.radiant ? 1 : 0);
+    score += w.score * (1 + stars * STAR_BONUS_FRACTION);
+  }
+  return score;
+}
+
 /**
- * The score a realm cycle counts: the attuned realm family's score (0 on the
+ * The score a realm cycle counts: the attuned realm's six families (0 on the
  * surface). Cycle score = this minus realm.cycleScoreBase, so surface stars,
  * Radiants and Sixth Star never feed realm Prisms.
  */
 export const realmFamilyScore = (state: Readonly<GameState>, content: Content): number =>
-  state.realm.current === null ? 0 : familyScore(state, content, REALM_FAMILY[state.realm.current]);
+  state.realm.current === null ? 0 : realmScore(state, content, state.realm.current);
 
 export const totalMines = (state: GameState, mods: Mods): number =>
   state.run.mines + mods.extraMines;
@@ -816,8 +832,8 @@ export function prismsForScore(score: number, gainMult = 1): number {
 
 /**
  * Elemental Realms: total Prisms a cycle score (score gained since the last
- * Attune) is worth: floor(e ^ ((cycle score - first) / perE) x gain). Tuned so a
- * complete realm family at 5 stars (~1,770 cycle score) is about 60 Prisms.
+ * Attune) is worth: floor(e ^ ((cycle score - first) / perE) x gain). Cycle score
+ * counts the attuned realm's six families (REALM_TUNING notes the curve).
  */
 export function cyclePrismsForScore(cycleScore: number, gainMult = 1): number {
   if (!(cycleScore > 0)) return 0;

@@ -226,8 +226,14 @@ R0 (this contract) set `SCHEMA_VERSION` to 8 and added: 36 `ELEMENTAL_FAMILIES` 
 (`src/content/gems/placeholder.ts`) with **final ids** `<family>-<rarity>-<n>`. Migration 7 to 8 keeps every Sigil
 and rescales `realm.cycleScoreBase`; real v7 save in `src/persistence/fixtures/save-v7.json`.
 `REALM_FAMILY` (one family per realm) and `RealmDef.pairedFamily` stay as deprecated first-build keys until R9.
-The surface sim is unchanged. Realm play on main between R0 and R7: drops, Mine layers and score still use the
-first-build family, so Treasuries (and new Sigils) cannot complete until R7 lands.
+The surface sim is unchanged.
+
+R7 (realm engine) moved every realm system to the six families: drop pool (`inPlayFamilies`), realm card slot and
+Elemental packs draw from all six (cached pools in `packs.ts`), the realm Mine is a 6-layer cycle of the realm's
+families (`layerCycle`; every realm boss is a realm boss), realm score is the six families (`realmScore`, cycle
+Prism curve E9's scaled by 6: 840/366), paired mastery per column, socket points summed per realm element
+(`socketElementPoints`), Head of the Line grants the realm's 36 Commons, Seeds seal to the layer's Nature family,
+Elemental gems trophies 60/180/360/540/720, milestones every 10 gems to 250 then every 30 (45 steps).
 
 | WP    | Deliverable                                                                                                                                                                                        | Owns                                                                                                                                                        |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

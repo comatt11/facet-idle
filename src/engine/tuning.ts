@@ -175,12 +175,14 @@ export const REALM_TUNING = {
   /** Shortest boss fight when bossTimeS is negative (Burn). */
   minBossDurationS: 5,
   /**
-   * E9: cycle Prisms = exp((family score - 700) / 305) at 5x elemental weights. Schema 8
-   * (R0) set ELEMENTAL_WEIGHT_MULT to 1, so the same curve is (score - 140) / 61. R7
-   * moves realms to the surface formula on the six-family realm score.
+   * Cycle Prisms = exp((realm score - first) / perE). E9 tuned exp((family score - 700) / 305)
+   * for one family at 5x weights (~33 at a complete family on 5 stars). Schema 8 (R7): the
+   * score is six families at 1x, six times one family's, so the curve is scaled by 6 and a
+   * complete realm pays what a complete first-build family did. The surface formula
+   * (640/600) would pay ~11 there, far under the ~60 per realm target. R9 retunes.
    */
-  cyclePrismFirstScore: 140,
-  cyclePrismScorePerE: 61,
+  cyclePrismFirstScore: 840,
+  cyclePrismScorePerE: 366,
   lodeHpMult: 1,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
   realmSlotChance: 0.01,

@@ -47,7 +47,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
     rule: 'growth',
     ruleName: 'Growth',
     ruleDescription:
-      'Broken lodes can drop a Seed that ripens into a Bloom-sealed pack. Geode lodes 2x.',
+      'Broken lodes can drop a Seed that ripens into a pack sealed to a Nature family. Geode lodes 2x.',
     flavor: 'The roots found the gems first.',
   },
   {

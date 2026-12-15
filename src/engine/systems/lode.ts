@@ -33,7 +33,7 @@ import {
   LODE_TUNING,
   PACK_TIERS,
   RARITIES,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   REALM_PACK_TIER,
   SURFACE_FAMILIES,
   isElementalFamily,
@@ -53,15 +53,18 @@ import type { EngineSystem, SystemContext } from './types';
 export const isBossDepth = (depth: number): boolean =>
   depth > 0 && depth % LODE_TUNING.bossEvery === 0;
 
-/** The layer cycle: the six surface families, led by the realm's family while attuned. */
+/**
+ * The layer cycle: the six surface families, or while attuned the realm's six
+ * families (schema 8, R7: a 6-layer cycle of the realm's own families).
+ */
 export const layerCycle = (realm: RealmId | null = null): readonly Family[] =>
-  realm === null ? SURFACE_FAMILIES : [REALM_FAMILY[realm], ...SURFACE_FAMILIES];
+  realm === null ? SURFACE_FAMILIES : REALM_FAMILIES[realm];
 
 /**
  * Family whose layer a depth belongs to: depths 1-10 are the first family,
  * 11-20 the second, and so on through the cycle, then around again. A boss
  * depth is the last depth of its layer. On the surface the cycle is
- * SURFACE_FAMILIES; attuned to a realm it is 7 layers, the realm's family first.
+ * SURFACE_FAMILIES; attuned to a realm it is that realm's six families.
  */
 export const layerFamily = (depth: number, realm: RealmId | null = null): Family => {
   const cycle = layerCycle(realm);
@@ -338,7 +341,7 @@ const rollUpcoming = (
 const lodeDepth = (lode: Readonly<LodeState>): number =>
   lode.farming ? lode.depth - 1 : lode.depth;
 
-/** Family of the layer the current lode sits in (pass the attuned realm for the 7-layer cycle). */
+/** Family of the layer the current lode sits in (pass the attuned realm for its 6-layer cycle). */
 export const lodeFamily = (lode: Readonly<LodeState>, realm: RealmId | null = null): Family =>
   layerFamily(lodeDepth(lode), realm);
 

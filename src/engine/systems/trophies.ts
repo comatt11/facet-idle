@@ -6,7 +6,7 @@
  * nothing is paid twice). Every claimed trophy adds 1% Renown: a permanent Dust
  * multiplier, capped at +60%.
  *
- * The milestone track: one step per 10 unique gems. Each step pays Shards; steps
+ * The milestone track: one step per 10 unique gems to 250, then per 30. Each step pays Shards; steps
  * 3/6/9 also offer a Jeweler's Choice and steps 4/8/12 a Key. Claimed by hand
  * (milestonesClaimed).
  */
@@ -114,12 +114,28 @@ export function claimTrophy(s: GameState, id: AchievementId, ctx: SystemContext)
   ctx.events.emit('trophy.claimed', { id, reward });
 }
 
-/** Unique gems per milestone step. */
+/** Unique gems per milestone step up to MILESTONE_WIDE_FROM_GEMS. */
 export const MILESTONE_GEMS_PER_STEP = 10;
+/** Schema 8 (R7): past this many unique gems the track steps every MILESTONE_WIDE_GEMS_PER_STEP. */
+export const MILESTONE_WIDE_FROM_GEMS = 250;
+export const MILESTONE_WIDE_GEMS_PER_STEP = 30;
+const NARROW_STEPS = MILESTONE_WIDE_FROM_GEMS / MILESTONE_GEMS_PER_STEP;
 
-/** Steps on the milestone track (13 for the 132-gem catalog). */
+/** Unique gems a milestone step needs: every 10 to 250, then every 30 (step 26 = 280). */
+export const milestoneGems = (step: number): number =>
+  step <= NARROW_STEPS
+    ? step * MILESTONE_GEMS_PER_STEP
+    : MILESTONE_WIDE_FROM_GEMS + (step - NARROW_STEPS) * MILESTONE_WIDE_GEMS_PER_STEP;
+
+/** Steps reached with `unique` gems (uncapped; milestoneSteps caps it). */
+export const milestoneStepsFor = (unique: number): number =>
+  unique <= MILESTONE_WIDE_FROM_GEMS
+    ? Math.floor(Math.max(0, unique) / MILESTONE_GEMS_PER_STEP)
+    : NARROW_STEPS + Math.floor((unique - MILESTONE_WIDE_FROM_GEMS) / MILESTONE_WIDE_GEMS_PER_STEP);
+
+/** Steps on the milestone track (13 for the 132-gem catalog, 45 for 853). */
 export function milestoneSteps(content: Content): number {
-  return Math.floor(content.gems.length / MILESTONE_GEMS_PER_STEP);
+  return milestoneStepsFor(content.gems.length);
 }
 
 /** What claiming a step pays. */
@@ -135,7 +151,7 @@ export interface MilestoneReward {
 export function milestoneReward(step: number): MilestoneReward {
   return {
     step,
-    gems: step * MILESTONE_GEMS_PER_STEP,
+    gems: milestoneGems(step),
     shards: MILESTONE_SHARDS_PER_STEP * step,
     keys: MILESTONE_KEY_STEPS.includes(step) ? 1 : 0,
     choice: MILESTONE_CHOICE_STEPS.includes(step),
@@ -146,7 +162,7 @@ export function milestoneReward(step: number): MilestoneReward {
 export function claimableMilestones(s: GameState, content: Content): number[] {
   const reached = Math.min(
     milestoneSteps(content),
-    Math.floor(Object.keys(s.collection).length / MILESTONE_GEMS_PER_STEP),
+    milestoneStepsFor(Object.keys(s.collection).length),
   );
   const out: number[] = [];
   for (let step = 1; step <= reached; step++)

@@ -166,7 +166,8 @@ describe('realm view', () => {
     expect(gate.families).toEqual(REALM_FAMILIES[realm]);
     expect(gate.spectrum).toBe(false);
     expect(v.cycleScore).toBeGreaterThan(0);
-    expect(st.derived.lode.value.realmLayer).toBe(false);
+    // Schema 8 (R7): every layer of the realm Mine is a realm family.
+    expect(st.derived.lode.value.realmLayer).toBe(true);
   });
 
   it('a Sigil runs its rule at SIGIL_STRENGTH elsewhere', () => {
@@ -213,12 +214,12 @@ describe('drop pool: realm switch', () => {
     for (const f of ELEMENTAL_FAMILIES) expect(seen.has(f), f).toBe(false);
   });
 
-  it('attuned, only that realm family joins the pool', () => {
+  it("attuned, only that realm's six families join the pool", () => {
     const s = realmFixtureState(RC, { state: 'ice' });
-    expect(inPlayFamilies(s)).toEqual([...SURFACE_FAMILIES, 'rime']);
+    expect(inPlayFamilies(s)).toEqual([...SURFACE_FAMILIES, ...REALM_FAMILIES.ice]);
     const seen = familiesFrom(s, 300);
-    expect(seen.has('rime')).toBe(true);
-    for (const f of ELEMENTAL_FAMILIES.filter((x) => x !== 'rime'))
+    expect(REALM_FAMILIES.ice.some((f) => seen.has(f))).toBe(true);
+    for (const f of ELEMENTAL_FAMILIES.filter((x) => !REALM_FAMILIES.ice.includes(x)))
       expect(seen.has(f), f).toBe(false);
   });
 });

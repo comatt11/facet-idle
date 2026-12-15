@@ -17,13 +17,21 @@
  * same-family rule, the first-socket Family-sealed pack per family
  * (sockets.rewarded), and the empty-socket Next-up goal (emptySocketGoal).
  */
-import type { Content, Family, FocusSocketUnlock, GemDef, GemId } from '@facet/content';
+import type {
+  Content,
+  Family,
+  FocusElementDef,
+  FocusSocketUnlock,
+  GemDef,
+  GemId,
+} from '@facet/content';
 import {
   FOCUS_RADIANT_MULT,
   FOCUS_RARITY_POINTS,
   FOCUS_SOCKET_COUNT,
   FOCUS_STAR_BONUS,
   FOCUS_SOCKET_UNLOCKS,
+  focusElementFor,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import { gemById } from '../economy';
@@ -68,10 +76,7 @@ export function socketView(s: Readonly<GameState>, content: Content): SocketView
     const id = s.sockets.gems[slot] ?? null;
     const gem = id !== null ? gems.get(id) : undefined;
     const family = gem?.family ?? null;
-    const element =
-      family !== null
-        ? (content.focusElements.find((e) => e.family === family)?.name ?? null)
-        : null;
+    const element = family !== null ? (focusElementFor(content, family)?.name ?? null) : null;
     return {
       slot,
       open,
@@ -119,6 +124,29 @@ export function socketFamilyPoints(
 }
 
 /**
+ * Effective points per element (schema 8: the six families of a realm share its
+ * element, focusElementFor), in content.focusElements order.
+ */
+export function socketElementPoints(
+  s: Readonly<GameState>,
+  content: Content,
+  layer: Family | null = currentLayerFamily(s),
+): Map<FocusElementDef, number> {
+  const pts = socketFamilyPoints(s, content, layer);
+  const by = new Map<FocusElementDef, number>();
+  for (const f in pts) {
+    const el = focusElementFor(content, f as Family);
+    if (el) by.set(el, (by.get(el) ?? 0) + pts[f as Family]!);
+  }
+  const out = new Map<FocusElementDef, number>();
+  for (const el of content.focusElements) {
+    const p = by.get(el);
+    if (p) out.set(el, p);
+  }
+  return out;
+}
+
+/**
  * Mods hook: each family's element at points x perPoint. Damage only.
  * Ember tapMult, Tide offlineMult, Verdant Geode trait weight, Storm critBonus,
  * Umbra bossTimeS, Lumen volleyMult. Empty sockets change nothing.
@@ -129,11 +157,8 @@ export function applySocketMods(
   m: Mods,
   layer: Family | null = currentLayerFamily(s),
 ): void {
-  const pts = socketFamilyPoints(s, content, layer);
   const d = m.damage;
-  for (const el of content.focusElements) {
-    const p = pts[el.family];
-    if (!p) continue;
+  for (const [el, p] of socketElementPoints(s, content, layer)) {
     const v = p * el.effect.perPoint;
     switch (el.effect.kind) {
       case 'tapDamage':

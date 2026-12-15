@@ -121,11 +121,11 @@ const TRACKS: Readonly<Record<TrophyTrack, readonly Tier[]>> = {
     ['realms-12', 'Master of Realms', 12, 'Visit all six realms and earn all six Sigils.'],
   ],
   elementalGems: [
-    ['elemental-20', 'Novice Elementalist', 20, 'Own 20 elemental gems.'],
-    ['elemental-40', 'Elementalist', 40, 'Own 40 elemental gems.'],
-    ['elemental-60', 'Halfway Through', 60, 'Own 60 elemental gems.'],
-    ['elemental-90', 'Deep Collector', 90, 'Own 90 elemental gems.'],
-    ['elemental-120', 'Every Element', 120, 'Own all 120 elemental gems.'],
+    ['elemental-60', 'Novice Elementalist', 60, 'Own 60 elemental gems.'],
+    ['elemental-180', 'Elementalist', 180, 'Own 180 elemental gems.'],
+    ['elemental-360', 'Halfway Through', 360, 'Own 360 elemental gems.'],
+    ['elemental-540', 'Deep Collector', 540, 'Own 540 elemental gems.'],
+    ['elemental-720', 'Every Element', 720, 'Own all 720 elemental gems.'],
   ],
 };
 
