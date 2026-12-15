@@ -453,3 +453,14 @@
 .attune-sheet__fam-name {
   font-weight: 700;
 }
+
+/* The Mine pins .realm-chips bottom left; in the Realms panel they flow with the page. */
+.realm-chips.realm-chips--panel {
+  position: static;
+  contain: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
