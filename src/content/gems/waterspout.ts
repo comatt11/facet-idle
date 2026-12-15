@@ -1,8 +1,179 @@
-import type { GemDef } from '../types';
-import { placeholderFamily } from './placeholder';
+import type { Cut, GemDef, Rarity } from '../types';
 
 /**
- * Waterspout: the Water realm's Storm column. Placeholder (R0) until R2
- * (Water content) writes the 20 gems. Keep the ids from placeholderFamily.
+ * Waterspout: the Water realm's Storm column. Squalls at sea, funnels and lightning over
+ * the swell; slate blue, electric cyan and violet. Spire cuts for the funnel.
+ * Ids keep the R0 slots: `waterspout-<rarity>-<n>`.
  */
-export const WATERSPOUT_GEMS: readonly GemDef[] = placeholderFamily('waterspout');
+const gem = (
+  rarity: Rarity,
+  n: number,
+  name: string,
+  cut: Cut,
+  colors: readonly [string, string],
+  flavor: string,
+): GemDef => ({
+  id: `waterspout-${rarity}-${n}`,
+  name,
+  family: 'waterspout',
+  rarity,
+  cut,
+  colors,
+  flavor,
+});
+
+export const WATERSPOUT_GEMS: readonly GemDef[] = [
+  gem(
+    'common',
+    1,
+    'Spindrift Quartz',
+    'round',
+    ['#b8e8ff', '#4a6f9a'],
+    'Torn off a wave by the wind.',
+  ),
+  gem(
+    'common',
+    2,
+    'Whitecap Agate',
+    'oval',
+    ['#e0f4ff', '#5a7fa0'],
+    "The sea's warning, set in stone.",
+  ),
+  gem(
+    'common',
+    3,
+    'Swell Iolite',
+    'cushion',
+    ['#6a8cf0', '#233a80'],
+    'Rises and falls in an open hand.',
+  ),
+  gem(
+    'common',
+    4,
+    'Seaspray Chalcedony',
+    'trillion',
+    ['#9adcf0', '#2f6a8a'],
+    "Wet with spray from a sea that isn't there.",
+  ),
+  gem(
+    'common',
+    5,
+    'Breaker Jasper',
+    'emerald',
+    ['#7aa8d8', '#2a4870'],
+    'Smashed on the rocks and came back whole.',
+  ),
+  gem('common', 6, 'Funnel Calcite', 'spire', ['#a8c8e8', '#3a5070'], 'Twisted thin at one end.'),
+  gem(
+    'uncommon',
+    1,
+    'Stormwater Topaz',
+    'pear',
+    ['#5ab8ff', '#1a3a7a'],
+    'Rain and sea, mixed in the dark.',
+  ),
+  gem(
+    'uncommon',
+    2,
+    'Spiral Beryl',
+    'spire',
+    ['#70e0ff', '#2050a0'],
+    'It turns, slowly, when no one is looking.',
+  ),
+  gem(
+    'uncommon',
+    3,
+    'Downpour Sapphire',
+    'droplet',
+    ['#4a80ff', '#10307a'],
+    'Heavy as the cloud it fell from.',
+  ),
+  gem(
+    'uncommon',
+    4,
+    'Crosswind Fluorite',
+    'marquise',
+    ['#a0a0ff', '#3a3a90'],
+    'Banded by winds from two directions.',
+  ),
+  gem(
+    'uncommon',
+    5,
+    'Riptide Spinel',
+    'heart',
+    ['#3ab0d0', '#6a2aa0'],
+    'Pulls toward the deep end.',
+  ),
+  gem(
+    'rare',
+    1,
+    'Thundersea Tanzanite',
+    'trillion',
+    ['#7a6aff', '#18307a'],
+    'Flashes from inside, then rumbles.',
+  ),
+  gem(
+    'rare',
+    2,
+    'Twister Opal',
+    'spire',
+    ['#c0e0ff', '#4a5ab0'],
+    'The pattern inside never stops spinning.',
+  ),
+  gem(
+    'rare',
+    3,
+    'Hurricane Zircon',
+    'round',
+    ['#60c8ff', '#2a2a8a'],
+    'Calm in the middle, nowhere else.',
+  ),
+  gem(
+    'rare',
+    4,
+    'Charged Aquamarine',
+    'droplet',
+    ['#6af8ff', '#3a40c0'],
+    'Makes the hair on your arm stand up.',
+  ),
+  gem(
+    'epic',
+    1,
+    'Stormfront Opal',
+    'cushion',
+    ['#9ad0ff', '#3020a0'],
+    'A wall of weather the width of a sea.',
+  ),
+  gem(
+    'epic',
+    2,
+    'Skyward Sapphire',
+    'spire',
+    ['#4ab8ff', '#5a2ad0'],
+    'The sea, lifted into the sky.',
+  ),
+  gem(
+    'epic',
+    3,
+    'Typhoon Diamond',
+    'oval',
+    ['#e0f0ff', '#3a5ad0'],
+    'Clear, cold and turning fast.',
+  ),
+  gem(
+    'legendary',
+    1,
+    'Stormglass Heart',
+    'heart',
+    ['#8adcff', '#4020b0'],
+    'It clouds over a day before every storm.',
+  ),
+  gem(
+    'mythic',
+    1,
+    'The Rising Sea',
+    'spire',
+    ['#e8f6ff', '#3a6aff'],
+    'It climbed out of the water and kept climbing.',
+  ),
+];

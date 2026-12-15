@@ -1,8 +1,150 @@
-import type { GemDef } from '../types';
-import { placeholderFamily } from './placeholder';
+import type { Cut, GemDef, Rarity } from '../types';
 
 /**
- * Fathom: the Water realm's Umbra column. Placeholder (R0) until R2
- * (Water content) writes the 20 gems. Keep the ids from placeholderFamily.
+ * Fathom: the Water realm's Umbra column. The deep sea below the light; ink navy and
+ * black with bioluminescent glints of teal and green. Droplet cuts for the glow.
+ * Ids keep the R0 slots: `fathom-<rarity>-<n>`.
  */
-export const FATHOM_GEMS: readonly GemDef[] = placeholderFamily('fathom');
+const gem = (
+  rarity: Rarity,
+  n: number,
+  name: string,
+  cut: Cut,
+  colors: readonly [string, string],
+  flavor: string,
+): GemDef => ({ id: `fathom-${rarity}-${n}`, name, family: 'fathom', rarity, cut, colors, flavor });
+
+export const FATHOM_GEMS: readonly GemDef[] = [
+  gem(
+    'common',
+    1,
+    'Trench Obsidian',
+    'round',
+    ['#2a3a6a', '#0a0f20'],
+    'From further down than light goes.',
+  ),
+  gem('common', 2, 'Silt Agate', 'oval', ['#4a5a7a', '#151a2a'], 'Settled for a thousand years.'),
+  gem('common', 3, 'Benthic Spinel', 'cushion', ['#2a4a8a', '#0a1430'], 'Heavy for its size.'),
+  gem(
+    'common',
+    4,
+    'Gloom Quartz',
+    'trillion',
+    ['#3a4a7a', '#10142a'],
+    'Dark until a fish swims past.',
+  ),
+  gem(
+    'common',
+    5,
+    'Sounding Jasper',
+    'emerald',
+    ['#3a5070', '#121a26'],
+    'Measured by a rope that never found the bottom.',
+  ),
+  gem(
+    'common',
+    6,
+    'Glowfin Opal',
+    'droplet',
+    ['#40e0c0', '#0a1a3a'],
+    'One small light in a lot of dark.',
+  ),
+  gem(
+    'uncommon',
+    1,
+    'Anglerlight Zircon',
+    'pear',
+    ['#b0ff70', '#0a1a30'],
+    'Follow it and something follows you.',
+  ),
+  gem(
+    'uncommon',
+    2,
+    'Hadal Sapphire',
+    'round',
+    ['#1a3aa0', '#050a2a'],
+    'Cold, quiet and very deep.',
+  ),
+  gem(
+    'uncommon',
+    3,
+    'Brinepool Iolite',
+    'marquise',
+    ['#4a5ac0', '#10144a'],
+    'A lake at the bottom of the sea.',
+  ),
+  gem(
+    'uncommon',
+    4,
+    'Whalefall Agate',
+    'spire',
+    ['#8a8aa0', '#1a1a30'],
+    'Something huge came to rest here.',
+  ),
+  gem('uncommon', 5, 'Sunken Garnet', 'heart', ['#a02a4a', '#1a0a20'], 'Went down with the ship.'),
+  gem(
+    'rare',
+    1,
+    'Blackwater Tourmaline',
+    'trillion',
+    ['#1a4a6a', '#04101a'],
+    'Swallows the lamp you shine on it.',
+  ),
+  gem(
+    'rare',
+    2,
+    'Nightdeep Spinel',
+    'cushion',
+    ['#3a2a9a', '#08061e'],
+    'No sun has ever reached it.',
+  ),
+  gem('rare', 3, 'Biolume Aquamarine', 'droplet', ['#4affe0', '#062a4a'], 'Its glow is its own.'),
+  gem(
+    'rare',
+    4,
+    'Pressure Diamond',
+    'oval',
+    ['#6a7ab0', '#141a40'],
+    'The weight of the sea made it.',
+  ),
+  gem(
+    'epic',
+    1,
+    'Kraken Opal',
+    'round',
+    ['#6a3ad0', '#04102a'],
+    'Too many arms in the pattern to count.',
+  ),
+  gem(
+    'epic',
+    2,
+    'Lightless Tanzanite',
+    'spire',
+    ['#3a3ab0', '#02041a'],
+    'Dark, darker, then something blue.',
+  ),
+  gem(
+    'epic',
+    3,
+    'Seafloor Obsidian',
+    'emerald',
+    ['#2a6a8a', '#020a14'],
+    'The floor beneath the floor.',
+  ),
+  gem(
+    'legendary',
+    1,
+    'Heart of the Trench',
+    'heart',
+    ['#3a50e0', '#02061a'],
+    'It beats slower than anything alive.',
+  ),
+  gem(
+    'mythic',
+    1,
+    'The Drowned Moon',
+    'droplet',
+    ['#8ae0ff', '#020820'],
+    'It sank long ago and never stopped shining.',
+  ),
+];

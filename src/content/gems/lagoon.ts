@@ -1,8 +1,171 @@
-import type { GemDef } from '../types';
-import { placeholderFamily } from './placeholder';
+import type { Cut, GemDef, Rarity } from '../types';
 
 /**
- * Lagoon: the Water realm's Verdant column. Placeholder (R0) until R2
- * (Water content) writes the 20 gems. Keep the ids from placeholderFamily.
+ * Lagoon: the Water realm's Verdant column. Warm shallows, reefs and seagrass;
+ * turquoise and green with coral pink. Droplet and heart cuts.
+ * Ids keep the R0 slots: `lagoon-<rarity>-<n>`.
  */
-export const LAGOON_GEMS: readonly GemDef[] = placeholderFamily('lagoon');
+const gem = (
+  rarity: Rarity,
+  n: number,
+  name: string,
+  cut: Cut,
+  colors: readonly [string, string],
+  flavor: string,
+): GemDef => ({ id: `lagoon-${rarity}-${n}`, name, family: 'lagoon', rarity, cut, colors, flavor });
+
+export const LAGOON_GEMS: readonly GemDef[] = [
+  gem(
+    'common',
+    1,
+    'Shallows Prase',
+    'round',
+    ['#6fe8c0', '#1f7f6a'],
+    'Green as water over white sand.',
+  ),
+  gem(
+    'common',
+    2,
+    'Seagrass Jade',
+    'oval',
+    ['#5ed08a', '#1e6a40'],
+    'Combed flat by the tide twice a day.',
+  ),
+  gem('common', 3, 'Coral Carnelian', 'cushion', ['#ff8a7a', '#9a3a3a'], 'Grown, not formed.'),
+  gem(
+    'common',
+    4,
+    'Sandbar Citrine',
+    'emerald',
+    ['#f6e08a', '#a08030'],
+    'Warm from the sun through a foot of water.',
+  ),
+  gem(
+    'common',
+    5,
+    'Mangrove Agate',
+    'trillion',
+    ['#8ac070', '#3d5a2a'],
+    'Roots grew around it, then let go.',
+  ),
+  gem(
+    'common',
+    6,
+    'Atoll Turquoise',
+    'droplet',
+    ['#48e0d0', '#0f7a80'],
+    'Ring-shaped, like the island that held it.',
+  ),
+  gem(
+    'uncommon',
+    1,
+    'Anemone Tourmaline',
+    'pear',
+    ['#ff7ac8', '#2a9a80'],
+    'Pink tips, green heart, slow to close.',
+  ),
+  gem(
+    'uncommon',
+    2,
+    'Reefbloom Peridot',
+    'round',
+    ['#b0f060', '#2f8a50'],
+    'Small things live in its cracks.',
+  ),
+  gem(
+    'uncommon',
+    3,
+    'Turtleback Jasper',
+    'marquise',
+    ['#a0c878', '#4a5a2a'],
+    'Patterned like an old shell.',
+  ),
+  gem(
+    'uncommon',
+    4,
+    'Cove Emerald',
+    'heart',
+    ['#2fe0a0', '#0f6a5a'],
+    'Sheltered from every wind but one.',
+  ),
+  gem(
+    'uncommon',
+    5,
+    'Sponge Opal',
+    'droplet',
+    ['#f0e080', '#3aa090'],
+    'Soaks up light and gives it back slowly.',
+  ),
+  gem(
+    'rare',
+    1,
+    'Parrotfish Sapphire',
+    'trillion',
+    ['#3ff0b0', '#3060d0'],
+    'Bright enough to scare off a shark.',
+  ),
+  gem(
+    'rare',
+    2,
+    'Kelpwood Emerald',
+    'spire',
+    ['#3fd070', '#0f4a2a'],
+    'Grew taller than the cavern was.',
+  ),
+  gem(
+    'rare',
+    3,
+    'Eelgrass Tsavorite',
+    'emerald',
+    ['#4af07a', '#127a4a'],
+    'Sways as if it is still underwater.',
+  ),
+  gem(
+    'rare',
+    4,
+    'Clamshell Moonstone',
+    'oval',
+    ['#e6f6f0', '#6fb0a0'],
+    'Opened once by the sea and never closed.',
+  ),
+  gem(
+    'epic',
+    1,
+    'Great Reef Opal',
+    'cushion',
+    ['#ff9ab0', '#18b0a0'],
+    'Ten thousand small lives in one stone.',
+  ),
+  gem(
+    'epic',
+    2,
+    'Seagarden Emerald',
+    'droplet',
+    ['#50ffb0', '#0a6a6a'],
+    'Everything in it is growing.',
+  ),
+  gem(
+    'epic',
+    3,
+    'Islet Tourmaline',
+    'heart',
+    ['#6af0d8', '#ff6f8a'],
+    'A whole island in the palm of a hand.',
+  ),
+  gem(
+    'legendary',
+    1,
+    'Heart of the Reef',
+    'heart',
+    ['#3ff0c0', '#ff7a90'],
+    'The reef grows toward it.',
+  ),
+  gem(
+    'mythic',
+    1,
+    'The Drowned Meadow',
+    'droplet',
+    ['#c8ffe8', '#18c89a'],
+    'It blooms under forty feet of water.',
+  ),
+];
