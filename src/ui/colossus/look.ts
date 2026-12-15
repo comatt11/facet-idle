@@ -4,7 +4,7 @@
  */
 import type { Content, Cut, Family } from '@facet/content';
 import { RARITIES, withRealmFamilies } from '@facet/content';
-import { formatDuration } from '@facet/engine';
+import { formatDuration, formatNumber } from '@facet/engine';
 
 /** Matches the collection's --family-* tokens. */
 export const FAMILY_COLOR: Record<Family, string> = {
@@ -71,6 +71,8 @@ export function formatLong(seconds: number): string {
   if (!Number.isFinite(seconds)) return '∞';
   const s = Math.max(0, Math.floor(seconds));
   const d = Math.floor(s / 86400);
+  // Late game the ETA can be millions of days: years read better ("~97,634y").
+  if (d >= 365) return `${formatNumber(Math.floor(d / 365))}y`;
   if (d > 0) return `${d}d ${Math.floor((s % 86400) / 3600)}h`;
   return formatDuration(s);
 }
