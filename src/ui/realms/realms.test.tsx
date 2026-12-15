@@ -194,8 +194,8 @@ describe('scope: elemental catalogue before and after meeting a realm', () => {
     const fire = realmFixtureState(content, { state: 'fire', sigils: ['metal'] });
     const met = realmsMet(fire, content.gems);
     expect(met.sort()).toEqual(['fire', 'metal']);
-    expect(content.gems.filter((g) => gemInScope(g, met)).length).toBe(surface + 40);
-    // 3 sets per met realm, plus Concord and Atlas.
-    expect(content.sets.filter((s) => setInScope(s, met)).length).toBe(20 + 6 + 2);
+    // Schema 8: 120 gems and 20 sets per met realm, plus Concord and Atlas.
+    expect(content.gems.filter((g) => gemInScope(g, met)).length).toBe(surface + 240);
+    expect(content.sets.filter((s) => setInScope(s, met)).length).toBe(20 + 40 + 2);
   });
 });

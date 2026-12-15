@@ -4,7 +4,7 @@
  */
 import type { AchievementId, Content, TrophyTrack } from '@facet/content';
 import { MAX_STARS, isElementalFamily } from '@facet/content';
-import { completedSets } from './economy';
+import { completedSets, gemById } from './economy';
 import type { GameState } from './types';
 
 export interface AchievementProgress {
@@ -40,8 +40,13 @@ export const TRACK_COUNTERS: Readonly<Record<TrophyTrack, Counter>> = {
   dustEarned: (s) => s.stats.totalDustEarned,
   // Elemental Realms: realms visited plus Sigils earned (E1 sets goals against it).
   realms: (s) => s.realm.visited.length + s.realm.sigils.length,
-  elementalGems: (s, c) =>
-    c.gems.reduce((n, g) => n + (isElementalFamily(g.family) && g.id in s.collection ? 1 : 0), 0),
+  // Walks the collection, not the 853-gem catalogue (runs on every full trophy check).
+  elementalGems: (s, c) => {
+    const gems = gemById(c);
+    let n = 0;
+    for (const id in s.collection) if (isElementalFamily(gems.get(id)?.family)) n++;
+    return n;
+  },
 };
 
 /**

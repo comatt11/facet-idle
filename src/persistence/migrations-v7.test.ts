@@ -13,8 +13,8 @@ describe('migration 6 -> 7 (hardpoint redesign)', () => {
     const r = deserialize(JSON.stringify(v4));
     if (!r.ok) throw new Error('load failed');
     const s = r.state;
-    expect(SCHEMA_VERSION).toBe(7);
-    expect(s.schemaVersion).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
+    expect(s.schemaVersion).toBe(8);
     expect(validateState(s)).toEqual([]);
     // mortar, resonator, gatling, lancer, prism-lance, gatling
     expect(s.emplacements.loadout).toEqual([

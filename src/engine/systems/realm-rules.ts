@@ -24,6 +24,7 @@
 import {
   LODE_TUNING,
   PAIRED_MASTERY_DAMAGE,
+  REALM_FAMILY,
   REALM_RULES,
   type Content,
   type FocusEffect,
@@ -161,7 +162,8 @@ export function applyRuleMods(s: Readonly<GameState>, content: Content, m: Mods)
     if (paired > 0)
       d.mastery = {
         ...d.mastery,
-        [def.family]: (d.mastery[def.family] ?? 0) + (PAIRED_MASTERY_DAMAGE / md) * paired,
+        [REALM_FAMILY[def.id]]:
+          (d.mastery[REALM_FAMILY[def.id]] ?? 0) + (PAIRED_MASTERY_DAMAGE / md) * paired,
       };
   }
 }

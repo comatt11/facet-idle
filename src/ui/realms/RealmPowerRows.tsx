@@ -5,7 +5,7 @@
  * into the total. Nothing renders on the surface without Sigils.
  */
 import type { Content } from '@facet/content';
-import { PAIRED_MASTERY_DAMAGE, SIGIL_STRENGTH } from '@facet/content';
+import { PAIRED_MASTERY_DAMAGE, REALM_FAMILY, SIGIL_STRENGTH } from '@facet/content';
 import type { GameState } from '@facet/engine';
 import { familyMasteryOf } from '@facet/engine';
 import type { NavTarget } from '../screens';
@@ -35,7 +35,7 @@ export function realmPowerRows(s: GameState, content: Content): RealmPowerRow[] 
     rows.push({
       id: 'pairedMastery',
       label: 'Paired mastery',
-      detail: `${cap(def.pairedFamily)} mastery in ${familyName(def.family)} layers`,
+      detail: `${cap(def.pairedFamily)} mastery in ${familyName(REALM_FAMILY[def.id])} layers`,
       value: `+${Math.round(m * PAIRED_MASTERY_DAMAGE * 100)}%`,
     });
   }

@@ -10,7 +10,16 @@ export { RELIC_EFFECTS, RELIC_GEMS } from './relics';
 export { PACKS, ROYAL_KEY_DROP_CHANCE, REROLL_KEY_COST, MUSEUM_MYTHIC_PITY_PACKS } from './packs';
 export { UPGRADES, UPGRADE_COST_GROWTH } from './upgrades';
 export { PRISM_PERKS, OFFLINE_BASE_CAP_HOURS, OFFLINE_BASE_RATE } from './perks';
-export { SETS, SET_EFFECT_IDS, FAMILY_COMPLETE_KEYS } from './sets';
+export {
+  SETS,
+  SET_EFFECT_IDS,
+  FAMILY_COMPLETE_KEYS,
+  ELEMENTAL_COMPLETE_EFFECT,
+  realmSets,
+  sigilEffectId,
+  spectrumEffectId,
+} from './sets';
+export { placeholderFamily, placeholderGemId } from './gems/placeholder';
 export { ACHIEVEMENTS, TROPHY_TIER_SHARDS, TROPHY_TRACK_NAMES } from './achievements';
 export { BOSS_DROPS, BOSS_FIRST_CLEAR, LODE_TUNING, LODE_TRAITS_DEF } from './lodes';
 export type { BossPackDef } from './lodes';

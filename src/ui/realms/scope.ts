@@ -1,11 +1,12 @@
 /**
  * What the player can see of the elemental catalogue. Before an Attune the
- * screens count the surface only (133 gems, 20 sets); each realm joins once the
+ * screens count the surface only (133 gems, 20 sets); each realm (120 gems, 20
+ * sets since schema 8) joins once the
  * player has attuned there or owns one of its gems. Concord and Atlas join with
  * the first realm; the Realms and Elemental gems trophy tracks with the unlock.
  */
 import type { GemDef, RealmId, SetBonusDef, TrophyTrack } from '@facet/content';
-import { REALM_FAMILY, isSurfaceFamily, realmOfFamily } from '@facet/content';
+import { isSurfaceFamily, realmOfFamily } from '@facet/content';
 import type { GameState } from '@facet/engine';
 import { isSurfaceSet } from '@facet/engine';
 
@@ -30,8 +31,11 @@ export function gemInScope(g: GemDef, met: readonly RealmId[]): boolean {
 export function setInScope(set: SetBonusDef, met: readonly RealmId[]): boolean {
   if (isSurfaceSet(set)) return true;
   const c = set.condition;
-  if (c.kind === 'family' || c.kind === 'familyRarity')
-    return met.some((r) => REALM_FAMILY[r] === c.family);
+  if (c.kind === 'family' || c.kind === 'familyRarity') {
+    const r = realmOfFamily(c.family);
+    return r !== null && met.includes(r);
+  }
+  if (c.kind === 'realmSpectrum' || c.kind === 'realmTreasury') return met.includes(c.realm);
   return met.length > 0;
 }
 

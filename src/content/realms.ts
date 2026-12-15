@@ -1,15 +1,16 @@
 /**
- * Elemental Realms (E0 at plan numbers). Six realms, one elemental family and
- * one Mine rule each. Owned by E1 (content): flavour and wording may change;
- * ids, families, pairs and rules are the contract (REALM_FAMILY, REALM_RULES).
+ * Elemental Realms. Six realms, six elemental families (schema 8) and one Mine
+ * rule each. Flavour and wording may change; ids, families, pairs and rules are
+ * the contract (REALM_FAMILIES, REALM_RULES).
  */
 import type { EssencePerkDef, RealmDef } from './types';
+import { REALM_FAMILIES } from './types';
 
 export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'fire',
     name: 'Fire',
-    family: 'blaze',
+    families: REALM_FAMILIES.fire,
     pairedFamily: 'ember',
     rule: 'burn',
     ruleName: 'Burn',
@@ -20,7 +21,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'water',
     name: 'Water',
-    family: 'torrent',
+    families: REALM_FAMILIES.water,
     pairedFamily: 'tide',
     rule: 'flow',
     ruleName: 'Flow',
@@ -30,7 +31,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'ice',
     name: 'Ice',
-    family: 'rime',
+    families: REALM_FAMILIES.ice,
     pairedFamily: 'lumen',
     rule: 'freeze',
     ruleName: 'Freeze',
@@ -41,7 +42,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'nature',
     name: 'Nature',
-    family: 'bloom',
+    families: REALM_FAMILIES.nature,
     pairedFamily: 'verdant',
     rule: 'growth',
     ruleName: 'Growth',
@@ -52,7 +53,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'sand',
     name: 'Sand',
-    family: 'mirage',
+    families: REALM_FAMILIES.sand,
     pairedFamily: 'umbra',
     rule: 'erosion',
     ruleName: 'Erosion',
@@ -63,7 +64,7 @@ export const REALMS_DEF: readonly RealmDef[] = [
   {
     id: 'metal',
     name: 'Metal',
-    family: 'alloy',
+    families: REALM_FAMILIES.metal,
     pairedFamily: 'storm',
     rule: 'temper',
     ruleName: 'Temper',

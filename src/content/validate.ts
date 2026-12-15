@@ -4,7 +4,7 @@ import {
   FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
   RARITIES,
-  REALM_FAMILY,
+  REALM_FAMILIES,
   REALMS,
   isElementalFamily,
 } from './types';
@@ -141,14 +141,16 @@ export function validateContent(content: Content): ValidationIssue[] {
     if (!(e.marks.perMark >= 0))
       issues.push({ path: `emplacements.${e.id}.marks`, message: 'perMark must be >= 0' });
   }
-  // Turret expansion: one socket element per family at most.
+  // Turret expansion: one socket element per surface family and (schema 8) per realm at most.
   dup(
     'focusElements',
-    content.focusElements.map((f) => f.family),
+    content.focusElements.map((f) => f.realm ?? f.family),
   );
   for (const f of content.focusElements) {
     if (!(FAMILIES as readonly string[]).includes(f.family))
       issues.push({ path: `focusElements.${f.family}`, message: 'unknown family' });
+    if (isElementalFamily(f.family) && f.realm === undefined)
+      issues.push({ path: `focusElements.${f.family}`, message: 'elemental row needs its realm' });
     if (!(f.effect.perPoint >= 0))
       issues.push({ path: `focusElements.${f.family}`, message: 'perPoint must be >= 0' });
   }
@@ -160,8 +162,24 @@ export function validateContent(content: Content): ValidationIssue[] {
   for (const r of content.realms) {
     if (!(REALMS as readonly string[]).includes(r.id))
       issues.push({ path: `realms.${r.id}`, message: 'unknown realm' });
-    else if (REALM_FAMILY[r.id] !== r.family)
-      issues.push({ path: `realms.${r.id}`, message: `family must be ${REALM_FAMILY[r.id]}` });
+    else if (r.families.join(',') !== REALM_FAMILIES[r.id].join(','))
+      issues.push({
+        path: `realms.${r.id}`,
+        message: `families must be ${REALM_FAMILIES[r.id].join(',')}`,
+      });
+  }
+  // Schema 8: Spectrum and Treasury name a known realm; at most one Treasury per realm (its Sigil).
+  const treasuries = new Set<string>();
+  for (const set of content.sets) {
+    const c = set.condition;
+    if (c.kind !== 'realmSpectrum' && c.kind !== 'realmTreasury') continue;
+    if (!(REALMS as readonly string[]).includes(c.realm))
+      issues.push({ path: `sets.${set.id}`, message: 'unknown realm' });
+    if (c.kind === 'realmTreasury') {
+      if (treasuries.has(c.realm))
+        issues.push({ path: `sets.${set.id}`, message: `second Treasury for ${c.realm}` });
+      treasuries.add(c.realm);
+    }
   }
   dup(
     'essencePerks',

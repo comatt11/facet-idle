@@ -31,9 +31,10 @@ import type {
  * 5: Elemental Realms (realm, run.rules, 'elemental' pack tier, Auto-Refine settings, 3 Stats counters).
  * 6: Realm integration (realm.bossWins, cycleScoreBase rebase).
  * 7: Hardpoint redesign (new type ids, depth-opened slots, ults; battery fields replaced).
+ * 8: Realms of 120 gems (six families per realm, Spectrum/Treasury sets, 1x elemental weights; cycleScoreBase rescaled).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -793,14 +794,19 @@ export interface ArmoryView {
 /** One realm gate on the Realms screen. */
 export interface RealmGateView {
   id: RealmId;
+  /** @deprecated The first-build family (REALM_FAMILY). Use `families`. R9 removes this. */
   family: ElementalFamily;
+  /** Schema 8: the realm's six families (REALM_FAMILIES, column order). */
+  families: readonly ElementalFamily[];
   rule: RealmRuleId;
   /** Attuned there now. */
   current: boolean;
   visited: boolean;
-  /** Its Sigil is earned (Complete set made). */
+  /** Its Sigil is earned (schema 8: Treasury set made; Sigils earned before stay). */
   sigil: boolean;
-  /** Unique gems of its family owned, of the family's total in content. */
+  /** Schema 8: its Spectrum set is complete now. */
+  spectrum: boolean;
+  /** Unique gems of its six families owned, of their total in content (120 once R1-R6 land). */
   owned: number;
   total: number;
 }

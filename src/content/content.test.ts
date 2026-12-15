@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GemDef, PackTier, PackTierDef } from './index';
+import type { ElementalFamily, GemDef, PackTier, PackTierDef } from './index';
 import {
   CONTENT,
   ELEMENTAL_FAMILIES,
@@ -13,7 +13,16 @@ import {
   RARITIES,
   SET_EFFECT_IDS,
   TREES,
+  FAMILY_NAMES,
+  GEMS_PER_REALM,
+  REALMS,
+  REALM_FAMILIES,
+  REALM_FAMILY,
+  SETS_PER_REALM,
   checkCatalog,
+  focusElementFor,
+  pairedSurfaceFamily,
+  realmOfFamily,
   validateContent,
 } from './index';
 
@@ -26,11 +35,46 @@ describe('content schema', () => {
     expect(checkCatalog(CONTENT)).toEqual([]);
   });
 
-  it('has 253 entries: 120 surface gems, 13 relics, 120 elemental gems', () => {
-    expect(CONTENT.gems).toHaveLength(253);
+  it('has 853 entries: 120 surface gems, 13 relics, 720 elemental gems (schema 8)', () => {
+    expect(CONTENT.gems).toHaveLength(853);
     expect(CONTENT.gems.filter((g) => g.family === null)).toHaveLength(13);
     expect(CONTENT.gems.filter((g) => isSurfaceFamily(g.family))).toHaveLength(120);
-    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(120);
+    expect(CONTENT.gems.filter((g) => isElementalFamily(g.family))).toHaveLength(720);
+  });
+
+  it('every realm has six families of 20 in its columns, 120 gems', () => {
+    expect(ELEMENTAL_FAMILIES).toEqual(REALMS.flatMap((r) => REALM_FAMILIES[r]));
+    for (const r of REALMS) {
+      expect(REALM_FAMILIES[r]).toHaveLength(6);
+      expect(REALM_FAMILIES[r]).toContain(REALM_FAMILY[r]);
+      const fams: readonly (string | null)[] = REALM_FAMILIES[r];
+      expect(CONTENT.gems.filter((g) => fams.includes(g.family))).toHaveLength(GEMS_PER_REALM);
+      for (const f of REALM_FAMILIES[r]) expect(realmOfFamily(f)).toBe(r);
+      expect(REALM_FAMILIES[r].map(pairedSurfaceFamily)).toEqual([...SURFACE_FAMILIES]);
+    }
+    // The first-build pairs hold.
+    for (const def of CONTENT.realms)
+      expect(pairedSurfaceFamily(REALM_FAMILY[def.id])).toBe(def.pairedFamily);
+  });
+
+  it('placeholder gems keep their final slot ids; real gems are never flagged', () => {
+    for (const g of CONTENT.gems.filter((x) => x.placeholder)) {
+      const f = g.family as ElementalFamily;
+      expect(g.id).toMatch(new RegExp(`^${f}-${g.rarity}-[1-6]$`));
+      expect(Object.values(REALM_FAMILY)).not.toContain(f);
+    }
+    expect(CONTENT.gems.filter((g) => g.placeholder)).toHaveLength(600);
+  });
+
+  it('every family name is unique and a family socket element resolves per realm', () => {
+    expect(new Set(Object.values(FAMILY_NAMES)).size).toBe(FAMILIES.length);
+    for (const r of REALMS) {
+      const names = REALM_FAMILIES[r].map((f) => focusElementFor(CONTENT, f)?.name);
+      expect(new Set(names).size).toBe(1);
+      expect(names[0]).toBeTruthy();
+    }
+    expect(focusElementFor(CONTENT, 'ember')?.name).toBe('Scorch');
+    expect(focusElementFor(CONTENT, null)).toBeUndefined();
   });
 
   it('elemental gems come after every surface gem and relic', () => {
@@ -173,8 +217,16 @@ describe('upgrades and perks', () => {
 });
 
 describe('sets', () => {
-  it('has 3 sets per family plus Rainbow, Museum, Concord and Atlas', () => {
-    expect(CONTENT.sets).toHaveLength(FAMILIES.length * 3 + 4);
+  it('has 3 sets per family plus Rainbow, Museum, a Spectrum and Treasury per realm, Concord and Atlas', () => {
+    expect(CONTENT.sets).toHaveLength(FAMILIES.length * 3 + 4 + REALMS.length * 2);
+    expect(CONTENT.sets).toHaveLength(20 + REALMS.length * SETS_PER_REALM + 2);
+    for (const r of REALMS) {
+      expect(CONTENT.sets.find((s) => s.id === `${r}-spectrum`)?.condition).toEqual({
+        kind: 'realmSpectrum',
+        realm: r,
+      });
+      expect(CONTENT.sets.find((s) => s.id === `${r}-treasury`)?.effect).toBe(`${r}-sigil`);
+    }
     for (const id of ['rainbow', 'museum', 'concord', 'atlas'])
       expect(CONTENT.sets.some((s) => s.id === id)).toBe(true);
     for (const family of FAMILIES) {

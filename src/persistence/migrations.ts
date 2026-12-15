@@ -307,6 +307,26 @@ export const migrateV6toV7 = (raw: Raw): Raw => {
   return out;
 };
 
+/** ELEMENTAL_WEIGHT_MULT before schema 8. */
+const V7_ELEMENTAL_WEIGHT_MULT = 5;
+
+/**
+ * 7 -> 8 (R0, 120 gems per realm). Each realm now has six families; set ids,
+ * gem ids and the first-build families keep their ids, so the collection and
+ * every earned Sigil (realm.sigils, realm.sigilsPaid) carry over untouched.
+ * Elemental weights drop from 5x to 1x, so the attuned realm's cycle score base
+ * is rescaled into the new units (cycle score progress is kept).
+ */
+export const migrateV7toV8 = (raw: Raw): Raw => {
+  const out: Raw = { ...raw };
+  if (isObj(raw.realm) && typeof raw.realm.cycleScoreBase === 'number')
+    out.realm = {
+      ...raw.realm,
+      cycleScoreBase: raw.realm.cycleScoreBase / V7_ELEMENTAL_WEIGHT_MULT,
+    };
+  return out;
+};
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
@@ -315,6 +335,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 4, to: 5, migrate: migrateV4toV5 },
   { from: 5, to: 6, migrate: migrateV5toV6 },
   { from: 6, to: 7, migrate: migrateV6toV7 },
+  { from: 7, to: 8, migrate: migrateV7toV8 },
 ];
 
 export type MigrateResult =

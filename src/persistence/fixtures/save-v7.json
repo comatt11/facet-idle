@@ -1,0 +1,1279 @@
+{
+  "schemaVersion": 7,
+  "createdAt": 1765000000000,
+  "lastSeen": 1765000000000,
+  "incomeAtSave": 0,
+  "rng": { "s": [2112924011, 1934174286, 2948376008, 4238999567], "counter": 2 },
+  "currencies": { "dust": 711744349743234200000, "shards": 4704, "prisms": 3, "keys": 3 },
+  "packQueue": [
+    { "tier": "brilliant", "seal": "heavy", "family": null, "source": "bought" },
+    { "tier": "polished", "seal": "gilded", "family": null, "source": "bought" },
+    { "tier": "brilliant", "seal": "family", "family": "tide", "source": "bought" },
+    { "tier": "polished", "seal": "twin", "family": null, "source": "bought" },
+    { "tier": "brilliant", "seal": "prismatic", "family": null, "source": "bought" },
+    { "tier": "polished", "seal": null, "family": null, "source": "boss" },
+    { "tier": "rough", "seal": "twin", "family": null, "source": "glint" },
+    { "tier": "polished", "seal": null, "family": null, "source": "haul" },
+    { "tier": "brilliant", "seal": null, "family": null, "source": "commission" },
+    { "tier": "rough", "seal": null, "family": null, "source": "bought" },
+    { "tier": "rough", "seal": null, "family": null, "source": "bought" },
+    { "tier": "relic", "seal": "family", "family": "umbra", "source": "colossus" },
+    { "tier": "royal", "seal": "twin", "family": null, "source": "boss" },
+    { "tier": "polished", "seal": null, "family": null, "source": "geode" }
+  ],
+  "collection": {
+    "ember-chip": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-garnet-grain": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000060000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-cinder-quartz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000120000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-rust-jasper": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000180000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-brick-carnelian": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000240000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-coal-spinel": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000300000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-hearth-garnet": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000360000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-fire-agate": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000420000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-sunstone-sliver": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000480000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-copper-zircon": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000540000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-ash-ruby": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000600000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-forge-ruby": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000660000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-blood-garnet": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000720000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-dawn-fire-opal": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000780000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-magma-spinel": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000840000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-pyre-ruby": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000900000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-phoenix-opal": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000960000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-kiln-heart": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765001020000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-dragons-ember": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765001080000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-red-sun": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765001140000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-sea-glass": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765001200000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-lapis-pebble": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765001260000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-brine-quartz": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765001320000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-foam-topaz": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765001380000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-kelp-agate": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765001440000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-shoal-chalcedony": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765001500000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-tidepool-aquamarine": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765001560000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-harbor-sapphire": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765001620000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-gull-zircon": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765001680000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-current-iolite": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765001740000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-reef-turquoise": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765001800000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-deepwater-sapphire": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765001860000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-royal-lapis": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765001920000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-glacier-aquamarine": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765001980000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-abyss-spinel": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765002040000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-krakens-eye": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765002100000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-maelstrom-sapphire": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765002160000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-tidal-heart": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765002220000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-leviathan-tear": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765002280000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-still-deep": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765002340000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-moss-pebble": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765002400000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-fern-quartz": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765002460000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-olive-jasper": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765002520000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-sprout-prase": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765002580000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-lichen-agate": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765002640000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-clover-chrysoprase": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765002700000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-meadow-peridot": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765002760000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-river-jade": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765002820000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-vine-tourmaline": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765002880000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-bramble-prehnite": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765002940000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-orchard-beryl": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765003000000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-canopy-emerald": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765003060000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-imperial-jade": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765003120000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-serpent-peridot": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765003180000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-thornwood-tsavorite": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765003240000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-heartwood-emerald": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765003300000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-dryads-seed": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765003360000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-verdigris-crown": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765003420000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-worldroot": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765003480000,
+      "seen": true,
+      "radiant": false
+    },
+    "verdant-first-leaf": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765003540000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-thunder-chip": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765003600000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-haze-fluorite": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765003660000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-violet-quartz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765003720000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-drizzle-agate": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765003780000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-lilac-kunzite": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765003840000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-cloud-lepidolite": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765003900000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-squall-amethyst": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765003960000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-gale-fluorite": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765004020000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-static-iolite": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765004080000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-dusk-tanzanite": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765004140000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-mist-charoite": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765004200000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-lightning-amethyst": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765004260000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-cyclone-tanzanite": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765004320000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-prism-fluorite": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765004380000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-tempest-sugilite": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765004440000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-thunderhead": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765004500000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-eye-of-the-storm": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765004560000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-nimbus-crown": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765004620000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-stormcaller": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765004680000,
+      "seen": true,
+      "radiant": false
+    },
+    "storm-silent-sky": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765004740000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-soot-pebble": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765004800000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-slate-chip": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765004860000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-pitch-onyx": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765004920000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-shadow-quartz": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765004980000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-ink-hematite": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765005040000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-cinder-jet": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765005100000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-midnight-onyx": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765005160000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-smoke-obsidian": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765005220000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-raven-spinel": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765005280000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-grave-tourmaline": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765005340000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-void-agate": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765005400000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-hollow-obsidian": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765005460000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-eclipse-onyx": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765005520000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-night-garnet": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765005580000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-black-opal": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765005640000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-black-diamond": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765005700000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-abyss-sphene": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765005760000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-nightmare-shard": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765005820000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-umbral-crown": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765005880000,
+      "seen": true,
+      "radiant": false
+    },
+    "umbra-last-dark": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765005940000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-chalk-pebble": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765006000000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-frost-quartz": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765006060000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-milk-opal": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765006120000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-salt-crystal": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765006180000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-bone-agate": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765006240000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-pale-chalcedony": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765006300000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-moonstone-sliver": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765006360000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-seed-pearl": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765006420000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-dawn-zircon": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765006480000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-snow-topaz": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765006540000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-ivory-jade": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765006600000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-halo-moonstone": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765006660000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-cloud-pearl": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765006720000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-starlight-diamond": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765006780000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-aurora-opal": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765006840000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-flawless-diamond": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765006900000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-moons-mirror": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765006960000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-radiant-heart": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765007020000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-sunpiece": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765007080000,
+      "seen": true,
+      "radiant": false
+    },
+    "lumen-white-light": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765007140000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-spark-carnelian": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-singed-citrine": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000060000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-flicker-quartz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000120000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-char-jasper": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000180000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-tinder-agate": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000240000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-smolder-spinel": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000300000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-flame-topaz": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000360000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-vent-zircon": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000420000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-scald-opal": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000480000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-bonfire-beryl": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000540000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-crackle-garnet": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000600000,
+      "seen": true,
+      "radiant": false
+    },
+    "blaze-lava-tourmaline": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000660000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-drip-quartz": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-rain-chalcedony": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000060000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-spray-topaz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000120000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-puddle-agate": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000180000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-brook-beryl": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000240000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-splash-zircon": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000300000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-ripple-aquamarine": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000360000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-rapids-sapphire": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000420000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-wellspring-opal": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000480000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-cascade-apatite": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000540000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-eddy-iolite": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000600000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-monsoon-topaz": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765000660000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-whirlpool-spinel": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765000720000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-floodgate-sapphire": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765000780000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-caustic-diamond": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000840000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-deluge-aquamarine": {
+      "stars": 3,
+      "overflow": 0,
+      "firstFound": 1765000900000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-waterfall-opal": {
+      "stars": 4,
+      "overflow": 0,
+      "firstFound": 1765000960000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-riverbed-tanzanite": {
+      "stars": 5,
+      "overflow": 0,
+      "firstFound": 1765001020000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-heart-of-the-rain": {
+      "stars": 0,
+      "overflow": 0,
+      "firstFound": 1765001080000,
+      "seen": true,
+      "radiant": false
+    },
+    "torrent-endless-spring": {
+      "stars": 1,
+      "overflow": 0,
+      "firstFound": 1765001140000,
+      "seen": true,
+      "radiant": false
+    }
+  },
+  "pity": { "rough": 0, "polished": 0, "brilliant": 0, "royal": 0, "relic": 0, "elemental": 0 },
+  "prismPerks": {},
+  "prismsEarnedFromScore": 0,
+  "refines": 14,
+  "achievements": [
+    "first-pack",
+    "packs-10",
+    "packs-100",
+    "packs-1000",
+    "packs-10000",
+    "gems-10",
+    "depth-10",
+    "depth-25",
+    "depth-50",
+    "depth-100",
+    "depth-200",
+    "bosses-1",
+    "bosses-5",
+    "taps-50",
+    "glints-1",
+    "glints-10",
+    "dust-1e5",
+    "dust-1e7",
+    "dust-1e9",
+    "dust-1e12",
+    "dust-1e15",
+    "gems-25",
+    "gems-50",
+    "gems-100",
+    "gems-132",
+    "first-refine",
+    "refine-3",
+    "refine-5",
+    "refine-10",
+    "five-star",
+    "five-star-10",
+    "sets-1",
+    "sets-3",
+    "sets-6",
+    "sets-12",
+    "sets-20",
+    "sealed-1",
+    "sealed-10",
+    "realms-1",
+    "realms-3",
+    "elemental-20"
+  ],
+  "trophiesClaimed": ["first-pack", "packs-10", "packs-100"],
+  "milestonesClaimed": [1, 2],
+  "records": {
+    "bestDepth": 210,
+    "bossDepths": [10, 20, 30, 40, 50, 200],
+    "bestRunDust": 2400000000
+  },
+  "glint": { "nextInS": 88.83435296453536, "active": null, "streak": 0, "frenzyLeftS": 0 },
+  "commissions": {
+    "dayKey": "2026-12-10",
+    "slots": [
+      { "id": "fx-open-10", "progress": 10, "claimed": true },
+      { "id": "fx-break-25", "progress": 25, "claimed": false },
+      { "id": "fx-find-epic", "progress": 0, "claimed": false }
+    ],
+    "crateClaimed": false,
+    "daysPlayed": 6
+  },
+  "choices": [
+    { "gems": ["ember-forge-ruby", "ember-phoenix-opal", "verdant-worldroot"], "source": "boss" }
+  ],
+  "wishlist": "ember-pyre-ruby",
+  "emplacements": {
+    "loadout": ["railgun", "gatling", "beacon", "orbital", "smelter", "tesla"],
+    "unlocked": ["gatling", "railgun", "orbital", "smelter", "beacon"]
+  },
+  "colossus": {
+    "count": 1,
+    "family": null,
+    "hp": 0,
+    "maxHp": 0,
+    "nextAt": 1765604801000,
+    "runDustStart": 0
+  },
+  "sockets": {
+    "gems": ["ember-red-sun", "storm-silent-sky", "lumen-white-light"],
+    "open": [true, true, true],
+    "rewarded": ["ember", "storm", "lumen"]
+  },
+  "armory": {
+    "marks": { "gatling": 5, "railgun": 5, "orbital": 5, "smelter": 5, "beacon": 5, "tesla": 5 }
+  },
+  "realm": {
+    "current": "fire",
+    "attunes": 2,
+    "essence": 2,
+    "essenceEarned": 2,
+    "perks": [],
+    "sigils": ["water"],
+    "sigilsPaid": ["water"],
+    "visited": ["water", "fire"],
+    "bossWins": [],
+    "cycleScoreBase": 83,
+    "cyclePrisms": 3,
+    "cycleRefines": 1,
+    "unlocked": true,
+    "seeds": []
+  },
+  "run": {
+    "elapsedS": 1800,
+    "mines": 84,
+    "packsOpened": {
+      "rough": 0,
+      "polished": 0,
+      "brilliant": 0,
+      "royal": 0,
+      "relic": 0,
+      "elemental": 0
+    },
+    "unlockedTiers": ["rough", "polished", "brilliant"],
+    "upgrades": {
+      "deeper-shafts": 25,
+      "overclock": 10,
+      "twin-barrels": 1,
+      "crit-cores": 10,
+      "hot-bolts": 3,
+      "second-mine": 5,
+      "steady-hands": 10,
+      "rich-veins": 1
+    },
+    "bonusSlotUsed": {},
+    "volley": { "nextInS": 49, "activeForS": 0, "charges": 2 },
+    "lode": {
+      "depth": 210,
+      "hp": 5.152279304902514e21,
+      "maxHp": 5.745696699864588e21,
+      "trait": "plain",
+      "upcoming": ["rich", "rich", "plain"],
+      "skin": "lumen-chalk-pebble",
+      "boss": null,
+      "farming": true,
+      "bossesCleared": 4
+    },
+    "battery": {
+      "gatlingSpinS": 0,
+      "railgunInS": 2,
+      "ultCharge": [
+        0.4444444444444427, 0.8888888888888854, 0.4444444444444427, 0.8888888888888854, 0, 0
+      ],
+      "ultTypes": ["railgun", "gatling", "beacon", "orbital", "smelter", "tesla"],
+      "ultLeftS": {},
+      "openSeen": 4,
+      "vetLodes": [14, 14, 14, 14, 0, 0],
+      "vetTypes": ["railgun", "gatling", "beacon", "orbital", "smelter", "tesla"],
+      "vetBroken": 326
+    },
+    "rules": { "burnStacks": 4, "burnDps": 701178135322288100, "carry": 0 }
+  },
+  "settings": {
+    "audio": { "muted": false, "music": 0.6, "effects": 0.8 },
+    "reducedMotion": null,
+    "haptics": true,
+    "automation": {
+      "foreman": true,
+      "quartermaster": true,
+      "autoChallenge": true,
+      "volley": false,
+      "autoRefine": true,
+      "autoRefineAt": 5
+    }
+  },
+  "stats": {
+    "totalDustEarned": 711744349743236500000,
+    "totalPacksOpened": 140,
+    "totalTaps": 420,
+    "totalShardsEarned": 504,
+    "playTimeS": 11100,
+    "bestRarityFound": 0,
+    "lodesBroken": 326,
+    "bossesBeaten": 10,
+    "glintsCaught": 14,
+    "sealedPacksOpened": 17,
+    "fusions": 11,
+    "colossiDefeated": 1,
+    "autoTurrets": 140,
+    "autoPacks": 36,
+    "volleysFired": 145,
+    "marksBought": 24,
+    "realmLodesBroken": 0,
+    "elementalPacksOpened": 0,
+    "seedsCollected": 0
+  }
+}

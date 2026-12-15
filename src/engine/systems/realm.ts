@@ -34,7 +34,6 @@ import {
   SEAL_TUNING,
   SURFACE_FAMILIES,
   isSurfaceFamily,
-  realmOfFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
 import {
@@ -64,6 +63,8 @@ export function isSurfaceSet(set: SetBonusDef): boolean {
       return true;
     case 'concord':
     case 'atlas':
+    case 'realmSpectrum':
+    case 'realmTreasury':
       return false;
   }
 }
@@ -223,15 +224,19 @@ export function buyEssencePerk(s: GameState, id: EssencePerkId, ctx: SystemConte
   ctx.events.emit('essence.perk', { id });
 }
 
-/** The realm's Complete set (all of its family): earning it is the Sigil. */
-const sigilSetIds = (content: Content): Map<RealmId, string> => {
+/** The realm's Treasury set (all six of its families, schema 8): earning it is the Sigil. */
+export const sigilSetIds = (content: Content): Map<RealmId, string> => {
   const out = new Map<RealmId, string>();
-  for (const set of content.sets) {
-    const c = set.condition;
-    if (c.kind !== 'family') continue;
-    const realm = realmOfFamily(c.family);
-    if (realm) out.set(realm, set.id);
-  }
+  for (const set of content.sets)
+    if (set.condition.kind === 'realmTreasury') out.set(set.condition.realm, set.id);
+  return out;
+};
+
+/** The realm's Spectrum set (one Mythic of each of its families, schema 8). */
+export const spectrumSetIds = (content: Content): Map<RealmId, string> => {
+  const out = new Map<RealmId, string>();
+  for (const set of content.sets)
+    if (set.condition.kind === 'realmSpectrum') out.set(set.condition.realm, set.id);
   return out;
 };
 
@@ -307,6 +312,9 @@ export function realmView(s: Readonly<GameState>, content: Content, m: Mods): Re
   const total = new Map<Family, number>();
   for (const g of content.gems) if (g.family) total.set(g.family, (total.get(g.family) ?? 0) + 1);
   const defs = new Map(content.realms.map((d) => [d.id, d]));
+  const spectrums = spectrumSetIds(content);
+  const sum = (fams: readonly Family[], by: Map<Family, number>): number =>
+    fams.reduce((n, f) => n + (by.get(f) ?? 0), 0);
   return {
     current: r.current,
     unlocked,
@@ -323,13 +331,15 @@ export function realmView(s: Readonly<GameState>, content: Content, m: Mods): Re
       const def = defs.get(id)!;
       return {
         id,
-        family: def.family,
+        family: REALM_FAMILY[id],
+        families: def.families,
         rule: def.rule,
         current: r.current === id,
         visited: r.visited.includes(id),
         sigil: r.sigils.includes(id),
-        owned: owned.get(def.family) ?? 0,
-        total: total.get(def.family) ?? 0,
+        spectrum: m.sets.has(spectrums.get(id) ?? ''),
+        owned: sum(def.families, owned),
+        total: sum(def.families, total),
       };
     }),
     perks: content.essencePerks.map((p) => ({

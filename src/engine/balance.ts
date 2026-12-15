@@ -4,7 +4,13 @@
  * Pure: no DOM, no timers.
  */
 import type { Content, EmplacementTypeId, Family, GemId, PackTier, RealmId } from '@facet/content';
-import { FOCUS_SOCKET_COUNT, HARDPOINT_COUNT, PACK_TIERS } from '@facet/content';
+import {
+  FOCUS_SOCKET_COUNT,
+  HARDPOINT_COUNT,
+  PACK_TIERS,
+  REALM_FAMILY,
+  withRealmFamilies,
+} from '@facet/content';
 import { computeMods } from './mods';
 import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
 import { ActionError, NotImplementedError } from './errors';
@@ -184,12 +190,7 @@ export const SOCKET_ELEMENT_WEIGHT: Readonly<Record<Family, number>> = {
   ember: 0.2,
   tide: 0.05,
   // Elemental Realms: E9 weighs the realm socket elements.
-  blaze: 0,
-  torrent: 0,
-  rime: 0,
-  bloom: 0,
-  mirage: 0,
-  alloy: 0,
+  ...withRealmFamilies({ blaze: 0, torrent: 0, rime: 0, bloom: 0, mirage: 0, alloy: 0 }),
 };
 
 /** The gems the balance player wants socketed: best per family, top families by weighted points. */
@@ -351,7 +352,7 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           if (!attempt(() => actions.buyEssencePerk(p.id))) break;
         }
         // Track new gems of the attuned realm's family.
-        const fam = r.current ? content.realms.find((d) => d.id === r.current)?.family : null;
+        const fam = r.current ? REALM_FAMILY[r.current] : null;
         if (fam) {
           let n = 0;
           for (const g of content.gems) if (g.family === fam && s().collection[g.id]) n++;
@@ -716,7 +717,7 @@ export function runRealmBalance(
   policy: PlayerPolicyOptions = {},
 ): RealmBalanceReport {
   const base = createPlayerPolicy({ ...policy, realms: true });
-  const familyOf = new Map<RealmId, Family>(content.realms.map((d) => [d.id, d.family]));
+  const familyOf = new Map<RealmId, Family>(content.realms.map((d) => [d.id, REALM_FAMILY[d.id]]));
   const famGems = new Map<Family, { id: GemId; rank: number }[]>();
   const RANK: Record<string, number> = {
     common: 0,
@@ -732,7 +733,7 @@ export function runRealmBalance(
       list.push({ id: g.id, rank: RANK[g.rarity]! });
       famGems.set(g.family, list);
     }
-  const elemental = content.realms.flatMap((d) => famGems.get(d.family) ?? []);
+  const elemental = content.realms.flatMap((d) => famGems.get(REALM_FAMILY[d.id]) ?? []);
   const visits = new Map<
     RealmId,
     RealmVisitReport & { inS: number; cards: number; fresh: number }
