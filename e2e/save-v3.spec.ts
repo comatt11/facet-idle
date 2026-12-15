@@ -35,7 +35,7 @@ test('a schema 3 save loads, migrates to the turret expansion and plays', async 
     };
   });
   const old = JSON.parse(v3) as { refines: number; emplacements: { loadout: unknown[] } };
-  expect(s.v).toBe(7);
+  expect(s.v).toBe(8);
   expect(s.refines).toBe(old.refines);
   // Schema 7: each old hardpoint type became the new type in its row.
   const v7: Record<string, string> = {
