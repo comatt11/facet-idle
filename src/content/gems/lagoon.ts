@@ -163,9 +163,9 @@ export const LAGOON_GEMS: readonly GemDef[] = [
   gem(
     'mythic',
     1,
-    'The Drowned Meadow',
+    'The Coral Kingdom',
     'droplet',
     ['#c8ffe8', '#18c89a'],
-    'It blooms under forty feet of water.',
+    'A whole kingdom, grown one polyp at a time.',
   ),
 ];
