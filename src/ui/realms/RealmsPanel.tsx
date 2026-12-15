@@ -6,11 +6,13 @@
  * Attune sequence on attune.start / attune.done; this screen only confirms.
  */
 import { useSignal } from '@preact/signals';
-import type { RealmId } from '@facet/content';
+import type { Content, ElementalFamily, RealmId } from '@facet/content';
 import { REALM_RULES, SIGIL_STRENGTH } from '@facet/content';
 import type { RealmGateView, RealmView } from '@facet/engine';
 import { formatNumber, isSurfaceSet } from '@facet/engine';
-import { allSetProgress } from '../collection/collection-math';
+import { elementalFamilyColor } from '../art';
+import { realmFamilyProgress, stableCollection } from '../collection/collection-index';
+import { allSetProgress, gemsForSet } from '../collection/collection-math';
 import { Panel } from '../components/Panel';
 import { pushToast } from '../dispatch';
 import { haptic } from '../platform';
@@ -25,6 +27,7 @@ import {
   realmDef,
   realmName,
   realmOfRule,
+  realmSet,
   ruleName,
 } from './realm-text';
 import type { RealmSource } from './source';
@@ -108,8 +111,8 @@ function UnlockPanel({ src, v }: { src: RealmSource; v: RealmView }) {
         />
       </div>
       <p class="realms__lead">
-        Complete every set to unlock Attune: pick an Elemental realm and its 20 gems start dropping.
-        Your collection stays.
+        Complete every set to unlock Attune: pick an Elemental realm and its 120 gems start
+        dropping. Your collection stays.
       </p>
       {missing.length > 0 && (
         <div class="realms__missing" data-testid="realm-missing">
@@ -226,7 +229,12 @@ function GateCard({
   onOpen: () => void;
 }) {
   const def = realmDef(src.content, gate.id);
-  const pct = gate.total > 0 ? gate.owned / gate.total : 0;
+  const fams = realmFamilyProgress(
+    src.content,
+    stableCollection(src.state.value.collection),
+    gate.id,
+  );
+  const mythics = spectrumCount(src.content, src.state.value.collection, gate.id);
   const cls = [
     'realm-gate',
     sealed && 'realm-gate--sealed',
@@ -242,7 +250,7 @@ function GateCard({
       data-realm={gate.id}
       onClick={onOpen}
       data-testid={`realm-gate-${gate.id}`}
-      aria-label={`${def?.name ?? gate.id} realm${sealed ? ', sealed' : ''}${gate.current ? ', attuned' : ''}${gate.sigil ? ', Sigil earned' : ''}`}
+      aria-label={`${def?.name ?? gate.id} realm${sealed ? ', sealed' : ''}${gate.current ? ', attuned' : ''}${gate.sigil ? ', Sigil earned' : ''}, ${gate.owned} of ${gate.total} gems`}
     >
       <span class="realm-gate__top">
         <RealmEmblem realm={gate.id} size={30} />
@@ -256,18 +264,43 @@ function GateCard({
       </span>
       <span class="realm-gate__name">{def?.name ?? gate.id}</span>
       <span class="realm-gate__rule">{def?.ruleName}</span>
-      <span class="realm-gate__fam">
-        {familyName(gate.family)}{' '}
-        <span class="muted">
-          {gate.owned}/{gate.total}
-        </span>
+      <span class="realm-gate__fam" data-testid={`realm-gate-count-${gate.id}`}>
+        {gate.owned}/{gate.total} <span class="muted">gems</span>
       </span>
-      <span class="realm-gate__bar" aria-hidden="true">
-        <span style={{ transform: `scaleX(${pct})` }} />
+      <span class="realm-gate__strip" aria-hidden="true">
+        {fams.map((f) => (
+          <span
+            key={f.family}
+            class="realm-gate__seg"
+            title={familyName(f.family)}
+            style={{ '--family-color': elementalFamilyColor(f.family as ElementalFamily) }}
+          >
+            <span style={{ transform: `scaleX(${f.total > 0 ? f.owned / f.total : 0})` }} />
+          </span>
+        ))}
+      </span>
+      <span
+        class={`realm-gate__spectrum${gate.spectrum ? ' realm-gate__spectrum--done' : ''}`}
+        data-testid={`realm-gate-spectrum-${gate.id}`}
+      >
+        {gate.spectrum ? 'Spectrum ✓' : `Spectrum ${mythics}/${fams.length}`}
       </span>
       {gate.sigil && !gate.current && (
         <span class="realm-gate__sigil">{Math.round(SIGIL_STRENGTH * 100)}% everywhere</span>
       )}
     </button>
   );
+}
+
+/** Mythics owned of a realm's Spectrum set (one per family). */
+function spectrumCount(
+  content: Content,
+  collection: Readonly<Record<string, unknown>>,
+  realm: RealmId,
+): number {
+  const set = realmSet(content, realm, 'realmSpectrum');
+  if (!set) return 0;
+  let n = 0;
+  for (const id of gemsForSet(content, set)) if (id in collection) n += 1;
+  return n;
 }

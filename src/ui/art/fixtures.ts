@@ -12,7 +12,6 @@ import {
   SURFACE_FAMILIES,
   GEMS_PER_FAMILY_BY_RARITY,
   RARITIES,
-  withRealmFamilies,
 } from '@facet/content';
 
 /** Hue per family; saturation/lightness vary with rarity and index. */
@@ -112,33 +111,102 @@ function buildGems(): GemDef[] {
 export const FIXTURE_GEMS: readonly GemDef[] = buildGems();
 
 /**
- * Elemental palettes (E4). Body and highlight hue, saturation and lightness per
- * family; fixtureElementColors spreads a family across its 20 gems. E1 can copy
- * the outputs into content (GemDef.colors) or pick its own within these ranges.
+ * Elemental palettes (E4; R8 gives each of the 36 realm families its own row).
+ * Body and highlight hue, saturation and lightness per family; columns follow
+ * the surface pairing (Ember, Tide, Verdant, Storm, Umbra, Lumen) inside the
+ * realm's element. fixtureElementColors spreads a family across its 20 gems.
+ * Content packages (R1-R6) can copy the outputs into GemDef.colors or pick their
+ * own within these ranges. The Collection and Realms screens tint family dots,
+ * bars and chips from `body` (elementalFamilyColor).
  */
-export const ELEMENT_PALETTES: Readonly<
-  Record<
-    ElementalFamily,
-    {
-      body: readonly [number, number, number];
-      hi: readonly [number, number, number];
-      spread: number;
-    }
-  >
-> = withRealmFamilies({
-  // Magma reds into white-hot yellow.
+export interface ElementPalette {
+  body: readonly [number, number, number];
+  hi: readonly [number, number, number];
+  spread: number;
+  /** Pale family: higher rarities get darker so the element layer still reads. */
+  light?: true;
+}
+
+export const ELEMENT_PALETTES: Readonly<Record<ElementalFamily, ElementPalette>> = {
+  // Fire. Magma reds into white-hot yellow (first build).
   blaze: { body: [10, 92, 44], hi: [46, 100, 74], spread: 5 },
-  // Clear deep blue, aqua highlight.
+  // Rosy vapour, white highlight.
+  steam: { body: [8, 30, 74], hi: [30, 60, 94], spread: 4, light: true },
+  // Charred wood with ember-orange highlight.
+  charwood: { body: [22, 58, 30], hi: [28, 100, 62], spread: 4 },
+  // Electric orange-gold.
+  firebolt: { body: [36, 100, 50], hi: [54, 100, 76], spread: 4 },
+  // Smoky violet glass, ember highlight.
+  smokeglass: { body: [300, 22, 34], hi: [18, 90, 66], spread: 5 },
+  // Gold sun, near-white highlight.
+  sunfire: { body: [44, 100, 56], hi: [52, 100, 88], spread: 4 },
+  // Water. Hot spring coral, warm highlight.
+  geyser: { body: [14, 70, 60], hi: [190, 90, 84], spread: 5 },
+  // Clear deep blue, aqua highlight (first build).
   torrent: { body: [206, 90, 44], hi: [188, 100, 78], spread: 6 },
-  // Pale cyan ice, near-white highlight.
-  rime: { body: [196, 72, 70], hi: [190, 100, 95], spread: 5 },
-  // Leaf green, gold highlight.
+  // Lagoon teal, sea-glass highlight.
+  lagoon: { body: [172, 70, 38], hi: [160, 80, 74], spread: 5 },
+  // Spout periwinkle, white highlight.
+  waterspout: { body: [228, 64, 58], hi: [200, 100, 88], spread: 5 },
+  // Abyssal navy, cyan highlight.
+  fathom: { body: [236, 60, 26], hi: [190, 100, 64], spread: 4 },
+  // Pale wave light.
+  wavelight: { body: [186, 80, 72], hi: [176, 100, 92], spread: 4, light: true },
+  // Ice. Blush thaw.
+  thaw: { body: [350, 50, 72], hi: [196, 90, 92], spread: 4, light: true },
+  // Snow white-blue.
+  snowdrift: { body: [212, 40, 84], hi: [210, 100, 97], spread: 3, light: true },
+  // Frozen moss green.
+  permafrost: { body: [160, 34, 52], hi: [178, 70, 86], spread: 4 },
+  // Steel-blue hail.
+  hail: { body: [222, 34, 62], hi: [210, 80, 90], spread: 4 },
+  // Polar night indigo, aurora highlight.
+  polarnight: { body: [252, 50, 30], hi: [150, 90, 70], spread: 5 },
+  // Pale cyan ice, near-white highlight (first build).
+  rime: { body: [196, 72, 70], hi: [190, 100, 95], spread: 5, light: true },
+  // Nature. Briar crimson, thorn-green highlight.
+  briar: { body: [348, 58, 40], hi: [90, 70, 66], spread: 5 },
+  // Marsh olive-teal.
+  marsh: { body: [150, 38, 32], hi: [80, 60, 64], spread: 5 },
+  // Leaf green, gold highlight (first build).
   bloom: { body: [125, 62, 38], hi: [52, 96, 64], spread: 8 },
-  // Sandstone body, amber highlight.
+  // Windseed lime.
+  windseed: { body: [80, 58, 56], hi: [60, 90, 82], spread: 5 },
+  // Spore mauve, lichen highlight.
+  spore: { body: [290, 30, 40], hi: [70, 70, 70], spread: 5 },
+  // Glowing petal yellow.
+  lightbloom: { body: [58, 88, 68], hi: [50, 100, 92], spread: 4, light: true },
+  // Sand. Scree rust.
+  scree: { body: [16, 42, 44], hi: [30, 80, 70], spread: 4 },
+  // River delta teal-sand.
+  delta: { body: [188, 38, 46], hi: [42, 80, 76], spread: 4 },
+  // Thistle lavender.
+  thistle: { body: [276, 34, 58], hi: [300, 70, 84], spread: 5 },
+  // Pale dust gust.
+  gust: { body: [44, 30, 72], hi: [48, 70, 92], spread: 3, light: true },
+  // Sandstone body, amber highlight (first build).
   mirage: { body: [34, 58, 54], hi: [40, 98, 70], spread: 4 },
-  // Polished steel, copper-gold highlight.
+  // Sun-bleached gold.
+  sunsand: { body: [48, 88, 60], hi: [54, 100, 86], spread: 4 },
+  // Metal. Glowing slag.
+  slag: { body: [14, 62, 36], hi: [30, 100, 64], spread: 4 },
+  // Liquid silver.
+  mercury: { body: [200, 12, 74], hi: [200, 40, 96], spread: 3, light: true },
+  // Verdigris.
+  patina: { body: [166, 44, 44], hi: [150, 60, 78], spread: 4 },
+  // Polished steel, copper-gold highlight (first build).
   alloy: { body: [212, 12, 56], hi: [34, 85, 68], spread: 4 },
-});
+  // Dark iron, rust highlight.
+  iron: { body: [220, 10, 30], hi: [18, 60, 60], spread: 3 },
+  // Gilt gold.
+  gilt: { body: [44, 80, 52], hi: [50, 100, 82], spread: 4 },
+};
+
+/** A family's UI colour (dots, bars, chips): body hue at >= 58% lightness so it reads on dark panels. */
+export function elementalFamilyColor(family: ElementalFamily): string {
+  const [h, s, l] = ELEMENT_PALETTES[family].body;
+  return `hsl(${h} ${s}% ${Math.max(58, l)}%)`;
+}
 
 export function fixtureElementColors(
   family: ElementalFamily,
@@ -152,7 +220,7 @@ export function fixtureElementColors(
   const h = bh + (index - 2) * p.spread;
   // Higher rarities: richer body, hotter highlight. Light families get darker at
   // higher rarity so the element layer still reads on top.
-  const light = family === 'rime' ? bl - ri * 3 + index : bl + index * 2 - ri;
+  const light = p.light ? bl - ri * 3 + index : bl + index * 2 - ri;
   return [
     hsl(h, Math.min(100, bs + ri * 2), light),
     hsl(hh + (index - 2) * 3, hs, Math.min(96, hl + ri * 2)),

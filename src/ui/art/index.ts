@@ -8,5 +8,11 @@ export { cutGeometry } from './cuts';
 export type { CutGeometry, Facet } from './cuts';
 export { FIXTURE_GEMS, fixtureColors } from './fixtures';
 export { ElementLayer, gemElement } from './element';
-export { ELEMENT_PALETTES, fixtureElementColors, FIXTURE_ELEMENTAL_GEMS } from './fixtures';
+export {
+  ELEMENT_PALETTES,
+  elementalFamilyColor,
+  fixtureElementColors,
+  FIXTURE_ELEMENTAL_GEMS,
+} from './fixtures';
+export type { ElementPalette } from './fixtures';
 export { REALM_PACK_ART } from './Pack';

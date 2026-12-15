@@ -1,15 +1,17 @@
 /**
- * The Attune confirm (E5): one realm's rule, family and Sigil, what Attune
+ * The Attune confirm (E5, R8): one realm's rule, six families and Sigil, what Attune
  * resets and keeps, and the Essence it pays. Sealed realms open the same sheet
  * with the confirm disabled and the reason on it.
  */
-import type { RealmId } from '@facet/content';
-import { PAIRED_MASTERY_DAMAGE, REALM_FAMILY, SIGIL_STRENGTH } from '@facet/content';
+import type { Content, ElementalFamily, RealmId } from '@facet/content';
+import { PAIRED_MASTERY_DAMAGE, SIGIL_STRENGTH, SURFACE_FAMILIES } from '@facet/content';
 import type { RealmView } from '@facet/engine';
 import { familyMasteryOf, formatNumber } from '@facet/engine';
+import { elementalFamilyColor } from '../art';
+import { realmFamilyProgress, stableCollection } from '../collection/collection-index';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { RealmEmblem } from './RealmEmblem';
-import { ESSENCE_GLYPH, cap, familyName, realmDef } from './realm-text';
+import { ESSENCE_GLYPH, cap, familyName, realmDef, realmSet } from './realm-text';
 import type { RealmSource } from './source';
 
 const RESETS = ['Dust, turrets, depth and Volley (as a Refine)', 'Prisms and Prism perks'];
@@ -19,6 +21,20 @@ const KEEPS = [
   'Keys, trophies, Commissions, booster cards',
   'Essence, Essence perks and Sigils',
 ];
+
+/**
+ * Schema 8: each realm family pairs with the surface family in its column, so
+ * the realm-wide figure is the average of the six surface masteries.
+ */
+export function pairedMasteryAvg(
+  collection: Readonly<Record<string, { stars: number; radiant?: boolean }>>,
+  content: Content,
+): number {
+  const m = familyMasteryOf(collection, content);
+  let sum = 0;
+  for (const f of SURFACE_FAMILIES) sum += m[f];
+  return sum / SURFACE_FAMILIES.length;
+}
 
 /** Why Attune is off for this realm now, or null when it is allowed. */
 export function attuneBlock(v: RealmView): string | null {
@@ -45,9 +61,13 @@ export function AttuneSheet({
   const block = attuneBlock(v);
   const here = v.current === realm;
   const name = def?.name ?? cap(realm);
-  const paired = def
-    ? familyMasteryOf(src.state.value.collection, src.content)[def.pairedFamily]
-    : 0;
+  const paired = def ? pairedMasteryAvg(src.state.value.collection, src.content) : 0;
+  const families = realmFamilyProgress(
+    src.content,
+    stableCollection(src.state.value.collection),
+    realm,
+  );
+  const treasury = realmSet(src.content, realm, 'realmTreasury');
   const prisms = src.state.value.currencies.prisms;
   return (
     <ConfirmSheet
@@ -66,30 +86,42 @@ export function AttuneSheet({
           </div>
         </div>
         {def?.flavor && <p class="attune-sheet__flavor muted">{def.flavor}</p>}
+        <ul class="attune-sheet__fams" data-testid="attune-families">
+          {families.map((f, i) => (
+            <li
+              key={f.family}
+              title={`Pairs with ${familyName(SURFACE_FAMILIES[i]!)}`}
+              style={{ '--family-color': elementalFamilyColor(f.family as ElementalFamily) }}
+            >
+              <span class="family__dot" aria-hidden="true" />
+              <span class="attune-sheet__fam-name">{familyName(f.family)}</span>
+              <span class="muted">
+                {f.owned}/{f.total}
+              </span>
+            </li>
+          ))}
+        </ul>
         <dl class="kv kv--list">
           {gate && (
             <div>
-              <dt>{familyName(gate.family)} gems</dt>
-              <dd>
+              <dt>{name} gems</dt>
+              <dd data-testid="attune-gems">
                 {gate.owned}/{gate.total}
               </dd>
             </div>
           )}
           {def && (
             <div>
-              <dt>{cap(def.pairedFamily)} mastery</dt>
-              <dd>
-                +{Math.round(paired * PAIRED_MASTERY_DAMAGE * 100)}% in{' '}
-                {familyName(REALM_FAMILY[def.id])} layers
-              </dd>
+              <dt>Paired mastery</dt>
+              <dd>+{Math.round(paired * PAIRED_MASTERY_DAMAGE * 100)}% in matching layers</dd>
             </div>
           )}
           <div>
             <dt>Sigil</dt>
-            <dd>
+            <dd data-testid="attune-sigil">
               {gate?.sigil
                 ? `Earned: ${def?.ruleName} ${Math.round(SIGIL_STRENGTH * 100)}% everywhere`
-                : `Complete ${gate ? familyName(gate.family) : name}`}
+                : `Complete ${treasury?.name ?? `the ${name} Treasury`} (all ${gate?.total ?? 120} gems)`}
             </dd>
           </div>
         </dl>
