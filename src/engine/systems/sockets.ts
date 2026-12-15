@@ -76,10 +76,7 @@ export function socketView(s: Readonly<GameState>, content: Content): SocketView
     const id = s.sockets.gems[slot] ?? null;
     const gem = id !== null ? gems.get(id) : undefined;
     const family = gem?.family ?? null;
-    const element =
-      family !== null
-        ? (focusElementFor(content, family)?.name ?? null)
-        : null;
+    const element = family !== null ? (focusElementFor(content, family)?.name ?? null) : null;
     return {
       slot,
       open,

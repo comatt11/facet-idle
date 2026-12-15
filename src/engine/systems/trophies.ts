@@ -131,8 +131,7 @@ export const milestoneGems = (step: number): number =>
 export const milestoneStepsFor = (unique: number): number =>
   unique <= MILESTONE_WIDE_FROM_GEMS
     ? Math.floor(Math.max(0, unique) / MILESTONE_GEMS_PER_STEP)
-    : NARROW_STEPS +
-      Math.floor((unique - MILESTONE_WIDE_FROM_GEMS) / MILESTONE_WIDE_GEMS_PER_STEP);
+    : NARROW_STEPS + Math.floor((unique - MILESTONE_WIDE_FROM_GEMS) / MILESTONE_WIDE_GEMS_PER_STEP);
 
 /** Steps on the milestone track (13 for the 132-gem catalog, 45 for 853). */
 export function milestoneSteps(content: Content): number {

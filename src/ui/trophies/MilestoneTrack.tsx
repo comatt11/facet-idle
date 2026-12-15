@@ -40,9 +40,7 @@ export function MilestoneTrack() {
 
   // Keep the next node to act on in view.
   const focus =
-    ready.size > 0
-      ? Math.min(...ready)
-      : Math.min(steps, milestoneStepsFor(unique) + 1);
+    ready.size > 0 ? Math.min(...ready) : Math.min(steps, milestoneStepsFor(unique) + 1);
   useEffect(() => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-step="${focus}"]`);
     if (el && scroller.current)
