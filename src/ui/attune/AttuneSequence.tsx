@@ -173,7 +173,7 @@ export function AttuneSequence({ show }: { show: AttuneShow }) {
               ? `New realm: ${def.name} gems now drop from packs.`
               : `Back in ${def.name}.`}
             {result.prismsReset > 0 &&
-              ` ${formatNumber(result.prismsReset)} Prisms and the run reset; your collection stays.`}
+              ` ${formatNumber(result.prismsReset)} ${result.prismsReset === 1 ? 'Prism' : 'Prisms'} and the run reset; your collection stays.`}
           </p>
         )}
       </div>

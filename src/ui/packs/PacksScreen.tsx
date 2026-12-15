@@ -32,6 +32,10 @@ import { sealText } from './seals';
 const BULK = 10;
 
 /** Human text for a locked tier's unlock condition, with progress. */
+/** "+60%" for ordinary growth; "x10,000" once a percentage stops reading (Elemental). */
+export const priceGrowthLabel = (growth: number): string =>
+  growth >= 10 ? `x${formatNumber(growth)}` : `+${Math.round((growth - 1) * 100)}%`;
+
 export function unlockText(def: PackTierDef, state: GameState, tierName: (t: string) => string) {
   const u = def.unlock;
   switch (u.kind) {
@@ -248,7 +252,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
               <div class="row__title">{def.name}</div>
               <div class="row__desc">
                 {isUnlocked
-                  ? `${def.gemsPerPack} gems${def.guaranteedMinRarity ? `, ${def.guaranteedMinRarity}+ guaranteed` : ''}${currency === 'dust' ? ` · +${Math.round((PACK_PRICE_GROWTH[def.id] - 1) * 100)}% per pack this run` : ''}`
+                  ? `${def.gemsPerPack} gems${def.guaranteedMinRarity ? `, ${def.guaranteedMinRarity}+ guaranteed` : ''}${currency === 'dust' ? ` · ${priceGrowthLabel(PACK_PRICE_GROWTH[def.id])} per pack this run` : ''}`
                   : unlockText(def, state, tierName)}
               </div>
             </div>
