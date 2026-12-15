@@ -1,8 +1,172 @@
-import type { GemDef } from '../types';
-import { placeholderFamily } from './placeholder';
+import type { Cut, GemDef, Rarity } from '../types';
 
 /**
- * Wavelight: the Water realm's Lumen column. Placeholder (R0) until R2
- * (Water content) writes the 20 gems. Keep the ids from placeholderFamily.
+ * Wavelight: the Water realm's Lumen column. Sun on the water, foam and nacre;
+ * white, pale cyan and gold. Droplet and spire cuts.
+ * Ids keep the R0 slots: `wavelight-<rarity>-<n>`.
  */
-export const WAVELIGHT_GEMS: readonly GemDef[] = placeholderFamily('wavelight');
+const gem = (
+  rarity: Rarity,
+  n: number,
+  name: string,
+  cut: Cut,
+  colors: readonly [string, string],
+  flavor: string,
+): GemDef => ({
+  id: `wavelight-${rarity}-${n}`,
+  name,
+  family: 'wavelight',
+  rarity,
+  cut,
+  colors,
+  flavor,
+});
+
+export const WAVELIGHT_GEMS: readonly GemDef[] = [
+  gem(
+    'common',
+    1,
+    'Sunwater Quartz',
+    'round',
+    ['#fff4b0', '#5ac0e0'],
+    'Bright on top, blue below.',
+  ),
+  gem(
+    'common',
+    2,
+    'Dapple Calcite',
+    'oval',
+    ['#e8fcff', '#7ac8e0'],
+    'Spotted with light through ripples.',
+  ),
+  gem(
+    'common',
+    3,
+    'Froth Moonstone',
+    'cushion',
+    ['#f8ffff', '#9ad0e0'],
+    'Light as the foam on a wave.',
+  ),
+  gem(
+    'common',
+    4,
+    'Shorelight Citrine',
+    'trillion',
+    ['#ffe880', '#c09030'],
+    'The last bright edge before the beach.',
+  ),
+  gem(
+    'common',
+    5,
+    'Nacre Agate',
+    'emerald',
+    ['#fff0f0', '#c8b0c0'],
+    'Lined like the inside of a shell.',
+  ),
+  gem('common', 6, 'Gleam Beryl', 'droplet', ['#c0f8ff', '#4ab0d8'], 'A single gleam, kept.'),
+  gem(
+    'uncommon',
+    1,
+    'Lightnet Opal',
+    'round',
+    ['#f0ffff', '#60c8ff'],
+    'A net of moving light across its face.',
+  ),
+  gem(
+    'uncommon',
+    2,
+    'Daywave Topaz',
+    'pear',
+    ['#ffe0a0', '#48b0e0'],
+    'Warm on one side, cool on the other.',
+  ),
+  gem(
+    'uncommon',
+    3,
+    'Silverfoam Zircon',
+    'marquise',
+    ['#f0f8ff', '#8aa8c0'],
+    'Flashes like a school of fish turning.',
+  ),
+  gem(
+    'uncommon',
+    4,
+    'Lighthouse Beryl',
+    'spire',
+    ['#fff8c0', '#d0a030'],
+    'Seen from twenty miles out.',
+  ),
+  gem(
+    'uncommon',
+    5,
+    'Iridescent Spinel',
+    'heart',
+    ['#ffc8f0', '#60d8ff'],
+    'Every colour the sea has, one at a time.',
+  ),
+  gem(
+    'rare',
+    1,
+    'Sunpath Aquamarine',
+    'droplet',
+    ['#a0f8ff', '#ffd060'],
+    'The road the sun lays across the sea.',
+  ),
+  gem(
+    'rare',
+    2,
+    'Moonwake Diamond',
+    'oval',
+    ['#f0f8ff', '#8ab0e0'],
+    'The wake the moon leaves on still water.',
+  ),
+  gem(
+    'rare',
+    3,
+    'Crestlight Topaz',
+    'trillion',
+    ['#fff0a0', '#50c0f0'],
+    'Caught on the crest, just before it broke.',
+  ),
+  gem(
+    'rare',
+    4,
+    'Phosphor Sapphire',
+    'cushion',
+    ['#60f0ff', '#1a60c0'],
+    'Lights up wherever the water moves.',
+  ),
+  gem('epic', 1, 'Dazzle Opal', 'round', ['#ffffff', '#40d0ff'], 'Hard to look at straight on.'),
+  gem(
+    'epic',
+    2,
+    'Mirrorsea Diamond',
+    'emerald',
+    ['#f0fcff', '#70b8e0'],
+    'Flat calm, with the whole sky in it.',
+  ),
+  gem(
+    'epic',
+    3,
+    'Sunbow Topaz',
+    'spire',
+    ['#ffe070', '#ff70c0'],
+    'A rainbow made by spray, not rain.',
+  ),
+  gem(
+    'legendary',
+    1,
+    'Heart of the Wave',
+    'heart',
+    ['#fff6d0', '#3ac0ff'],
+    'Every wave that breaks passes through it.',
+  ),
+  gem(
+    'mythic',
+    1,
+    'The Morning Sea',
+    'droplet',
+    ['#ffffff', '#ffd860'],
+    'The first light on the first water.',
+  ),
+];

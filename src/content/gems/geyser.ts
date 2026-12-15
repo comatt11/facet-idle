@@ -1,8 +1,178 @@
-import type { GemDef } from '../types';
-import { placeholderFamily } from './placeholder';
+import type { Cut, GemDef, Rarity } from '../types';
 
 /**
- * Geyser: the Water realm's Ember column. Placeholder (R0) until R2
- * (Water content) writes the 20 gems. Keep the ids from placeholderFamily.
+ * Geyser: the Water realm's Ember column. Hot springs, steam vents and mineral terraces;
+ * teal water with sulfur and rust heat. Spire and droplet cuts for the plume.
+ * Ids keep the R0 slots: `geyser-<rarity>-<n>`.
  */
-export const GEYSER_GEMS: readonly GemDef[] = placeholderFamily('geyser');
+const gem = (
+  rarity: Rarity,
+  n: number,
+  name: string,
+  cut: Cut,
+  colors: readonly [string, string],
+  flavor: string,
+): GemDef => ({ id: `geyser-${rarity}-${n}`, name, family: 'geyser', rarity, cut, colors, flavor });
+
+export const GEYSER_GEMS: readonly GemDef[] = [
+  gem(
+    'common',
+    1,
+    'Sinter Quartz',
+    'round',
+    ['#7fe0d8', '#2a7f86'],
+    'Grown a hair a year at the rim of a hot pool.',
+  ),
+  gem(
+    'common',
+    2,
+    'Spring Calcite',
+    'oval',
+    ['#9fe8e0', '#3b8f8a'],
+    'Warm to the touch for a week after it is mined.',
+  ),
+  gem(
+    'common',
+    3,
+    'Bubble Agate',
+    'droplet',
+    ['#5fd6e6', '#1e6f8a'],
+    'Every pocket in it once held a breath of steam.',
+  ),
+  gem(
+    'common',
+    4,
+    'Sulfur Beryl',
+    'cushion',
+    ['#f2d64a', '#8a6a12'],
+    'Yellow from the vent, cleaner than it smells.',
+  ),
+  gem(
+    'common',
+    5,
+    'Terrace Jasper',
+    'emerald',
+    ['#f0a868', '#8a4a22'],
+    'Stepped like the pools it formed in.',
+  ),
+  gem(
+    'common',
+    6,
+    'Plume Chalcedony',
+    'trillion',
+    ['#c8f0f2', '#4f8f9a'],
+    'White as the cloud over a blowhole.',
+  ),
+  gem(
+    'uncommon',
+    1,
+    'Boilwater Topaz',
+    'pear',
+    ['#4fd8f0', '#b85a20'],
+    'Hisses when it touches rain.',
+  ),
+  gem(
+    'uncommon',
+    2,
+    'Fumarole Zircon',
+    'marquise',
+    ['#e8c040', '#6b4a10'],
+    'Vents a thin thread of warm air.',
+  ),
+  gem(
+    'uncommon',
+    3,
+    'Spout Aquamarine',
+    'spire',
+    ['#62e8ff', '#1880a8'],
+    'Thrown up from the ground at noon, every noon.',
+  ),
+  gem(
+    'uncommon',
+    4,
+    'Mineral Opal',
+    'round',
+    ['#a0f0d0', '#c47a2a'],
+    'Rings of rust and teal from a thousand eruptions.',
+  ),
+  gem(
+    'uncommon',
+    5,
+    'Hotpool Tourmaline',
+    'heart',
+    ['#3fd0c8', '#d05a3a'],
+    'Teal at one end, scalding red at the other.',
+  ),
+  gem(
+    'rare',
+    1,
+    'Cauldron Spinel',
+    'cushion',
+    ['#ff8a4a', '#0f6a7a'],
+    'Bubbles still rise inside it.',
+  ),
+  gem(
+    'rare',
+    2,
+    'Thermal Sapphire',
+    'droplet',
+    ['#3cc8ff', '#a83a1a'],
+    'The deeper it sits, the hotter it glows.',
+  ),
+  gem(
+    'rare',
+    3,
+    'Blowhole Iolite',
+    'oval',
+    ['#7a8cff', '#1c3e8a'],
+    'Hums low before it does anything else.',
+  ),
+  gem(
+    'rare',
+    4,
+    'Hissing Peridot',
+    'trillion',
+    ['#c8f05a', '#3f7a2a'],
+    'Steam whistles out of a crack no one can find.',
+  ),
+  gem(
+    'epic',
+    1,
+    'Eruption Opal',
+    'spire',
+    ['#ffb85a', '#0f78a0'],
+    'Caught at the very top of the plume.',
+  ),
+  gem(
+    'epic',
+    2,
+    'Wellhead Diamond',
+    'round',
+    ['#e6fbff', '#2fa8c8'],
+    'Where the pressure comes from.',
+  ),
+  gem(
+    'epic',
+    3,
+    'Scalding Aquamarine',
+    'droplet',
+    ['#48f0ff', '#e0602a'],
+    'Do not hold it longer than a heartbeat.',
+  ),
+  gem(
+    'legendary',
+    1,
+    'Heart of the Vent',
+    'heart',
+    ['#ff9a3a', '#0a8aa0'],
+    'It beats once an hour, on the hour.',
+  ),
+  gem(
+    'mythic',
+    1,
+    'The First Eruption',
+    'spire',
+    ['#fff2c8', '#12b0d8'],
+    'The ground has been answering it ever since.',
+  ),
+];
