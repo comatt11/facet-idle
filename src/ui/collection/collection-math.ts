@@ -44,8 +44,18 @@ export function newCount(collection: Collection): number {
   return Object.values(collection).filter((e) => !e.seen).length;
 }
 
-/** The gem ids a set condition asks for. */
+const setIds = new WeakMap<Content, WeakMap<SetBonusDef, GemId[]>>();
+
+/** The gem ids a set condition asks for. Cached per content and set (screens call it per frame). */
 export function gemsForSet(content: Content, set: SetBonusDef): GemId[] {
+  let bySet = setIds.get(content);
+  if (!bySet) setIds.set(content, (bySet = new WeakMap()));
+  let ids = bySet.get(set);
+  if (!ids) bySet.set(set, (ids = setMemberIds(content, set)));
+  return ids;
+}
+
+function setMemberIds(content: Content, set: SetBonusDef): GemId[] {
   const c = set.condition;
   switch (c.kind) {
     case 'familyRarity':

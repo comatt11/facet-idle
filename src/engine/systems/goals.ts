@@ -52,12 +52,28 @@ const clamp01 = (x: number): number => (x > 0 ? (x < 1 ? x : 1) : 0);
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** Gems of a family set still missing, or null for sets the strip does not track. */
+const familySetMembers = new WeakMap<Content, WeakMap<SetBonusDef, readonly GemDef[]>>();
+
+/** Members of a family set (cached per content: 142 sets x 853 gems per goals pass otherwise). */
+function familySetGems(set: SetBonusDef, content: Content): readonly GemDef[] {
+  let bySet = familySetMembers.get(content);
+  if (!bySet) familySetMembers.set(content, (bySet = new WeakMap()));
+  let members = bySet.get(set);
+  if (!members) {
+    const c = set.condition;
+    members =
+      c.kind === 'familyRarity' || c.kind === 'family'
+        ? content.gems.filter(
+            (g) => g.family === c.family && (c.kind === 'family' || g.rarity === c.rarity),
+          )
+        : [];
+    bySet.set(set, members);
+  }
+  return members;
+}
+
 function missingFromSet(s: GameState, set: SetBonusDef, content: Content): GemDef[] | null {
-  const c = set.condition;
-  if (c.kind !== 'familyRarity' && c.kind !== 'family') return null;
-  const members = content.gems.filter(
-    (g) => g.family === c.family && (c.kind === 'family' || g.rarity === c.rarity),
-  );
+  const members = familySetGems(set, content);
   if (members.length === 0) return null;
   return members.filter((g) => !(g.id in s.collection));
 }
@@ -140,11 +156,7 @@ function setGoals(s: GameState, content: Content, m: Mods): Goal[] {
 }
 
 function setSize(set: SetBonusDef, content: Content): number {
-  const c = set.condition;
-  if (c.kind !== 'familyRarity' && c.kind !== 'family') return 0;
-  return content.gems.filter(
-    (g) => g.family === c.family && (c.kind === 'family' || g.rarity === c.rarity),
-  ).length;
+  return familySetGems(set, content).length;
 }
 
 function wishlistGoal(s: GameState, content: Content, m: Mods): Goal[] {
