@@ -22,7 +22,11 @@ test('buy and open real packs, gems land in the collection', async ({ page }) =>
     () => Object.keys(window.__facet!.state.value.collection).length,
   );
   expect(owned).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.__facet!.state.value.packQueue.length)).toBe(9);
+  // Count bought packs only: idle turrets can break a Geode lode mid-test and queue its pack.
+  const bought = await page.evaluate(
+    () => window.__facet!.state.value.packQueue.filter((p) => p.source === 'bought').length,
+  );
+  expect(bought).toBe(9);
   await page.getByTestId('opening-close').tap();
   await nav.getByRole('button', { name: 'Collection', exact: true }).tap();
   await expect(page.locator('.gem-card--owned')).toHaveCount(owned);
