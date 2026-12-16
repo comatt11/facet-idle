@@ -30,6 +30,7 @@ import {
   RARITIES,
   realmOfFamily,
   REALM_FAMILIES,
+  REALM_PACK_TIER,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
   REALM_RULES,
@@ -62,6 +63,7 @@ import {
   RELIC_EFFECTS,
   SET_EFFECTS,
 } from './tuning';
+import { applyBoosterMods } from './boosters';
 import type { GameState } from './types';
 
 /** Every multiplier the engine needs, resolved once per state change. */
@@ -128,10 +130,18 @@ export interface Mods {
   sealChance: number;
   /** Phase 2: lode damage modifiers (Emplacements). Damage only; Dust income is unchanged. */
   damage: DamageMods;
-  /** Booster cards owned: one per completed set. */
+  /** Boosters owned (fragments rework: formed from fragments, one effect each). */
   boosters: number;
-  /** Turret output multiplier from booster cards: TURRET_BOOST_PER_SET ^ boosters. */
+  /** Turret output multiplier from Overdrive boosters (Dust and lode damage). */
   turretBoost: number;
+  /** Dust multiplier from Windfall boosters (Dust only: damage.mult divides it back out). */
+  dustBoost: number;
+  /** Collector's Eye, 0..1: realm new-gem draw x (1 + this); surface packs get BOOSTER_CAPS.surfaceNewGem x this. */
+  newGemBoost: number;
+  /** Turrets every run starts with on top of the first (Running Start). */
+  startTurrets: number;
+  /** Luck points from Lucky Star boosters, over the cap, on every pack but Elemental (realm Commons stay in reach). */
+  boosterLuck: number;
   /**
    * R9: Elemental pack price multiplier that cancels the boosters of finished
    * realms (realmBoostAbsorb), so later realms do not buy their cards faster.
@@ -229,6 +239,8 @@ export interface DamageMods {
   geodeSealed: boolean;
   /** bossMult also applies to the Colossus (Lancer Mark V). */
   colossusBossMult: boolean;
+  /** Colossus damage multiplier (Titan Breaker boosters). */
+  colossusMult: number;
   /**
    * Family mastery, 0..1, from the collection (familyMastery). Damage against a
    * lode in that family's layer, and against that family's Colossus, is
@@ -279,6 +291,7 @@ export const neutralDamageMods = (): DamageMods => ({
   geodeBestTier: false,
   geodeSealed: false,
   colossusBossMult: false,
+  colossusMult: 1,
   mastery: noMastery(),
   lustre: {},
   bossHpMult: 1,
@@ -504,8 +517,12 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     headStart: { dust: 0, roughPacks: 0 },
     sealChance: 0,
     damage: { ...neutralDamageMods(), mastery: familyMastery(state, content) },
-    boosters: sets.size,
-    turretBoost: ECONOMY.turretBoostPerSet ** sets.size,
+    boosters: 0,
+    turretBoost: 1,
+    dustBoost: 1,
+    newGemBoost: 0,
+    startTurrets: 0,
+    boosterLuck: 0,
     elementalPriceMult: realmBoostAbsorb(state),
     fusion: null,
     realm: {
@@ -689,8 +706,10 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
         break;
     }
   }
+  const boost = applyBoosterMods(state, m);
   m.luckPoints = Math.min(m.luckCap, m.luckPoints);
-  m.critChance = Math.min(m.critCap, m.critChance);
+  // Critical Mass boosters add over the cap.
+  m.critChance = Math.min(1, Math.min(m.critCap, m.critChance) + boost.critChance);
   if (relics.has(RELIC_EFFECTS.offlineFullRate)) m.offlineRate = 1;
   return m;
 }
@@ -838,6 +857,7 @@ export function baseIncome(state: GameState, content: Content, mods: Mods): numb
     mods.incomeMult *
     turretMult(mods) *
     mods.turretBoost *
+    mods.dustBoost *
     collectionMultiplier(state, content)
   );
 }
@@ -978,13 +998,13 @@ export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number
 }
 
 /**
- * R9: the booster multiplier of the realms already finished: TURRET_BOOST_PER_SET ^
- * (REALM_TUNING.sigilAbsorbSets x Sigils). Realm lode HP and the Elemental pack
- * price carry it, so each realm starts about as hard as the first; boosters
- * earned inside the current realm still speed it up.
+ * The booster power of the realms already finished: REALM_TUNING.sigilAbsorb ^
+ * Sigils. Realm lode HP and the Elemental pack price carry it, so each realm
+ * starts about as hard as the first; boosters formed inside the current realm
+ * still speed it up.
  */
 export const realmBoostAbsorb = (state: Readonly<GameState>): number =>
-  ECONOMY.turretBoostPerSet ** (REALM_TUNING.sigilAbsorbSets * state.realm.sigils.length);
+  REALM_TUNING.sigilAbsorb ** state.realm.sigils.length;
 
 export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRESHOLD;
 
@@ -1048,8 +1068,9 @@ export function effectiveWeights(pack: PackTierDef, mods: Mods): Record<Rarity, 
     return points / 100 - rem;
   };
   const top = avail.slice(-2);
-  if (top.length > 0 && mods.luckPoints > 0) {
-    const moved = take(mods.luckPoints);
+  const luck = mods.luckPoints + (pack.id === REALM_PACK_TIER ? 0 : mods.boosterLuck);
+  if (top.length > 0 && luck > 0) {
+    const moved = take(luck);
     for (const r of top) w[r] += moved / top.length;
   }
   const mythicPts = mods.mythicPoints[pack.id] ?? 0;

@@ -1,83 +1,129 @@
 /**
- * Booster cards (Dallas, 2026-12-11): one card per completed set, each x2 to
- * every turret's output forever. The engine derives the multiplier from the
- * collection (Mods.turretBoost), so cards exist the moment a set is complete,
- * in a loaded save too. The UI only remembers which cards the player has seen
- * revealed, so a card earned anywhere (or in an old save) gets its reveal once.
+ * Boosters UI helpers (fragments rework, Dallas 2026-12-16). Fragments come from
+ * completed sets and rare drops; five form a booster, which rolls a rarity and
+ * deals three effects; the player keeps one (BoosterForge). The engine owns the
+ * state (state.boosters); the UI only remembers whether the player put the
+ * current offer off for later this session.
  */
 import { signal } from '@preact/signals';
-import type { Content, SetBonusDef } from '@facet/content';
-import { ECONOMY } from '@facet/engine';
-import type { Collection } from '../collection/collection-math';
-import { allSetProgress } from '../collection/collection-math';
-import { familyColor } from '../packs/seals';
+import type { BoosterEffectId, BoosterRarity } from '@facet/content';
+import {
+  BOOSTER_EFFECTS,
+  BOOSTER_RARITIES,
+  boosterEffectDef,
+  boosterRarityIndex,
+} from '@facet/content';
+import type { BoosterTotals, OwnedBooster } from '@facet/engine';
+import { boosterTotals, formatNumber } from '@facet/engine';
 
-export const SEEN_KEY = 'facet.boosters.seen';
+/** localStorage flag: never open the forge by itself (e2e specs about other systems). */
+export const DEFER_KEY = 'facet.boosters.defer';
 
-/** Booster x per card (ECONOMY.turretBoostPerSet). */
-export const boostPerCard = (): number => ECONOMY.turretBoostPerSet;
-
-/** Total turret multiplier for n cards. */
-export const boostFor = (cards: number): number => ECONOMY.turretBoostPerSet ** cards;
-
-/** Sets that are complete, in catalog order: the owned booster cards. */
-export function boosterSets(content: Content, collection: Collection): SetBonusDef[] {
-  return allSetProgress(content, collection)
-    .filter((p) => p.complete)
-    .map((p) => p.set);
-}
-
-/** Card face colour: the family's colour, a rainbow for Rainbow, gold for Museum. */
-export function boosterColor(content: Content, set: SetBonusDef): string {
-  const c = set.condition;
-  if (c.kind === 'family' || c.kind === 'familyRarity') return familyColor(content, c.family);
-  if (c.kind === 'rainbow') return '#ff5ab3';
-  return '#ffc145';
-}
-
-/** Rarity-like tier of a card: commons < rares < complete < rainbow/museum. Drives the glow. */
-export function boosterTier(set: SetBonusDef): 1 | 2 | 3 | 4 {
-  const c = set.condition;
-  if (c.kind === 'familyRarity') return c.rarity === 'common' ? 1 : 2;
-  if (c.kind === 'family') return 3;
-  return 4;
-}
-
-function readSeen(): string[] {
+const readDeferAll = (): boolean => {
   try {
-    const raw = globalThis.localStorage?.getItem(SEEN_KEY);
-    const v: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    return globalThis.localStorage?.getItem(DEFER_KEY) === '1';
   } catch {
-    return [];
+    return false;
   }
-}
-
-/** Set ids whose booster card has been revealed on this device. */
-export const seenBoosters = signal<readonly string[]>(readSeen());
-
-/**
- * Mark cards as revealed. Ids no longer complete are dropped (a hard reset
- * empties the collection), so a set completed again reveals again.
- */
-export function markSeen(ids: readonly string[], owned: readonly string[]): void {
-  const keep = new Set(owned);
-  const next = [...new Set([...seenBoosters.peek(), ...ids])].filter((id) => keep.has(id));
-  seenBoosters.value = next;
-  try {
-    globalThis.localStorage?.setItem(SEEN_KEY, JSON.stringify(next));
-  } catch {
-    // Storage full or blocked: the reveal shows again next launch, harmless.
-  }
-}
-
-/** Owned cards not yet revealed, in catalog order. */
-export const pendingBoosters = (owned: readonly SetBonusDef[], seen: readonly string[]) => {
-  const s = new Set(seen);
-  return owned.filter((set) => !s.has(set.id));
 };
 
+/** The offer the player put off ("Later"), as a key; the forge stays shut until a new offer. */
+export const deferredOffer = signal<string | null>(null);
+/** Forge opened from the Power panel (overrides a deferral). */
+export const forgeRequested = signal(false);
+/** True while the forge overlay is on screen (other moments wait on it). */
+export const forgeOpen = signal(false);
+
+export const offerKey = (
+  o: { rarity: string; effects: readonly string[] } | null,
+): string | null => (o ? `${o.rarity}:${o.effects.join(',')}` : null);
+
+export const autoForgeOff = (): boolean => readDeferAll();
+
+/** Rarity colours (match the gem rarity tokens). */
+export const RARITY_COLOR: Readonly<Record<BoosterRarity, string>> = {
+  rare: '#4da3ff',
+  epic: '#b061ff',
+  legendary: '#ffb02e',
+  mythic: '#ff4dbd',
+};
+
+/** The rarity's value of an effect, as the card shows it (x25, -50%, +15...). */
+export function valueLabel(effect: BoosterEffectId, rarity: BoosterRarity): string {
+  const def = boosterEffectDef(effect);
+  const v = def.values[boosterRarityIndex(rarity)];
+  switch (def.format) {
+    case 'mult':
+      return `x${v}`;
+    case 'price':
+      return `-${v}%`;
+    case 'pct':
+      return `+${v}%`;
+    case 'points':
+      return `+${v}`;
+    case 'count':
+      return `+${v}`;
+  }
+}
+
+/** Combined value of every owned copy of an effect, short. */
+export function totalLabel(effect: BoosterEffectId, t: BoosterTotals): string {
+  const x = (n: number) => `x${formatNumber(n)}`;
+  switch (effect) {
+    case 'overdrive':
+      return x(t.overdrive);
+    case 'windfall':
+      return x(t.windfall);
+    case 'critical-mass':
+      return `+${Math.round(t.critChance * 100)}% crit`;
+    case 'titan-breaker':
+      return x(t.bossMult);
+    case 'supercharger':
+      return x(Math.round(t.volleySpeed * 100) / 100);
+    case 'haggler':
+      return `-${Math.round((1 - t.priceMult) * 1000) / 10}%`;
+    case 'lucky-star':
+      return `+${t.luck} luck`;
+    case 'deep-pockets':
+      return `+${t.extraGems} gem${t.extraGems === 1 ? '' : 's'}`;
+    case 'collectors-eye':
+      return `+${Math.round(t.newGemBoost * 100)}%`;
+    case 'shatterstorm':
+      return x(t.shardMult);
+    case 'bright-lens':
+      return `+${formatNumber(Math.round((t.prismGain - 1) * 100))}%`;
+    case 'keymaster':
+      return x(t.keyDropMult);
+    case 'night-owl':
+      return `+${Math.round(t.offlineRate * 100)}% · +${t.offlineCapH} h`;
+    case 'running-start':
+      return `+${t.startTurrets}`;
+  }
+}
+
+export interface BoosterGroup {
+  effect: BoosterEffectId;
+  count: number;
+  best: BoosterRarity;
+  total: string;
+}
+
+/** Owned boosters grouped by effect, in pool order, with their combined value. */
+export function boosterGroups(owned: readonly OwnedBooster[]): BoosterGroup[] {
+  const t = boosterTotals(owned);
+  const out: BoosterGroup[] = [];
+  for (const def of BOOSTER_EFFECTS) {
+    const mine = owned.filter((b) => b.effect === def.id);
+    if (mine.length === 0) continue;
+    const best = BOOSTER_RARITIES[Math.max(...mine.map((b) => boosterRarityIndex(b.rarity)))]!;
+    out.push({ effect: def.id, count: mine.length, best, total: totalLabel(def.id, t) });
+  }
+  return out;
+}
+
 /** Test hook. */
-export function resetSeenBoosters(): void {
-  seenBoosters.value = readSeen();
+export function resetBoosterUi(): void {
+  deferredOffer.value = null;
+  forgeRequested.value = false;
+  forgeOpen.value = false;
 }

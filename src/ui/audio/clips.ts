@@ -325,6 +325,10 @@ export const EVENT_CLIPS: Record<GameEventName, ClipId> = {
   'seal.crack': 'sealBreak',
   'choice.offered': 'choiceOffer',
   'choice.picked': 'choicePick',
+  // Boosters (schema 9): the forming overlay plays its own layered moment.
+  'booster.fragment': 'collect',
+  'booster.offered': 'choiceOffer',
+  'booster.formed': 'revealLegendary',
   'trophy.unlocked': 'trophyUnlock',
   'trophy.claimed': 'trophyClaim',
   'milestone.claimed': 'milestone',

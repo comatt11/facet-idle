@@ -38,11 +38,11 @@ export const ECONOMY = {
    */
   prismPricePower: 4,
   /**
-   * Booster cards: every completed set is one card, and each card multiplies all
-   * turret output (Dust and, through it, lode damage) by this, forever. Sets stay
-   * complete through Refine, so the cards do too (Dallas, 2026-12-11; x10 -> x2 the same day).
+   * Boosters (fragments rework, 2026-12-16): 1 = owned boosters apply, 0 = they
+   * do not (balance guards and `npm run balance -- --boost 0` measure the economy
+   * without them). Values are in content/boosters.ts.
    */
-  turretBoostPerSet: 2,
+  boostersOn: 1,
   /**
    * Chance a surface card is drawn from the gems of its rarity not owned yet (packs.ts).
    * Packs are far rarer since the volume cut (PACK_PRICE_GROWTH), so more of a pack is new.
@@ -208,11 +208,12 @@ export const REALM_TUNING = {
   cyclePrismScorePerE: 366,
   lodeHpMult: 1,
   /**
-   * R9: a realm has 20 sets, so its Sigil comes with about 2^20 in boosters. Lode HP
-   * and the Elemental pack price take turretBoostPerSet ^ (this x Sigils) while
-   * attuned (economy.realmBoostAbsorb).
+   * Boosters from a finished realm: realm lode HP and the Elemental pack price take
+   * sigilAbsorb ^ Sigils while attuned (economy.realmBoostAbsorb), so each realm
+   * starts about as hard as the first. Fragments rework: 1 vs 10 moved six Sigils
+   * 33.0/32.8 h -> 33.2/35.3 h (seeds 1/2); 10 kept (realm boosters are mostly not power).
    */
-  sigilAbsorbSets: 20,
+  sigilAbsorb: 10,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
   realmSlotChance: 1,
   /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */

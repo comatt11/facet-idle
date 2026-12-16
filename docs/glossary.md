@@ -49,20 +49,21 @@ fails the build when two content items share a name or when a system word is use
 
 ## Collection
 
-| Word            | Meaning                                                                                                                              | In code                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| gem             | A collectible. 120 family gems and 13 relics.                                                                                        | `GemDef`                            |
-| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                                                                           | `Family`                            |
-| star            | A duplicate adds one, up to 5.                                                                                                       | `stars`                             |
-| spare duplicate | A duplicate past 5 stars. Never "polish".                                                                                            | `overflow`                          |
-| Radiant         | A 5-star gem pushed further with spare duplicates. Counts as a 6th star for score and mastery.                                       | `radiant`                           |
-| Lustre          | The uncapped level of a Radiant gem: every duplicate after Radiant adds one. Each level adds lode damage in the gem's family layers. | `lustreLevel`, `Mods.damage.lustre` |
-| mastery         | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers.                               | `familyMastery`                     |
-| set             | A group of gems with a bonus.                                                                                                        | `SetBonusDef`                       |
-| Booster card    | One per completed set. Each multiplies all turret output (Dust and lode damage) x2, forever.                                         | `Mods.turretBoost`                  |
-| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                       | tree `refinery`                     |
-| Breaker         | The Shard tree for lode play: boss timer, boss damage, finishers, lode cores.                                                        | tree `breaker`                      |
-| Milestones      | The reward step every 10 unique gems.                                                                                                | `milestonesClaimed`                 |
+| Word             | Meaning                                                                                                                               | In code                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| gem              | A collectible. 120 family gems and 13 relics.                                                                                         | `GemDef`                            |
+| family           | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                                                                            | `Family`                            |
+| star             | A duplicate adds one, up to 5.                                                                                                        | `stars`                             |
+| spare duplicate  | A duplicate past 5 stars. Never "polish".                                                                                             | `overflow`                          |
+| Radiant          | A 5-star gem pushed further with spare duplicates. Counts as a 6th star for score and mastery.                                        | `radiant`                           |
+| Lustre           | The uncapped level of a Radiant gem: every duplicate after Radiant adds one. Each level adds lode damage in the gem's family layers.  | `lustreLevel`, `Mods.damage.lustre` |
+| mastery          | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers.                                | `familyMastery`                     |
+| set              | A group of gems with a bonus.                                                                                                         | `SetBonusDef`                       |
+| booster          | Permanent bonus formed from 5 booster fragments: rolls a rarity (Rare, Epic, Legendary, Mythic), deals 3 effects, the player keeps 1. | `state.boosters`                    |
+| booster fragment | Paid by completed sets (1 to 10 by size) and rare drops (Relic and Elemental packs, first depth-50 boss wins, every Colossus).        | `dropFragments`, `SET_FRAGMENTS`    |
+| Workshop         | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                        | tree `refinery`                     |
+| Breaker          | The Shard tree for lode play: boss timer, boss damage, finishers, lode cores.                                                         | tree `breaker`                      |
+| Milestones       | The reward step every 10 unique gems.                                                                                                 | `milestonesClaimed`                 |
 
 ## Progress
 
@@ -133,3 +134,11 @@ Taken, do not reuse: Frost, Glacier (gem names), Crown (gems, relic), Dune, Dese
 | glint (boss tap target)          | weak point          | UI text                     |
 | polish (duplicates past 5 stars) | spare               | UI text                     |
 | the gem, boss gem (in the Mine)  | lode, boss          | UI text                     |
+
+## Booster effects (schema 9)
+
+One name each, used for nothing else (`BOOSTER_EFFECTS` in `src/content/boosters.ts`): Overdrive (turret output),
+Windfall (Dust only), Critical Mass, Titan Breaker (boss and Colossus damage), Supercharger (Overcharge charge rate),
+Haggler (Dust pack prices), Lucky Star (luck), Deep Pockets (+gems per pack, Legendary and up), Collector's Eye
+(gems you lack), Shatterstorm (Shards from duplicates), Bright Lens (Prisms), Keymaster (Keys), Night Owl
+(time away), Running Start (turrets at run start). The forge is the overlay where a booster forms.

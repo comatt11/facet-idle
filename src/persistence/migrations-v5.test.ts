@@ -23,7 +23,7 @@ describe('migration 4 -> 5 (Elemental Realms)', () => {
     expect(r.migratedFrom).toBe(4);
     const s = r.state;
     expect(s.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(8);
+    expect(SCHEMA_VERSION).toBe(9);
     expect(validateState(s)).toEqual([]);
     for (const k of [
       'packQueue',
@@ -69,7 +69,10 @@ describe('migration 4 -> 5 (Elemental Realms)', () => {
   it('a migrated v4 save plays and round-trips; the realm segment is open at 20/20', () => {
     const r = deserialize(JSON.stringify(v4));
     if (!r.ok) throw new Error('load failed');
-    const store = createStore({ content: CONTENT, initial: r.state, now: () => r.state.lastSeen });
+    // The save's 4.9e50 Dust swallows 30 s of income in float precision once the old
+    // x2-per-set boosters are gone (schema 9): start from zero so the gain shows.
+    const initial = { ...r.state, currencies: { ...r.state.currencies, dust: 0 } };
+    const store = createStore({ content: CONTENT, initial, now: () => r.state.lastSeen });
     const dust = store.state.value.currencies.dust;
     store.actions.tick(30);
     expect(store.state.value.currencies.dust).toBeGreaterThan(dust);

@@ -83,6 +83,7 @@ describe('Mods.damage (applied by the lode system)', () => {
       geodeBestTier: false,
       geodeSealed: false,
       colossusBossMult: false,
+      colossusMult: 1,
       mastery: Object.fromEntries(FAMILIES.map((f) => [f, 0])),
       // Elemental Realms (schema 5) fields, neutral.
       bossHpMult: 1,

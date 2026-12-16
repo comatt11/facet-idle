@@ -6,6 +6,8 @@
  */
 import type {
   AchievementId,
+  BoosterEffectId,
+  BoosterRarity,
   CommissionId,
   Currency,
   ElementalFamily,
@@ -32,9 +34,10 @@ import type {
  * 6: Realm integration (realm.bossWins, cycleScoreBase rebase).
  * 7: Hardpoint redesign (new type ids, depth-opened slots, ults; battery fields replaced).
  * 8: Realms of 120 gems (six families per realm, Spectrum/Treasury sets, 1x elemental weights; cycleScoreBase rescaled).
+ * 9: Boosters from fragments (state.boosters: drop fragments, owned boosters, the pending offer).
  * Migrations in persistence.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /** xoshiro128** state plus a draw counter so runs are reproducible. */
 export interface RngState {
@@ -410,6 +413,41 @@ export interface RunState {
   rules: RuleRunState;
 }
 
+/** Where booster fragments came from. */
+export type BoosterFragmentSource = 'set' | 'pack' | 'boss' | 'colossus';
+
+/** One booster: an effect at a rarity. Permanent. */
+export interface OwnedBooster {
+  effect: BoosterEffectId;
+  rarity: BoosterRarity;
+}
+
+/** A formed booster waiting for the player to keep one of its effects. */
+export interface BoosterOffer {
+  rarity: BoosterRarity;
+  /** BOOSTER_OFFER_SIZE distinct effects, face up. */
+  effects: BoosterEffectId[];
+}
+
+/**
+ * Boosters (schema 9). Set fragments are derived from the collection; only drop
+ * fragments are stored. Persists through Refine and Attune.
+ */
+export interface BoostersState {
+  /** Fragments from drops (packs, boss wins, Colossus). */
+  dropFragments: number;
+  /** Boosters kept, in the order formed. */
+  owned: OwnedBooster[];
+  /** The booster being formed, or null. One at a time. */
+  offer: BoosterOffer | null;
+  /** Boosters formed in a row below Legendary (pity). */
+  sinceLegendary: number;
+  /** stats.colossiDefeated already paid a fragment. */
+  colossiPaid: number;
+  /** Deepest BOOSTER_DROPS.bossDepthStep boss depth that has paid its fragment. */
+  bossDepthPaid: number;
+}
+
 export interface GameState {
   schemaVersion: number;
   /** Unix ms. */
@@ -451,6 +489,8 @@ export interface GameState {
   armory: ArmoryState;
   // Elemental Realms
   realm: RealmState;
+  // Boosters (schema 9)
+  boosters: BoostersState;
   run: RunState;
   settings: Settings;
   stats: Stats;

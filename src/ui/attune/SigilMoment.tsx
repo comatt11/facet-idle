@@ -1,14 +1,13 @@
 /**
  * The Sigil moment: a realm's family completes, its Sigil medallion slams in
  * with a shockwave, and the line says what it does from now on. Waits for the
- * Attune sequence, a pack reveal, the welcome-back sheet and booster cards
- * (the same Complete set also earns a booster card, which goes first).
+ * Attune sequence, a pack reveal, the welcome-back sheet and the booster forge
+ * (the same Treasury also pays booster fragments, whose forge goes first).
  */
-import { useComputed } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { SIGIL_STRENGTH } from '@facet/content';
 import { formatNumber } from '@facet/engine';
-import { boosterSets, pendingBoosters, seenBoosters } from '../boosters/boosters';
+import { forgeOpen } from '../boosters/boosters';
 import { rewardsHeld } from '../components/Banners';
 import { useReducedMotion } from '../opening/motion';
 import { persistence } from '../persistence/WelcomeBackGate';
@@ -25,16 +24,11 @@ type Phase = 'drop' | 'slam' | 'ready';
 
 export function SigilMoment() {
   const store = useStore();
-  const boostersWaiting = useComputed(
-    () =>
-      pendingBoosters(boosterSets(store.content, store.state.value.collection), seenBoosters.value)
-        .length > 0,
-  );
   const blocked =
     !!attuneShow.value ||
     rewardsHeld.value ||
     !!persistence.value?.welcomeBack.value ||
-    boostersWaiting.value;
+    forgeOpen.value;
   const current = blocked ? undefined : sigilQueue.value[0];
   const reduced = useReducedMotion(store.state.value.settings.reducedMotion);
   const [phase, setPhase] = useState<Phase>('drop');

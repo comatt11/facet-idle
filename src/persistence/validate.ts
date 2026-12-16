@@ -4,6 +4,8 @@
  * save made against a newer catalog still loads; the engine ignores unknown ids.
  */
 import {
+  BOOSTER_EFFECT_IDS,
+  BOOSTER_RARITIES,
   CURRENCIES,
   EMPLACEMENT_TYPES,
   FAMILIES,
@@ -204,6 +206,28 @@ export function validateState(raw: unknown): string[] {
         if (!isObj(x)) return err(`realm.seeds[${i}]`, 'expected object');
         num(x, `realm.seeds[${i}]`, 'ripensInS', { min: 0 });
       });
+  }
+
+  const bst = raw.boosters;
+  if (!isObj(bst)) err('boosters', 'expected object');
+  else {
+    for (const k of ['dropFragments', 'sinceLegendary', 'colossiPaid', 'bossDepthPaid'])
+      num(bst, 'boosters', k, { min: 0 });
+    const booster = (x: unknown, path: string) => {
+      if (!isObj(x)) return err(path, 'expected object');
+      oneOf(x, path, 'effect', BOOSTER_EFFECT_IDS);
+      oneOf(x, path, 'rarity', BOOSTER_RARITIES);
+    };
+    if (!Array.isArray(bst.owned)) err('boosters.owned', 'expected array');
+    else bst.owned.forEach((x: unknown, i) => booster(x, `boosters.owned[${i}]`));
+    const o = bst.offer;
+    if (o !== null) {
+      if (!isObj(o)) err('boosters.offer', 'expected object or null');
+      else {
+        oneOf(o, 'boosters.offer', 'rarity', BOOSTER_RARITIES);
+        strArray(o.effects, 'boosters.offer.effects', BOOSTER_EFFECT_IDS);
+      }
+    }
   }
 
   const col = raw.colossus;
