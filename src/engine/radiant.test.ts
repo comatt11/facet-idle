@@ -142,7 +142,7 @@ describe('Lustre', () => {
   it('is one level per duplicate held after Radiant, never before and never for relics', () => {
     expect(lustreLevel(common, entry(5, 7))).toBe(0);
     expect(lustreLevel(common, entry(5, 7, true))).toBe(7);
-    expect(lustreMult(common, entry(5, 7, true))).toBeCloseTo((1 + LUSTRE_STEP.common) ** 7);
+    expect(lustreMult(common, entry(5, 7, true))).toBeCloseTo(1 + LUSTRE_STEP.common * 7);
     if (relic) expect(lustreLevel(relic, entry(5, 7, true))).toBe(0);
   });
 
@@ -150,10 +150,10 @@ describe('Lustre', () => {
     const plain = makeStore((s) => (s.collection[mythic.id] = entry(5, 0, true)));
     const lit = makeStore((s) => (s.collection[mythic.id] = entry(5, 3, true)));
     const m = computeMods(lit.state.value, content);
-    expect(m.damage.lustre[mythic.family!]).toBeCloseTo((1 + LUSTRE_STEP.mythic) ** 3);
+    expect(m.damage.lustre[mythic.family!]).toBeCloseTo(1 + LUSTRE_STEP.mythic * 3);
     expect(masteryMult(m, mythic.family!)).toBeCloseTo(
       masteryMult(computeMods(plain.state.value, content), mythic.family!) *
-        (1 + LUSTRE_STEP.mythic) ** 3,
+        (1 + LUSTRE_STEP.mythic * 3),
     );
     expect(familyLustre(plain.state.value, content)).toEqual({});
     expect(lit.derived.incomePerSecond.value).toBe(plain.derived.incomePerSecond.value);

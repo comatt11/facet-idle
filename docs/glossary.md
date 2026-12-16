@@ -49,19 +49,19 @@ fails the build when two content items share a name or when a system word is use
 
 ## Collection
 
-| Word            | Meaning                                                                                                                                    | In code                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| gem             | A collectible. 120 family gems and 13 relics.                                                                                              | `GemDef`                            |
-| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                                                                                 | `Family`                            |
-| star            | A duplicate adds one, up to 5.                                                                                                             | `stars`                             |
-| spare duplicate | A duplicate past 5 stars. Never "polish".                                                                                                  | `overflow`                          |
-| Radiant         | A 5-star gem pushed further with spare duplicates. Counts as a 6th star for score and mastery.                                             | `radiant`                           |
-| Lustre          | The uncapped level of a Radiant gem: every duplicate after Radiant adds one. Each level multiplies lode damage in the gem's family layers. | `lustreLevel`, `Mods.damage.lustre` |
-| mastery         | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers.                                     | `familyMastery`                     |
-| set             | A group of gems with a bonus.                                                                                                              | `SetBonusDef`                       |
-| Booster card    | One per completed set. Each multiplies all turret output (Dust and lode damage) x2, forever.                                               | `Mods.turretBoost`                  |
-| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                             | tree `refinery`                     |
-| Milestones      | The reward step every 10 unique gems.                                                                                                      | `milestonesClaimed`                 |
+| Word            | Meaning                                                                                                                              | In code                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| gem             | A collectible. 120 family gems and 13 relics.                                                                                        | `GemDef`                            |
+| family          | Ember, Tide, Verdant, Storm, Umbra, Lumen.                                                                                           | `Family`                            |
+| star            | A duplicate adds one, up to 5.                                                                                                       | `stars`                             |
+| spare duplicate | A duplicate past 5 stars. Never "polish".                                                                                            | `overflow`                          |
+| Radiant         | A 5-star gem pushed further with spare duplicates. Counts as a 6th star for score and mastery.                                       | `radiant`                           |
+| Lustre          | The uncapped level of a Radiant gem: every duplicate after Radiant adds one. Each level adds lode damage in the gem's family layers. | `lustreLevel`, `Mods.damage.lustre` |
+| mastery         | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers.                               | `familyMastery`                     |
+| set             | A group of gems with a bonus.                                                                                                        | `SetBonusDef`                       |
+| Booster card    | One per completed set. Each multiplies all turret output (Dust and lode damage) x2, forever.                                         | `Mods.turretBoost`                  |
+| Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                       | tree `refinery`                     |
+| Milestones      | The reward step every 10 unique gems.                                                                                                | `milestonesClaimed`                 |
 
 ## Progress
 

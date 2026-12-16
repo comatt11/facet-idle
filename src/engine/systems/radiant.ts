@@ -33,9 +33,11 @@ export const radiantBonus = (gem: GemDef): number =>
 
 /**
  * Lustre: the uncapped level of a Radiant gem. Every duplicate found after
- * Radiant (CollectionEntry.overflow) is one level, and each level multiplies
- * lode damage in the gem's family layers by (1 + LUSTRE_STEP[rarity])
- * (Mods.damage.lustre). Damage only, never Dust. Derived, so old saves need no
+ * Radiant (CollectionEntry.overflow) is one level, and each level adds
+ * LUSTRE_STEP[rarity] to that gem's damage multiplier (1 + step x level). A family's
+ * gems multiply together into lode damage in its layers (Mods.damage.lustre). Linear
+ * per gem, so a hoard of duplicates from before the volume cut stays bounded.
+ * Damage only, never Dust. Derived, so old saves need no
  * migration and it survives Refine with the collection.
  */
 export const LUSTRE_STEP: Readonly<Record<Rarity, number>> = {
@@ -53,7 +55,7 @@ export const lustreLevel = (gem: GemDef, entry: CollectionEntry | undefined): nu
 
 /** Family-layer damage multiplier one gem's Lustre gives. */
 export const lustreMult = (gem: GemDef, entry: CollectionEntry | undefined): number =>
-  (1 + LUSTRE_STEP[gem.rarity]) ** lustreLevel(gem, entry);
+  1 + LUSTRE_STEP[gem.rarity] * lustreLevel(gem, entry);
 
 /** Lode damage multiplier of each family from the Lustre of its gems. Families at 1 are absent. */
 export function familyLustre(

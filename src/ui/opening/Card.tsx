@@ -83,8 +83,10 @@ export function Card({
   const r = rarityIndex(gem.rarity);
   const flipMs = Math.round((reducedMotion ? 250 : t.flipMs) / speed);
   const flipped = revealed || stage === 'flip' || stage === 'land';
-  const shattered = card.shards > 0;
   const step = stepText(card.step, gem);
+  const shattered = card.shards > 0;
+  // A Lustre card levels its gem: it keeps its Shards chip but does not crack and dim.
+  const cracked = shattered && step?.kind !== 'lustre';
   return (
     <button
       type="button"
@@ -97,7 +99,7 @@ export function Card({
       data-revealed={flipped ? '' : undefined}
       data-fanned={fanned ? '' : undefined}
       data-new={card.isNew ? '' : undefined}
-      data-shatter={shattered ? '' : undefined}
+      data-shatter={cracked ? '' : undefined}
       data-selected={selected ? '' : undefined}
       data-pickable={onTap ? '' : undefined}
       data-showcase={showcase && !reducedMotion ? '' : undefined}
@@ -160,7 +162,7 @@ export function Card({
                 +{formatNumber(card.shards)} Shards
               </span>
             )}
-            {shattered && <span class="card__cracks" aria-hidden="true" />}
+            {cracked && <span class="card__cracks" aria-hidden="true" />}
             {(!lite || r >= 3) && <span class="card__shine" aria-hidden="true" />}
             {!lite && <span class="card__flash" aria-hidden="true" />}
           </span>
