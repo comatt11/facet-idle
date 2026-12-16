@@ -6,12 +6,12 @@
  * family mastery (economy.familyMastery). Radiant persists through Refine (the
  * collection does). The craftGem action emits gem.crafted from this system's action hook.
  */
-import type { Content, GemDef, GemId, Rarity } from '@facet/content';
+import type { Content, Family, GemDef, GemId, Rarity } from '@facet/content';
 import { GEM_INCOME_BONUS, MAX_STARS, STAR_BONUS_FRACTION } from '@facet/content';
 import { gemById, radiantCostMultOf, starCapOf } from '../economy';
 import { ActionError } from '../errors';
 import { ECONOMY } from '../tuning';
-import type { CollectionEntry, GameState } from '../types';
+import type { CardStep, CollectionEntry, GameState } from '../types';
 import type { EngineSystem, SystemContext } from './types';
 
 /** Duplicates past 5 stars needed to make a gem Radiant, by rarity. */
@@ -30,6 +30,78 @@ export const RADIANT_BONUS_FRACTION = 0.5;
 /** Extra income bonus (fraction) a gem gains when Radiant. */
 export const radiantBonus = (gem: GemDef): number =>
   GEM_INCOME_BONUS[gem.rarity] * RADIANT_BONUS_FRACTION;
+
+/**
+ * Lustre: the uncapped level of a Radiant gem. Every duplicate found after
+ * Radiant (CollectionEntry.overflow) is one level, and each level adds
+ * LUSTRE_STEP[rarity] to that gem's damage multiplier (1 + step x level). A family's
+ * gems multiply together into lode damage in its layers (Mods.damage.lustre). Linear
+ * per gem, so a hoard of duplicates from before the volume cut stays bounded.
+ * Damage only, never Dust. Derived, so old saves need no
+ * migration and it survives Refine with the collection.
+ */
+export const LUSTRE_STEP: Readonly<Record<Rarity, number>> = {
+  common: 0.01,
+  uncommon: 0.02,
+  rare: 0.04,
+  epic: 0.08,
+  legendary: 0.15,
+  mythic: 0.3,
+};
+
+/** Lustre level of a gem: duplicates held past Radiant. 0 for relics and gems not Radiant. */
+export const lustreLevel = (gem: GemDef, entry: CollectionEntry | undefined): number =>
+  entry && entry.radiant && gem.family !== null ? entry.overflow : 0;
+
+/** Family-layer damage multiplier one gem's Lustre gives. */
+export const lustreMult = (gem: GemDef, entry: CollectionEntry | undefined): number =>
+  1 + LUSTRE_STEP[gem.rarity] * lustreLevel(gem, entry);
+
+/** Lode damage multiplier of each family from the Lustre of its gems. Families at 1 are absent. */
+export function familyLustre(
+  s: Readonly<GameState>,
+  content: Content,
+): Partial<Record<Family, number>> {
+  const gems = gemById(content);
+  const out: Partial<Record<Family, number>> = {};
+  for (const [id, entry] of Object.entries(s.collection)) {
+    if (!entry.radiant || entry.overflow <= 0) continue;
+    const g = gems.get(id);
+    if (!g || g.family === null) continue;
+    out[g.family] = (out[g.family] ?? 1) * lustreMult(g, entry);
+  }
+  return out;
+}
+
+/** The ladder rung a card moved (RevealedCard.step): `before` is undefined for a new gem. */
+export function cardStep(
+  gem: GemDef,
+  before: CollectionEntry | undefined,
+  after: CollectionEntry,
+  starCap: number,
+): CardStep {
+  if (!before) return { kind: 'new', have: 0, need: starCap, level: 0, levelUp: false };
+  if (after.stars > before.stars)
+    return {
+      kind: 'star',
+      have: after.stars,
+      need: starCap,
+      level: 0,
+      levelUp: after.stars >= starCap,
+    };
+  if (after.radiant && gem.family !== null) {
+    const level = lustreLevel(gem, after);
+    return { kind: 'lustre', have: level, need: level, level, levelUp: true };
+  }
+  const cost = RADIANT_DUPES[gem.rarity];
+  return {
+    kind: 'radiant',
+    have: after.overflow,
+    need: cost,
+    level: 0,
+    levelUp: gem.family !== null && before.overflow < cost && after.overflow >= cost,
+  };
+}
 
 export type RadiantStatus =
   /** Relic, unowned, or below 5 stars. */
@@ -110,6 +182,7 @@ export const radiantSystem: EngineSystem = {
   mods(s, content, m) {
     const mult = radiantIncomeMult(s, content);
     if (mult !== 1) m.incomeMult *= mult;
+    m.damage.lustre = familyLustre(s, content);
   },
   action(s, action, ctx) {
     if (action.type !== 'craftGem') return;

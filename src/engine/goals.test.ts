@@ -25,7 +25,7 @@ describe('nextGoals', () => {
   it('a fresh save shows the Seam and the next tier, nothing unreachable', () => {
     const g = goals(fresh());
     expect(kinds(g)).toEqual(['tierUnlock', 'seam']);
-    expect(g[0]!.label).toBe('11 more Rough packs unlock Polished');
+    expect(g[0]!.label).toBe('8 more Rough packs unlock Polished');
     expect(g[1]!.label).toBe('4 turrets to next Seam (x2.1)');
     expect(g.every((x) => x.progress >= 0 && x.progress <= 1)).toBe(true);
   });
@@ -38,7 +38,7 @@ describe('nextGoals', () => {
 
   it('tier unlock turns reachable when enough packs are queued', () => {
     const s = fresh((s) => {
-      s.run.packsOpened.rough = 9;
+      s.run.packsOpened.rough = 6;
       s.packQueue = [queuedPack('rough'), queuedPack('rough')];
     });
     const t = goals(s).find((x) => x.kind === 'tierUnlock')!;

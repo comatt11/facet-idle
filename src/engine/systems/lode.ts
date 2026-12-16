@@ -39,9 +39,15 @@ import {
   isElementalFamily,
 } from '@facet/content';
 import type { Mods } from '../economy';
-import { gemById, incomePerSecond, realmBoostAbsorb, volleyActive } from '../economy';
+import {
+  gemById,
+  incomePerSecond,
+  realmBoostAbsorb,
+  takeSupplyPack,
+  volleyActive,
+} from '../economy';
 import { ActionError, NotImplementedError } from '../errors';
-import { REALM_TUNING } from '../tuning';
+import { ECONOMY, REALM_TUNING } from '../tuning';
 import type { BossFight, GameState, LodeState, LodeView, QueuedPack } from '../types';
 import { offerChoice } from './choice';
 import type { EngineSystem, SystemContext } from './types';
@@ -77,9 +83,13 @@ export const layerFamily = (depth: number, realm: RealmId | null = null): Family
 export const realmHpMult = (s: Readonly<GameState>): number =>
   s.realm.current === null ? 1 : REALM_TUNING.lodeHpMult * realmBoostAbsorb(s);
 
-/** Damage multiplier from the collection against a family's lodes: 1 + masteryDamage x mastery. */
+/**
+ * Damage multiplier from the collection against a family's lodes:
+ * (1 + masteryDamage x mastery) x the family's Lustre.
+ */
 export const masteryMult = (m: Mods, family: Family): number =>
-  1 + LODE_TUNING.masteryDamage * (m.damage.mastery[family] ?? 0);
+  (1 + LODE_TUNING.masteryDamage * (m.damage.mastery[family] ?? 0)) *
+  (m.damage.lustre[family] ?? 1);
 
 /** Boss fight length: base + Mods.damage.bossTimeS (Umbra socket +, Burn -), at least REALM_TUNING.minBossDurationS. */
 export const bossDurationS = (m: Mods): number =>
@@ -275,7 +285,7 @@ export function bossPacks(
   if (!row) return [];
   const tiers = dustTiers(content);
   const cap = bestUnlockedIndex(s, content) + 1;
-  const packs: QueuedPack[] = row.packs.map((p, i) => {
+  const packs: QueuedPack[] = row.packs.slice(0, ECONOMY.bossPackCount).map((p, i) => {
     let tier = p.tier;
     if (PACK_TIERS.indexOf(tier) > cap)
       tier = tiers.filter((t) => PACK_TIERS.indexOf(t) <= cap).pop() ?? 'rough';
@@ -313,7 +323,8 @@ export function bossPacks(
     if (first) Object.assign(first, { tier: REALM_PACK_TIER, seal: null, family: null });
     else packs.push({ tier: REALM_PACK_TIER, seal: null, family: null, source: 'boss' });
   } else if (content.seals.some((x) => x.id === 'family')) {
-    const plain = packs.find((p) => p.seal === null);
+    // One pack per boss (volume cut): it is always the layer's family pack.
+    const plain = packs.find((p) => p.seal === null) ?? (packs.length === 1 ? packs[0] : undefined);
     if (plain) {
       plain.seal = 'family';
       plain.family = layer;
@@ -489,8 +500,11 @@ function payBreak(
   const depth = lodeDepth(lode);
   const dust = coreDust(lode, trait, ctx.mods, volleyActive(s, ctx.mods)) / Math.max(1, coreDiv);
   const shards = lode.farming ? 0 : breakShards(depth, trait) * ctx.mods.damage.shardMult;
+  // A Geode's pack comes out of the pack supply: no pack ready, no drop.
   const packs: QueuedPack[] =
-    trait.dropsPack && !lode.farming ? [geodePack(s, ctx.content, ctx.mods)] : [];
+    trait.dropsPack && !lode.farming && takeSupplyPack(s)
+      ? [geodePack(s, ctx.content, ctx.mods)]
+      : [];
   ctx.addDust(s, dust);
   if (shards > 0) ctx.addShards(s, shards);
   s.stats.lodesBroken += 1;
@@ -544,8 +558,12 @@ function winBoss(s: GameState, ctx: SystemContext, overkill = 0): void {
   const trait = traitDef(ctx.content, lode.trait);
   const dust = coreDust(lode, trait, ctx.mods, volleyActive(s, ctx.mods));
   const shards = breakShards(depth, trait) * ctx.mods.damage.shardMult;
-  const packs = bossPacks(s, ctx.content, depth);
   const firstClear = !s.records.bossDepths.includes(depth);
+  // A boss beaten for the first time always pays its pack. A repeat win pays it
+  // out of the pack supply (an Elemental pack is never held back).
+  const packs = bossPacks(s, ctx.content, depth).filter(
+    (p) => firstClear || p.tier === REALM_PACK_TIER || takeSupplyPack(s),
+  );
   ctx.addDust(s, dust);
   ctx.addShards(s, shards);
   s.stats.lodesBroken += 1;
@@ -877,7 +895,9 @@ export function deepStart(s: GameState, ctx: SystemContext, target: number): Dee
   for (let d = lode.depth; d < depth; d++) {
     if (isBossDepth(d)) {
       shards += breakShards(d, traitDef(ctx.content, bossTrait(ctx.content, d)));
-      for (const p of bossPacks(s, ctx.content, d, true)) packs.push({ ...p, source: 'deepStart' });
+      if (ECONOMY.deepStartPacks)
+        for (const p of bossPacks(s, ctx.content, d, true))
+          packs.push({ ...p, source: 'deepStart' });
       lode.bossesCleared += 1;
     } else shards += breakShards(d, plain);
   }

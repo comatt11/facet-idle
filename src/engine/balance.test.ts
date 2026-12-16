@@ -41,7 +41,8 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
       return (x.sim.samples.find((s) => s.highestTier === 'royal')?.elapsedS ?? Infinity) / 60;
     };
     const median = [1, 2, 3].map(royal).sort((a, b) => a - b)[1]!;
-    expect(median).toBeGreaterThan(40);
+    // Pack supply (volume cut): tiers unlock after 8/7/6 packs and the median is 39 min.
+    expect(median).toBeGreaterThan(35);
     expect(median).toBeLessThan(80);
     // Two extra 1.6 h runs: ~3 s each locally, longer on CI.
   }, 60_000);

@@ -8,13 +8,22 @@ import { useState } from 'preact/hooks';
 import type { GemDef } from '@facet/content';
 import { CRAFT_COST_MULTIPLIER, SHATTER_SHARDS } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
-import { MASTERY_POINTS_PER_GEM, formatNumber, radiantBonus, radiantView } from '@facet/engine';
+import {
+  LUSTRE_STEP,
+  MASTERY_POINTS_PER_GEM,
+  formatNumber,
+  lustreLevel,
+  lustreMult,
+  radiantBonus,
+  radiantView,
+} from '@facet/engine';
 import type { GemEffect } from '../workshop/GemFx';
 import { GemFx } from '../workshop/GemFx';
 import type { GemActions } from '../workshop/useGemActions';
 import { useRadiantCostMult, useStarCap } from '../store-context';
 import { Stars } from './GemCard';
 import { formatDate, formatPercent, gemIncomeBonus, gemScore } from './collection-math';
+import { familyName } from '../realms/realm-text';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -206,6 +215,16 @@ function RadiantBlock({
       <p class="sheet__hint radiant-note" data-testid="radiant-done">
         Radiant: +{formatPercent(radiantBonus(gem))} income on top of its stars. It counts as one
         more star for score and mastery.
+        <br />
+        <strong data-testid="lustre">
+          Lustre {formatNumber(lustreLevel(gem, entry))} · x{formatNumber(lustreMult(gem, entry))}{' '}
+          damage in {familyName(gem.family!)} layers
+        </strong>
+        <br />
+        Every duplicate from here adds a Lustre level: +{formatPercent(
+          LUSTRE_STEP[gem.rarity],
+        )}{' '}
+        damage each.
       </p>
     );
   if (status === 'locked')

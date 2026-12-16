@@ -11,7 +11,16 @@ import {
   radiantView,
   phase1FixtureState,
 } from './index';
-import { collectionMultiplier } from './economy';
+import {
+  collectionMultiplier,
+  packPriceSteps,
+  packSupply,
+  packsAhead,
+  takeSupplyPack,
+} from './economy';
+import { masteryMult } from './systems/lode';
+import { LUSTRE_STEP, cardStep, familyLustre, lustreLevel, lustreMult } from './systems/radiant';
+import { PACK_SUPPLY } from './tuning';
 import type { GameState } from './types';
 
 const content = createFixtureContent();
@@ -126,5 +135,81 @@ describe('craftGem', () => {
     expect(store.state.value.wishlist).toBeNull();
     expect(heard).toHaveBeenCalledWith({ gemId: missing.id });
     expect(store.state.value.collection[missing.id]).toBeDefined();
+  });
+});
+
+describe('Lustre', () => {
+  it('is one level per duplicate held after Radiant, never before and never for relics', () => {
+    expect(lustreLevel(common, entry(5, 7))).toBe(0);
+    expect(lustreLevel(common, entry(5, 7, true))).toBe(7);
+    expect(lustreMult(common, entry(5, 7, true))).toBeCloseTo(1 + LUSTRE_STEP.common * 7);
+    if (relic) expect(lustreLevel(relic, entry(5, 7, true))).toBe(0);
+  });
+
+  it('multiplies lode damage in the family layers, not Dust', () => {
+    const plain = makeStore((s) => (s.collection[mythic.id] = entry(5, 0, true)));
+    const lit = makeStore((s) => (s.collection[mythic.id] = entry(5, 3, true)));
+    const m = computeMods(lit.state.value, content);
+    expect(m.damage.lustre[mythic.family!]).toBeCloseTo(1 + LUSTRE_STEP.mythic * 3);
+    expect(masteryMult(m, mythic.family!)).toBeCloseTo(
+      masteryMult(computeMods(plain.state.value, content), mythic.family!) *
+        (1 + LUSTRE_STEP.mythic * 3),
+    );
+    expect(familyLustre(plain.state.value, content)).toEqual({});
+    expect(lit.derived.incomePerSecond.value).toBe(plain.derived.incomePerSecond.value);
+  });
+
+  it('cardStep names the rung a card moved', () => {
+    expect(cardStep(common, undefined, entry(0, 0), 5).kind).toBe('new');
+    expect(cardStep(common, entry(4, 0), entry(5, 0), 5)).toMatchObject({
+      kind: 'star',
+      have: 5,
+      need: 5,
+      levelUp: true,
+    });
+    expect(cardStep(common, entry(5, 8), entry(5, 9), 5)).toMatchObject({
+      kind: 'radiant',
+      have: 9,
+      need: 10,
+      levelUp: false,
+    });
+    expect(cardStep(common, entry(5, 9), entry(5, 10), 5).levelUp).toBe(true);
+    expect(cardStep(common, entry(5, 2, true), entry(5, 3, true), 5)).toMatchObject({
+      kind: 'lustre',
+      level: 3,
+      levelUp: true,
+    });
+  });
+});
+
+describe('pack supply', () => {
+  const at = (elapsedS: number, packHeat?: number) => {
+    const s = createInitialState({ now: T0, seed: 5 });
+    s.run.elapsedS = elapsedS;
+    if (packHeat !== undefined) s.run.packHeat = packHeat;
+    return s;
+  };
+
+  it('starts a run with PACK_SUPPLY.start packs, refills one per refillS and banks up to bank', () => {
+    expect(packSupply(at(0)).ready).toBe(PACK_SUPPLY.start);
+    expect(packSupply(at(PACK_SUPPLY.refillS)).ready).toBe(PACK_SUPPLY.start + 1);
+    expect(packSupply(at(1e6))).toEqual({ ready: PACK_SUPPLY.bank, nextInS: 0 });
+    expect(packSupply(at(0, 0))).toEqual({ ready: 0, nextInS: PACK_SUPPLY.refillS });
+  });
+
+  it('a free drop takes a ready pack or pays nothing', () => {
+    const s = at(0);
+    for (let i = 0; i < PACK_SUPPLY.start; i++) expect(takeSupplyPack(s)).toBe(true);
+    expect(takeSupplyPack(s)).toBe(false);
+    expect(packsAhead(s, 'rough')).toBeCloseTo(1);
+    expect(packsAhead(s, 'relic')).toBe(0);
+    s.run.elapsedS = PACK_SUPPLY.refillS;
+    expect(takeSupplyPack(s)).toBe(true);
+  });
+
+  it('buying ahead of the supply climbs steeply', () => {
+    expect(packPriceSteps(0)).toBe(0);
+    expect(packPriceSteps(-3)).toBe(0);
+    expect(packPriceSteps(6)).toBeCloseTo(6 + 216 / PACK_SUPPLY.curve);
   });
 });
