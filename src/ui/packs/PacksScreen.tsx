@@ -11,6 +11,8 @@ import {
   formatNumber,
   PACK_PRICE_GROWTH,
   packCost,
+  packSupply,
+  packsAhead,
   packsBoughtThisRun,
 } from '@facet/engine';
 import type { GameState } from '@facet/engine';
@@ -76,6 +78,7 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
   const state = store.state.value;
   const prices = store.derived.packPrice.value;
   const queue = state.packQueue;
+  const supply = packSupply(state);
   const unlocked = new Set(state.run.unlockedTiers);
   const mods = computeMods(state, store.content);
   const tierName = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -224,6 +227,18 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           <p class="muted">Buy a pack below, then open it here.</p>
         )}
       </Panel>
+      <p
+        class="pack-supply"
+        data-testid="pack-supply"
+        data-ready={supply.ready > 0 ? '' : undefined}
+      >
+        <strong>
+          {supply.ready > 0
+            ? `${supply.ready} ${supply.ready === 1 ? 'pack' : 'packs'} ready`
+            : 'Supply empty: buying ahead costs far more'}
+        </strong>
+        {supply.nextInS > 0 && <span class="muted"> · next in {Math.ceil(supply.nextInS)} s</span>}
+      </p>
       {store.content.packs.map((def) => {
         // Elemental Realms: the Elemental tier is hidden on the surface (E5 styles it in a realm).
         if (def.id === 'elemental' && state.realm.current === null) return null;
@@ -234,11 +249,12 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
         const sym = currency === 'keys' ? '⚷' : '◆';
         // Bulk button buys as many as the Dust covers, up to BULK (prices rise per pack).
         const boughtSoFar = packsBoughtThisRun(state, def.id);
+        const ahead = packsAhead(state, def.id);
         let bulk = 0;
         if (currency === 'dust' && isUnlocked)
-          while (bulk < BULK && packCost(def, mods, boughtSoFar, bulk + 1) <= have) bulk++;
+          while (bulk < BULK && packCost(def, mods, boughtSoFar, bulk + 1, ahead) <= have) bulk++;
         const bulkN = Math.max(2, bulk);
-        const bulkCost = currency === 'dust' ? packCost(def, mods, boughtSoFar, bulkN) : 0;
+        const bulkCost = currency === 'dust' ? packCost(def, mods, boughtSoFar, bulkN, ahead) : 0;
         return (
           <div
             key={def.id}

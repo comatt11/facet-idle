@@ -1071,6 +1071,9 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.card__step[data-up] .card__gain {
+  color: var(--rarity-legendary);
+}
 .fan .card[data-revealed] .card__payoff {
   animation: card-text-in calc(280ms / var(--speed)) ease-out
     calc(var(--flip-dur) + 260ms / var(--speed)) backwards;

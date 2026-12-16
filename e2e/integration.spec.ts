@@ -12,8 +12,12 @@ test('buy and open real packs, gems land in the collection', async ({ page }) =>
   await page.evaluate(() => window.__facet!.actions.debug.grant('dust', 1e5));
   const nav = page.getByRole('navigation');
   await nav.getByRole('button', { name: 'Packs', exact: true }).tap();
-  await page.getByRole('button', { name: 'Buy 10 Rough Pack' }).tap();
-  await expect(page.getByTestId('queue-count')).toHaveText('10');
+  // The pack supply starts a run with 3 packs: buy those one at a time.
+  await expect(page.getByTestId('pack-supply')).toContainText('3 packs ready');
+  for (let i = 0; i < 3; i++)
+    await page.getByRole('button', { name: 'Buy Rough Pack', exact: true }).tap();
+  await expect(page.getByTestId('queue-count')).toHaveText('3');
+  await expect(page.getByTestId('pack-supply')).toContainText('Supply empty');
   await page.getByTestId('open-packs').tap();
   await page.getByTestId('pack').tap();
   await page.getByTestId('skip').tap();
@@ -26,7 +30,7 @@ test('buy and open real packs, gems land in the collection', async ({ page }) =>
   const bought = await page.evaluate(
     () => window.__facet!.state.value.packQueue.filter((p) => p.source === 'bought').length,
   );
-  expect(bought).toBe(9);
+  expect(bought).toBe(2);
   await page.getByTestId('opening-close').tap();
   await nav.getByRole('button', { name: 'Collection', exact: true }).tap();
   await expect(page.locator('.gem-card--owned')).toHaveCount(owned);

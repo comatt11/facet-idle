@@ -43,6 +43,17 @@ export const ECONOMY = {
    * without them). Values are in content/boosters.ts.
    */
   boostersOn: 1,
+  /**
+   * Chance a surface card is drawn from the gems of its rarity not owned yet (packs.ts).
+   * Packs are far rarer since the volume cut (PACK_PRICE_GROWTH), so more of a pack is new.
+   */
+  newGemBias: 0.5,
+  /** Pity counts (PackTierDef.pity.packs, the Museum's 40) are divided by this (economy.pityRule). */
+  pityDivisor: 6,
+  /** Packs a boss win pays at most (the first rows of BOSS_DROPS; the family pack is one of them). */
+  bossPackCount: 1,
+  /** Whether bosses Deep Start skips pay their packs. */
+  deepStartPacks: false,
 };
 /**
  * Dust pack prices grow by this factor per pack of the same tier bought in the
@@ -58,6 +69,17 @@ export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
   // Elemental Realms: placeholder; E9 tunes.
   // E9: x10,000 per Elemental pack per run: a run buys a few, whatever the booster-scaled income.
   elemental: 1e4,
+};
+/**
+ * Pack supply (economy.packSupplyDebt): the Dust tiers share a supply that refills one
+ * pack per refillS of run time, banks up to `bank`, and starts a run with `start`.
+ * Buying past it costs x + x^3 / curve price steps for the xth pack ahead.
+ */
+export const PACK_SUPPLY = {
+  refillS: 60,
+  bank: 5,
+  start: 3,
+  curve: 0.6,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;
@@ -193,7 +215,7 @@ export const REALM_TUNING = {
    */
   sigilAbsorb: 10,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
-  realmSlotChance: 0.01,
+  realmSlotChance: 1,
   /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */
   bossElementalChance: 0.04,
   /**

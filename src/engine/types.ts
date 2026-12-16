@@ -394,6 +394,11 @@ export interface RunState {
   /** Packs opened this run, per tier (drives tier unlocks). */
   packsOpened: Record<PackTier, number>;
   unlockedTiers: PackTier[];
+  /**
+   * Pack supply position after the last Dust pack bought this run, in packs
+   * (economy.packSupplyDebt). Absent until the first purchase of the run.
+   */
+  packHeat?: number;
   /** Shard tree levels. Reset on Refine. */
   upgrades: Record<UpgradeId, number>;
   /** Family Rares "+1 gem once per run" consumed flags. */
@@ -503,6 +508,23 @@ export interface RevealedCard {
   dust: number;
   /** True if this slot was the pack's guaranteed or pity slot. */
   forced: boolean;
+  /** What this card moved on its gem, as of the moment it was applied. Absent on older mocks. */
+  step?: CardStep;
+}
+
+/**
+ * The rung a card moved on its gem's ladder: new, a star, the Radiant charge
+ * (duplicates past the star cap before Radiant), or Lustre (duplicates after Radiant).
+ */
+export interface CardStep {
+  kind: 'new' | 'star' | 'radiant' | 'lustre';
+  /** Progress after this card toward `need`: stars or Radiant duplicates (Lustre: the level). */
+  have: number;
+  need: number;
+  /** Lustre level after this card (0 for other kinds). */
+  level: number;
+  /** This card completed a rung: reached the star cap, filled the Radiant charge, or raised Lustre (always). */
+  levelUp: boolean;
 }
 
 export interface OpenResult {

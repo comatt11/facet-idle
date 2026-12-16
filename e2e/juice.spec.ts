@@ -16,7 +16,8 @@ test('opened Shards and new gems count up on the overlay as their flights land',
   await page.evaluate(() => {
     const s = window.__facet!;
     s.actions.debug.grant('dust', 1e9);
-    s.actions.buyPack('rough', 12);
+    // Three packs: what the pack supply holds at the start of a run.
+    s.actions.buyPack('rough', 3);
   });
   await page.getByRole('navigation').getByRole('button', { name: 'Packs', exact: true }).tap();
   await page.getByTestId('open-packs').tap();

@@ -4,6 +4,10 @@ import type { Content } from '@facet/content';
 import { ActionError, createInitialState, createStore } from './index';
 import { haulSize, haulTier, previewHaul } from './systems/commissions';
 import type { GameState } from './types';
+import { PACK_SUPPLY } from './tuning';
+
+// These tests buy packs in bulk: open the pack supply so the price stays at base.
+PACK_SUPPLY.bank = PACK_SUPPLY.start = 1e9;
 
 const T0 = 1_700_000_000_000;
 const H = 3600;

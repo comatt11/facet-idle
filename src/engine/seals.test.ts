@@ -10,9 +10,12 @@ import { createStore } from './store';
 import { chooseGem, offerChoice, passedShards, rollChoiceGems } from './systems/choice';
 import { maybeSeal } from './systems/seals';
 import type { SystemContext } from './systems';
-import { RARITY_RANK } from './tuning';
+import { PACK_SUPPLY, RARITY_RANK } from './tuning';
 import type { GameState, QueuedPack } from './types';
 import { createEmitter } from './events';
+
+// These tests buy packs in bulk: open the pack supply so the price stays at base.
+PACK_SUPPLY.bank = PACK_SUPPLY.start = 1e9;
 
 const T0 = 1_765_000_000_000;
 const gemById = new Map(CONTENT.gems.map((g) => [g.id, g]));

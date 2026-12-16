@@ -128,28 +128,21 @@ describe('lode rules', () => {
     // The first unsealed pack carries a Family seal of the boss's layer.
     expect(bossPacks(s, CONTENT, 10)).toEqual([
       { tier: 'rough', seal: 'family', family: 'ember', source: 'boss' },
-      { tier: 'rough', seal: null, family: null, source: 'boss' },
     ]);
-    expect(bossPacks(s, CONTENT, 20).map((p) => p.tier)).toEqual(['polished', 'rough']);
+    // One pack per boss (ECONOMY.bossPackCount), always Family-sealed to the layer.
+    expect(bossPacks(s, CONTENT, 20).map((p) => p.tier)).toEqual(['polished']);
     // Brilliant and Royal are capped at Polished while only Rough is unlocked.
-    expect(bossPacks(s, CONTENT, 40).map((p) => p.tier)).toEqual(['polished', 'polished']);
+    expect(bossPacks(s, CONTENT, 40).map((p) => p.tier)).toEqual(['polished']);
     expect(bossPacks(s, CONTENT, 30)).toMatchObject([
-      { tier: 'polished', seal: 'gilded', family: null },
       { tier: 'polished', seal: 'family', family: 'verdant' },
     ]);
     s.run.unlockedTiers = ['rough', 'polished', 'brilliant'];
     expect(bossPacks(s, CONTENT, 60).map((p) => p.tier)).toEqual(['royal']);
-    // Depth 70 closes the second Ember layer.
-    expect(bossPacks(s, CONTENT, 70)[0]).toMatchObject({ seal: 'family', family: 'ember' });
-    for (const d of [50, 80, 120]) {
-      const p = bossPacks(s, CONTENT, d)[0]!;
-      expect(p.seal).not.toBeNull();
-      // A random seal that comes up Family is the layer's family too.
-      expect(p.family).toBe(p.seal === 'family' ? layerFamily(d) : null);
-    }
+    for (const d of [50, 70, 80, 120])
+      expect(bossPacks(s, CONTENT, d)).toMatchObject([{ seal: 'family', family: layerFamily(d) }]);
     // Content without a Family seal: nothing is sealed.
     const noSeals = { ...CONTENT, seals: [] };
-    expect(bossPacks(s, noSeals, 10).map((p) => p.seal)).toEqual([null, null]);
+    expect(bossPacks(s, noSeals, 10).map((p) => p.seal)).toEqual([null]);
     expect(BOSS_DROPS[0]!.fromDepth).toBe(10);
   });
 

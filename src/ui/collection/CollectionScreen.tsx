@@ -9,7 +9,7 @@ import { memo } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Content, Family, GemDef, GemId, Rarity, RealmId } from '@facet/content';
 import { LODE_TUNING, isElementalFamily } from '@facet/content';
-import { familyMasteryOf, formatNumber } from '@facet/engine';
+import { familyMasteryOf, formatNumber, lustreMult } from '@facet/engine';
 import { elementalFamilyColor } from '../art';
 import {
   RealmFilter,
@@ -320,7 +320,13 @@ function FamilySection({ content, family, collection, mastery, onSelect }: Famil
   const gems = familyGems(content, family);
   if (!rows || gems.length === 0) return null;
   let owned = 0;
-  for (const g of gems) if (g.id in collection) owned += 1;
+  let lustre = 1;
+  for (const g of gems) {
+    const e = collection[g.id];
+    if (!e) continue;
+    owned += 1;
+    lustre *= lustreMult(g, e);
+  }
   const complete = owned === gems.length;
   const name = familyName(family);
   const color = isElementalFamily(family) ? elementalFamilyColor(family) : undefined;
@@ -346,6 +352,9 @@ function FamilySection({ content, family, collection, mastery, onSelect }: Famil
         <span>
           Mastery {Math.round(mastery * 100)}% · +
           {Math.round(mastery * LODE_TUNING.masteryDamage * 100)}% damage in {name} layers
+          {lustre > 1 && (
+            <span data-testid={`lustre-${family}`}> · Lustre x{formatNumber(lustre)}</span>
+          )}
         </span>
       </p>
       {rows.map(([rarity, list]) => (

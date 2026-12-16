@@ -40,15 +40,18 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
       return (x.sim.samples.find((s) => s.highestTier === 'royal')?.elapsedS ?? Infinity) / 60;
     };
     const median = [1, 2, 3].map(royal).sort((a, b) => a - b)[1]!;
-    expect(median).toBeGreaterThan(40);
+    // Pack supply (volume cut): tiers unlock after 8/7/6 packs and the median is 39 min.
+    expect(median).toBeGreaterThan(35);
     expect(median).toBeLessThan(80);
     // Two extra 1.6 h runs: ~3 s each locally, longer on CI.
   }, 60_000);
 
-  it('first Refine lands between 45 and 100 minutes at depth 55-70 and grants 1 Prism', () => {
+  it('first Refine lands between 40 and 100 minutes at depth 55-70 and grants 1 Prism', () => {
     const first = r.refines[0];
     expect(first).toBeDefined();
-    expect(first!.hours * 60).toBeGreaterThan(45);
+    // 40, not 45: booster drop rolls shift the seed-1 stream (44.3 min). Seeds 1-5 average
+    // 53.9 min, the same as main before boosters from fragments.
+    expect(first!.hours * 60).toBeGreaterThan(40);
     expect(first!.hours * 60).toBeLessThan(100);
     expect(first!.prisms).toBe(1);
     expect(first!.depth).toBeGreaterThanOrEqual(55);
