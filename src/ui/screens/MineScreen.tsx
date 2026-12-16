@@ -15,7 +15,16 @@ import { Gem } from '../art';
 import { useAudio } from '../audio/audio-context';
 import { pushBanner } from '../components/Banners';
 import { dispatch } from '../dispatch';
-import { centerOf, collectTo, cssVar, fx, fxReducedMotion, pendingBatch, pop, shake } from '../fx';
+import {
+  centerOf,
+  collectToBehindModals,
+  cssVar,
+  fx,
+  fxReducedMotion,
+  pendingBatch,
+  pop,
+  shake,
+} from '../fx';
 import { haptic } from '../platform';
 import { useReducedMotion } from '../opening/motion';
 import { useStore } from '../store-context';
@@ -321,7 +330,7 @@ export function MineScreen({ onNavigate }: { onNavigate?: (to: NavTarget) => voi
     if (gained > 0 && now - c.lastFly > 140) {
       c.lastFly = now;
       const batch = pendingBatch({ dust: gained });
-      collectTo(
+      collectToBehindModals(
         'dust',
         { x: clientX, y: clientY },
         {
