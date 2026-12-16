@@ -79,7 +79,7 @@ export function RefineScreen() {
           </div>
           <div>
             <dt>
-              {preview > 0 ? 'Next Prism at' : 'First payout at'}{' '}
+              {totalNow > 0 ? 'Next Prism at' : 'First payout at'}{' '}
               {inRealm ? 'cycle score' : 'score'}
             </dt>
             <dd data-testid="refine-next">{formatNumber(nextPrismScore)}</dd>

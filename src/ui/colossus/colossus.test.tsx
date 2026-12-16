@@ -96,6 +96,7 @@ describe('helpers', () => {
   it('formatLong and lab params', () => {
     expect(formatLong(90061)).toBe('1d 1h');
     expect(formatLong(Infinity)).toBe('∞');
+    expect(formatLong(35_636_337 * 86400)).toBe('97,633y');
     expect(colossusLabParams('?debug&lab=colossus&family=ember&drain=8')).toMatchObject({
       family: 'ember',
       drainS: 8,

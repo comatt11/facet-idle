@@ -110,7 +110,10 @@ export function PacksScreen({ onCollection }: { onCollection?: () => void }) {
           </span>
           <span class="opening-overlay__stats">
             <span class="opening-overlay__stat" title="Collection">
-              ◆ <TweenNumber value={owned} target="collection" />/{catalogSize}
+              ◆{' '}
+              <span>
+                <TweenNumber value={owned} target="collection" />/{catalogSize}
+              </span>
             </span>
             <span class="opening-overlay__stat" title="Shards">
               ✦ <TweenNumber value={state.currencies.shards} target="shards" />
