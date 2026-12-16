@@ -247,6 +247,43 @@ describe("Jeweler's Choice", () => {
     expect(counts.common ?? 0).toBe(0);
   });
 
+  it('leaves out gems at the star cap while any offer-rarity gem is below it', () => {
+    const rng = createRng(seedState(4));
+    const offerable = CONTENT.gems.filter(
+      (g) => g.family !== null && ['rare', 'epic', 'legendary', 'mythic'].includes(g.rarity),
+    );
+    const below = new Set(offerable.slice(0, 5).map((g) => g.id));
+    for (let i = 0; i < 300; i++) {
+      const offer = rollChoiceGems(
+        CONTENT.gems,
+        () => true,
+        rng,
+        (id) => !below.has(id),
+      );
+      expect(offer).toHaveLength(3);
+      for (const id of offer) expect(below.has(id)).toBe(true);
+    }
+    // One gem below the cap: it is offered, and capped gems fill the other two slots.
+    const one = offerable[0]!.id;
+    const offer = rollChoiceGems(
+      CONTENT.gems,
+      () => true,
+      rng,
+      (id) => id !== one,
+    );
+    expect(offer).toHaveLength(3);
+    expect(offer).toContain(one);
+    // Everything capped: offers still roll.
+    expect(
+      rollChoiceGems(
+        CONTENT.gems,
+        () => true,
+        rng,
+        () => true,
+      ),
+    ).toHaveLength(3);
+  });
+
   it('chooseGem keeps the pick, pays 10% for the passed two and removes the offer', () => {
     const [a, b, c] = CONTENT.gems.filter((g) => g.family !== null && g.rarity === 'epic') as [
       GemDef,

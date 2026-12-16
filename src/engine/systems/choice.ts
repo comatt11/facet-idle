@@ -4,13 +4,14 @@
  *
  * An offer is three distinct family gems face up. Each rolls Rare 60%, Epic 30%,
  * Legendary 9%, Mythic 1%. At least one is unowned whenever an unowned gem of a
- * rolled rarity exists. Keeping one applies it like a pack card; the two passed
+ * rolled rarity exists. Gems at the star cap are only offered when no gem of
+ * any offer rarity is below it (late game they paid nothing but Shards). Keeping one applies it like a pack card; the two passed
  * gems pay 10% of their shatter value in Shards.
  */
 import type { GemDef, Rarity } from '@facet/content';
 import { SHATTER_SHARDS } from '@facet/content';
 import { ActionError } from '../errors';
-import { shatterShards } from '../economy';
+import { shatterShards, starCapOf } from '../economy';
 import type { Rng } from '../rng';
 import { RARITY_RANK } from '../tuning';
 import type { ChoiceOffer, ChoiceSource, GameState } from '../types';
@@ -42,8 +43,13 @@ export function rollChoiceGems(
   gems: readonly GemDef[],
   owned: (id: string) => boolean,
   rng: Rng,
+  /** True for a gem at the star cap: left out while any other gem can still be offered. */
+  maxed: (id: string) => boolean = () => false,
 ): string[] {
-  const family = gems.filter((g) => g.family !== null);
+  const all = gems.filter((g) => g.family !== null);
+  // Leave out gems at the star cap while an offer-rarity gem below it exists.
+  const useful = all.filter((g) => !maxed(g.id));
+  const family = useful.some((g) => OFFER_RARITIES.includes(g.rarity)) ? useful : all;
   const byRarity = new Map<Rarity, GemDef[]>();
   for (const g of family) {
     const list = byRarity.get(g.rarity) ?? [];
@@ -59,8 +65,10 @@ export function rollChoiceGems(
   for (let i = 0; i < CHOICE_TUNING.size; i++) {
     const rarity = OFFER_RARITIES[rng.weighted(weights)]!;
     let pool = (byRarity.get(rarity) ?? []).filter((g) => !taken.has(g.id));
-    // A rarity can run out of distinct gems in tiny catalogs: fall back to any untaken gem.
+    // A rarity can run out of distinct gems in tiny catalogs (or once few gems
+    // are below the cap): fall back to any untaken gem, capped ones last.
     if (pool.length === 0) pool = family.filter((g) => !taken.has(g.id));
+    if (pool.length === 0) pool = all.filter((g) => !taken.has(g.id));
     if (pool.length === 0) break;
     const g = pool[rng.int(pool.length)]!;
     picked.push(g);
@@ -85,12 +93,14 @@ export function rollChoiceGems(
 
 /** Roll three gems and append an offer to state.choices (emits choice.offered). */
 export function offerChoice(s: GameState, source: ChoiceSource, ctx: SystemContext): void {
+  const cap = starCapOf(s, ctx.content);
   const gems = ctx.withRng(s, (rng) =>
     rollChoiceGems(
       // Elemental Realms: only families in play (surface, plus the attuned realm's).
       ctx.content.gems.filter((g) => familyInPlay(s, g.family)),
       (id) => s.collection[id] !== undefined,
       rng,
+      (id) => (s.collection[id]?.stars ?? -1) >= cap,
     ),
   );
   if (gems.length === 0) return;

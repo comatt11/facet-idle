@@ -227,7 +227,8 @@
   gap: 5px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(10, 8, 20, 0.62);
+  /* Near-opaque: hundreds of turret sprites behind made Burn and Flow unreadable. */
+  background: #0c0a16;
   border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent);
   color: var(--rc);
   font-size: 11px;
