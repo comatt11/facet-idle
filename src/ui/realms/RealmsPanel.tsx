@@ -117,7 +117,7 @@ function UnlockPanel({ src, v }: { src: RealmSource; v: RealmView }) {
       {missing.length > 0 && (
         <div class="realms__missing" data-testid="realm-missing">
           <span class="muted">Still to complete</span>
-          <ul class="realm-chips realm-chips--panel">
+          <ul class="realm-chips">
             {missing.map((p) => (
               <li key={p.set.id} class="realm-chip">
                 {p.set.name}{' '}
@@ -194,7 +194,7 @@ function CyclePanel({ src, v }: { src: RealmSource; v: RealmView }) {
         </p>
       )}
       {active.length > 0 && (
-        <ul class="realm-chips realm-chips--panel" data-testid="realm-rules">
+        <ul class="realm-chips" data-testid="realm-rules">
           {active.map((rule) => {
             const id = realmOfRule(src.content, rule);
             const full = v.rules[rule] >= 1;
