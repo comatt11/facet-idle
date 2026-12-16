@@ -188,9 +188,10 @@ export const REALM_TUNING = {
   /**
    * Boosters from a finished realm: realm lode HP and the Elemental pack price take
    * sigilAbsorb ^ Sigils while attuned (economy.realmBoostAbsorb), so each realm
-   * starts about as hard as the first. Fragments rework: tuned from the realm sim.
+   * starts about as hard as the first. Fragments rework: 1 vs 10 moved six Sigils
+   * 33.0/32.8 h -> 33.2/35.3 h (seeds 1/2); 10 kept (realm boosters are mostly not power).
    */
-  sigilAbsorb: 1,
+  sigilAbsorb: 10,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
   realmSlotChance: 0.01,
   /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */
