@@ -113,6 +113,19 @@ export interface CollectOptions {
 }
 
 /**
+ * collectTo for the screen under a modal (the Mine keeps breaking lodes behind
+ * Welcome back): while a modal is up the flights are skipped, so they do not
+ * streak across its text, and onArrive fires at once so the counter still moves.
+ */
+export function collectToBehindModals(name: string, from: Point, o: CollectOptions): void {
+  if (typeof document !== 'undefined' && document.querySelector('.modal-backdrop')) {
+    o.onArrive?.();
+    return;
+  }
+  collectTo(name, from, o);
+}
+
+/**
  * Fly particles from a point to the named target and pop the target as they
  * land. Without a visible target, or under reduced motion, onArrive fires
  * immediately so the number still updates.

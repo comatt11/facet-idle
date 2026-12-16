@@ -77,7 +77,7 @@ import { formatNumber } from './format';
 import type { ActionEvent, SystemContext } from './systems';
 import { SYSTEMS } from './systems';
 import { chooseGem } from './systems/choice';
-import { colossusView } from './systems/colossus';
+import { colossusRunEnd, colossusView } from './systems/colossus';
 import { claimCommission, claimCommissionCrate, rollCommissions } from './systems/commissions';
 import { emplacementView, fireUlt, setHardpoint, unlockEmplacement } from './systems/emplacements';
 import { catchGlint } from './systems/glint';
@@ -729,10 +729,8 @@ export function createStore(opts: StoreOptions): GameStore {
         if (!scoreAllowsRefine(score))
           throw new ActionError('not-available', 'collection score below threshold');
         events.emit('refine.start', {});
-        // Best run (sizes the Colossus): Dust earned since this run started.
-        const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
-        s.records.bestRunDust = Math.max(s.records.bestRunDust, runDust);
-        s.colossus.runDustStart = s.stats.totalDustEarned;
+        // The run just finished sizes the Colossus (Dust earned since it started).
+        colossusRunEnd(s);
         const prisms = refinePrisms(s, score, m, content);
         s.prismsEarnedFromScore += prisms;
         s.currencies.prisms += prisms;
@@ -873,9 +871,7 @@ export function createStore(opts: StoreOptions): GameStore {
         const plan = planAttune(s, realm, makeCtx(m));
         const from = s.realm.current;
         events.emit('attune.start', { realm, from });
-        const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
-        s.records.bestRunDust = Math.max(s.records.bestRunDust, runDust);
-        s.colossus.runDustStart = s.stats.totalDustEarned;
+        colossusRunEnd(s);
         const prismsReset = s.currencies.prisms;
         s.currencies.dust = 0;
         s.currencies.shards = 0;

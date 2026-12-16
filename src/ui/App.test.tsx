@@ -178,7 +178,7 @@ describe('App shell', () => {
     const canRefine = signal(false);
     const { store, getByTestId, getByRole, queryByTestId } = mount(FIXTURE, (s) => ({
       ...s,
-      derived: { ...s.derived, canRefine },
+      derived: { ...s.derived, canRefine, refinePreview: signal(1) },
     }));
     const refine = vi
       .spyOn(store.actions, 'refine')
