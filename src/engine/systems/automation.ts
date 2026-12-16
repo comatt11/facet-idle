@@ -15,7 +15,7 @@
 import type { Content, PackTier, PrismPerkEffect } from '@facet/content';
 import { PACK_TIERS } from '@facet/content';
 import type { Mods } from '../economy';
-import { mineCost, packPrice, packsBoughtThisRun, perkLevel } from '../economy';
+import { mineCost, packPrice, packsAhead, packsBoughtThisRun, perkLevel } from '../economy';
 import type { GameState } from '../types';
 import { bossReadyInS, challengeBoss, deepStart, deepStartDepth, isBossDepth } from './lode';
 import type { EngineSystem } from './types';
@@ -58,7 +58,7 @@ export function quartermasterTier(s: Readonly<GameState>, content: Content): Pac
 /** Price of the next pack of a tier this run. */
 const nextPackPrice = (s: Readonly<GameState>, content: Content, m: Mods, tier: PackTier) => {
   const def = content.packs.find((p) => p.id === tier)!;
-  return packPrice(def, m, packsBoughtThisRun(s, tier));
+  return packPrice(def, m, packsBoughtThisRun(s, tier), packsAhead(s, tier));
 };
 
 /** Depth a fresh run starts at with Deep Start at its owned level (1 = none). */

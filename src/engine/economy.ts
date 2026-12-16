@@ -807,7 +807,7 @@ export const isSupplyTier = (pack: PackTierDef): boolean =>
  *
  * `run.packHeat` is the supply position after the last purchase, in packs; undefined
  * at run start means -PACK_SUPPLY.start (that many packs ready). Returns how far the
- * next pack is past the supply: negative while packs are banked.
+ * next pack is past the supply: -1 or less while a pack is ready.
  */
 export function packSupplyDebt(state: Readonly<GameState>): number {
   const refilled = state.run.elapsedS / PACK_SUPPLY.refillS;
@@ -834,48 +834,56 @@ export function takeSupplyPack(state: GameState): boolean {
   return true;
 }
 
-/**
- * Where the next pack of a tier sits on its price steps. Supply tiers: packs past the
- * shared supply (packSupplyDebt; free packs do not count). Elemental and Key tiers:
- * packs of the tier opened or queued this run, free ones included (X9 decision).
- */
+/** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
 export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
-  if (tier !== 'elemental' && tier !== 'relic') return packSupplyDebt(state);
   let queued = 0;
+  // Every queued pack counts, free ones included (X9 decision): boss, Glint and Haul packs
+  // also raise the price of the next bought pack, which keeps free drops from snowballing a run.
   for (const q of state.packQueue) if (q.tier === tier) queued++;
   return (state.run.packsOpened[tier] ?? 0) + queued;
 }
 
 /**
- * Price steps of a pack `bought` places past the supply: x + x^3 / PACK_SUPPLY.curve
+ * How far past the pack supply the next pack of a tier is: 0 or less while a pack
+ * is ready, 1 for the first pack bought ahead. Always 0 for the Elemental and Key tiers.
+ */
+export const packsAhead = (state: Readonly<GameState>, tier: PackTier): number =>
+  tier === 'elemental' || tier === 'relic' ? 0 : packSupplyDebt(state) + 1;
+
+/**
+ * Extra price steps of a pack `ahead` places past the supply: x + x^3 / PACK_SUPPLY.curve
  * (0 while the supply has packs). The cube bounds how far ahead any income can buy:
  * six packs ahead cost 366 steps.
  */
-export const packPriceSteps = (bought: number): number => {
-  const x = Math.max(0, bought);
+export const packPriceSteps = (ahead: number): number => {
+  const x = Math.max(0, ahead);
   return x + x ** 3 / PACK_SUPPLY.curve;
 };
 
 /**
- * Price of a pack `bought` steps along (packsBoughtThisRun). Supply tiers grow by
- * PACK_PRICE_GROWTH per price step past the supply; the Elemental tier per pack of
- * the tier this run; Key prices are flat.
+ * Price of the next pack of a tier. Dust prices grow by PACK_PRICE_GROWTH per pack of
+ * that tier this run (reset on Refine) and, for the supply tiers, per price step past
+ * the pack supply (`ahead`, packsAhead); Key prices are flat.
  */
-export function packPrice(pack: PackTierDef, mods: Mods, bought = 0): number {
+export function packPrice(pack: PackTierDef, mods: Mods, bought = 0, ahead = 0): number {
   if (pack.price.currency !== 'dust') return pack.price.amount;
   const realm = pack.id === 'elemental' ? mods.elementalPriceMult : 1;
+  const steps = bought + (isSupplyTier(pack) ? packPriceSteps(ahead) : 0);
   return Math.ceil(
-    pack.price.amount *
-      mods.priceMult *
-      realm *
-      PACK_PRICE_GROWTH[pack.id] ** (isSupplyTier(pack) ? packPriceSteps(bought) : bought),
+    pack.price.amount * mods.priceMult * realm * PACK_PRICE_GROWTH[pack.id] ** steps,
   );
 }
 
 /** Total price of `count` packs starting after `bought` already bought this run. */
-export function packCost(pack: PackTierDef, mods: Mods, bought: number, count: number): number {
+export function packCost(
+  pack: PackTierDef,
+  mods: Mods,
+  bought: number,
+  count: number,
+  ahead = 0,
+): number {
   let total = 0;
-  for (let i = 0; i < count; i++) total += packPrice(pack, mods, bought + i);
+  for (let i = 0; i < count; i++) total += packPrice(pack, mods, bought + i, ahead + i);
   return total;
 }
 
@@ -1001,9 +1009,11 @@ export function pityRule(
 ): { rarity: Rarity; packs: number } | undefined {
   if (!pack.pity) return undefined;
   const museum = content.sets.some((s) => s.effect === SET_EFFECTS.museum && mods.sets.has(s.id));
+  // Packs are rarer since the volume cut, so pity comes round in fewer of them.
+  const scale = (packs: number) => Math.max(1, Math.ceil(packs / ECONOMY.pityDivisor));
   if (museum && pack.pity.rarity === 'mythic')
-    return { rarity: 'mythic', packs: Math.min(pack.pity.packs, MUSEUM_MYTHIC_PITY) };
-  return pack.pity;
+    return { rarity: 'mythic', packs: scale(Math.min(pack.pity.packs, MUSEUM_MYTHIC_PITY)) };
+  return { rarity: pack.pity.rarity, packs: scale(pack.pity.packs) };
 }
 
 export function keyDropChance(tier: PackTier, mods: Mods): number {

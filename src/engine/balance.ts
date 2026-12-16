@@ -4,6 +4,7 @@
  * Pure: no DOM, no timers.
  */
 import type { Content, EmplacementTypeId, Family, GemId, PackTier, RealmId } from '@facet/content';
+import { PACK_SUPPLY } from './tuning';
 import {
   FOCUS_SOCKET_COUNT,
   HARDPOINT_COUNT,
@@ -12,7 +13,15 @@ import {
   withRealmFamilies,
 } from '@facet/content';
 import { computeMods } from './mods';
-import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
+import {
+  mineCostFor,
+  mineOutput,
+  nextSeamAt,
+  packCost,
+  packSupply,
+  packsAhead,
+  packsBoughtThisRun,
+} from './economy';
 import { ActionError, NotImplementedError } from './errors';
 import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
@@ -522,12 +531,16 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           prices[top.id] <= s().currencies.dust)
       )
         target = top;
-      else for (const p of unlockedDust.slice(0, -1)) if (prices[p.id] <= inc * fillerS) target = p;
+      // The Dust tiers share one pack supply: a filler pack is bought only when the
+      // supply is full (the next refill would be lost), never out of packs the top tier needs.
+      else if (packSupply(s()).ready >= PACK_SUPPLY.bank)
+        for (const p of unlockedDust.slice(0, -1)) if (prices[p.id] <= inc * fillerS) target = p;
       if (target && s().packQueue.length < 20) {
         const m = computeMods(s(), content);
         const bought = packsBoughtThisRun(s(), target.id);
         let n = 10;
-        while (n > 0 && packCost(target, m, bought, n) > s().currencies.dust) n--;
+        const ahead = packsAhead(s(), target.id);
+        while (n > 0 && packCost(target, m, bought, n, ahead) > s().currencies.dust) n--;
         if (n > 0 && attempt(() => actions.buyPack(target.id, n)) && target === top)
           lastBuyS = elapsedS;
       }

@@ -473,3 +473,14 @@
   min-height: 50px;
   min-width: 0;
 }
+
+/* Pack supply: how many packs are at base price and when the next one arrives. */
+.pack-supply {
+  margin: 0;
+  padding: 0 var(--space-2, 8px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pack-supply[data-ready] strong {
+  color: var(--accent);
+}

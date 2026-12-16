@@ -323,7 +323,8 @@ export function bossPacks(
     if (first) Object.assign(first, { tier: REALM_PACK_TIER, seal: null, family: null });
     else packs.push({ tier: REALM_PACK_TIER, seal: null, family: null, source: 'boss' });
   } else if (content.seals.some((x) => x.id === 'family')) {
-    const plain = packs.find((p) => p.seal === null);
+    // One pack per boss (volume cut): it is always the layer's family pack.
+    const plain = packs.find((p) => p.seal === null) ?? (packs.length === 1 ? packs[0] : undefined);
     if (plain) {
       plain.seal = 'family';
       plain.family = layer;

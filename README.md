@@ -271,3 +271,16 @@ Icons and splash screens are generated from the WP7 gem art: `npm run assets:nat
 CI (`.github/workflows/native.yml`) builds a debug APK and an unsigned iOS archive on every push to
 `main`; `v*` tags also build signed store binaries once the signing secrets exist. Store
 listing, privacy answers and the release checklist: [docs/store/](docs/store/README.md).
+
+### Pack volume and Lustre (no schema change)
+
+Packs are scarce on purpose, so that a pull is worth reading (Dallas, 2026-12-16).
+
+| Rule                                                                                                                                                       | Where                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Pack supply: the Dust tiers share a supply of one pack per 60 s of run time (bank 5, 3 at run start). Buying ahead of it adds `x + x^3 / 0.6` price steps. | `PACK_SUPPLY`, `economy.packSupplyDebt`, `packsAhead`, `packPrice(pack, mods, bought, ahead)`, optional `RunState.packHeat` |
+| A boss pays one pack, Family-sealed to its layer. A repeat win and a Geode take theirs from the supply. Deep Start pays no packs.                          | `ECONOMY.bossPackCount`, `ECONOMY.deepStartPacks`, `economy.takeSupplyPack`                                                 |
+| Surface cards lean to unowned gems of the rolled rarity (50%); every attuned pack carries a realm card.                                                    | `ECONOMY.newGemBias`, `REALM_TUNING.realmSlotChance`                                                                        |
+| Pity counts are divided by 6; tiers unlock after 8 / 7 / 6 packs.                                                                                          | `ECONOMY.pityDivisor`, `src/content/packs.ts`                                                                               |
+| Lustre: each duplicate after Radiant is a level, x(1 + `LUSTRE_STEP[rarity]`) lode damage in the gem's family layers.                                      | `systems/radiant.ts`, `Mods.damage.lustre`                                                                                  |
+| Every revealed card carries the rung it moved (`RevealedCard.step`: new, star, Radiant charge, Lustre).                                                    | `engine/types.ts` `CardStep`, `ui/opening/Card.tsx` `stepText`                                                              |

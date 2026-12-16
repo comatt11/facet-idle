@@ -29,6 +29,7 @@ import {
   mineCost,
   packCost,
   packPrice,
+  packsAhead,
   packsBoughtThisRun,
   packSupplyDebt,
   isSupplyTier,
@@ -498,7 +499,8 @@ export function createStore(opts: StoreOptions): GameStore {
     if (!pack) throw new ActionError('invalid', `unknown pack ${tier}`);
     if (!isTierUnlocked(s, tier)) throw new ActionError('locked', `${tier} is locked`);
     const bought = packsBoughtThisRun(s, tier);
-    const total = packCost(pack, m, bought, count);
+    const ahead = packsAhead(s, tier);
+    const total = packCost(pack, m, bought, count, ahead);
     requireFunds(s, pack.price.currency, total);
     const packs: QueuedPack[] = [];
     for (let i = 0; i < count; i++)
@@ -510,7 +512,8 @@ export function createStore(opts: StoreOptions): GameStore {
     if (m.freePackChance > 0 && pack.price.currency === 'dust') {
       const rng = createRng(s.rng);
       for (let i = 0; i < count; i++)
-        if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
+        if (rng.next() < m.freePackChance)
+          s.currencies.dust += packPrice(pack, m, bought + i, ahead + i);
       s.rng = rng.state();
     }
     dispatchAction(
@@ -572,7 +575,12 @@ export function createStore(opts: StoreOptions): GameStore {
         Object.fromEntries(
           content.packs.map((p) => [
             p.id,
-            packPrice(p, mods.value, packsBoughtThisRun(state.value, p.id)),
+            packPrice(
+              p,
+              mods.value,
+              packsBoughtThisRun(state.value, p.id),
+              packsAhead(state.value, p.id),
+            ),
           ]),
         ) as Record<PackTier, number>,
     ),

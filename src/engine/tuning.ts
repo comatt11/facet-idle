@@ -47,7 +47,9 @@ export const ECONOMY = {
    * Chance a surface card is drawn from the gems of its rarity not owned yet (packs.ts).
    * Packs are far rarer since the volume cut (PACK_PRICE_GROWTH), so more of a pack is new.
    */
-  newGemBias: 0.8,
+  newGemBias: 0.5,
+  /** Pity counts (PackTierDef.pity.packs, the Museum's 40) are divided by this (economy.pityRule). */
+  pityDivisor: 6,
   /** Packs a boss win pays at most (the first rows of BOSS_DROPS; the family pack is one of them). */
   bossPackCount: 1,
   /** Whether bosses Deep Start skips pay their packs. */
@@ -212,7 +214,7 @@ export const REALM_TUNING = {
    */
   sigilAbsorbSets: 20,
   /** Share of non-Elemental packs whose first card is the realm family's while attuned (the realm slot). */
-  realmSlotChance: 0.01,
+  realmSlotChance: 1,
   /** Share of realm-boss wins that pay an Elemental pack (bosses Deep Start skips never do). */
   bossElementalChance: 0.04,
   /**

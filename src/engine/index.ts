@@ -18,7 +18,14 @@ export type { GreedyPolicyOptions } from './simulator';
 export * from './tuning';
 export { createFixtureContent } from './fixture';
 /** Resolved modifiers (offline cap/rate, Mk II interval...). Persistence previews offline earnings with it. */
-export { packCost, packsBoughtThisRun } from './economy';
+export {
+  packCost,
+  packPriceSteps,
+  packSupply,
+  packSupplyDebt,
+  packsAhead,
+  packsBoughtThisRun,
+} from './economy';
 export { computeMods } from './mods';
 /** Mine and seam maths for the Mine screen. */
 export { mineCost, mineCostAt, mineCostFor, nextSeamAt, seamMultiplier, seamsFor } from './economy';

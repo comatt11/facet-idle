@@ -4,7 +4,7 @@ import { mineCost } from '../economy';
 import { createInitialState, createStore, fixtureLode, queuedPack } from '../index';
 import type { GameState } from '../types';
 import { deepStartTarget, QUARTERMASTER_QUEUE_CAP } from './automation';
-import { bossPacks, breakShards, deepStartDepth, traitDef } from './lode';
+import { breakShards, deepStartDepth, traitDef } from './lode';
 
 const T0 = 1_700_000_000_000;
 
@@ -166,7 +166,7 @@ describe('Deep Start', () => {
     expect(deepStartTarget(s, CONTENT)).toBe(54);
   });
 
-  it('starts the run deep, paying skipped Shards and boss packs', () => {
+  it('starts the run deep, paying skipped Shards but no boss packs', () => {
     const { store } = refined(72, 1);
     store.actions.refine();
     const s = store.state.value;
@@ -179,8 +179,8 @@ describe('Deep Start', () => {
     for (let d = 1; d < 36; d++) shards += breakShards(d, traitDef(CONTENT, 'plain'));
     expect(s.currencies.shards).toBe(shards);
     const deep = s.packQueue.filter((q) => q.source === 'deepStart');
-    const expected = [10, 20, 30].flatMap((d) => bossPacks(s, CONTENT, d));
-    expect(deep.map((q) => q.tier)).toEqual(expected.map((q) => q.tier));
+    // Volume cut: skipped bosses pay Shards only (ECONOMY.deepStartPacks).
+    expect(deep).toEqual([]);
     expect(s.records.bestDepth).toBe(72);
     expect(s.stats.bossesBeaten).toBe(0);
   });

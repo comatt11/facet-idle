@@ -64,6 +64,7 @@ describe('Mods.damage (applied by the lode system)', () => {
     const m = computeBaseMods(createInitialState(), CONTENT);
     expect(m.damage).toEqual({
       mult: 1,
+      lustre: {},
       bossMult: 1,
       lowHpMult: 1,
       lowHpBelow: 0,
