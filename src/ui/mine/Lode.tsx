@@ -11,7 +11,7 @@ import type { Content } from '@facet/content';
 import { formatNumber } from '@facet/engine';
 import { Gem } from '../art';
 import { cutGeometry, toPoints, type Point } from '../art/cuts';
-import { centerOf, collectTo, pendingBatch, shake } from '../fx';
+import { centerOf, collectToBehindModals, pendingBatch, shake } from '../fx';
 import { haptic } from '../platform';
 import { crackPaths, facetAt, lodeLook, prng, type LodeLook } from './lode-look';
 import type { LodeSource } from './lode-source';
@@ -154,7 +154,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
           const at = centerOf(stage);
           if (e.dust > 0) {
             const batch = pendingBatch({ dust: e.dust });
-            collectTo('dust', at, {
+            collectToBehindModals('dust', at, {
               count: 1,
               colors: [look.colors[1], '#ffffff'],
               size: 4,
@@ -164,7 +164,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
           }
           if (e.shards > 0) {
             const batch = pendingBatch({ shards: e.shards });
-            collectTo('shards', at, {
+            collectToBehindModals('shards', at, {
               count: 1,
               colors: ['#4fe3ff', '#ffffff'],
               size: 4,
@@ -204,7 +204,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
           const credit = source.credits;
           if (e.dust > 0) {
             const batch = credit ? pendingBatch({ dust: e.dust }) : null;
-            collectTo('dust', at, {
+            collectToBehindModals('dust', at, {
               count: e.boss ? 10 : 5,
               colors: [...look.colors, '#ffffff'],
               size: 4,
@@ -214,7 +214,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
           }
           if (e.shards > 0) {
             const batch = credit ? pendingBatch({ shards: e.shards }) : null;
-            collectTo('shards', at, {
+            collectToBehindModals('shards', at, {
               count: Math.min(8, 2 + Math.floor(e.shards / 2)),
               colors: ['#4fe3ff', '#ffffff'],
               size: 4,
@@ -223,7 +223,7 @@ export function Lode({ source, content, still, haptics, handle }: LodeProps) {
             });
           }
           if (e.packs.length > 0) {
-            collectTo('packs', at, {
+            collectToBehindModals('packs', at, {
               count: 3 * e.packs.length,
               colors: ['#ffd166', '#ffffff'],
               size: 6,

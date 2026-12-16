@@ -41,6 +41,8 @@ export function RefineScreen() {
   const progress = inRealm
     ? Math.min(1, curveScore / nextPrismScore)
     : Math.min(1, score / Math.max(REFINE_SCORE_THRESHOLD, nextPrismScore));
+  // A Refine that pays no Prisms only throws the run away: the button waits for the first one.
+  const canPay = can && preview > 0;
   const prisms = state.currencies.prisms;
 
   const doRefine = () => {
@@ -94,16 +96,16 @@ export function RefineScreen() {
         </p>
         <button
           type="button"
-          class={`btn btn--block ${can ? '' : 'btn--dim'}`}
-          disabled={!can}
+          class={`btn btn--block ${canPay ? '' : 'btn--dim'}`}
+          disabled={!canPay}
           onClick={() => (confirming.value = true)}
           data-testid="refine-open"
         >
-          {can
-            ? preview > 0
-              ? `Refine for ${formatNumber(preview)} Prism${preview === 1 ? '' : 's'}`
-              : 'Refine (0 Prisms)'
-            : `Refine at ${formatNumber(REFINE_SCORE_THRESHOLD)} score`}
+          {canPay
+            ? `Refine for ${formatNumber(preview)} Prism${preview === 1 ? '' : 's'}`
+            : can
+              ? `Refine at ${formatNumber(nextPrismScore)} ${inRealm ? 'cycle score' : 'score'}`
+              : `Refine at ${formatNumber(REFINE_SCORE_THRESHOLD)} score`}
         </button>
       </Panel>
 
