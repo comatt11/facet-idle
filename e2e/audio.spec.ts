@@ -13,7 +13,7 @@ test('every engine event plays a sound from the debug panel', async ({ page }) =
   await audio.locator('summary').tap();
   const buttons = audio.locator('button[data-event]');
   const count = await buttons.count();
-  expect(count).toBe(69); // EVENT_NAMES.length (24 launch + 20 Phase 1 + 9 Phase 2 + 7 turret + 6 realms + 3 ults)
+  expect(count).toBe(72); // EVENT_NAMES.length (24 launch + 20 Phase 1 + 9 Phase 2 + 7 turret + 6 realms + 3 ults + 3 boosters)
   for (let i = 0; i < count; i++) {
     const name = await buttons.nth(i).getAttribute('data-event');
     await buttons.nth(i).tap();
