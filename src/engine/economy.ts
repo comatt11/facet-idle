@@ -56,6 +56,7 @@ import {
   OFFLINE_BASE_CAP_S,
   OFFLINE_BASE_RATE,
   PACK_PRICE_GROWTH,
+  PACK_SUPPLY,
   RARITY_RANK,
   REALM_TUNING,
   RELIC_EFFECTS,
@@ -228,6 +229,11 @@ export interface DamageMods {
    * x(1 + LODE_TUNING.masteryDamage x mastery). Filled by computeBaseMods.
    */
   mastery: Record<Family, number>;
+  /**
+   * Lode damage multiplier per family from the Lustre of its gems (radiant system).
+   * Applied with mastery (lode.masteryMult). A family absent here is x1.
+   */
+  lustre: Partial<Record<Family, number>>;
   // Elemental Realms (E0). Filled by the realm-rules system (E3); neutral values change nothing.
   /** Multiplier on boss HP (Freeze 1.5, Temper 1.25, Chill below 1). */
   bossHpMult: number;
@@ -268,6 +274,7 @@ export const neutralDamageMods = (): DamageMods => ({
   geodeSealed: false,
   colossusBossMult: false,
   mastery: noMastery(),
+  lustre: {},
   bossHpMult: 1,
   weakTapPauseS: 0,
   armorShedS: 0,
@@ -787,24 +794,81 @@ export function mineCostFor(mines: number, count: number): number {
   return total;
 }
 
-/** Dust packs of a tier bought this run (opened plus still queued). Drives price growth. */
+/** Tiers sold from the shared pack supply: every Dust tier but the Elemental one. */
+export const isSupplyTier = (pack: PackTierDef): boolean =>
+  pack.price.currency === 'dust' && pack.id !== 'elemental';
+
+/**
+ * Pack supply (the volume cut): the Dust tiers share one supply that refills by one
+ * pack every PACK_SUPPLY.refillS seconds of the run and holds at most PACK_SUPPLY.bank.
+ * A pack from the supply costs its base price; each pack bought past it climbs the
+ * price steps, steeply (packPriceSteps). So a run buys about one pack a minute however
+ * large its income is, and a pack is worth looking at.
+ *
+ * `run.packHeat` is the supply position after the last purchase, in packs; undefined
+ * at run start means -PACK_SUPPLY.start (that many packs ready). Returns how far the
+ * next pack is past the supply: negative while packs are banked.
+ */
+export function packSupplyDebt(state: Readonly<GameState>): number {
+  const refilled = state.run.elapsedS / PACK_SUPPLY.refillS;
+  const heat = state.run.packHeat ?? -PACK_SUPPLY.start;
+  return Math.max(heat, refilled - PACK_SUPPLY.bank) - refilled;
+}
+
+/** Packs ready in the supply right now (0 when buying ahead), and seconds to the next one. */
+export function packSupply(state: Readonly<GameState>): { ready: number; nextInS: number } {
+  const debt = packSupplyDebt(state);
+  const ready = Math.max(0, Math.floor(-debt + 1e-9));
+  const toNext = debt + ready + 1;
+  return { ready, nextInS: ready >= PACK_SUPPLY.bank ? 0 : toNext * PACK_SUPPLY.refillS };
+}
+
+/**
+ * Take one ready pack from the supply for a free drop (a repeat boss, a Geode).
+ * False, and nothing changes, when none is ready: the drop then pays no pack.
+ */
+export function takeSupplyPack(state: GameState): boolean {
+  const debt = packSupplyDebt(state);
+  if (debt > -1 + 1e-9) return false;
+  state.run.packHeat = debt + state.run.elapsedS / PACK_SUPPLY.refillS + 1;
+  return true;
+}
+
+/**
+ * Where the next pack of a tier sits on its price steps. Supply tiers: packs past the
+ * shared supply (packSupplyDebt; free packs do not count). Elemental and Key tiers:
+ * packs of the tier opened or queued this run, free ones included (X9 decision).
+ */
 export function packsBoughtThisRun(state: GameState, tier: PackTier): number {
+  if (tier !== 'elemental' && tier !== 'relic') return packSupplyDebt(state);
   let queued = 0;
-  // Every queued pack counts, free ones included (X9 decision): boss, Glint and Haul packs
-  // also raise the price of the next bought pack, which keeps free drops from snowballing a run.
   for (const q of state.packQueue) if (q.tier === tier) queued++;
   return (state.run.packsOpened[tier] ?? 0) + queued;
 }
 
 /**
- * Price of the next pack of a tier. Dust prices grow by PACK_PRICE_GROWTH per
- * pack of that tier bought this run (reset on Refine); Key prices are flat.
+ * Price steps of a pack `bought` places past the supply: x + x^3 / PACK_SUPPLY.curve
+ * (0 while the supply has packs). The cube bounds how far ahead any income can buy:
+ * six packs ahead cost 366 steps.
+ */
+export const packPriceSteps = (bought: number): number => {
+  const x = Math.max(0, bought);
+  return x + x ** 3 / PACK_SUPPLY.curve;
+};
+
+/**
+ * Price of a pack `bought` steps along (packsBoughtThisRun). Supply tiers grow by
+ * PACK_PRICE_GROWTH per price step past the supply; the Elemental tier per pack of
+ * the tier this run; Key prices are flat.
  */
 export function packPrice(pack: PackTierDef, mods: Mods, bought = 0): number {
   if (pack.price.currency !== 'dust') return pack.price.amount;
   const realm = pack.id === 'elemental' ? mods.elementalPriceMult : 1;
   return Math.ceil(
-    pack.price.amount * mods.priceMult * realm * PACK_PRICE_GROWTH[pack.id] ** bought,
+    pack.price.amount *
+      mods.priceMult *
+      realm *
+      PACK_PRICE_GROWTH[pack.id] ** (isSupplyTier(pack) ? packPriceSteps(bought) : bought),
   );
 }
 

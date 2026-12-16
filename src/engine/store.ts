@@ -30,6 +30,8 @@ import {
   packCost,
   packPrice,
   packsBoughtThisRun,
+  packSupplyDebt,
+  isSupplyTier,
   perkLevel,
   refinePrisms,
   seamsFor,
@@ -54,6 +56,7 @@ import {
   RARITY_RANK,
   REROLL_KEY_COST,
   TIER_UNLOCKED_AFTER_FIRST_REFINE,
+  PACK_SUPPLY,
 } from './tuning';
 import type {
   ArmoryView,
@@ -83,7 +86,7 @@ import { emplacementView, fireUlt, setHardpoint, unlockEmplacement } from './sys
 import { catchGlint } from './systems/glint';
 import { nextGoals } from './systems/goals';
 import { challengeBoss, lodeView } from './systems/lode';
-import { makeRadiant } from './systems/radiant';
+import { cardStep, makeRadiant } from './systems/radiant';
 import { claimMilestone, claimTrophy, renown } from './systems/trophies';
 import { armoryView, buyMark } from './systems/armory';
 import { setSocket } from './systems/sockets';
@@ -364,6 +367,7 @@ export function createStore(opts: StoreOptions): GameStore {
       card.starsAfter = entry.stars;
       card.shards = shatterShards(gem, true, m);
     }
+    card.step = cardStep(gem, entry, s.collection[gem.id]!, m.starCap);
     if (card.shards > 0) addShards(s, card.shards);
     if (card.dust > 0) addDust(s, card.dust);
     s.stats.bestRarityFound = Math.max(s.stats.bestRarityFound, RARITY_RANK[gem.rarity]);
@@ -500,6 +504,8 @@ export function createStore(opts: StoreOptions): GameStore {
     for (let i = 0; i < count; i++)
       packs.push({ tier, seal: null, family: null, source: 'bought' });
     s.packQueue.push(...packs);
+    if (isSupplyTier(pack))
+      s.run.packHeat = packSupplyDebt(s) + s.run.elapsedS / PACK_SUPPLY.refillS + count;
     // Fool's Coin: each Dust pack has a chance to be refunded.
     if (m.freePackChance > 0 && pack.price.currency === 'dust') {
       const rng = createRng(s.rng);

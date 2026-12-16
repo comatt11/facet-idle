@@ -14,7 +14,7 @@ import type { Mods } from './economy';
 import { effectiveWeights, guaranteedMinRarity, keyDropChance, pityRule } from './economy';
 import type { Rng } from './rng';
 import { familyInPlay } from './systems/realm';
-import { RARITY_RANK, REALM_TUNING, TWIN_PRISM_EVERY } from './tuning';
+import { ECONOMY, RARITY_RANK, REALM_TUNING, TWIN_PRISM_EVERY } from './tuning';
 import type { GameState, QueuedPack } from './types';
 
 export interface RolledSlot {
@@ -114,6 +114,12 @@ function pickGem(
     }
     if (fresh !== null && rng.next() < REALM_TUNING.newGemBias)
       return fresh[rng.int(fresh.length)]!;
+  }
+  // Surface cards lean to gems not owned yet too (ECONOMY.newGemBias), at the rolled
+  // rarity only: a pack is rarer since the volume cut, so fewer of its cards repeat.
+  if (scope !== null && !elemental && ECONOMY.newGemBias > 0) {
+    const fresh = poolOf(content, scope, rarity).filter((g) => !state.collection[g.id]);
+    if (fresh.length > 0 && rng.next() < ECONOMY.newGemBias) return fresh[rng.int(fresh.length)]!;
   }
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   if (scope !== null)

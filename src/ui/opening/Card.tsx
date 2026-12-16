@@ -1,6 +1,7 @@
-import type { PackTier } from '@facet/content';
-import type { GemPayoff } from '@facet/engine';
-import { formatNumber } from '@facet/engine';
+import type { GemDef, PackTier } from '@facet/content';
+import { FAMILY_NAMES } from '@facet/content';
+import type { CardStep, GemPayoff } from '@facet/engine';
+import { LUSTRE_STEP, formatNumber } from '@facet/engine';
 import { GemGlyph } from './GemGlyph';
 import type { CardView, Stage } from './revealMachine';
 import { TREATMENT, rarityIndex } from './rarity';
@@ -35,6 +36,30 @@ export const formatGain = (g: number): string => {
 };
 
 /**
+ * What a duplicate did for its gem: a star, the Radiant charge, or Lustre.
+ * `up` marks the card that finished a rung.
+ */
+export function stepText(
+  step: CardStep | undefined,
+  gem: Pick<GemDef, 'rarity' | 'family'>,
+): { kind: CardStep['kind']; head: string; sub: string | null; up: boolean } | null {
+  if (!step || step.kind === 'new' || gem.family === null) return null;
+  const { kind, have, need, level, levelUp: up } = step;
+  if (kind === 'star')
+    return { kind, head: `Star ${have}/${need}`, sub: up ? 'Radiant next' : null, up };
+  if (kind === 'radiant')
+    return have >= need
+      ? { kind, head: 'Radiant ready', sub: 'Make it in the Workshop', up }
+      : { kind, head: `Radiant ${have}/${need}`, sub: null, up };
+  return {
+    kind,
+    head: `Lustre ${formatNumber(level)}`,
+    sub: `+${Math.round(LUSTRE_STEP[gem.rarity] * 100)}% ${FAMILY_NAMES[gem.family]} damage`,
+    up,
+  };
+}
+
+/**
  * Layers, outside in: the button is the grid slot (deal flight, showcase move),
  * __pop carries the lift and the landing squash, __inner the flip. Each motion
  * has its own element so one never restarts another.
@@ -59,6 +84,7 @@ export function Card({
   const flipMs = Math.round((reducedMotion ? 250 : t.flipMs) / speed);
   const flipped = revealed || stage === 'flip' || stage === 'land';
   const shattered = card.shards > 0;
+  const step = stepText(card.step, gem);
   return (
     <button
       type="button"
@@ -111,6 +137,17 @@ export function Card({
                       : `${payoff.set.name} ${payoff.set.owned}/${payoff.set.total}`}
                   </span>
                 )}
+              </span>
+            )}
+            {step && (
+              <span
+                class="card__payoff card__step"
+                data-testid="card-step"
+                data-kind={step.kind}
+                data-up={step.up ? '' : undefined}
+              >
+                <span class="card__gain">{step.head}</span>
+                {step.sub && <span class="card__set">{step.sub}</span>}
               </span>
             )}
             {!card.isNew && !shattered && (

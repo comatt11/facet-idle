@@ -65,6 +65,10 @@ export { craftCost } from './economy';
 export {
   RADIANT_BONUS_FRACTION,
   RADIANT_DUPES,
+  LUSTRE_STEP,
+  familyLustre,
+  lustreLevel,
+  lustreMult,
   radiantBonus,
   radiantIncomeMult,
   radiantReadyIds,
