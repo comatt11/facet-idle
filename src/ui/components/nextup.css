@@ -38,6 +38,12 @@ button.nextup__goal::before {
 span.nextup__goal {
   background: none;
 }
+/* The pill reads 36 px tall; its hit area fills the 44 px strip. */
+button.nextup__goal::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
 .nextup__goal--ready {
   color: var(--fg);
   background: color-mix(in srgb, var(--accent) 22%, #1d1a2a);

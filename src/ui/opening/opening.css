@@ -979,7 +979,8 @@
 .card__front {
   transform: rotateY(180deg);
   display: grid;
-  grid-template-rows: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
   place-items: center;
   gap: 3px;
   padding: 10px 8px 9px;
