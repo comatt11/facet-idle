@@ -439,6 +439,8 @@ export interface BoostersState {
   sinceLegendary: number;
   /** stats.colossiDefeated already paid a fragment. */
   colossiPaid: number;
+  /** Deepest BOOSTER_DROPS.bossDepthStep boss depth that has paid its fragment. */
+  bossDepthPaid: number;
 }
 
 export interface GameState {

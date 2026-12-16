@@ -30,6 +30,7 @@ import {
   RARITIES,
   realmOfFamily,
   REALM_FAMILIES,
+  REALM_PACK_TIER,
   REFINE_SCORE_THRESHOLD,
   SCORE_WEIGHT,
   REALM_RULES,
@@ -128,10 +129,12 @@ export interface Mods {
   turretBoost: number;
   /** Dust multiplier from Windfall boosters (Dust only: damage.mult divides it back out). */
   dustBoost: number;
-  /** Extra chance (0..0.9) a card is drawn from gems not owned yet (Collector's Eye). */
-  newGemChance: number;
+  /** Collector's Eye, 0..1: realm new-gem draw x (1 + this); surface packs get BOOSTER_CAPS.surfaceNewGem x this. */
+  newGemBoost: number;
   /** Turrets every run starts with on top of the first (Running Start). */
   startTurrets: number;
+  /** Luck points from Lucky Star boosters, over the cap, on every pack but Elemental (realm Commons stay in reach). */
+  boosterLuck: number;
   /**
    * R9: Elemental pack price multiplier that cancels the boosters of finished
    * realms (realmBoostAbsorb), so later realms do not buy their cards faster.
@@ -501,8 +504,9 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     boosters: 0,
     turretBoost: 1,
     dustBoost: 1,
-    newGemChance: 0,
+    newGemBoost: 0,
     startTurrets: 0,
+    boosterLuck: 0,
     elementalPriceMult: realmBoostAbsorb(state),
     fusion: null,
     realm: {
@@ -919,8 +923,9 @@ export function effectiveWeights(pack: PackTierDef, mods: Mods): Record<Rarity, 
     return points / 100 - rem;
   };
   const top = avail.slice(-2);
-  if (top.length > 0 && mods.luckPoints > 0) {
-    const moved = take(mods.luckPoints);
+  const luck = mods.luckPoints + (pack.id === REALM_PACK_TIER ? 0 : mods.boosterLuck);
+  if (top.length > 0 && luck > 0) {
+    const moved = take(luck);
     for (const r of top) w[r] += moved / top.length;
   }
   const mythicPts = mods.mythicPoints[pack.id] ?? 0;

@@ -18,9 +18,8 @@ const withBoost = <T>(on: number, fn: () => T): T => {
 // Regression guard for the Y7 (Phase 2) tuning: the balance player fills the
 // hardpoint ring, follows the Prism plan and uses the Fusion Press.
 // Full table: `npm run balance` (`--phase1` = the Phase 1 player).
-// These guards measure the economy under the booster cards (`--boost 1`): the
-// cards (x2 turret output per completed set, Dallas 2026-12-11) are meant to
-// break these targets once sets land, and are covered by their own block below.
+// These guards measure the economy without boosters (`--boost 0`); boosters
+// (fragments rework, 2026-12-16) are covered by their own block below.
 describe('first-run pacing (seed 1, human-paced player with emplacements)', () => {
   const r = withBoost(0, () => runBalance(CONTENT, 1, 1.6));
   const firstMinute = (tier: string) =>
@@ -76,18 +75,27 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
   });
 });
 
-describe('booster cards in the balance run (seed 1)', () => {
+describe('boosters in the balance run (seed 1)', () => {
   const r = runBalance(CONTENT, 1, 1.6);
   const base = withBoost(0, () => runBalance(CONTENT, 1, 1.6));
 
-  it('identical before the first set completes', () => {
+  it('identical before the first booster forms', () => {
     const at10 = (x: typeof r) => x.run.find((row) => row.minute === 10)!.income;
     expect(at10(r)).toBeCloseTo(at10(base));
   });
 
-  it('pull the first Refine earlier and keep income finite', () => {
-    expect(r.refines[0]!.hours).toBeLessThan(base.refines[0]!.hours);
-    for (const row of r.run) expect(Number.isFinite(row.income)).toBe(true);
+  it('speed the run up without breaking the first-hour targets', () => {
+    expect(r.refines[0]!.hours).toBeLessThanOrEqual(base.refines[0]!.hours);
+    expect(r.refines[0]!.hours * 60).toBeGreaterThan(45);
+    expect(r.refines[0]!.hours * 60).toBeLessThan(100);
+    // Fragments rework: x2 per set took 60-minute income to ~6e16 (target 300k).
+    for (const row of r.run) expect(row.income).toBeLessThan(1e8);
+  });
+
+  it('form a few boosters in the first run, one at a time', () => {
+    const b = r.sim.finalState.boosters;
+    expect(b.owned.length).toBeGreaterThanOrEqual(2);
+    expect(b.owned.length).toBeLessThanOrEqual(12);
   });
 });
 

@@ -58,7 +58,7 @@ fails the build when two content items share a name or when a system word is use
 | mastery          | How complete a family is (gems owned, stars, Radiant), 0 to 100%. Lode damage in that family's layers.                                | `familyMastery`                  |
 | set              | A group of gems with a bonus.                                                                                                         | `SetBonusDef`                    |
 | booster          | Permanent bonus formed from 5 booster fragments: rolls a rarity (Rare, Epic, Legendary, Mythic), deals 3 effects, the player keeps 1. | `state.boosters`                 |
-| booster fragment | Paid by completed sets (1 to 10 by size) and rare drops (Royal, Relic and Elemental packs, boss wins, every Colossus).                | `dropFragments`, `SET_FRAGMENTS` |
+| booster fragment | Paid by completed sets (1 to 10 by size) and rare drops (Relic and Elemental packs, first depth-50 boss wins, every Colossus).        | `dropFragments`, `SET_FRAGMENTS` |
 | Workshop         | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                        | tree `refinery`                  |
 | Milestones       | The reward step every 10 unique gems.                                                                                                 | `milestonesClaimed`              |
 

@@ -1,7 +1,7 @@
 /**
  * Boosters (fragments rework, Dallas 2026-12-16). Completed sets pay booster
- * fragments by set size, and rare drops add more (Royal, Relic and Elemental
- * packs, boss wins, every Colossus). BOOSTER_FRAGMENT_COST fragments form one
+ * fragments by set size, and rare drops add more (Relic and Elemental packs,
+ * the first win over each depth-50 boss, every Colossus). BOOSTER_FRAGMENT_COST fragments form one
  * booster: it rolls a rarity, three effects of that rarity are dealt face up and
  * the player keeps one. Boosters are permanent (they survive Refine and Attune).
  * Copies of an effect stack: multipliers multiply, points and seconds add.
@@ -60,11 +60,29 @@ export const SET_FRAGMENTS: Readonly<Record<SetCondition['kind'], number>> = {
   atlas: 10,
 };
 
-/** Rare fragment drops: chance per pack opened of a tier, per boss win; every Colossus pays. */
+/**
+ * Rare fragment drops: a chance per Relic or Elemental pack opened (Royal packs
+ * come by the hundred late, so they never drop), one fragment the first time a
+ * boss at every bossDepthStep-th depth falls, and one per Colossus.
+ */
 export const BOOSTER_DROPS = {
-  pack: { royal: 0.03, relic: 0.03, elemental: 0.05 } as Readonly<Record<string, number>>,
-  boss: 0.05,
+  pack: { relic: 0.03, elemental: 0.02 } as Readonly<Record<string, number>>,
+  bossDepthStep: 50,
   colossus: 1,
+} as const;
+
+/**
+ * Stack limits. Collector's Eye copies combine as 1 - (1 - a)(1 - b)..., so they
+ * approach double the realm new-gem draw and never pass it; Deep Pockets, Lucky
+ * Star and Supercharger stop at these totals.
+ */
+export const BOOSTER_CAPS = {
+  extraGems: 3,
+  luck: 30,
+  volleySpeed: 8,
+  volleyBank: 4,
+  /** Surface packs have no new-gem draw of their own: Collector's Eye gives them this x its total. */
+  surfaceNewGem: 0.05,
 } as const;
 
 /** Values by rarity: [rare, epic, legendary, mythic]. */
@@ -147,7 +165,7 @@ export const BOOSTER_EFFECTS: readonly BoosterEffectDef[] = [
   {
     id: 'supercharger',
     name: 'Supercharger',
-    text: 'Overcharge fills x{v} faster and banks +{w}',
+    text: 'Overcharge fills x{v} faster, banks +{w} (max x8)',
     values: [1.5, 2, 3, 4],
     values2: [1, 1, 1, 2],
     format: 'mult',
@@ -166,7 +184,7 @@ export const BOOSTER_EFFECTS: readonly BoosterEffectDef[] = [
   {
     id: 'lucky-star',
     name: 'Lucky Star',
-    text: 'Luck +{v} points, and the luck cap +{v}',
+    text: 'Luck +{v} over the cap, all but Elemental packs (max +30)',
     values: [4, 6, 10, 15],
     format: 'points',
     color: '#7cf29c',
@@ -175,7 +193,7 @@ export const BOOSTER_EFFECTS: readonly BoosterEffectDef[] = [
   {
     id: 'deep-pockets',
     name: 'Deep Pockets',
-    text: '+{v} gem in every pack',
+    text: '+{v} gem in every pack (max +3)',
     values: [1, 1, 1, 2],
     minRarity: 'legendary',
     format: 'count',
@@ -185,8 +203,8 @@ export const BOOSTER_EFFECTS: readonly BoosterEffectDef[] = [
   {
     id: 'collectors-eye',
     name: "Collector's Eye",
-    text: '+{v}% chance each card is a gem you lack',
-    values: [2, 4, 7, 12],
+    text: 'Gems you lack turn up {v}% more often (max x2)',
+    values: [15, 25, 40, 60],
     format: 'points',
     color: '#4dd0c8',
     glyph: 'eye',

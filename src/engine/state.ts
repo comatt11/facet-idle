@@ -131,6 +131,7 @@ export const freshBoosters = (): BoostersState => ({
   offer: null,
   sinceLegendary: 0,
   colossiPaid: 0,
+  bossDepthPaid: 0,
 });
 
 export const freshVolley = (): VolleyState => ({ nextInS: 60, activeForS: 0, charges: 0 });

@@ -87,7 +87,7 @@ export function totalLabel(effect: BoosterEffectId, t: BoosterTotals): string {
     case 'deep-pockets':
       return `+${t.extraGems} gem${t.extraGems === 1 ? '' : 's'}`;
     case 'collectors-eye':
-      return `+${Math.round(t.newGemChance * 100)}%`;
+      return `+${Math.round(t.newGemBoost * 100)}%`;
     case 'shatterstorm':
       return x(t.shardMult);
     case 'bright-lens':

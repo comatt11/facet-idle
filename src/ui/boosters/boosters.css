@@ -263,7 +263,7 @@
   opacity: 0;
 }
 .forge--gather .forge__frag {
-  animation: forge-gather calc(850ms * var(--motion, 1)) cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation: forge-gather calc(850ms * var(--motion, 1)) cubic-bezier(0.45, 0, 0.7, 0.4) both;
   animation-delay: calc(var(--i) * 70ms * var(--motion, 1));
 }
 .forge__flash {
@@ -471,15 +471,15 @@
 @keyframes forge-gather {
   0% {
     opacity: 0;
-    transform: rotate(calc(var(--i) * 72deg)) translateY(-46vh) rotate(calc(var(--i) * -40deg))
+    transform: rotate(calc(var(--i) * 72deg)) translateY(-170px) rotate(calc(var(--i) * -40deg))
       scale(1.6);
   }
-  20% {
+  12% {
     opacity: 1;
   }
   100% {
     opacity: 1;
-    transform: rotate(calc(var(--i) * 72deg + 200deg)) translateY(0) scale(0.6);
+    transform: rotate(calc(var(--i) * 72deg + 200deg)) translateY(0) rotate(0deg) scale(0.6);
   }
 }
 @keyframes forge-flash {

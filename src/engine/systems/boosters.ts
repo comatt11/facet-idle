@@ -102,6 +102,16 @@ export const boostersSystem: EngineSystem = {
       s.boosters = { ...s.boosters, colossiPaid: won };
       addFragments(s, (won - paid) * BOOSTER_DROPS.colossus, 'colossus', ctx);
     }
+    // Bosses at every 50th depth pay once, the first time (records.bossDepths is lifetime).
+    const step = BOOSTER_DROPS.bossDepthStep;
+    const deepest = s.records.bossDepths.at(-1) ?? 0;
+    if (deepest >= s.boosters.bossDepthPaid + step) {
+      const due = s.records.bossDepths.filter(
+        (d) => d % step === 0 && d > s.boosters.bossDepthPaid,
+      );
+      s.boosters = { ...s.boosters, bossDepthPaid: Math.floor(deepest / step) * step };
+      addFragments(s, due.length, 'boss', ctx);
+    }
     if (!s.boosters.offer) settleBoosters(s, ctx.content, ctx.mods.sets, ctx);
   },
 
@@ -113,10 +123,5 @@ export const boostersSystem: EngineSystem = {
       if (amount > 0) ctx.events.emit('booster.fragment', { amount, source: 'set' });
     }
     settleBoosters(s, ctx.content, completedSets(s, ctx.content), ctx);
-  },
-
-  lodeBroken(s, info, ctx) {
-    if (!info.boss) return;
-    if (ctx.withRng(s, (rng) => rng.next()) < BOOSTER_DROPS.boss) addFragments(s, 1, 'boss', ctx);
   },
 };

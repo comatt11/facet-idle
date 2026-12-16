@@ -211,7 +211,7 @@ export function validateState(raw: unknown): string[] {
   const bst = raw.boosters;
   if (!isObj(bst)) err('boosters', 'expected object');
   else {
-    for (const k of ['dropFragments', 'sinceLegendary', 'colossiPaid'])
+    for (const k of ['dropFragments', 'sinceLegendary', 'colossiPaid', 'bossDepthPaid'])
       num(bst, 'boosters', k, { min: 0 });
     const booster = (x: unknown, path: string) => {
       if (!isObj(x)) return err(path, 'expected object');

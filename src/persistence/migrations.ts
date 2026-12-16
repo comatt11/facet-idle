@@ -330,14 +330,22 @@ export const migrateV7toV8 = (raw: Raw): Raw => {
 /**
  * 8 -> 9 (boosters from fragments). Adds state.boosters. Set fragments are
  * derived from the collection, so a save with complete sets has them at once and
- * deals its boosters one by one; Colossus defeats so far also pay (colossiPaid 0).
+ * deals its boosters one by one; Colossus defeats so far also pay (colossiPaid 0),
+ * and so do the depth-50 bosses already beaten (bossDepthPaid 0, paid on the next tick).
  * The old x2-per-set cards were derived too, so nothing else changes.
  */
 export const migrateV8toV9 = (raw: Raw): Raw => ({
   ...raw,
   boosters: isObj(raw.boosters)
     ? raw.boosters
-    : { dropFragments: 0, owned: [], offer: null, sinceLegendary: 0, colossiPaid: 0 },
+    : {
+        dropFragments: 0,
+        owned: [],
+        offer: null,
+        sinceLegendary: 0,
+        colossiPaid: 0,
+        bossDepthPaid: 0,
+      },
 });
 
 /** Ordered list; each entry bumps schemaVersion by one. */

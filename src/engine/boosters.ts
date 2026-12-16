@@ -10,6 +10,7 @@
  */
 import type { BoosterEffectId, BoosterRarity, Content } from '@facet/content';
 import {
+  BOOSTER_CAPS,
   BOOSTER_EFFECTS,
   BOOSTER_FRAGMENT_COST,
   boosterRarityIndex,
@@ -83,7 +84,8 @@ export interface BoosterTotals {
   priceMult: number;
   luck: number;
   extraGems: number;
-  newGemChance: number;
+  /** Collector's Eye, 0..1: realm new-gem draw x (1 + this); surface packs BOOSTER_CAPS.surfaceNewGem x this. */
+  newGemBoost: number;
   shardMult: number;
   prismGain: number;
   keyDropMult: number;
@@ -105,7 +107,7 @@ export const neutralBoosterTotals = (): BoosterTotals => ({
   priceMult: 1,
   luck: 0,
   extraGems: 0,
-  newGemChance: 0,
+  newGemBoost: 0,
   shardMult: 1,
   prismGain: 1,
   keyDropMult: 1,
@@ -149,13 +151,14 @@ export function boosterTotals(owned: readonly OwnedBooster[]): BoosterTotals {
         t.extraGems += v;
         break;
       case 'collectors-eye':
-        t.newGemChance += v / 100;
+        // Copies combine toward 1 (x2 on the realm new-gem draw), never past it.
+        t.newGemBoost = 1 - (1 - t.newGemBoost) * (1 - v / 100);
         break;
       case 'shatterstorm':
         t.shardMult *= v;
         break;
       case 'bright-lens':
-        t.prismGain *= 1 + v / 100;
+        t.prismGain += v / 100;
         break;
       case 'keymaster':
         t.keyDropMult *= v;
@@ -170,7 +173,10 @@ export function boosterTotals(owned: readonly OwnedBooster[]): BoosterTotals {
         break;
     }
   }
-  t.newGemChance = Math.min(0.9, t.newGemChance);
+  t.extraGems = Math.min(BOOSTER_CAPS.extraGems, t.extraGems);
+  t.luck = Math.min(BOOSTER_CAPS.luck, t.luck);
+  t.volleySpeed = Math.min(BOOSTER_CAPS.volleySpeed, t.volleySpeed);
+  t.volleyBank = Math.min(BOOSTER_CAPS.volleyBank, t.volleyBank);
   return t;
 }
 
@@ -197,10 +203,9 @@ export function applyBoosterMods(s: Readonly<GameState>, m: Mods): BoosterTotals
       bank: m.volley.bank + t.volleyBank,
     };
   m.priceMult *= t.priceMult;
-  m.luckPoints += t.luck;
-  m.luckCap += t.luck;
+  m.boosterLuck += t.luck;
   m.extraSlots += t.extraGems;
-  m.newGemChance += t.newGemChance;
+  m.newGemBoost = t.newGemBoost;
   m.shardMult *= t.shardMult;
   m.prismGainMult *= t.prismGain;
   m.keyDropMult *= t.keyDropMult;

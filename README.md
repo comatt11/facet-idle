@@ -149,6 +149,30 @@ and three 24-point sockets to at most 4 depths. Results and remaining misses: do
 "Turret expansion balance". Experiment flags on `npm run balance`: `--only sockets|armory|volleys`,
 `--mark-costs`, `--focus storm=0.02,...`, `--socket-depths 30,100`, `--boss-hp`, `--first-seed`.
 
+### Boosters from fragments (schema 9)
+
+Dallas, 2026-12-16: boosters replace the x2-per-set booster cards. Completed sets pay booster
+fragments by size (`SET_FRAGMENTS`: Commons/Rares 1, family Complete, Rainbow and Spectrum 3,
+Treasury, Museum and Concord 5, Atlas 10); rare drops add more (Relic packs 3%, Elemental
+packs 2%, the first win over each depth-50 boss, every Colossus). Five fragments form a booster: it rolls
+a rarity (Rare 55%, Epic 30%, Legendary 12%, Mythic 3%; Legendary pity after 5), deals three of the
+14 effects and the player keeps one. Copies stack. Boosters survive Refine and Attune.
+
+| File                                                                              | Contains                                                                                                                |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [src/content/boosters.ts](src/content/boosters.ts)                                | Effect pool and values by rarity, odds, pity, `SET_FRAGMENTS`, `BOOSTER_DROPS`, `BOOSTER_FRAGMENT_COST`                 |
+| [src/engine/types.ts](src/engine/types.ts)                                        | `BoostersState` (`state.boosters`), `OwnedBooster`, `BoosterOffer`, `BoosterFragmentSource`                             |
+| [src/engine/boosters.ts](src/engine/boosters.ts)                                  | `fragmentStatus`, `boosterTotals`, `applyBoosterMods` (called by `computeBaseMods` before the luck and crit clamps)     |
+| [src/engine/systems/boosters.ts](src/engine/systems/boosters.ts)                  | Drops, offers (`rollBoosterOffer`), `chooseBooster`                                                                     |
+| [src/engine/economy.ts](src/engine/economy.ts)                                    | `Mods.turretBoost` (Overdrive), `dustBoost` (Windfall), `newGemChance`, `startTurrets`, `DamageMods.colossusMult`       |
+| [src/engine/actions.ts](src/engine/actions.ts), [events.ts](src/engine/events.ts) | `chooseBooster(pick)`; `booster.fragment`, `booster.offered`, `booster.formed`                                          |
+| [src/persistence/migrations.ts](src/persistence/migrations.ts)                    | Migration 8 to 9 (empty `boosters`). Real v8 save in `src/persistence/fixtures/save-v8.json`                            |
+| [src/ui/boosters/](src/ui/boosters/)                                              | `BoosterForge` (fuse, deal, pick), `FragmentMeter`, `BoosterStrip` (Power panel). `facet.boosters.defer` = no auto-open |
+
+Windfall multiplies Dust only: `baseIncome` takes `dustBoost` and `Mods.damage.mult` divides it back
+out, so lode damage is unchanged and core Dust still grows. `ECONOMY.boostersOn = 0` (`npm run balance
+-- --boost 0`) turns every effect off for the pacing guards.
+
 ## Work packages
 
 | WP  | Deliverable                                                                                | Depends on      | Done when                                                 |

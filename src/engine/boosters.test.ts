@@ -115,6 +115,31 @@ describe('booster fragments', () => {
     expect(store.state.value.boosters.dropFragments).toBe(2);
     expect(store.state.value.boosters.colossiPaid).toBe(2);
   });
+
+  it('the first win over each depth-50 boss pays one fragment, once', () => {
+    const initial = fresh((x) => {
+      x.records.bossDepths = [10, 20, 50, 60, 100, 110];
+    });
+    const store = createStore({ content: CONTENT, initial, now: () => 0 });
+    store.actions.tick(0.1);
+    expect(store.state.value.boosters.dropFragments).toBe(2);
+    expect(store.state.value.boosters.bossDepthPaid).toBe(100);
+    store.actions.tick(0.1);
+    expect(store.state.value.boosters.dropFragments).toBe(2);
+  });
+
+  it("stack limits: Deep Pockets +3, Lucky Star +30, Collector's Eye below x2", () => {
+    const many = (e: BoosterEffectId) => Array.from({ length: 6 }, () => b(e, 'mythic'));
+    const m = computeMods(
+      withBoosters([...many('deep-pockets'), ...many('lucky-star'), ...many('collectors-eye')]),
+      CONTENT,
+    );
+    const m0 = computeMods(withBoosters([]), CONTENT);
+    expect(m.extraSlots - m0.extraSlots).toBe(3);
+    expect(m.boosterLuck).toBe(30);
+    expect(m.newGemBoost).toBeLessThan(1);
+    expect(m.newGemBoost).toBeGreaterThan(0.99);
+  });
 });
 
 describe('booster offers', () => {
@@ -195,12 +220,12 @@ describe('booster effects', () => {
     const m = computeMods(all, CONTENT);
     const m0 = computeMods(withBoosters([]), CONTENT);
     expect(m.priceMult / m0.priceMult).toBeCloseTo(0.5);
-    expect(m.luckCap - m0.luckCap).toBe(15);
-    expect(m.luckPoints - m0.luckPoints).toBe(15);
+    expect(m.boosterLuck).toBe(15);
     expect(m.extraSlots - m0.extraSlots).toBe(2);
-    expect(m.newGemChance).toBeCloseTo(0.07);
+    expect(m.newGemBoost).toBeCloseTo(0.4);
     expect(m.shardMult / m0.shardMult).toBeCloseTo(2);
     expect(m.prismGainMult / m0.prismGainMult).toBeCloseTo(2);
+    expect(m.extraSlots - m0.extraSlots).toBeLessThanOrEqual(3);
     expect(m.keyDropMult / m0.keyDropMult).toBeCloseTo(4);
     expect(m.refineKeys - m0.refineKeys).toBe(1);
     expect(m.offlineCapS - m0.offlineCapS).toBe(8 * 3600);

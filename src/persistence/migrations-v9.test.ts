@@ -27,6 +27,7 @@ describe('migration 8 -> 9 (boosters from fragments)', () => {
       offer: null,
       sinceLegendary: 0,
       colossiPaid: 0,
+      bossDepthPaid: 0,
     });
     expect(s.collection).toEqual((v8 as { collection: unknown }).collection);
   });
@@ -48,7 +49,14 @@ describe('migration 8 -> 9 (boosters from fragments)', () => {
   });
 
   it('keeps a boosters object that is already there', () => {
-    const b = { dropFragments: 3, owned: [], offer: null, sinceLegendary: 1, colossiPaid: 2 };
+    const b = {
+      dropFragments: 3,
+      owned: [],
+      offer: null,
+      sinceLegendary: 1,
+      colossiPaid: 2,
+      bossDepthPaid: 50,
+    };
     expect(migrateV8toV9({ schemaVersion: 8, boosters: b }).boosters).toBe(b);
   });
 });
