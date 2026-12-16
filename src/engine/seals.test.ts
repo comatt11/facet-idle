@@ -230,10 +230,12 @@ describe("Jeweler's Choice", () => {
       expect(o.gems.some((id) => s.collection[id] === undefined)).toBe(true);
   });
 
-  it('100,000 offers roll Rare 60 / Epic 30 / Legendary 9 / Mythic 1', () => {
+  // 30,000 cards keep every tolerance above 5 sd; 100,000 over the 853-gem catalog
+  // ran past the 5 s test timeout on CI runners.
+  it('30,000 offered gems roll Rare 60 / Epic 30 / Legendary 9 / Mythic 1', () => {
     const rng = createRng(seedState(9));
     const counts: Record<string, number> = {};
-    const N = 100_000 / 3;
+    const N = 30_000 / 3;
     for (let i = 0; i < N; i++)
       for (const id of rollChoiceGems(CONTENT.gems, () => true, rng)) {
         const r = gemById.get(id)!.rarity;

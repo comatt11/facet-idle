@@ -44,12 +44,15 @@ export function rollChoiceGems(
   owned: (id: string) => boolean,
   rng: Rng,
   /** True for a gem at the star cap: left out while any other gem can still be offered. */
-  maxed: (id: string) => boolean = () => false,
+  maxed?: (id: string) => boolean,
 ): string[] {
   const all = gems.filter((g) => g.family !== null);
   // Leave out gems at the star cap while an offer-rarity gem below it exists.
-  const useful = all.filter((g) => !maxed(g.id));
-  const family = useful.some((g) => OFFER_RARITIES.includes(g.rarity)) ? useful : all;
+  let family = all;
+  if (maxed) {
+    const useful = all.filter((g) => !maxed(g.id));
+    if (useful.some((g) => g.rarity in CHOICE_TUNING.weights)) family = useful;
+  }
   const byRarity = new Map<Rarity, GemDef[]>();
   for (const g of family) {
     const list = byRarity.get(g.rarity) ?? [];
