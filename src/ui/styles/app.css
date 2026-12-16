@@ -287,6 +287,14 @@ button {
 .row--link:active {
   background: #1c1929;
 }
+.branch__title {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
 .row__main {
   flex: 1;
   min-width: 0;
@@ -369,6 +377,11 @@ button {
   color: var(--fg-muted);
   font-weight: 600;
   cursor: pointer;
+}
+/* Four tabs (Upgrades: Turrets, Packs, Workshop, Breaker) fit 360 px at this size. */
+.segmented--4 .segmented__btn {
+  font-size: 14px;
+  padding: 0 2px;
 }
 .segmented__btn[aria-selected='true'] {
   background: #2a2740;

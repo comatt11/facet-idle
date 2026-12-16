@@ -36,6 +36,7 @@ function valueOf(node: UpgradeNodeDef, s: GameState, m: Mods): string {
     case 'multiShot':
       return String(fire.boltsPerShot);
     case 'critChance':
+    case 'critCap':
       return formatPct(fire.critChance);
     case 'critMult':
       return `x${formatNumber(fire.critMult)}`;
@@ -43,7 +44,10 @@ function valueOf(node: UpgradeNodeDef, s: GameState, m: Mods): string {
       return formatNumber(s.run.mines + m.extraMines);
     case 'tapSeconds':
       return `${formatNumber(Math.max(m.tapSeconds, m.minTapSeconds))} s`;
+    case 'turretOutput':
+      return `x${formatRate((1 + node.effect.perLevel) ** (s.run.upgrades[node.id] ?? 0))}`;
     case 'richVeins':
+    case 'volleyDuration':
       return m.volley ? `x${formatNumber(m.volley.mult)} fire for ${m.volley.durationS} s` : 'Off';
     default:
       return '';
@@ -59,6 +63,9 @@ const UNITS: Partial<Record<UpgradeNodeDef['effect']['kind'], string>> = {
   extraMine: 'turrets',
   tapSeconds: 'of income per tap',
   richVeins: '',
+  critCap: 'crit chance',
+  volleyDuration: '',
+  turretOutput: 'turret output',
 };
 
 /** Null for a node whose effect has no turret value (packs, workshop). */
