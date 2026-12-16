@@ -1,18 +1,27 @@
-/* Booster cards: the card itself (reveal and mini strip) and the reveal overlay. */
+/* Boosters (fragments rework): cards, the forge overlay, the fragment meter, the Power panel strip. */
+
+/* ---------- Card (forge size: three across a 360 px screen) ---------- */
 
 .booster {
   --booster-color: #ffc145;
+  --rarity-color: #4da3ff;
   position: relative;
-  perspective: 900px;
   flex: none;
+  width: min(112px, calc((100vw - 52px) / 3));
+  height: 176px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
 }
-.booster--lg {
-  width: 196px;
-  height: 272px;
+.booster:disabled {
+  cursor: default;
 }
-.booster--sm {
-  width: 30px;
-  height: 42px;
+.booster:not(:disabled) {
+  cursor: pointer;
 }
 
 .booster__inner {
@@ -20,6 +29,7 @@
   inset: 0;
   transform-style: preserve-3d;
   transition: transform calc(420ms * var(--motion, 1)) cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition-delay: calc(var(--i, 0) * 110ms * var(--motion, 1));
 }
 .booster--front .booster__inner {
   transform: rotateY(180deg);
@@ -29,54 +39,59 @@
 .booster__face {
   position: absolute;
   inset: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   overflow: hidden;
-}
-.booster--sm .booster__back,
-.booster--sm .booster__face {
-  border-radius: 5px;
 }
 
 .booster__back {
+  justify-content: center;
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 12px),
     linear-gradient(160deg, #2a2440, #120f1d);
-  border: 3px solid #4a4266;
-  color: #6d6494;
+  border: 3px solid color-mix(in srgb, var(--rarity-color) 60%, #4a4266);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rarity-color) 45%, transparent);
 }
-.booster__back-glyph {
-  width: 72px;
-  height: 72px;
-}
-.booster__back-word {
-  margin-top: 8px;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  font-size: 13px;
+.booster__back-gem {
+  width: 40px;
+  height: 40px;
+  background: var(--rarity-color);
+  clip-path: polygon(50% 0, 100% 38%, 80% 100%, 20% 100%, 0 38%);
+  filter: drop-shadow(0 0 8px var(--rarity-color));
+  opacity: 0.85;
 }
 
 .booster__face {
   transform: rotateY(180deg);
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 8px 6px 6px;
   color: #fff;
-  border: 3px solid var(--booster-color);
+  border: 3px solid var(--rarity-color);
   background:
     radial-gradient(
-      120% 70% at 50% 38%,
-      color-mix(in srgb, var(--booster-color) 55%, transparent),
+      120% 60% at 50% 30%,
+      color-mix(in srgb, var(--booster-color) 50%, transparent),
       transparent 70%
     ),
-    linear-gradient(170deg, color-mix(in srgb, var(--booster-color) 30%, #1a1626), #0e0b16 80%);
+    linear-gradient(170deg, color-mix(in srgb, var(--booster-color) 26%, #1a1626), #0e0b16 80%);
   box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
-    0 0 18px color-mix(in srgb, var(--booster-color) 55%, transparent);
+    inset 0 0 0 2px rgba(255, 255, 255, 0.1),
+    0 0 16px color-mix(in srgb, var(--rarity-color) 55%, transparent);
+  text-align: center;
+}
+.booster--legendary .booster__face,
+.booster--mythic .booster__face {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
+    0 0 26px color-mix(in srgb, var(--rarity-color) 80%, transparent);
+}
+.booster--mythic .booster__face {
+  border-image: conic-gradient(#ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff, #ff5ab3) 1;
 }
 /* Foil sweep across the face. */
 .booster__face::after {
@@ -86,84 +101,69 @@
   background: linear-gradient(
     105deg,
     transparent 40%,
-    rgba(255, 255, 255, 0.35) 48%,
+    rgba(255, 255, 255, 0.3) 48%,
     rgba(255, 255, 255, 0.05) 54%,
     transparent 60%
   );
   transform: translateX(-60%);
   animation: booster-foil calc(2.8s / max(var(--motion, 1), 0.001)) ease-in-out infinite;
-  animation-play-state: var(--booster-foil, running);
   pointer-events: none;
 }
-.booster--t4 .booster__face {
-  border-image: conic-gradient(#ff5ab3, #ffc145, #5ad37a, #4aa3ff, #b05cff, #ff5ab3) 1;
-}
 
-.booster__kind {
-  font-size: 11px;
+.booster__rarity {
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  opacity: 0.85;
+  color: color-mix(in srgb, var(--rarity-color) 60%, #fff);
 }
 .booster__glyph {
-  width: 84px;
-  height: 84px;
+  width: 44px;
+  height: 44px;
+  margin: 2px 0;
   color: var(--booster-color);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--booster-color) 80%, transparent));
 }
-.booster__mult {
-  font-size: 54px;
+.booster__name {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.booster__value {
+  font-size: 24px;
   line-height: 1;
   font-weight: 900;
   text-shadow:
     0 2px 0 #000,
-    0 0 16px var(--booster-color);
+    0 0 10px var(--booster-color);
 }
-.booster__what {
-  font-size: 13px;
-  font-weight: 700;
-}
-.booster__set {
-  margin-top: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.45);
-  color: color-mix(in srgb, var(--booster-color) 50%, #fff);
-}
-
-.booster--sm .booster__glyph {
-  width: 18px;
-  height: 18px;
-}
-.booster--sm .booster__mult {
+.booster__text {
   font-size: 10px;
-  text-shadow: 0 1px 0 #000;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.82);
 }
-.booster--sm .booster__face {
-  gap: 0;
-  border-width: 2px;
-  box-shadow: 0 0 6px color-mix(in srgb, var(--booster-color) 55%, transparent);
-}
-.booster--sm .booster__face::after {
-  animation: none;
-}
-
-@keyframes booster-foil {
-  0%,
-  40% {
-    transform: translateX(-60%);
-  }
-  100% {
-    transform: translateX(60%);
-  }
+.booster__owned {
+  margin-top: auto;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--fg-muted, #a39cc4);
 }
 
-/* ---------- Reveal overlay ---------- */
+.booster--selected .booster__inner {
+  transform: rotateY(180deg) translateY(-10px) scale(1.06);
+  transition-delay: 0ms;
+}
+.booster--selected .booster__face {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.35),
+    0 0 0 3px #fff,
+    0 0 30px var(--rarity-color);
+}
 
-.booster-reveal {
+/* ---------- Forge overlay ---------- */
+
+.forge {
+  --rarity-color: #4da3ff;
   position: fixed;
   inset: 0;
   z-index: 1250; /* above the fx layer: the game keeps running underneath */
@@ -171,128 +171,158 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: calc(var(--safe-top) + 24px) 20px calc(var(--safe-bottom) + 24px);
+  gap: 10px;
+  padding: calc(var(--safe-top, 0px) + 20px) 14px calc(var(--safe-bottom, 0px) + 20px);
   background:
     radial-gradient(
-      circle at 50% 42%,
-      color-mix(in srgb, var(--booster-color) 22%, transparent),
+      circle at 50% 40%,
+      color-mix(in srgb, var(--rarity-color) 22%, transparent),
       transparent 60%
     ),
-    rgba(6, 5, 12, 0.9);
+    rgba(6, 5, 12, 0.92);
   overflow: hidden;
   animation: booster-fade calc(220ms * var(--motion, 1)) ease-out both;
 }
 
-.booster-reveal__rays {
+.forge__rays {
   position: absolute;
   left: 50%;
   top: 42%;
-  width: 900px;
-  height: 900px;
-  margin: -450px 0 0 -450px;
+  width: 760px;
+  height: 760px;
+  margin: -380px 0 0 -380px;
   background: repeating-conic-gradient(
     from 0deg,
-    color-mix(in srgb, var(--booster-color) 30%, transparent) 0deg 8deg,
+    color-mix(in srgb, var(--rarity-color) 28%, transparent) 0 8deg,
     transparent 8deg 22deg
   );
-  mask-image: radial-gradient(circle, #000 10%, transparent 60%);
-  -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 60%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 62%);
   opacity: 0;
-  transform: scale(0.4);
+  transform: scale(0.6);
   transition:
-    opacity calc(400ms * var(--motion, 1)),
-    transform calc(600ms * var(--motion, 1)) cubic-bezier(0.2, 1.4, 0.4, 1);
+    opacity calc(300ms * var(--motion, 1)),
+    transform calc(500ms * var(--motion, 1));
   pointer-events: none;
 }
-.booster-reveal--burst .booster-reveal__rays {
+.forge:not(.forge--gather) .forge__rays {
   opacity: 1;
   transform: scale(1);
   animation: booster-spin calc(18s / max(var(--motion, 1), 0.001)) linear infinite;
 }
-.booster-reveal--still .booster-reveal__rays {
+.forge--still .forge__rays {
   animation: none;
-  opacity: 0.6;
+  opacity: 0.5;
   transform: none;
 }
 
-.booster-reveal__title {
+.forge__title {
   position: relative;
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--booster-color) 40%, #fff);
-  text-shadow: 0 0 12px var(--booster-color);
-}
-
-.booster-reveal__stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 220px;
-  height: 300px;
-}
-
-/* Drop in face down, spinning, then settle. */
-.booster-reveal--drop .booster {
-  animation: booster-drop calc(700ms * var(--motion, 1)) cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-.booster-reveal--flip .booster {
-  animation: booster-charge calc(350ms * var(--motion, 1)) ease-in-out both;
-}
-.booster-reveal--burst .booster {
-  animation: booster-slam calc(420ms * var(--motion, 1)) cubic-bezier(0.2, 1.6, 0.4, 1) both;
-}
-.booster-reveal--still .booster {
-  animation: none;
-}
-
-.booster-reveal__sparks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.booster-reveal__spark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px;
-  background: #fff;
-  box-shadow: 0 0 8px var(--booster-color);
-  transform: rotate(45deg) scale(0);
+  color: #fff;
   opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity calc(200ms * var(--motion, 1)),
+    transform calc(300ms * var(--motion, 1)) cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.booster-reveal--burst .booster-reveal__spark {
-  animation: booster-spark calc(800ms * var(--motion, 1)) ease-out both;
-  animation-delay: calc(var(--i) * 18ms * var(--motion, 1));
+.forge:not(.forge--gather) .forge__title {
+  opacity: 1;
+  transform: none;
 }
-.booster-reveal--still .booster-reveal__spark {
-  animation: none;
+.forge__rarity {
+  color: var(--rarity-color);
+  text-shadow: 0 0 14px var(--rarity-color);
 }
-
-.booster-reveal__line,
-.booster-reveal__total {
+.forge__sub {
   position: relative;
   margin: 0;
-  min-height: 1.4em;
-  text-align: center;
-  max-width: 320px;
-}
-.booster-reveal__line {
-  font-size: 15px;
-  color: var(--fg);
-}
-.booster-reveal__total {
-  font-size: 17px;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--booster-color) 45%, #fff);
+  font-size: 13px;
+  color: var(--fg-muted, #a39cc4);
 }
 
-.booster-reveal__actions {
+/* Five fragments converge on the core, then flash. */
+.forge__core {
+  position: relative;
+  width: 120px;
+  height: 0;
+}
+.forge__frag {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 26px;
+  height: 32px;
+  margin: -16px 0 0 -13px;
+  background: linear-gradient(160deg, #fff, var(--rarity-color));
+  clip-path: polygon(50% 0, 100% 40%, 70% 100%, 10% 85%, 0 30%);
+  filter: drop-shadow(0 0 6px var(--rarity-color));
+  opacity: 0;
+}
+.forge--gather .forge__frag {
+  animation: forge-gather calc(850ms * var(--motion, 1)) cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation-delay: calc(var(--i) * 70ms * var(--motion, 1));
+}
+.forge__flash {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--rarity-color) 45%, transparent 70%);
+  opacity: 0;
+}
+.forge--fuse .forge__flash {
+  animation: forge-flash calc(600ms * var(--motion, 1)) ease-out both;
+}
+
+.forge__cards {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 70px;
+  min-height: 186px;
+}
+.forge--gather .forge__cards {
+  visibility: hidden;
+}
+.forge--fuse .booster,
+.forge--deal .booster {
+  animation: forge-deal calc(450ms * var(--motion, 1)) cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms * var(--motion, 1));
+}
+.forge--kept .booster:not(.booster--selected) {
+  opacity: 0;
+  transform: translateY(30px) scale(0.85);
+  transition:
+    opacity calc(300ms * var(--motion, 1)),
+    transform calc(300ms * var(--motion, 1));
+}
+.forge--kept .booster--selected {
+  animation: forge-kept calc(650ms * var(--motion, 1)) cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.forge--still .booster,
+.forge--still .booster__inner {
+  animation: none;
+  transition: none;
+}
+
+.forge__hint {
+  position: relative;
+  min-height: 20px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.forge__actions {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -304,73 +334,102 @@
     opacity calc(200ms * var(--motion, 1)),
     transform calc(200ms * var(--motion, 1));
 }
-.booster-reveal__actions--on {
+.forge__actions--on {
   opacity: 1;
   transform: none;
 }
-.booster-reveal__actions .btn {
+.forge__actions .btn {
   width: 100%;
   font-size: 16px;
 }
 
-@keyframes booster-fade {
-  from {
-    opacity: 0;
-  }
+/* ---------- Fragment meter ---------- */
+
+.frag-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-muted, #a39cc4);
 }
-@keyframes booster-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.frag-meter__pips {
+  display: inline-flex;
+  gap: 3px;
 }
-@keyframes booster-drop {
-  0% {
-    transform: translateY(-120vh) rotate(-28deg) scale(0.7);
-  }
-  70% {
-    transform: translateY(12px) rotate(4deg) scale(1.02);
-  }
-  100% {
-    transform: none;
-  }
+.frag-meter__pip {
+  width: 9px;
+  height: 11px;
+  background: #2e2a44;
+  clip-path: polygon(50% 0, 100% 40%, 70% 100%, 10% 85%, 0 30%);
 }
-@keyframes booster-charge {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
+.frag-meter__pip--on {
+  background: linear-gradient(160deg, #fff, #ffc145);
 }
-@keyframes booster-slam {
-  0% {
-    transform: scale(1.25);
-    filter: brightness(2.2);
-  }
-  100% {
-    transform: none;
-    filter: none;
-  }
-}
-@keyframes booster-spark {
-  0% {
-    opacity: 1;
-    transform: rotate(calc(var(--i) * 30deg)) translateY(0) rotate(45deg) scale(1.2);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(calc(var(--i) * 30deg)) translateY(-190px) rotate(45deg) scale(0.2);
-  }
+.frag-meter__queued {
+  color: #ffc145;
 }
 
-/* ---------- Owned strip (Power panel) and set rows ---------- */
+/* ---------- Power panel strip and set rows ---------- */
 
 .booster-strip {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 2px;
+}
+.booster-strip__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.booster-strip__chips {
+  display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px 0 2px;
+}
+.booster-chip {
+  --booster-color: #ffc145;
+  --rarity-color: #4da3ff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--rarity-color);
+  background: color-mix(in srgb, var(--booster-color) 14%, #15121f);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.booster-chip__glyph {
+  width: 16px;
+  height: 16px;
+  color: var(--booster-color);
+}
+.booster-chip__name {
+  font-weight: 700;
+}
+.booster-chip__total {
+  font-weight: 800;
+  color: var(--booster-color);
+}
+.booster-chip__count {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--rarity-color);
+  color: #000;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 14px;
+  text-align: center;
 }
 
 .set-row__booster {
@@ -386,4 +445,81 @@
 .set-row--complete .set-row__booster {
   border-color: #ffc145;
   color: #ffc145;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes booster-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes booster-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes booster-foil {
+  0%,
+  60% {
+    transform: translateX(-60%);
+  }
+  100% {
+    transform: translateX(60%);
+  }
+}
+@keyframes forge-gather {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 72deg)) translateY(-46vh) rotate(calc(var(--i) * -40deg))
+      scale(1.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(calc(var(--i) * 72deg + 200deg)) translateY(0) scale(0.6);
+  }
+}
+@keyframes forge-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+@keyframes forge-deal {
+  0% {
+    transform: translateY(-110px) scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes forge-kept {
+  0% {
+    transform: translateY(-10px) scale(1.06);
+    filter: brightness(1);
+  }
+  30% {
+    transform: translateY(-24px) scale(1.18);
+    filter: brightness(2);
+  }
+  100% {
+    transform: translateY(70vh) scale(0.3);
+    filter: brightness(1.4);
+    opacity: 0;
+  }
 }

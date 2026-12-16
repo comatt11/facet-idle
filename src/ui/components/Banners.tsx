@@ -8,6 +8,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { AchievementDef, Currency } from '@facet/content';
+import { BOOSTER_FRAGMENT_COST, SET_FRAGMENTS } from '@facet/content';
 import type { GameStore } from '@facet/engine';
 import { formatNumber } from '@facet/engine';
 
@@ -75,6 +76,12 @@ const CURRENCY_NAMES: Record<Currency, [string, string]> = {
 export const rewardText = (reward: { currency: Currency; amount: number }): string =>
   `+${formatNumber(reward.amount)} ${CURRENCY_NAMES[reward.currency][reward.amount === 1 ? 0 : 1]}`;
 
+const FRAGMENT_FROM: Record<'pack' | 'boss' | 'colossus', string> = {
+  pack: 'Found in a pack.',
+  boss: 'Dropped by the boss.',
+  colossus: 'Torn from the Colossus.',
+};
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Turn engine reward events into banners. Mount once. */
@@ -122,7 +129,21 @@ export function useRewardBanners(store: GameStore): void {
       events.on('set.complete', ({ setId }) => {
         const def = content.sets.find((s) => s.id === setId);
         if (!def) return;
-        pushBanner({ tone: 'set', title: `Set complete: ${def.name}`, text: def.description });
+        const frags = SET_FRAGMENTS[def.condition.kind];
+        pushBanner({
+          tone: 'set',
+          title: `Set complete: ${def.name}`,
+          text: `${def.description} +${frags} booster ${frags === 1 ? 'fragment' : 'fragments'}.`,
+        });
+      }),
+      // Rare drops (sets are told by their own banner above).
+      events.on('booster.fragment', ({ amount, source }) => {
+        if (source === 'set') return;
+        pushBanner({
+          tone: 'set',
+          title: amount === 1 ? 'Booster fragment!' : `${amount} booster fragments!`,
+          text: `${FRAGMENT_FROM[source]} ${BOOSTER_FRAGMENT_COST} form a booster.`,
+        });
       }),
     ];
     return () => offs.forEach((off) => off());

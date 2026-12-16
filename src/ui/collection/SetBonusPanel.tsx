@@ -1,4 +1,4 @@
-import { ECONOMY } from '@facet/engine';
+import { SET_FRAGMENTS } from '@facet/content';
 import '../boosters/boosters.css';
 import type { SetProgress } from './collection-math';
 
@@ -28,7 +28,8 @@ export function SetBonusPanel({ sets }: { sets: SetProgress[] }) {
               </span>
               <span class="set-row__desc">{set.description}</span>
               <span class="set-row__booster" data-testid="set-booster">
-                {complete ? '✓ ' : ''}Booster card: turrets x{ECONOMY.turretBoostPerSet}
+                {complete ? '✓ ' : ''}+{SET_FRAGMENTS[set.condition.kind]} booster{' '}
+                {SET_FRAGMENTS[set.condition.kind] === 1 ? 'fragment' : 'fragments'}
               </span>
             </div>
             <div class="set-row__progress">

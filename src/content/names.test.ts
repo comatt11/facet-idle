@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOOSTER_EFFECTS } from './boosters';
 import { CONTENT } from './index';
 
 /**
@@ -22,11 +23,13 @@ const KINDS = [
   'realms',
   'essencePerks',
 ] as const;
-type Kind = (typeof KINDS)[number];
+/** Booster effects (content/boosters.ts) are not in CONTENT but share the vocabulary. */
+type Kind = (typeof KINDS)[number] | 'boosterEffects';
 
-const names: { kind: Kind; name: string }[] = KINDS.flatMap((kind) =>
-  CONTENT[kind].map((x) => ({ kind, name: x.name })),
-);
+const names: { kind: Kind; name: string }[] = [
+  ...KINDS.flatMap((kind) => CONTENT[kind].map((x) => ({ kind, name: x.name }) as const)),
+  ...BOOSTER_EFFECTS.map((x) => ({ kind: 'boosterEffects' as const, name: x.name })),
+];
 
 /**
  * System word -> content kinds whose names may use it. A name uses a word when one
@@ -60,7 +63,7 @@ const RESERVED: Readonly<Record<string, readonly Kind[]>> = {
   volley: [],
   socket: [],
   armory: [],
-  // Booster cards (one per completed set).
+  // Boosters (formed from fragments).
   booster: [],
   // Elemental Realms (second prestige). Essence perks may name the system they change.
   attune: [],

@@ -88,7 +88,21 @@ export interface BoosterEffectDef {
   /** Card colour (CSS). */
   color: string;
   /** What the card art shows. */
-  glyph: 'turret' | 'coin' | 'crit' | 'skull' | 'bolt' | 'tag' | 'clover' | 'pack' | 'eye' | 'shard' | 'prism' | 'key' | 'moon' | 'flag';
+  glyph:
+    | 'turret'
+    | 'coin'
+    | 'crit'
+    | 'skull'
+    | 'bolt'
+    | 'tag'
+    | 'clover'
+    | 'pack'
+    | 'eye'
+    | 'shard'
+    | 'prism'
+    | 'key'
+    | 'moon'
+    | 'flag';
 }
 
 export const BOOSTER_EFFECTS: readonly BoosterEffectDef[] = [

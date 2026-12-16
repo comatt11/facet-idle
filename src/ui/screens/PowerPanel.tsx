@@ -37,11 +37,6 @@ export interface PowerRow {
 
 const OVERCHARGE_UPGRADE = 'rich-veins';
 
-/** Cards owned, from the boosters factor (ECONOMY.turretBoostPerSet ^ cards). */
-const boosterCount = (factor: number): number =>
-  ECONOMY.turretBoostPerSet > 1
-    ? Math.round(Math.log(factor) / Math.log(ECONOMY.turretBoostPerSet))
-    : 0;
 const PRISM_LIGHT = 'prism-light';
 
 /** Rows in display order. Pure so the order and visibility rules are unit tested. */
@@ -94,11 +89,11 @@ export function powerRows(
     },
     {
       id: 'boosters',
-      label: 'Booster cards',
+      label: 'Boosters',
       detail:
-        boosterCount(at('boosters')) > 0
-          ? `${boosterCount(at('boosters'))} ${boosterCount(at('boosters')) === 1 ? 'card' : 'cards'}, x${ECONOMY.turretBoostPerSet} each`
-          : `Complete a set: x${ECONOMY.turretBoostPerSet} to all turrets`,
+        s.boosters.owned.length > 0
+          ? `${s.boosters.owned.length} owned; turrets and Dust shown here`
+          : 'Sets and rare drops give fragments. 5 form one.',
       value: mult('boosters'),
       route: { screen: 'collection', segment: 'sets' },
       below: <BoosterStrip />,

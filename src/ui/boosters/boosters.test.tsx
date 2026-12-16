@@ -1,37 +1,70 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT } from '@facet/content';
-import type { GameState } from '@facet/engine';
-import { createInitialState, createStore } from '@facet/engine';
+import { BOOSTER_EFFECTS, CONTENT } from '@facet/content';
+import type { GameState, OwnedBooster } from '@facet/engine';
+import { boosterTotals, createInitialState, createStore } from '@facet/engine';
 import { resetBanners, setBannerHold } from '../components/Banners';
 import { StoreProvider } from '../store-context';
-import { BoosterReveal, REVEAL_TIMING } from './BoosterReveal';
+import { FORGE_TIMING, BoosterForge } from './BoosterForge';
 import { BoosterStrip } from './BoosterStrip';
-import { boosterSets, pendingBoosters, resetSeenBoosters, SEEN_KEY } from './boosters';
-
-const ownFamilyRarity = (s: GameState, family: string, rarity: string) => {
-  for (const g of CONTENT.gems)
-    if (g.family === family && g.rarity === rarity)
-      s.collection[g.id] = { stars: 1, overflow: 0, firstFound: 0, seen: true, radiant: false };
-};
+import {
+  boosterGroups,
+  DEFER_KEY,
+  forgeRequested,
+  resetBoosterUi,
+  totalLabel,
+  valueLabel,
+} from './boosters';
 
 const mount = (patch: (s: GameState) => void) => {
   const initial = createInitialState({ now: 0, seed: 2 });
   patch(initial);
   const store = createStore({ content: CONTENT, initial, now: () => 0 });
+  store.actions.tick(0.05);
   const r = render(
     <StoreProvider value={store}>
-      <BoosterReveal />
+      <BoosterForge />
       <BoosterStrip />
     </StoreProvider>,
   );
   return { store, ...r };
 };
 
-describe('booster cards UI', () => {
+/** Five drop fragments: exactly one booster to form. */
+const oneBooster = (s: GameState) => {
+  s.boosters.dropFragments = 5;
+};
+
+describe('booster labels', () => {
+  it('every effect has a value label at every rarity and a total label', () => {
+    const t = boosterTotals([]);
+    for (const e of BOOSTER_EFFECTS) {
+      for (const r of ['rare', 'epic', 'legendary', 'mythic'] as const)
+        expect(valueLabel(e.id, r)).toMatch(/^[x+-]/);
+      expect(totalLabel(e.id, t).length).toBeGreaterThan(0);
+    }
+    expect(valueLabel('haggler', 'epic')).toBe('-50%');
+    expect(valueLabel('overdrive', 'mythic')).toBe('x25');
+  });
+
+  it('groups owned boosters by effect with combined values', () => {
+    const owned: OwnedBooster[] = [
+      { effect: 'overdrive', rarity: 'rare' },
+      { effect: 'overdrive', rarity: 'legendary' },
+      { effect: 'haggler', rarity: 'epic' },
+    ];
+    const g = boosterGroups(owned);
+    expect(g.map((x) => [x.effect, x.count, x.best, x.total])).toEqual([
+      ['overdrive', 2, 'legendary', 'x30'],
+      ['haggler', 1, 'epic', '-50%'],
+    ]);
+  });
+});
+
+describe('booster forge', () => {
   beforeEach(() => {
-    localStorage.removeItem(SEEN_KEY);
-    resetSeenBoosters();
+    localStorage.removeItem(DEFER_KEY);
+    resetBoosterUi();
     resetBanners();
     vi.useFakeTimers();
   });
@@ -40,49 +73,48 @@ describe('booster cards UI', () => {
     vi.useRealTimers();
   });
 
-  it('one card per complete set, pending until seen', () => {
-    const s = createInitialState({ now: 0, seed: 2 });
-    ownFamilyRarity(s, 'ember', 'common');
-    ownFamilyRarity(s, 'tide', 'common');
-    const owned = boosterSets(CONTENT, s.collection);
-    expect(owned.map((x) => x.id)).toEqual(['ember-commons', 'tide-commons']);
-    expect(pendingBoosters(owned, ['ember-commons']).map((x) => x.id)).toEqual(['tide-commons']);
+  it('fuses, deals three cards, and keeps the picked one', () => {
+    const { store, getByTestId, getAllByTestId, queryByTestId } = mount(oneBooster);
+    const forge = getByTestId('booster-forge');
+    expect(forge.dataset.phase).toBe('gather');
+    expect((getByTestId('booster-keep') as HTMLButtonElement).disabled).toBe(true);
+    void act(() => void vi.advanceTimersByTime(FORGE_TIMING.pick + 10));
+    expect(getByTestId('booster-forge').dataset.phase).toBe('pick');
+    const cards = getAllByTestId('booster-card');
+    expect(cards).toHaveLength(3);
+    fireEvent.click(cards[2]!);
+    expect(getByTestId('booster-keep').textContent).toContain('Keep');
+    fireEvent.click(getByTestId('booster-keep'));
+    void act(() => void vi.advanceTimersByTime(FORGE_TIMING.kept + 10));
+    const owned = store.state.value.boosters.owned;
+    expect(owned).toHaveLength(1);
+    expect(owned[0]!.effect).toBe(cards[2]!.dataset.effect);
+    expect(queryByTestId('booster-forge')).toBeNull();
+    expect(getAllByTestId('booster-mini')).toHaveLength(1);
   });
 
-  it('a save with complete sets reveals its cards once: drop, flip, Collect', () => {
-    const { queryByTestId, getByTestId, getAllByTestId } = mount((s) => {
-      ownFamilyRarity(s, 'ember', 'common');
-      ownFamilyRarity(s, 'tide', 'common');
-    });
-    expect(getAllByTestId('booster-mini')).toHaveLength(2);
-    const reveal = getByTestId('booster-reveal');
-    expect(reveal.dataset.phase).toBe('drop');
-    expect((getByTestId('booster-collect') as HTMLButtonElement).disabled).toBe(true);
-    void act(() => void vi.advanceTimersByTime(REVEAL_TIMING.burst + 10));
-    expect(getByTestId('booster-reveal').dataset.phase).toBe('burst');
-    expect(getByTestId('booster-total').textContent).toContain('x4');
-    expect(getByTestId('booster-collect-all').textContent).toContain('2');
-
-    fireEvent.click(getByTestId('booster-collect'));
-    // Second card.
-    expect(getByTestId('booster-card').dataset.setId).toBe('tide-commons');
-    void act(() => void vi.advanceTimersByTime(REVEAL_TIMING.burst + 10));
-    fireEvent.click(getByTestId('booster-collect'));
-    expect(queryByTestId('booster-reveal')).toBeNull();
-    expect(JSON.parse(localStorage.getItem(SEEN_KEY)!)).toEqual(['ember-commons', 'tide-commons']);
+  it('Later puts it off; the Power panel Form button brings it back', () => {
+    const { getByTestId, queryByTestId } = mount(oneBooster);
+    void act(() => void vi.advanceTimersByTime(FORGE_TIMING.pick + 10));
+    fireEvent.click(getByTestId('booster-later'));
+    expect(queryByTestId('booster-forge')).toBeNull();
+    fireEvent.click(getByTestId('booster-form'));
+    expect(forgeRequested.value).toBe(true);
+    expect(queryByTestId('booster-forge')).not.toBeNull();
   });
 
   it('waits while a pack reveal holds rewards', () => {
     setBannerHold(true);
-    const { queryByTestId } = mount((s) => ownFamilyRarity(s, 'ember', 'common'));
-    expect(queryByTestId('booster-reveal')).toBeNull();
+    const { queryByTestId } = mount(oneBooster);
+    expect(queryByTestId('booster-forge')).toBeNull();
     void act(() => setBannerHold(false));
-    expect(queryByTestId('booster-reveal')).not.toBeNull();
+    expect(queryByTestId('booster-forge')).not.toBeNull();
   });
 
-  it('nothing to show without complete sets', () => {
-    const { queryByTestId } = mount(() => {});
-    expect(queryByTestId('booster-reveal')).toBeNull();
-    expect(queryByTestId('booster-strip')).toBeNull();
+  it('the meter shows fragments toward the next booster; nothing to form without five', () => {
+    const { queryByTestId, getByTestId } = mount((s) => (s.boosters.dropFragments = 3));
+    expect(queryByTestId('booster-forge')).toBeNull();
+    expect(queryByTestId('booster-form')).toBeNull();
+    expect(getByTestId('fragment-meter').dataset.progress).toBe('3');
   });
 });

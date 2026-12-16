@@ -215,7 +215,13 @@ describe('booster effects', () => {
   it('Running Start: the next run starts with the extra turrets', () => {
     const initial = withBoosters([b('running-start', 'mythic')]);
     for (const g of CONTENT.gems.slice(0, 90))
-      initial.collection[g.id] = { stars: 5, overflow: 0, firstFound: 0, seen: true, radiant: false };
+      initial.collection[g.id] = {
+        stars: 5,
+        overflow: 0,
+        firstFound: 0,
+        seen: true,
+        radiant: false,
+      };
     const store = createStore({ content: CONTENT, initial, now: () => 0 });
     store.actions.refine();
     expect(store.state.value.run.mines).toBe(41);
