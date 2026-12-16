@@ -20,7 +20,7 @@ import {
 import type { GemEffect } from '../workshop/GemFx';
 import { GemFx } from '../workshop/GemFx';
 import type { GemActions } from '../workshop/useGemActions';
-import { useStarCap } from '../store-context';
+import { useRadiantCostMult, useStarCap } from '../store-context';
 import { Stars } from './GemCard';
 import { formatDate, formatPercent, gemIncomeBonus, gemScore } from './collection-math';
 import { familyName } from '../realms/realm-text';
@@ -45,7 +45,7 @@ export function GemDetailSheet({
   const kind = gem.family ? cap(gem.family) : 'Relic';
   const isFamily = gem.family !== null;
   const starCap = useStarCap();
-  const radiant = radiantView(gem, entry, starCap);
+  const radiant = radiantView(gem, entry, starCap, useRadiantCostMult());
   const play = (kind: GemEffect['kind']) => setEffect({ kind, n: (effect?.n ?? 0) + 1 });
 
   const craft = () => {

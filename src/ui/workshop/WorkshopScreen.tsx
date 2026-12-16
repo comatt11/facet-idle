@@ -12,7 +12,7 @@ import { GemDetailSheet } from '../collection/GemDetailSheet';
 import { GemGlyph } from '../collection/GemGlyph';
 import { formatPercent } from '../collection/collection-math';
 import { Panel } from '../components/Panel';
-import { useStarCap, useStore } from '../store-context';
+import { useRadiantCostMult, useStarCap, useStore } from '../store-context';
 import type { GemEffect } from './GemFx';
 import { GemFx } from './GemFx';
 import { useGemActions } from './useGemActions';
@@ -34,7 +34,11 @@ export function WorkshopScreen() {
   const [justMade, setJustMade] = useState<ReadonlySet<GemId>>(new Set());
 
   const family = store.content.gems.filter((g) => g.family !== null);
-  const views = family.map((g) => ({ gem: g, v: radiantView(g, collection[g.id], starCap) }));
+  const costMult = useRadiantCostMult();
+  const views = family.map((g) => ({
+    gem: g,
+    v: radiantView(g, collection[g.id], starCap, costMult),
+  }));
   const ready = views.filter(
     (x) => x.v.status === 'ready' || (x.v.status === 'radiant' && justMade.has(x.gem.id)),
   );

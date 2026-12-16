@@ -1,7 +1,7 @@
 import type { GemDef } from '@facet/content';
 import type { CollectionEntry } from '@facet/engine';
 import { radiantView } from '@facet/engine';
-import { useStarCap } from '../store-context';
+import { useRadiantCostMult, useStarCap } from '../store-context';
 import { GemGlyph } from './GemGlyph';
 
 export function Stars({ stars }: { stars: number }) {
@@ -28,7 +28,7 @@ export function GemCard({
 }) {
   const owned = entry !== undefined;
   const isNew = owned && !entry.seen;
-  const radiant = radiantView(gem, entry, useStarCap()).status;
+  const radiant = radiantView(gem, entry, useStarCap(), useRadiantCostMult()).status;
   return (
     <button
       type="button"

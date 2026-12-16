@@ -5,12 +5,12 @@ fails the build when two content items share a name or when a system word is use
 
 ## Currencies
 
-| Word   | Meaning                                                |
-| ------ | ------------------------------------------------------ |
-| Dust   | Income. Buys turrets and packs.                        |
-| Shards | From duplicates. Buy the three Shard trees and crafts. |
-| Keys   | Earned only. Buy Relic packs and rerolls.              |
-| Prisms | From Refine. Buy permanent Prism perks.                |
+| Word   | Meaning                                               |
+| ------ | ----------------------------------------------------- |
+| Dust   | Income. Buys turrets and packs.                       |
+| Shards | From duplicates. Buy the four Shard trees and crafts. |
+| Keys   | Earned only. Buy Relic packs and rerolls.             |
+| Prisms | From Refine. Buy permanent Prism perks.               |
 
 ## Mine
 
@@ -61,6 +61,7 @@ fails the build when two content items share a name or when a system word is use
 | set             | A group of gems with a bonus.                                                                                                        | `SetBonusDef`                       |
 | Booster card    | One per completed set. Each multiplies all turret output (Dust and lode damage) x2, forever.                                         | `Mods.turretBoost`                  |
 | Workshop        | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                       | tree `refinery`                     |
+| Breaker         | The Shard tree for lode play: boss timer, boss damage, finishers, lode cores.                                                        | tree `breaker`                      |
 | Milestones      | The reward step every 10 unique gems.                                                                                                | `milestonesClaimed`                 |
 
 ## Progress

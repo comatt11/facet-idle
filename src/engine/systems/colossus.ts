@@ -3,8 +3,10 @@
  *
  * One huge gem that takes days. All Mine damage also lands on it, in parallel
  * with the current lode, and it survives Refine. Max HP is
- * COLOSSUS_TUNING.hpBestRunDustMult x records.bestRunDust (store.ts sets that
- * on Refine from colossus.runDustStart). The first one arrives once
+ * COLOSSUS_TUNING.hpBestRunDustMult x records.bestRunDust, the Dust of the last
+ * finished run (store.ts calls colossusRunEnd on Refine and Attune). A Colossus
+ * already up is shrunk (same share of HP left) when the last run says it is too
+ * big, so realm runs that earn far less than an old peak can still finish it. The first one arrives once
  * s.refines reaches COLOSSUS_TUNING.firstAtRefine (Y7). The kill pays COLOSSUS_TUNING.reward
  * (granted with source 'colossus'); the next one arrives respawnMs later
  * (ctx.now), from a different family. It never expires.
@@ -39,6 +41,23 @@ export const colossusFamily = (n: number): Family => {
 /** Max HP of a Colossus arriving now. */
 export const colossusMaxHp = (bestRunDust: number): number =>
   COLOSSUS_TUNING.hpBestRunDustMult * Math.max(0, bestRunDust);
+
+/**
+ * A run ended (Refine or Attune): it sizes the next Colossus. A run that earned
+ * nothing keeps the old size. An up Colossus bigger than the new size shrinks
+ * to it, keeping its share of HP left (cracks stay); a smaller one is left alone.
+ */
+export function colossusRunEnd(s: GameState): void {
+  const runDust = s.stats.totalDustEarned - s.colossus.runDustStart;
+  s.colossus.runDustStart = s.stats.totalDustEarned;
+  if (!(runDust > 0)) return;
+  s.records.bestRunDust = runDust;
+  const c = s.colossus;
+  const cap = colossusMaxHp(runDust);
+  if (isUp(s) && c.maxHp > cap) {
+    s.colossus = { ...c, hp: (c.hp / c.maxHp) * cap, maxHp: cap };
+  }
+}
 
 const isUp = (s: Readonly<GameState>): boolean =>
   s.colossus.family !== null && s.colossus.maxHp > 0;

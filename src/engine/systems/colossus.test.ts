@@ -244,3 +244,38 @@ describe('Colossus damage', () => {
     expect(r.colossusDamage).toBeCloseTo(r.dust * mult * (1800 / r.elapsedS), 6);
   });
 });
+
+describe('Colossus size follows the last finished run', () => {
+  const up = (s: GameState, maxHp: number, hp: number, runDustStart: number) => {
+    for (const g of CONTENT.gems)
+      s.collection[g.id] = { stars: 5, overflow: 0, firstFound: T0, seen: true, radiant: false };
+    s.colossus = { count: 2, family: 'tide', hp, maxHp, nextAt: null, runDustStart };
+  };
+
+  it('a smaller run lowers the record (not a lifetime best) and shrinks an up Colossus', () => {
+    const { store } = makeStore((s) => {
+      s.records.bestRunDust = 1e40;
+      s.stats.totalDustEarned = 5e12;
+      up(s, colossusMaxHp(1e40), colossusMaxHp(1e40) * 0.4, 4e12);
+    });
+    store.actions.refine();
+    const s = store.state.value;
+    expect(s.records.bestRunDust).toBeCloseTo(1e12, -3);
+    expect(s.colossus.maxHp).toBeCloseTo(colossusMaxHp(1e12), -6);
+    expect(s.colossus.hp / s.colossus.maxHp).toBeCloseTo(0.4, 9);
+    expect(s.colossus.runDustStart).toBe(5e12);
+  });
+
+  it('a bigger run never grows a Colossus already up', () => {
+    const { store } = makeStore((s) => {
+      s.records.bestRunDust = 1e6;
+      s.stats.totalDustEarned = 1e12;
+      up(s, colossusMaxHp(1e6), 5, 0);
+    });
+    store.actions.refine();
+    const s = store.state.value;
+    expect(s.records.bestRunDust).toBe(1e12);
+    expect(s.colossus.maxHp).toBe(colossusMaxHp(1e6));
+    expect(s.colossus.hp).toBe(5);
+  });
+});

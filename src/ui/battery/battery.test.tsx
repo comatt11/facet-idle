@@ -27,8 +27,8 @@ function storeWith(levels: Record<string, number>, mutate?: (s: GameState) => vo
 }
 
 describe('nodeValues: now and next come from the engine', () => {
-  it('covers all eight Turrets nodes', () => {
-    expect(TURRET_NODES).toHaveLength(8);
+  it('covers every Turrets node', () => {
+    expect(TURRET_NODES).toHaveLength(12);
     const s = storeWith({}).state.value;
     for (const n of TURRET_NODES) expect(nodeValues(n, s, CONTENT)).not.toBeNull();
     const pack = CONTENT.upgrades.find((u) => u.tree === 'packs')!;
@@ -63,6 +63,7 @@ describe('nodeValues: now and next come from the engine', () => {
           expect(v.next).toBe(String(fire2.boltsPerShot));
           break;
         case 'critChance':
+        case 'critCap':
           expect(v.now).toBe(formatPct(fire.critChance));
           expect(v.next).toBe(formatPct(fire2.critChance));
           break;
@@ -81,6 +82,15 @@ describe('nodeValues: now and next come from the engine', () => {
         case 'richVeins':
           expect(v.now).toBe('Off');
           expect(v.next).toBe(`x${fire2.overchargeMult} fire for 5 s`);
+          break;
+        case 'volleyDuration':
+          // Long Charge without Overcharge owned: no Volley yet, so no change to show.
+          expect(v.now).toBe('Off');
+          expect(v.next).toBe('Off');
+          continue;
+        case 'turretOutput':
+          expect(v.now).toBe('x1.00');
+          expect(v.next).toBe('x1.05');
           break;
         default:
           throw new Error(`unexpected ${node.effect.kind}`);
@@ -122,7 +132,7 @@ describe('BatteryPreview', () => {
     expect(Number(el.dataset.turrets)).toBe(store.derived.battery.value.turrets);
   });
 
-  it('each of the eight nodes changes the preview at once', async () => {
+  it('each Turrets node changes the preview at once', async () => {
     const store = storeWith({});
     const { getByTestId } = mount(store);
     const el = getByTestId('battery-preview');
@@ -137,6 +147,10 @@ describe('BatteryPreview', () => {
       'hot-bolts',
       'steady-hands',
       'rich-veins',
+      'third-barrel',
+      'deadeye',
+      'long-charge',
+      'calibration',
     ];
     expect(new Set(order)).toEqual(new Set(TURRET_NODES.map((n) => n.id)));
     store.actions.debug.grant('shards', 1e9);

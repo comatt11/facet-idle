@@ -3,7 +3,7 @@
  * - Mine: the lode, turrets, emplacements.
  * - Packs: shop, queue, opening.
  * - Collection: Gems (milestone track on top), Sets, Workshop.
- * - Upgrades: the three Shard trees.
+ * - Upgrades: the four Shard trees.
  * - Goals: Goals (Commissions, Trophies, lifetime stats), Prisms (Refine, Prism perks, automation)
  *   and Realms (Attune, realm gates, Essence perks; shown from 15 surface sets).
  * Settings is not a tab: the gear in the HUD opens it.
@@ -28,7 +28,7 @@ export type Route = ScreenId | 'settings';
 export const COLLECTION_SEGMENTS = ['gems', 'sets', 'workshop'] as const;
 export type CollectionSegment = (typeof COLLECTION_SEGMENTS)[number];
 
-/** Segments of the Upgrades tab: the three Shard trees. */
+/** Segments of the Upgrades tab: the four Shard trees. */
 export type UpgradesSegment = TreeId;
 
 /** Segments of the Goals tab. */

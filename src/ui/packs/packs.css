@@ -8,6 +8,24 @@
   gap: 6px;
   flex: none;
 }
+/* Narrow phones: late-game prices ("91.14No") squeezed the name to one word a
+   line and the description to five lines. Buttons go on their own line under it. */
+@media (max-width: 380px) {
+  .pack-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .pack-row__buy {
+    flex: 1 0 100%;
+    padding-left: 56px;
+  }
+  .pack-row__buy > .btn {
+    flex: 1;
+  }
+  .pack-row__buy > .btn:first-child {
+    flex: 2;
+  }
+}
 .opening-overlay {
   position: fixed;
   inset: 0;
