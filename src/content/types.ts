@@ -164,7 +164,8 @@ export const SURFACE_CUTS = CUTS.slice(0, 8) as readonly Cut[];
 export const CURRENCIES = ['dust', 'shards', 'prisms', 'keys'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-export const TREES = ['mining', 'packs', 'refinery'] as const;
+/** Shard trees. 'breaker' (upgrade tree expansion, 2026-12-16): lode, boss and core play. */
+export const TREES = ['mining', 'packs', 'refinery', 'breaker'] as const;
 export type TreeId = (typeof TREES)[number];
 
 /** Gems per family per rarity at launch: 6/5/4/3/1/1 = 20. */
@@ -309,13 +310,46 @@ export type UpgradeEffect =
    * shattered duplicates of one rarity fuse into one gem of the next rarity, up
    * to `topRarity` (the Crucible relic raises it to Mythic).
    */
-  | { kind: 'fusion'; minBatch: number; topRarity: Rarity };
+  | { kind: 'fusion'; minBatch: number; topRarity: Rarity }
+  // Upgrade tree expansion (2026-12-16). Tier-2 and endless nodes.
+  /** Deadeye: crit chance and the crit chance cap both rise by perLevel per level. */
+  | { kind: 'critCap'; perLevel: number }
+  /** Long Charge: seconds added to every Volley per level. */
+  | { kind: 'volleyDuration'; perLevel: number }
+  /** Calibration: turret output x(1 + perLevel) ^ level (Dust and, through it, lode damage). */
+  | { kind: 'turretOutput'; perLevel: number }
+  /** Swift Opener: seconds taken off the Auto-Opener interval per level (floor minS). */
+  | { kind: 'autoOpenerFaster'; perLevel: number; minS: number }
+  /** Mythic Sense: every pity count x(1 - perLevel x level), at least 1 pack. */
+  | { kind: 'pityCut'; perLevel: number }
+  /** Keen Eye: Luck points and the Luck cap both rise by perLevel per level. */
+  | { kind: 'luckCap'; perLevel: number }
+  /** Haggle: Dust pack prices x(1 - perLevel) ^ level. */
+  | { kind: 'packPrice'; perLevel: number }
+  /** Radiant Lathe: Radiant duplicates needed x(1 - perLevel) ^ level, at least 1. */
+  | { kind: 'radiantCost'; perLevel: number }
+  // Breaker tree: lode damage modifiers (Mods.damage). Damage only, except coreDust.
+  /** Boss Clock: seconds added to every boss timer per level. */
+  | { kind: 'bossTime'; perLevel: number }
+  /** Heavy Rounds: boss damage x(1 + perLevel) ^ level. */
+  | { kind: 'bossDamage'; perLevel: number }
+  /** Finisher: damage x(1 + perLevel x level) while a lode is at or under `below` of its HP. */
+  | { kind: 'finisher'; below: number; perLevel: number }
+  /** Follow-through: damage past a lode's HP carries into the next lode. */
+  | { kind: 'overkill' }
+  /** Core Tap: lode core Dust x(1 + perLevel x level). */
+  | { kind: 'coreDust'; perLevel: number }
+  /** Prospecting: trait roll weight points added per level (0.05 = 5 points). */
+  | { kind: 'traitWeight'; traits: readonly LodeTraitId[]; perLevel: number }
+  /** Pressure: all lode damage x(1 + perLevel) ^ level. */
+  | { kind: 'lodeDamage'; perLevel: number };
 
 export interface UpgradeNodeDef {
   id: UpgradeId;
   tree: TreeId;
   name: string;
   description: string;
+  /** Infinity for an endless node (no cap; the cost keeps growing). */
   maxLevel: number;
   /** cost(level) = baseCost * costGrowth ^ level, in Shards. */
   baseCost: number;

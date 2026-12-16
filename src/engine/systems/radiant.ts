@@ -8,7 +8,7 @@
  */
 import type { Content, GemDef, GemId, Rarity } from '@facet/content';
 import { GEM_INCOME_BONUS, MAX_STARS, STAR_BONUS_FRACTION } from '@facet/content';
-import { gemById, starCapOf } from '../economy';
+import { gemById, radiantCostMultOf, starCapOf } from '../economy';
 import { ActionError } from '../errors';
 import { ECONOMY } from '../tuning';
 import type { CollectionEntry, GameState } from '../types';
@@ -51,8 +51,10 @@ export function radiantView(
   gem: GemDef,
   entry: CollectionEntry | undefined,
   starCap: number = MAX_STARS,
+  /** Radiant Lathe: Mods.radiantCostMult (radiantCostMultOf for callers without Mods). */
+  costMult = 1,
 ): RadiantView {
-  const cost = RADIANT_DUPES[gem.rarity];
+  const cost = radiantCost(gem, costMult);
   if (!entry || gem.family === null) return { status: 'locked', have: 0, cost };
   if (entry.radiant) return { status: 'radiant', have: cost, cost };
   if (entry.stars < starCap) return { status: 'locked', have: 0, cost };
@@ -60,11 +62,16 @@ export function radiantView(
   return { status: entry.overflow >= cost ? 'ready' : 'charging', have, cost };
 }
 
+/** Duplicates past the star cap a gem needs to go Radiant, after Radiant Lathe (at least 1). */
+export const radiantCost = (gem: GemDef, costMult = 1): number =>
+  Math.max(1, Math.round(RADIANT_DUPES[gem.rarity] * costMult));
+
 /** Gems that makeRadiant would accept right now. */
 export function radiantReadyIds(s: Readonly<GameState>, content: Content): GemId[] {
   const cap = starCapOf(s, content);
+  const costMult = radiantCostMultOf(s, content);
   return content.gems
-    .filter((g) => radiantView(g, s.collection[g.id], cap).status === 'ready')
+    .filter((g) => radiantView(g, s.collection[g.id], cap, costMult).status === 'ready')
     .map((g) => g.id);
 }
 
@@ -118,7 +125,7 @@ export function makeRadiant(s: GameState, id: GemId, ctx: SystemContext): void {
   if (gem.family === null) throw new ActionError('invalid', 'relics cannot be Radiant');
   const entry = s.collection[id];
   const cap = ctx.mods.starCap;
-  const view = radiantView(gem, entry, cap);
+  const view = radiantView(gem, entry, cap, ctx.mods.radiantCostMult);
   if (!entry || view.status === 'locked')
     throw new ActionError('locked', `${gem.name} needs ${cap} stars`);
   if (view.status === 'radiant')

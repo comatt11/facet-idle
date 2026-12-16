@@ -5,12 +5,12 @@ fails the build when two content items share a name or when a system word is use
 
 ## Currencies
 
-| Word   | Meaning                                                |
-| ------ | ------------------------------------------------------ |
-| Dust   | Income. Buys turrets and packs.                        |
-| Shards | From duplicates. Buy the three Shard trees and crafts. |
-| Keys   | Earned only. Buy Relic packs and rerolls.              |
-| Prisms | From Refine. Buy permanent Prism perks.                |
+| Word   | Meaning                                               |
+| ------ | ----------------------------------------------------- |
+| Dust   | Income. Buys turrets and packs.                       |
+| Shards | From duplicates. Buy the four Shard trees and crafts. |
+| Keys   | Earned only. Buy Relic packs and rerolls.             |
+| Prisms | From Refine. Buy permanent Prism perks.               |
 
 ## Mine
 
@@ -60,6 +60,7 @@ fails the build when two content items share a name or when a system word is use
 | booster          | Permanent bonus formed from 5 booster fragments: rolls a rarity (Rare, Epic, Legendary, Mythic), deals 3 effects, the player keeps 1. | `state.boosters`                 |
 | booster fragment | Paid by completed sets (1 to 10 by size) and rare drops (Relic and Elemental packs, first depth-50 boss wins, every Colossus).        | `dropFragments`, `SET_FRAGMENTS` |
 | Workshop         | Where gems are crafted and made Radiant; also the Shard tree that upgrades it.                                                        | tree `refinery`                  |
+| Breaker          | The Shard tree for lode play: boss timer, boss damage, finishers, lode cores.                                                         | tree `breaker`                   |
 | Milestones       | The reward step every 10 unique gems.                                                                                                 | `milestonesClaimed`              |
 
 ## Progress

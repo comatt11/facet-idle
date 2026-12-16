@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import { computed, type ReadonlySignal } from '@preact/signals';
 import { MAX_STARS } from '@facet/content';
-import { starCapOf, type GameStore } from '@facet/engine';
+import { radiantCostMultOf, starCapOf, type GameStore } from '@facet/engine';
 
 const StoreContext = createContext<GameStore | null>(null);
 
@@ -32,4 +32,18 @@ export function useStarCap(): number {
     starCaps.set(store, cap);
   }
   return cap.value;
+}
+
+const radiantCostMults = new WeakMap<GameStore, ReadonlySignal<number>>();
+
+/** Radiant Lathe: multiplier on Radiant duplicate costs this run. 1 outside a provider. */
+export function useRadiantCostMult(): number {
+  const store = useOptionalStore();
+  if (!store) return 1;
+  let mult = radiantCostMults.get(store);
+  if (!mult) {
+    mult = computed(() => radiantCostMultOf(store.state.value, store.content));
+    radiantCostMults.set(store, mult);
+  }
+  return mult.value;
 }

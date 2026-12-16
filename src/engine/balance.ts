@@ -282,6 +282,9 @@ const attemptAny = (fn: () => void): boolean => {
   }
 };
 
+/** Marks compete with tree nodes at this share of their Shard price (permanent vs per run). */
+const MARK_PRIORITY = 0.25;
+
 /**
  * A human-paced player: taps early, buys mines while they pay back in two
  * minutes, buys Shard upgrades cheapest-first, saves for the best tier it can
@@ -492,21 +495,26 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           if ((s().run.upgrades[id] ?? 0) === 0 && !attempt(() => actions.buyUpgrade(id))) break;
 
       // Shard upgrades and Armory Marks for the ring's types: cheapest affordable first.
+      // Marks are permanent and tree nodes reset on Refine, so a Mark competes at a
+      // quarter of its price (upgrade tree expansion: the tier-2 and endless nodes
+      // otherwise take every Shard and Mark V is never bought).
       for (let guard = 0; guard < 20; guard++) {
         const levels = s().run.upgrades;
-        let best: { id: string; cost: number; mark?: EmplacementTypeId } | null = null;
+        let best: { id: string; cost: number; rank: number; mark?: EmplacementTypeId } | null =
+          null;
         for (const u of content.upgrades) {
           const lvl = levels[u.id] ?? 0;
           if (lvl >= u.maxLevel) continue;
           if (u.requires && (levels[u.requires] ?? 0) < 1) continue;
           const cost = Math.ceil(u.baseCost * u.costGrowth ** lvl);
-          if (!best || cost < best.cost) best = { id: u.id, cost };
+          if (!best || cost < best.rank) best = { id: u.id, cost, rank: cost };
         }
         if (useArmory)
           for (const t of new Set(s().emplacements.loadout)) {
             if (t === null) continue;
             const cost = markCost(markOf(s(), t) + 1);
-            if (cost !== null && (!best || cost < best.cost)) best = { id: t, cost, mark: t };
+            if (cost !== null && (!best || cost * MARK_PRIORITY < best.rank))
+              best = { id: t, cost, rank: cost * MARK_PRIORITY, mark: t };
           }
         if (!best || best.cost > s().currencies.shards) break;
         const pick = best;

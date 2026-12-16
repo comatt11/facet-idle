@@ -60,9 +60,11 @@ function incomeMultOf(
 ): number {
   let m = 1;
   for (const d of defs) {
-    if (d.effect.kind !== 'incomeMult') continue;
     const level = levels[d.id] ?? 0;
-    if (level > 0) m *= 1 + (d.effect.perLevel ?? 0) * level;
+    if (level <= 0) continue;
+    // Calibration (turretOutput) compounds; incomeMult is additive per level.
+    if (d.effect.kind === 'incomeMult') m *= 1 + (d.effect.perLevel ?? 0) * level;
+    else if (d.effect.kind === 'turretOutput') m *= (1 + (d.effect.perLevel ?? 0)) ** level;
   }
   return m;
 }

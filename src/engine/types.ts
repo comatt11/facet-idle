@@ -196,7 +196,7 @@ export interface Records {
   bestDepth: number;
   /** Boss depths ever beaten (first-clear rewards are paid once per depth). Ascending. */
   bossDepths: number[];
-  /** Most Dust earned in one finished run (set on Refine). Sizes the Colossus. */
+  /** Dust earned in the last finished run (set on Refine and Attune; name kept for saves). Sizes the Colossus. */
   bestRunDust: number;
 }
 
