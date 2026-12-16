@@ -45,7 +45,8 @@ export function batteryView(s: Readonly<GameState>, content: Content, m: Mods): 
       value: BASE_MINE_DUST_PER_S * m.incomeMult * collectionMultiplier(s, content),
     },
     { id: 'volley', value: firing && m.volley ? m.volley.mult : 1 },
-    { id: 'ring', value: damageModsFactor(s.run.lode, m, firing) },
+    // Windfall boosts Dust only: damage.mult divides it out, so the chain (damage) leaves it out of both.
+    { id: 'ring', value: damageModsFactor(s.run.lode, m, firing) * m.dustBoost },
   ];
   return {
     turrets: totalMines(s, m),

@@ -64,6 +64,7 @@ describe('systems registry', () => {
       'fusion',
       'automation',
       'colossus',
+      'boosters',
       'commissions',
       'trophies',
     ]);

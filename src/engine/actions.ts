@@ -77,6 +77,8 @@ export interface GameActions {
   claimCommissionCrate(): void;
   /** Keep gem `pick` (0..2) of pending Jeweler's Choice `offer` (index into state.choices). */
   chooseGem(offer: number, pick: number): void;
+  /** Keep effect `pick` (0..2) of the booster being formed (state.boosters.offer). Schema 9. */
+  chooseBooster(pick: number): void;
   /** Pin a gem for crafting, or null to clear. */
   setWishlist(id: GemId | null): void;
   /** Spend overflow duplicates to make a 5-star gem Radiant. Throws if short. */

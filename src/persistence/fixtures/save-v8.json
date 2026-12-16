@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 8,
+  "createdAt": 1765000000000,
+  "lastSeen": 1765000000000,
+  "incomeAtSave": 0,
+  "rng": { "s": [3760448011, 3591406384, 559580204, 1629307171], "counter": 0 },
+  "currencies": { "dust": 385177.52923026704, "shards": 91, "prisms": 0, "keys": 0 },
+  "packQueue": [
+    { "tier": "rough", "seal": "family", "family": "ember", "source": "boss" },
+    { "tier": "rough", "seal": null, "family": null, "source": "boss" },
+    { "tier": "polished", "seal": "family", "family": "tide", "source": "boss" },
+    { "tier": "rough", "seal": null, "family": null, "source": "boss" }
+  ],
+  "collection": {
+    "ember-chip": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-garnet-grain": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-cinder-quartz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-rust-jasper": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-brick-carnelian": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-coal-spinel": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-hearth-garnet": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-fire-agate": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-sunstone-sliver": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-copper-zircon": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-ash-ruby": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-forge-ruby": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-blood-garnet": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-dawn-fire-opal": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-magma-spinel": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-pyre-ruby": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-phoenix-opal": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-kiln-heart": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-dragons-ember": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "ember-red-sun": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-sea-glass": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-lapis-pebble": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-brine-quartz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-foam-topaz": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-kelp-agate": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    },
+    "tide-shoal-chalcedony": {
+      "stars": 2,
+      "overflow": 0,
+      "firstFound": 1765000000000,
+      "seen": true,
+      "radiant": false
+    }
+  },
+  "pity": { "rough": 0, "polished": 0, "brilliant": 0, "royal": 0, "relic": 0, "elemental": 0 },
+  "prismPerks": {},
+  "prismsEarnedFromScore": 0,
+  "refines": 0,
+  "achievements": [
+    "gems-10",
+    "gems-25",
+    "sets-1",
+    "sets-3",
+    "depth-10",
+    "bosses-1",
+    "dust-1e5",
+    "depth-25"
+  ],
+  "trophiesClaimed": [],
+  "milestonesClaimed": [],
+  "records": { "bestDepth": 30, "bossDepths": [10, 20], "bestRunDust": 0 },
+  "glint": { "nextInS": 30, "active": null, "streak": 0, "frenzyLeftS": 0 },
+  "commissions": { "dayKey": null, "slots": [], "crateClaimed": false, "daysPlayed": 0 },
+  "choices": [],
+  "wishlist": null,
+  "emplacements": {
+    "loadout": [null, null, null, null, null, null],
+    "unlocked": ["gatling", "railgun"]
+  },
+  "colossus": {
+    "count": 0,
+    "family": null,
+    "hp": 0,
+    "maxHp": 0,
+    "nextAt": null,
+    "runDustStart": 0
+  },
+  "sockets": { "gems": [null, null, null], "open": [true, false, false], "rewarded": [] },
+  "armory": {
+    "marks": { "gatling": 1, "railgun": 1, "orbital": 1, "smelter": 1, "beacon": 1, "tesla": 1 }
+  },
+  "realm": {
+    "current": null,
+    "attunes": 0,
+    "essence": 0,
+    "essenceEarned": 0,
+    "perks": [],
+    "sigils": [],
+    "sigilsPaid": [],
+    "visited": [],
+    "bossWins": [],
+    "cycleScoreBase": 0,
+    "cyclePrisms": 0,
+    "cycleRefines": 0,
+    "unlocked": false,
+    "seeds": []
+  },
+  "run": {
+    "elapsedS": 120,
+    "mines": 12,
+    "packsOpened": {
+      "rough": 0,
+      "polished": 0,
+      "brilliant": 0,
+      "royal": 0,
+      "relic": 0,
+      "elemental": 0
+    },
+    "unlockedTiers": ["rough"],
+    "upgrades": {},
+    "bonusSlotUsed": {},
+    "volley": { "nextInS": 60, "activeForS": 0, "charges": 0 },
+    "lode": {
+      "depth": 30,
+      "hp": 17663.498673825692,
+      "maxHp": 20679.51531382569,
+      "trait": "plain",
+      "upcoming": ["plain", "rich", "shardbearing"],
+      "skin": null,
+      "boss": null,
+      "farming": true,
+      "bossesCleared": 2
+    },
+    "battery": {
+      "gatlingSpinS": 0,
+      "railgunInS": 0,
+      "ultCharge": [0, 0, 0, 0, 0, 0],
+      "ultTypes": [null, null, null, null, null, null],
+      "ultLeftS": {},
+      "openSeen": 0,
+      "vetLodes": [0, 0, 0, 0, 0, 0],
+      "vetTypes": [null, null, null, null, null, null],
+      "vetBroken": 34
+    },
+    "rules": { "burnStacks": 0, "burnDps": 0, "carry": 0 }
+  },
+  "settings": {
+    "audio": { "muted": false, "music": 0.6, "effects": 0.8 },
+    "reducedMotion": null,
+    "haptics": true,
+    "automation": {
+      "foreman": true,
+      "quartermaster": true,
+      "autoChallenge": true,
+      "volley": true,
+      "autoRefine": true,
+      "autoRefineAt": 5
+    }
+  },
+  "stats": {
+    "totalDustEarned": 385177.52923026704,
+    "totalPacksOpened": 0,
+    "totalTaps": 0,
+    "totalShardsEarned": 91,
+    "playTimeS": 120,
+    "bestRarityFound": 0,
+    "lodesBroken": 34,
+    "bossesBeaten": 2,
+    "glintsCaught": 0,
+    "sealedPacksOpened": 0,
+    "fusions": 0,
+    "colossiDefeated": 1,
+    "autoTurrets": 0,
+    "autoPacks": 0,
+    "volleysFired": 0,
+    "marksBought": 0,
+    "realmLodesBroken": 0,
+    "elementalPacksOpened": 0,
+    "seedsCollected": 0
+  }
+}

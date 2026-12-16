@@ -76,6 +76,7 @@ import type {
 import { formatNumber } from './format';
 import type { ActionEvent, SystemContext } from './systems';
 import { SYSTEMS } from './systems';
+import { chooseBooster } from './systems/boosters';
 import { chooseGem } from './systems/choice';
 import { colossusView } from './systems/colossus';
 import { claimCommission, claimCommissionCrate, rollCommissions } from './systems/commissions';
@@ -177,6 +178,7 @@ function draft(s: GameState): GameState {
       rewarded: [...s.sockets.rewarded],
     },
     armory: { marks: { ...s.armory.marks } },
+    boosters: { ...s.boosters, owned: [...s.boosters.owned] },
     realm: {
       ...s.realm,
       perks: [...s.realm.perks],
@@ -540,7 +542,8 @@ export function createStore(opts: StoreOptions): GameStore {
     for (const t of m.startTiers) if (!unlocked.includes(t)) unlocked.push(t);
     return {
       elapsedS: 0,
-      mines: 1,
+      // Running Start boosters: extra turrets from the first second.
+      mines: 1 + m.startTurrets,
       packsOpened: Object.fromEntries(PACK_TIERS.map((t) => [t, 0])) as Record<PackTier, number>,
       unlockedTiers: unlocked,
       upgrades: {},
@@ -820,6 +823,10 @@ export function createStore(opts: StoreOptions): GameStore {
 
     chooseGem(offer, pick) {
       edit((s, m) => chooseGem(s, offer, pick, makeCtx(m)));
+    },
+
+    chooseBooster(pick) {
+      edit((s, m) => chooseBooster(s, pick, makeCtx(m)));
     },
 
     setWishlist(id) {

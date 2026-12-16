@@ -59,9 +59,18 @@ export type { LodeFixtureOptions, Phase1FixtureOptions } from './phase1-fixtures
 /** X4: seals, open order and Jeweler's Choice. */
 export { maybeSeal, rollSealId, sealDrops } from './systems/seals';
 export { CHOICE_TUNING, offerChoice, passedShards, rollChoiceGems } from './systems/choice';
+export type { BoosterTotals, FragmentStatus } from './boosters';
+export {
+  boosterTotals,
+  boosterValues,
+  fragmentStatus,
+  neutralBoosterTotals,
+  setFragments,
+} from './boosters';
+export { effectsAt, rollBoosterOffer } from './systems/boosters';
 export { SEAL_EFFECTS } from './packs';
 /** X5 Workshop: craft price and Radiant rules. */
-export { craftCost } from './economy';
+export { completedSets, craftCost } from './economy';
 export {
   RADIANT_BONUS_FRACTION,
   RADIANT_DUPES,

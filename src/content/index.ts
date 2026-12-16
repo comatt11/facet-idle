@@ -60,3 +60,4 @@ export const CONTENT: Content = {
   realms: REALMS_DEF,
   essencePerks: ESSENCE_PERKS,
 };
+export * from './boosters';

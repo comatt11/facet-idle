@@ -4,14 +4,14 @@ import { plannedLoadout, runBalance } from './balance';
 import { openHardpoints } from './systems/emplacements';
 import { ECONOMY } from './tuning';
 
-/** Run with booster cards set to `per` per completed set, then restore. */
-const withBoost = <T>(per: number, fn: () => T): T => {
-  const was = ECONOMY.turretBoostPerSet;
-  ECONOMY.turretBoostPerSet = per;
+/** Run with boosters on (1) or off (0), then restore. */
+const withBoost = <T>(on: number, fn: () => T): T => {
+  const was = ECONOMY.boostersOn;
+  ECONOMY.boostersOn = on;
   try {
     return fn();
   } finally {
-    ECONOMY.turretBoostPerSet = was;
+    ECONOMY.boostersOn = was;
   }
 };
 
@@ -22,7 +22,7 @@ const withBoost = <T>(per: number, fn: () => T): T => {
 // cards (x2 turret output per completed set, Dallas 2026-12-11) are meant to
 // break these targets once sets land, and are covered by their own block below.
 describe('first-run pacing (seed 1, human-paced player with emplacements)', () => {
-  const r = withBoost(1, () => runBalance(CONTENT, 1, 1.6));
+  const r = withBoost(0, () => runBalance(CONTENT, 1, 1.6));
   const firstMinute = (tier: string) =>
     r.sim.samples.find((s) => s.highestTier === tier)?.elapsedS ?? Infinity;
 
@@ -37,7 +37,7 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
     // and refines first, after it (~90 min): one seed flips with any small change
     // (hardpoint redesign: no ring before depth 50). The median is the stable guard.
     const royal = (seed: number) => {
-      const x = seed === 1 ? r : withBoost(1, () => runBalance(CONTENT, seed, 1.6));
+      const x = seed === 1 ? r : withBoost(0, () => runBalance(CONTENT, seed, 1.6));
       return (x.sim.samples.find((s) => s.highestTier === 'royal')?.elapsedS ?? Infinity) / 60;
     };
     const median = [1, 2, 3].map(royal).sort((a, b) => a - b)[1]!;
@@ -78,7 +78,7 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
 
 describe('booster cards in the balance run (seed 1)', () => {
   const r = runBalance(CONTENT, 1, 1.6);
-  const base = withBoost(1, () => runBalance(CONTENT, 1, 1.6));
+  const base = withBoost(0, () => runBalance(CONTENT, 1, 1.6));
 
   it('identical before the first set completes', () => {
     const at10 = (x: typeof r) => x.run.find((row) => row.minute === 10)!.income;

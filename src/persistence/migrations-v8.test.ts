@@ -19,8 +19,8 @@ describe('migration 7 -> 8 (120 gems per realm)', () => {
     const r = deserialize(JSON.stringify(v7));
     if (!r.ok) throw new Error('load failed');
     const s = r.state;
-    expect(SCHEMA_VERSION).toBe(8);
-    expect(s.schemaVersion).toBe(8);
+    expect(SCHEMA_VERSION).toBe(9);
+    expect(s.schemaVersion).toBe(9);
     expect(r.migratedFrom).toBe(7);
     expect(validateState(s)).toEqual([]);
     const old = v7 as { realm: Record<string, unknown>; collection: Record<string, unknown> };

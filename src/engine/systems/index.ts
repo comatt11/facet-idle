@@ -5,6 +5,7 @@
  */
 import { armorySystem } from './armory';
 import { automationSystem } from './automation';
+import { boostersSystem } from './boosters';
 import { colossusSystem } from './colossus';
 import { commissionsSystem } from './commissions';
 import { emplacementsSystem } from './emplacements';
@@ -31,6 +32,7 @@ export type { ActionEvent, EngineSystem, SystemContext } from './types';
  * their mods hooks run first and emplacements can read Marks. Elemental Realms
  * (E0): realm and realm-rules before emplacements and lode, so the rule fields of
  * Mods.damage (chevron multipliers, boss HP) are set before those systems read them.
+ * Boosters after Colossus (its tick pays a fragment for a defeat in the same tick).
  */
 export const SYSTEMS: readonly EngineSystem[] = [
   volleySystem,
@@ -46,6 +48,7 @@ export const SYSTEMS: readonly EngineSystem[] = [
   fusionSystem,
   automationSystem,
   colossusSystem,
+  boostersSystem,
   commissionsSystem,
   trophiesSystem,
 ];

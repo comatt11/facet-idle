@@ -9,6 +9,7 @@ import {
 } from '@facet/content';
 import { seedState } from './rng';
 import type {
+  BoostersState,
   ArmoryState,
   AutomationSettings,
   BatteryState,
@@ -124,6 +125,14 @@ export const freshArmory = (): ArmoryState => ({
 });
 
 /** Turret expansion: the Overcharge timer of a fresh run (first charge in 60 s). */
+export const freshBoosters = (): BoostersState => ({
+  dropFragments: 0,
+  owned: [],
+  offer: null,
+  sinceLegendary: 0,
+  colossiPaid: 0,
+});
+
 export const freshVolley = (): VolleyState => ({ nextInS: 60, activeForS: 0, charges: 0 });
 
 export const freshCommissions = (): CommissionsState => ({
@@ -165,6 +174,7 @@ export function createInitialState(opts: { now?: number; seed?: number } = {}): 
     sockets: freshSockets(),
     armory: freshArmory(),
     realm: freshRealm(),
+    boosters: freshBoosters(),
     run: {
       elapsedS: 0,
       mines: 1,

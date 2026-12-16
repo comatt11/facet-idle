@@ -32,7 +32,7 @@ const { values } = parseArgs({
     'socket-depths': { type: 'string' },
     // Boss experiments: --boss-hp 7 (LODE_TUNING.bossHpMult)
     'boss-hp': { type: 'string' },
-    // Booster cards: --boost 1 turns them off (ECONOMY.turretBoostPerSet, default 10).
+    // Boosters: --boost 0 turns their effects off (ECONOMY.boostersOn).
     boost: { type: 'string' },
     // Elemental Realms (E9): the realm-taking player for 60 h, realm pacing rows only.
     realms: { type: 'boolean', default: false },
@@ -51,7 +51,7 @@ if (values['realm-tune'])
     const [k, v] = kv.split('=');
     (REALM_TUNING as Record<string, unknown>)[k!] = Number(v);
   }
-if (values.boost) ECONOMY.turretBoostPerSet = Number(values.boost);
+if (values.boost) ECONOMY.boostersOn = Number(values.boost);
 // Experiment overrides: --prices 25,1000,40000,2500000  --unlocks 25,50,100
 let content = CONTENT;
 if (values.prices || values.unlocks) {

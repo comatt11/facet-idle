@@ -54,7 +54,7 @@ export function colossusDps(s: Readonly<GameState>, content: Content, m: Mods): 
  */
 export function colossusDamageMult(s: Readonly<GameState>, m: Mods): number {
   const d = m.damage;
-  let f = d.mult * critBonusFactor(m);
+  let f = d.mult * d.colossusMult * critBonusFactor(m);
   if (s.colossus.family) f *= masteryMult(m, s.colossus.family);
   if (d.colossusBossMult) f *= d.bossMult;
   if (volleyActive(s, m)) f *= d.volleyMult;
@@ -182,6 +182,7 @@ export const colossusSystem: EngineSystem = {
       const d = ctx.mods.damage;
       const mult =
         d.mult *
+        d.colossusMult *
         critBonusFactor(ctx.mods) *
         (d.colossusBossMult ? d.bossMult : 1) *
         d.offlineMult *

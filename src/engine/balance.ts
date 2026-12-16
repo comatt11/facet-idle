@@ -3,7 +3,15 @@
  * pacing targets, so the simulator can be scored against the table.
  * Pure: no DOM, no timers.
  */
-import type { Content, EmplacementTypeId, Family, GemId, PackTier, RealmId } from '@facet/content';
+import type {
+  BoosterEffectId,
+  Content,
+  EmplacementTypeId,
+  Family,
+  GemId,
+  PackTier,
+  RealmId,
+} from '@facet/content';
 import {
   FOCUS_SOCKET_COUNT,
   HARDPOINT_COUNT,
@@ -24,6 +32,36 @@ import { socketPoints } from './systems/sockets';
 import { prismsThisCycle } from './systems/realm';
 import type { GameState } from './types';
 import { claimableMilestones, claimableTrophies } from './systems/trophies';
+
+/**
+ * Booster pick order of the balance player: raw power first, then what speeds
+ * the collection and Prisms. A human may pick differently; the sim needs one rule.
+ */
+export const BOOSTER_PICK_ORDER: readonly BoosterEffectId[] = [
+  'overdrive',
+  'deep-pockets',
+  'windfall',
+  'bright-lens',
+  'collectors-eye',
+  'titan-breaker',
+  'lucky-star',
+  'haggler',
+  'critical-mass',
+  'running-start',
+  'supercharger',
+  'shatterstorm',
+  'keymaster',
+  'night-owl',
+];
+
+/** Index in an offer of the effect the balance player keeps. */
+export function pickBooster(effects: readonly BoosterEffectId[]): number {
+  let best = 0;
+  for (let i = 1; i < effects.length; i++)
+    if (BOOSTER_PICK_ORDER.indexOf(effects[i]!) < BOOSTER_PICK_ORDER.indexOf(effects[best]!))
+      best = i;
+  return best;
+}
 
 /**
  * Hardpoint fill order for the balance player (hardpoint redesign): one of each
@@ -352,6 +390,10 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
         for (const step of claimableMilestones(s(), content))
           attemptAny(() => actions.claimMilestone(step));
       }
+
+      // Boosters: keep the first effect on the player's priority list.
+      const offer = s().boosters.offer;
+      if (offer) attempt(() => actions.chooseBooster(pickBooster(offer.effects)));
 
       // Radiant: push every ready 5-star gem (cheap check every 30 s).
       if (useRadiant && elapsedS % 30 === 0)

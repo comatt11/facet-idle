@@ -90,6 +90,7 @@ function pickGem(
   rarity: Rarity,
   rng: Rng,
   draw: Draw = null,
+  newGemChance = 0,
 ): GemDef {
   // An open slot draws surface families only; realm cards come from the realm
   // slot, Elemental packs and Family seals (E9: keeps realm cards off pack volume).
@@ -106,14 +107,15 @@ function pickGem(
   // Realm cards lean to gems not owned yet (REALM_TUNING.newGemBias): one extra draw,
   // realm cards only. The rolled rarity's unowned gems first, else the nearest lower
   // rarity's (R9: Luck drains Common weight, so realm Commons would otherwise come last).
-  if (scope !== null && elemental && REALM_TUNING.newGemBias > 0) {
+  // Collector's Eye boosters add newGemChance to every scope (surface too).
+  const bias = (elemental ? REALM_TUNING.newGemBias : 0) + newGemChance;
+  if (scope !== null && bias > 0) {
     let fresh: GemDef[] | null = null;
     for (let i = RARITY_RANK[rarity]; i >= 0 && fresh === null; i--) {
       const f = poolOf(content, scope, RARITIES[i]!).filter((g) => !state.collection[g.id]);
       if (f.length > 0) fresh = f;
     }
-    if (fresh !== null && rng.next() < REALM_TUNING.newGemBias)
-      return fresh[rng.int(fresh.length)]!;
+    if (fresh !== null && rng.next() < bias) return fresh[rng.int(fresh.length)]!;
   }
   // Walk down the rarity ladder if a tier has no family gems (fixture never does).
   if (scope !== null)
@@ -122,7 +124,7 @@ function pickGem(
       if (pool.length === 0) continue;
       return pool[rng.int(pool.length)]!;
     }
-  if (draw !== null) return pickGem(state, content, rarity, rng, null);
+  if (draw !== null) return pickGem(state, content, rarity, rng, null, newGemChance);
   throw new Error('content has no family gems');
 }
 
@@ -172,7 +174,7 @@ export function rollPack(
   const seal = opts.queued?.seal ?? null;
   // Family seal: every family slot (main, forced, pity, bonus) comes from one family.
   const fam: Family | null = seal === 'family' ? (opts.queued?.family ?? null) : null;
-  const pick = (r: Rarity) => pickGem(state, content, r, rng, fam);
+  const pick = (r: Rarity) => pickGem(state, content, r, rng, fam, mods.newGemChance);
   // Elemental Realms: while attuned, the first REALM_CARD_SLOTS main slots of every
   // pack, and every main slot of an Elemental pack, draw from the realm's six
   // families. A Family seal wins (a Bloom-sealed Seed pack stays Bloom). No extra
@@ -189,7 +191,8 @@ export function rollPack(
         : REALM_CARD_SLOTS;
   const slotFam = (i: number): Draw =>
     fam ?? (realmFam !== null && i < realmSlots ? realmFam : null);
-  const pickAt = (i: number, r: Rarity) => pickGem(state, content, r, rng, slotFam(i));
+  const pickAt = (i: number, r: Rarity) =>
+    pickGem(state, content, r, rng, slotFam(i), mods.newGemChance);
   const slots: RolledSlot[] = [];
   const count =
     pack.gemsPerPack + mods.extraSlots + (seal === 'heavy' ? SEAL_EFFECTS.heavyExtraGems : 0);

@@ -327,6 +327,19 @@ export const migrateV7toV8 = (raw: Raw): Raw => {
   return out;
 };
 
+/**
+ * 8 -> 9 (boosters from fragments). Adds state.boosters. Set fragments are
+ * derived from the collection, so a save with complete sets has them at once and
+ * deals its boosters one by one; Colossus defeats so far also pay (colossiPaid 0).
+ * The old x2-per-set cards were derived too, so nothing else changes.
+ */
+export const migrateV8toV9 = (raw: Raw): Raw => ({
+  ...raw,
+  boosters: isObj(raw.boosters)
+    ? raw.boosters
+    : { dropFragments: 0, owned: [], offer: null, sinceLegendary: 0, colossiPaid: 0 },
+});
+
 /** Ordered list; each entry bumps schemaVersion by one. */
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1toV2 },
@@ -336,6 +349,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { from: 5, to: 6, migrate: migrateV5toV6 },
   { from: 6, to: 7, migrate: migrateV6toV7 },
   { from: 7, to: 8, migrate: migrateV7toV8 },
+  { from: 8, to: 9, migrate: migrateV8toV9 },
 ];
 
 export type MigrateResult =

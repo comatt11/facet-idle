@@ -16,9 +16,12 @@ import type {
 } from '@facet/content';
 import type {
   AttuneResult,
+  BoosterFragmentSource,
+  BoosterOffer,
   ChoiceOffer,
   GlintPrize,
   OpenResult,
+  OwnedBooster,
   QueuedPack,
   RefineResult,
   RevealedCard,
@@ -76,6 +79,12 @@ export interface GameEvents {
   'seal.crack': { seal: SealId; tier: string };
   'choice.offered': { index: number; offer: ChoiceOffer };
   'choice.picked': { gemId: GemId; shards: number };
+  /** Boosters (schema 9): fragments earned (sets are counted when the pack completes them). */
+  'booster.fragment': { amount: number; source: BoosterFragmentSource };
+  /** A booster formed: its rarity and the effects dealt face up. */
+  'booster.offered': { offer: BoosterOffer };
+  /** The player kept one effect of the offer. */
+  'booster.formed': { booster: OwnedBooster };
   'trophy.unlocked': { id: AchievementId };
   'trophy.claimed': { id: AchievementId; reward: { currency: Currency; amount: number } | null };
   'milestone.claimed': { step: number };
@@ -199,6 +208,9 @@ export const EVENT_NAMES = [
   'seal.crack',
   'choice.offered',
   'choice.picked',
+  'booster.fragment',
+  'booster.offered',
+  'booster.formed',
   'trophy.unlocked',
   'trophy.claimed',
   'milestone.claimed',

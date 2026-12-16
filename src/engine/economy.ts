@@ -61,6 +61,7 @@ import {
   RELIC_EFFECTS,
   SET_EFFECTS,
 } from './tuning';
+import { applyBoosterMods } from './boosters';
 import type { GameState } from './types';
 
 /** Every multiplier the engine needs, resolved once per state change. */
@@ -121,10 +122,16 @@ export interface Mods {
   sealChance: number;
   /** Phase 2: lode damage modifiers (Emplacements). Damage only; Dust income is unchanged. */
   damage: DamageMods;
-  /** Booster cards owned: one per completed set. */
+  /** Boosters owned (fragments rework: formed from fragments, one effect each). */
   boosters: number;
-  /** Turret output multiplier from booster cards: TURRET_BOOST_PER_SET ^ boosters. */
+  /** Turret output multiplier from Overdrive boosters (Dust and lode damage). */
   turretBoost: number;
+  /** Dust multiplier from Windfall boosters (Dust only: damage.mult divides it back out). */
+  dustBoost: number;
+  /** Extra chance (0..0.9) a card is drawn from gems not owned yet (Collector's Eye). */
+  newGemChance: number;
+  /** Turrets every run starts with on top of the first (Running Start). */
+  startTurrets: number;
   /**
    * R9: Elemental pack price multiplier that cancels the boosters of finished
    * realms (realmBoostAbsorb), so later realms do not buy their cards faster.
@@ -222,6 +229,8 @@ export interface DamageMods {
   geodeSealed: boolean;
   /** bossMult also applies to the Colossus (Lancer Mark V). */
   colossusBossMult: boolean;
+  /** Colossus damage multiplier (Titan Breaker boosters). */
+  colossusMult: number;
   /**
    * Family mastery, 0..1, from the collection (familyMastery). Damage against a
    * lode in that family's layer, and against that family's Colossus, is
@@ -267,6 +276,7 @@ export const neutralDamageMods = (): DamageMods => ({
   geodeBestTier: false,
   geodeSealed: false,
   colossusBossMult: false,
+  colossusMult: 1,
   mastery: noMastery(),
   bossHpMult: 1,
   weakTapPauseS: 0,
@@ -488,8 +498,11 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     headStart: { dust: 0, roughPacks: 0 },
     sealChance: 0,
     damage: { ...neutralDamageMods(), mastery: familyMastery(state, content) },
-    boosters: sets.size,
-    turretBoost: ECONOMY.turretBoostPerSet ** sets.size,
+    boosters: 0,
+    turretBoost: 1,
+    dustBoost: 1,
+    newGemChance: 0,
+    startTurrets: 0,
     elementalPriceMult: realmBoostAbsorb(state),
     fusion: null,
     realm: {
@@ -609,8 +622,10 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
         break;
     }
   }
+  const boost = applyBoosterMods(state, m);
   m.luckPoints = Math.min(m.luckCap, m.luckPoints);
-  m.critChance = Math.min(MAX_CRIT_CHANCE, m.critChance);
+  // Critical Mass boosters add over the cap.
+  m.critChance = Math.min(1, Math.min(MAX_CRIT_CHANCE, m.critChance) + boost.critChance);
   if (relics.has(RELIC_EFFECTS.offlineFullRate)) m.offlineRate = 1;
   return m;
 }
@@ -758,6 +773,7 @@ export function baseIncome(state: GameState, content: Content, mods: Mods): numb
     mods.incomeMult *
     turretMult(mods) *
     mods.turretBoost *
+    mods.dustBoost *
     collectionMultiplier(state, content)
   );
 }
@@ -833,13 +849,13 @@ export function shatterShards(gem: GemDef, pastCap: boolean, mods: Mods): number
 }
 
 /**
- * R9: the booster multiplier of the realms already finished: TURRET_BOOST_PER_SET ^
- * (REALM_TUNING.sigilAbsorbSets x Sigils). Realm lode HP and the Elemental pack
- * price carry it, so each realm starts about as hard as the first; boosters
- * earned inside the current realm still speed it up.
+ * The booster power of the realms already finished: REALM_TUNING.sigilAbsorb ^
+ * Sigils. Realm lode HP and the Elemental pack price carry it, so each realm
+ * starts about as hard as the first; boosters formed inside the current realm
+ * still speed it up.
  */
 export const realmBoostAbsorb = (state: Readonly<GameState>): number =>
-  ECONOMY.turretBoostPerSet ** (REALM_TUNING.sigilAbsorbSets * state.realm.sigils.length);
+  REALM_TUNING.sigilAbsorb ** state.realm.sigils.length;
 
 export const canRefine = (score: number): boolean => score >= REFINE_SCORE_THRESHOLD;
 
