@@ -99,9 +99,19 @@ export function BatteryPreview() {
   const shown = fire.shotsPerS * (fire.overcharged ? fire.overchargeMult : 1);
   const turrets = battery.turrets;
   // Steady Hands: seconds of income per tap (not in Derived; from the run's mods).
-  const tapSeconds = useComputed(() => {
-    const m = computeMods(store.state.value, store.content);
-    return Math.max(m.tapSeconds, m.minTapSeconds);
+  // Long Charge (Volley seconds) and Calibration (turret output) come from the mods too.
+  const { tapSeconds, volleyS, output } = useComputed(() => {
+    const st = store.state.value;
+    const m = computeMods(st, store.content);
+    let out = 1;
+    for (const u of store.content.upgrades)
+      if (u.effect.kind === 'turretOutput')
+        out *= (1 + u.effect.perLevel) ** (st.run.upgrades[u.id] ?? 0);
+    return {
+      tapSeconds: Math.max(m.tapSeconds, m.minTapSeconds),
+      volleyS: m.volley?.durationS ?? 0,
+      output: out,
+    };
   }).value;
   statsRef.current = {
     rate: shown,
@@ -312,6 +322,8 @@ export function BatteryPreview() {
       data-turrets={turrets}
       data-tap={tapSeconds}
       data-overcharge={battery.volley.owned ? fire.overchargeMult : 0}
+      data-overcharge-s={volleyS}
+      data-output={output}
       data-burst={vis.burst}
       data-kicks={kick.n}
     >
@@ -331,16 +343,26 @@ export function BatteryPreview() {
         <li class="bpreview__stat" data-kind="multiShot" data-testid="bp-bolts">
           <b>{fire.boltsPerShot}</b> {fire.boltsPerShot === 1 ? 'bolt' : 'bolts'}/shot
         </li>
-        <li class="bpreview__stat" data-kind="critChance critMult" data-testid="bp-crit">
+        <li class="bpreview__stat" data-kind="critChance critMult critCap" data-testid="bp-crit">
           <b>{formatPct(fire.critChance)}</b> crit x{formatNumber(critMult)}
         </li>
-        <li class="bpreview__stat" data-kind="extraMine" data-testid="bp-turrets">
+        <li class="bpreview__stat" data-kind="extraMine turretOutput" data-testid="bp-turrets">
           <b>{formatNumber(turrets)}</b> {turrets === 1 ? 'turret' : 'turrets'}
+          {output > 1 && <> x{formatRate(output)}</>}
         </li>
         <li class="bpreview__stat" data-kind="tapSeconds" data-testid="bp-tap">
           Tap <b>{formatNumber(tapSeconds)} s</b>
         </li>
-        <li class="bpreview__stat" data-kind="richVeins" data-testid="bp-overcharge">
+        <li
+          class="bpreview__stat"
+          data-kind="richVeins volleyDuration"
+          data-testid="bp-overcharge"
+          title={
+            battery.volley.owned
+              ? `Overcharge x${formatNumber(fire.overchargeMult)} for ${volleyS} s`
+              : undefined
+          }
+        >
           {battery.volley.owned ? (
             <>
               Overcharge <b>x{formatNumber(fire.overchargeMult)}</b>

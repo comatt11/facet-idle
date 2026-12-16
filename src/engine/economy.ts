@@ -70,8 +70,10 @@ export interface Mods {
   fireRateMult: number;
   /** Bolts per turret shot. */
   boltsPerShot: number;
-  /** Chance a bolt crits, 0..MAX_CRIT_CHANCE. */
+  /** Chance a bolt crits, 0..critCap. */
   critChance: number;
+  /** Crit chance cap: MAX_CRIT_CHANCE plus Deadeye. */
+  critCap: number;
   /** Dust multiplier of a crit bolt. */
   critMult: number;
   extraMines: number;
@@ -87,6 +89,10 @@ export interface Mods {
   volley: { intervalS: number; mult: number; durationS: number; bank: number } | null;
   /** Fraction kept of a Dust pack price (0.85 = 15% off). */
   priceMult: number;
+  /** Multiplier on every pity count (Mythic Sense), 0..1. */
+  pityMult: number;
+  /** Multiplier on Radiant duplicate costs (Radiant Lathe), 0..1. */
+  radiantCostMult: number;
   /** Chance a Dust pack purchase is refunded (Fool's Coin relic). */
   freePackChance: number;
   extraSlots: number;
@@ -450,6 +456,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     fireRateMult: 1,
     boltsPerShot: 1,
     critChance: 0,
+    critCap: MAX_CRIT_CHANCE,
     critMult: BASE_CRIT_MULT,
     extraMines: 0,
     tapSeconds: 0,
@@ -458,6 +465,8 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     volley: null,
     priceMult: setEffects.has(SET_EFFECTS.umbraDiscount15) ? 0.85 : 1,
     freePackChance: relics.has(RELIC_EFFECTS.freePack5) ? FREE_PACK_CHANCE : 0,
+    pityMult: 1,
+    radiantCostMult: 1,
     extraSlots: 0,
     luckPoints: setEffects.has(SET_EFFECTS.stormLuck5) ? 5 : 0,
     luckCap: relics.has(RELIC_EFFECTS.luckCapPlus10) ? LUCK_CAP_WITH_LOUPE : LUCK_POINT_CAP,
@@ -503,6 +512,10 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
 
   const autoMult = relics.has(RELIC_EFFECTS.autoOpenerHalf) ? 0.5 : 1;
   let discount = 0;
+  let haggle = 1;
+  let autoFaster = 0;
+  let autoMinS = 0;
+  let volleyExtraS = 0;
   for (const up of content.upgrades) {
     const level = upgradeLevel(state, up.id);
     if (level <= 0) continue;
@@ -576,9 +589,69 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
       case 'fusion':
         m.fusion = { minBatch: e.minBatch, topRarity: e.topRarity };
         break;
+      // Upgrade tree expansion (2026-12-16).
+      case 'critCap':
+        m.critChance += e.perLevel * level;
+        m.critCap += e.perLevel * level;
+        break;
+      case 'volleyDuration':
+        volleyExtraS += e.perLevel * level;
+        break;
+      case 'turretOutput':
+        m.incomeMult *= (1 + e.perLevel) ** level;
+        break;
+      case 'autoOpenerFaster':
+        autoFaster += e.perLevel * level;
+        autoMinS = Math.max(autoMinS, e.minS);
+        break;
+      case 'pityCut':
+        m.pityMult *= Math.max(0, 1 - e.perLevel * level);
+        break;
+      case 'luckCap':
+        m.luckPoints += e.perLevel * level;
+        m.luckCap += e.perLevel * level;
+        break;
+      case 'packPrice':
+        haggle *= (1 - e.perLevel) ** level;
+        break;
+      case 'radiantCost':
+        m.radiantCostMult *= (1 - e.perLevel) ** level;
+        break;
+      case 'bossTime':
+        m.damage.bossTimeS += e.perLevel * level;
+        break;
+      case 'bossDamage':
+        m.damage.bossMult *= (1 + e.perLevel) ** level;
+        break;
+      case 'finisher':
+        m.damage.lowHpBelow = Math.max(m.damage.lowHpBelow, e.below);
+        m.damage.lowHpMult *= 1 + e.perLevel * level;
+        break;
+      case 'overkill':
+        m.damage.overkillCarry = true;
+        break;
+      case 'coreDust':
+        m.damage.coreDustMult *= 1 + e.perLevel * level;
+        break;
+      case 'traitWeight': {
+        const bonus = { ...m.damage.traitWeightBonus };
+        for (const t of e.traits) bonus[t] = (bonus[t] ?? 0) + e.perLevel * level;
+        m.damage.traitWeightBonus = bonus;
+        break;
+      }
+      case 'lodeDamage':
+        m.damage.mult *= (1 + e.perLevel) ** level;
+        break;
     }
   }
-  m.priceMult *= Math.max(0, 1 - discount);
+  if (m.volley && volleyExtraS > 0)
+    m.volley = { ...m.volley, durationS: m.volley.durationS + volleyExtraS };
+  if (m.autoOpenerIntervalS !== null && autoFaster > 0)
+    m.autoOpenerIntervalS = Math.max(
+      autoMinS * autoMult,
+      m.autoOpenerIntervalS - autoFaster * autoMult,
+    );
+  m.priceMult *= Math.max(0, 1 - discount) * haggle;
   m.priceMult *= (1 + state.prismsEarnedFromScore) ** ECONOMY.prismPricePower;
 
   for (const perk of content.prismPerks) {
@@ -610,7 +683,7 @@ export function computeBaseMods(state: GameState, content: Content): Mods {
     }
   }
   m.luckPoints = Math.min(m.luckCap, m.luckPoints);
-  m.critChance = Math.min(MAX_CRIT_CHANCE, m.critChance);
+  m.critChance = Math.min(m.critCap, m.critChance);
   if (relics.has(RELIC_EFFECTS.offlineFullRate)) m.offlineRate = 1;
   return m;
 }
@@ -938,8 +1011,12 @@ export function pityRule(
   if (!pack.pity) return undefined;
   const museum = content.sets.some((s) => s.effect === SET_EFFECTS.museum && mods.sets.has(s.id));
   if (museum && pack.pity.rarity === 'mythic')
-    return { rarity: 'mythic', packs: Math.min(pack.pity.packs, MUSEUM_MYTHIC_PITY) };
-  return pack.pity;
+    return {
+      rarity: 'mythic',
+      packs: Math.max(1, Math.round(Math.min(pack.pity.packs, MUSEUM_MYTHIC_PITY) * mods.pityMult)),
+    };
+  if (mods.pityMult === 1) return pack.pity;
+  return { ...pack.pity, packs: Math.max(1, Math.round(pack.pity.packs * mods.pityMult)) };
 }
 
 export function keyDropChance(tier: PackTier, mods: Mods): number {
@@ -982,6 +1059,17 @@ export function starCapOf(state: Readonly<GameState>, content: Content): number 
   for (const p of content.essencePerks)
     if (p.effect.kind === 'starCap' && state.realm.perks.includes(p.id)) cap += p.effect.stars;
   return cap;
+}
+
+/** Mods.radiantCostMult from state alone (Radiant Lathe levels), for callers without Mods. */
+export function radiantCostMultOf(state: Readonly<GameState>, content: Content): number {
+  let mult = 1;
+  for (const up of content.upgrades) {
+    if (up.effect.kind !== 'radiantCost') continue;
+    const level = state.run.upgrades[up.id] ?? 0;
+    if (level > 0) mult *= (1 - up.effect.perLevel) ** level;
+  }
+  return mult;
 }
 
 export const starsCapped = (stars: number, cap: number = MAX_STARS): boolean => stars >= cap;

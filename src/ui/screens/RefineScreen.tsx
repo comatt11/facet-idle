@@ -88,7 +88,7 @@ export function RefineScreen() {
           </div>
         </dl>
         <p class="muted">
-          Resets Dust, Shards, turrets and the three Shard trees. Keeps the collection, stars, Keys,
+          Resets Dust, Shards, turrets and the four Shard trees. Keeps the collection, stars, Keys,
           Prisms and pity.{' '}
           {inRealm
             ? `Prisms = floor(e^((cycle score - ${first}) / ${perE})) minus Prisms already earned this cycle, plus 1 Key. Cycle score counts this realm's gems since the Attune.`
