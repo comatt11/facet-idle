@@ -215,8 +215,9 @@
   /* Live values change every tick: keep their layout and paint to themselves. */
   contain: layout paint;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  /* Two to a row: a column of four ran up into the Seed tray. */
+  flex-wrap: wrap;
+  max-width: 212px;
   gap: 4px;
 }
 .mine-rule-chip {

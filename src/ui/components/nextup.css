@@ -29,6 +29,12 @@
   text-align: left;
   cursor: pointer;
 }
+/* The pill stays 36 px tall; the tap target is the full 44 px strip. */
+button.nextup__goal::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
 span.nextup__goal {
   background: none;
 }

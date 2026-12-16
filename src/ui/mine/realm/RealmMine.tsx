@@ -194,7 +194,9 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
     burn > 0 && f.burnStacks > 0 ? burn * (0.25 + 0.45 * Math.min(1, f.burnStacks / 40)) : 0;
   const ripe = f.seeds.filter((s) => s.ripensInS <= 0).length;
   const showSeeds = (f.strengths.growth ?? 0) > 0 || f.seeds.length > 0;
-  const seeds = [...f.seeds].sort((a, b) => a.ripensInS - b.ripensInS).slice(0, TRAY_MAX);
+  // Three or more chips take a second row: the tray gives up a slot for it.
+  const trayMax = chips.length > 2 ? TRAY_MAX - 1 : TRAY_MAX;
+  const seeds = [...f.seeds].sort((a, b) => a.ripensInS - b.ripensInS).slice(0, trayMax);
 
   return (
     <>
@@ -265,8 +267,8 @@ export function RealmMine({ stage, lode, still }: RealmMineProps) {
           ref={trayRef}
           data-testid="realm-seeds"
         >
-          {f.seeds.length > TRAY_MAX && (
-            <span class="realm-seeds__more">+{f.seeds.length - TRAY_MAX}</span>
+          {f.seeds.length > trayMax && (
+            <span class="realm-seeds__more">+{f.seeds.length - trayMax}</span>
           )}
           {seeds.map((s, i) => {
             const isRipe = s.ripensInS <= 0;

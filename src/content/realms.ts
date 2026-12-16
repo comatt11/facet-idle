@@ -108,7 +108,7 @@ export const ESSENCE_PERKS: readonly EssencePerkDef[] = [
   {
     id: 'head-of-the-line',
     name: 'Head of the Line',
-    description: "The first Attune into each realm grants that family's 6 Commons.",
+    description: 'The first Attune into each realm grants every Common of its six families.',
     cost: 3,
     effect: { kind: 'headOfTheLine' },
   },

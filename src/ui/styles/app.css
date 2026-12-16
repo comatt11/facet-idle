@@ -63,7 +63,8 @@ button {
 }
 .hud__row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Dust is the long number (283.66Qa): Keys and Prisms give it their spare width. */
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
   gap: 6px;
 }
 .hud__item {
