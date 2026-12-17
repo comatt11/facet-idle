@@ -11,11 +11,7 @@ import {
   radiantView,
   phase1FixtureState,
 } from './index';
-import {
-  collectionMultiplier,
-  packSupply,
-  takeSupplyPack,
-} from './economy';
+import { collectionMultiplier, packSupply, takeSupplyPack } from './economy';
 import { masteryMult } from './systems/lode';
 import { LUSTRE_STEP, cardStep, familyLustre, lustreLevel, lustreMult } from './systems/radiant';
 import { PACK_SUPPLY } from './tuning';
@@ -202,5 +198,4 @@ describe('pack supply', () => {
     s.run.elapsedS = PACK_SUPPLY.refillS;
     expect(takeSupplyPack(s)).toBe(true);
   });
-
 });

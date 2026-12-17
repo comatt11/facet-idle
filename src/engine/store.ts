@@ -507,8 +507,7 @@ export function createStore(opts: StoreOptions): GameStore {
     if (m.freePackChance > 0 && pack.price.currency === 'dust') {
       const rng = createRng(s.rng);
       for (let i = 0; i < count; i++)
-        if (rng.next() < m.freePackChance)
-          s.currencies.dust += packPrice(pack, m, bought + i);
+        if (rng.next() < m.freePackChance) s.currencies.dust += packPrice(pack, m, bought + i);
       s.rng = rng.state();
     }
     dispatchAction(
@@ -571,11 +570,7 @@ export function createStore(opts: StoreOptions): GameStore {
         Object.fromEntries(
           content.packs.map((p) => [
             p.id,
-            packPrice(
-              p,
-              mods.value,
-              packsBoughtThisRun(state.value, p.id),
-            ),
+            packPrice(p, mods.value, packsBoughtThisRun(state.value, p.id)),
           ]),
         ) as Record<PackTier, number>,
     ),

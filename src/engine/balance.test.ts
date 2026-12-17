@@ -29,7 +29,9 @@ describe('first-run pacing (seed 1, human-paced player with emplacements)', () =
   const all = () =>
     (runs ??= [r, ...[2, 3].map((seed) => withBoost(0, () => runBalance(CONTENT, seed, 1.6)))]);
   const median = (f: (x: ReturnType<typeof runBalance>) => number) =>
-    all().map(f).sort((a, b) => a - b)[1]!;
+    all()
+      .map(f)
+      .sort((a, b) => a - b)[1]!;
   const firstMinute = (tier: string, x = r) =>
     x.sim.samples.find((s) => s.highestTier === tier)?.elapsedS ?? Infinity;
 

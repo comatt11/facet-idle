@@ -20,13 +20,7 @@ import {
   withRealmFamilies,
 } from '@facet/content';
 import { computeMods } from './mods';
-import {
-  mineCostFor,
-  mineOutput,
-  nextSeamAt,
-  packCost,
-  packsBoughtThisRun,
-} from './economy';
+import { mineCostFor, mineOutput, nextSeamAt, packCost, packsBoughtThisRun } from './economy';
 import { ActionError, NotImplementedError } from './errors';
 import type { SimPolicy, SimReport } from './simulator';
 import { simulate } from './simulator';
@@ -578,8 +572,7 @@ export function createPlayerPolicy(opts: PlayerPolicyOptions = {}): SimPolicy {
           prices[top.id] <= s().currencies.dust)
       )
         target = top;
-      else
-        for (const p of unlockedDust.slice(0, -1)) if (prices[p.id] <= inc * fillerS) target = p;
+      else for (const p of unlockedDust.slice(0, -1)) if (prices[p.id] <= inc * fillerS) target = p;
       if (target && s().packQueue.length < 20) {
         const m = computeMods(s(), content);
         const bought = packsBoughtThisRun(s(), target.id);

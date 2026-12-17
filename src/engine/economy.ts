@@ -943,12 +943,7 @@ export function packPrice(pack: PackTierDef, mods: Mods, bought = 0): number {
 }
 
 /** Total price of `count` packs starting after `bought` already bought this run. */
-export function packCost(
-  pack: PackTierDef,
-  mods: Mods,
-  bought: number,
-  count: number,
-): number {
+export function packCost(pack: PackTierDef, mods: Mods, bought: number, count: number): number {
   let total = 0;
   for (let i = 0; i < count; i++) total += packPrice(pack, mods, bought + i);
   return total;

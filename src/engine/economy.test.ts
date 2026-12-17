@@ -16,13 +16,7 @@ import {
   simulate,
 } from './index';
 import { computeMods } from './mods';
-import {
-  effectiveWeights,
-  mineCostAt,
-  packPrice,
-  packSupply,
-  prismsForScore,
-} from './economy';
+import { effectiveWeights, mineCostAt, packPrice, packSupply, prismsForScore } from './economy';
 import { rollPack } from './packs';
 import { createRng, seedState } from './rng';
 import type { GameState, QueuedPack } from './types';
