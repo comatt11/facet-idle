@@ -11,13 +11,7 @@ import {
   radiantView,
   phase1FixtureState,
 } from './index';
-import {
-  collectionMultiplier,
-  packPriceSteps,
-  packSupply,
-  packsAhead,
-  takeSupplyPack,
-} from './economy';
+import { collectionMultiplier, packSupply, takeSupplyPack } from './economy';
 import { masteryMult } from './systems/lode';
 import { LUSTRE_STEP, cardStep, familyLustre, lustreLevel, lustreMult } from './systems/radiant';
 import { PACK_SUPPLY } from './tuning';
@@ -201,15 +195,7 @@ describe('pack supply', () => {
     const s = at(0);
     for (let i = 0; i < PACK_SUPPLY.start; i++) expect(takeSupplyPack(s)).toBe(true);
     expect(takeSupplyPack(s)).toBe(false);
-    expect(packsAhead(s, 'rough')).toBeCloseTo(1);
-    expect(packsAhead(s, 'relic')).toBe(0);
     s.run.elapsedS = PACK_SUPPLY.refillS;
     expect(takeSupplyPack(s)).toBe(true);
-  });
-
-  it('buying ahead of the supply climbs steeply', () => {
-    expect(packPriceSteps(0)).toBe(0);
-    expect(packPriceSteps(-3)).toBe(0);
-    expect(packPriceSteps(6)).toBeCloseTo(6 + 216 / PACK_SUPPLY.curve);
   });
 });

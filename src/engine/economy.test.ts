@@ -16,14 +16,7 @@ import {
   simulate,
 } from './index';
 import { computeMods } from './mods';
-import {
-  effectiveWeights,
-  mineCostAt,
-  packPrice,
-  packPriceSteps,
-  packSupply,
-  prismsForScore,
-} from './economy';
+import { effectiveWeights, mineCostAt, packPrice, packSupply, prismsForScore } from './economy';
 import { rollPack } from './packs';
 import { createRng, seedState } from './rng';
 import type { GameState, QueuedPack } from './types';
@@ -214,12 +207,10 @@ describe('buyPack', () => {
       queuedPack('rough'),
     ]);
     expect(store.state.value.currencies.dust).toBe(6);
-    expect(store.derived.packPrice.value.rough).toBe(Math.ceil(10 * g ** (3 + packPriceSteps(1))));
-    expect(bought).toEqual([3]);
-    // The supply refills with run time: one refill later the next pack is no longer ahead.
-    store.actions.tick(PACK_SUPPLY.refillS);
+    // No supply surcharge: bought packs leave the supply (free drops only) untouched.
     expect(store.derived.packPrice.value.rough).toBe(Math.ceil(10 * g ** 3));
-    expect(packSupply(store.state.value).ready).toBe(1);
+    expect(packSupply(store.state.value).ready).toBe(PACK_SUPPLY.start);
+    expect(bought).toEqual([3]);
   });
 
   it('rejects locked tiers, missing funds and bad counts without changing state', () => {
