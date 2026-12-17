@@ -71,15 +71,14 @@ export const PACK_PRICE_GROWTH: Readonly<Record<PackTier, number>> = {
   elemental: 1e4,
 };
 /**
- * Pack supply (economy.packSupplyDebt): the Dust tiers share a supply that refills one
- * pack per refillS of run time, banks up to `bank`, and starts a run with `start`.
- * Buying past it costs x + x^3 / curve price steps for the xth pack ahead.
+ * Pack supply (economy.packSupplyDebt): refills one pack per refillS of run time, banks
+ * up to `bank`, and starts a run with `start`. It gates free drops (repeat boss wins,
+ * Geodes) only; bought packs neither use it nor pay extra.
  */
 export const PACK_SUPPLY = {
   refillS: 60,
   bank: 5,
   start: 3,
-  curve: 0.6,
 };
 /** Flat Dust per tap before Steady Hands and relics. */
 export const BASE_TAP_DUST = 1;

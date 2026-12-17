@@ -20,10 +20,8 @@ export { createFixtureContent } from './fixture';
 /** Resolved modifiers (offline cap/rate, Mk II interval...). Persistence previews offline earnings with it. */
 export {
   packCost,
-  packPriceSteps,
   packSupply,
   packSupplyDebt,
-  packsAhead,
   packsBoughtThisRun,
 } from './economy';
 export { computeMods } from './mods';

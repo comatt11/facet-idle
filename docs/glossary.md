@@ -39,13 +39,13 @@ fails the build when two content items share a name or when a system word is use
 
 ## Packs
 
-| Word             | Meaning                                                                                                                                                | In code                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| tier             | Rough, Polished, Brilliant, Royal, Relic.                                                                                                              | `PackTier`                        |
-| Seal             | Heavy, Gilded, Family, Twin, Pristine.                                                                                                                 | `SealId` (`prismatic` = Pristine) |
-| pack supply      | Packs ready to buy at the normal price: one more every 60 s, up to 5. Buying past it costs far more. Repeat bosses and Geodes drop their pack from it. | `packSupply`, `run.packHeat`      |
-| Jeweler's Choice | Pick 1 of 3 gems.                                                                                                                                      | `choices`                         |
-| Return Haul      | Packs waiting after time away.                                                                                                                         | `haul`                            |
+| Word             | Meaning                                                                                                                            | In code                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| tier             | Rough, Polished, Brilliant, Royal, Relic.                                                                                          | `PackTier`                        |
+| Seal             | Heavy, Gilded, Family, Twin, Pristine.                                                                                             | `SealId` (`prismatic` = Pristine) |
+| pack supply      | Free-drop packs ready: one more every 60 s, up to 5. Repeat bosses and Geodes drop their pack from it. Bought packs do not use it. | `packSupply`, `run.packHeat`      |
+| Jeweler's Choice | Pick 1 of 3 gems.                                                                                                                  | `choices`                         |
+| Return Haul      | Packs waiting after time away.                                                                                                     | `haul`                            |
 
 ## Collection
 
